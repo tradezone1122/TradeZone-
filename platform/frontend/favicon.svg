@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="162 172 700 700">
-  <!-- Splash's mark, as app/AppIcon.icon/Assets/mark.svg draws it: the icon's aqua, deepened on a light ground. -->
-  <style>
-    .line { fill: none; stroke: #0E9A96; stroke-width: 76; stroke-linecap: round }
-    .drop { fill: #0E9A96 }
-    @media (prefers-color-scheme: dark) { .line { stroke: #58E6E0 } .drop { fill: #58E6E0 } }
-  </style>
-  <path class="line" d="M200 717.2C270 699.2 340 699.2 398 717.2C444 733.2 560 733.2 606 717.2C670 699.2 744 699.2 824 717.2M502 711.2C500 593.2 534 471.2 604 399.2M516 711.2C544 633.2 606 567.2 700 547.2M490 711.2C466 653.2 424 621.2 364 609.2"/>
-  <circle class="drop" cx="684.3" cy="312.8" r="36"/>
-  <circle class="drop" cx="805.2" cy="522.6" r="30"/>
-  <circle class="drop" cx="267.2" cy="588.4" r="25"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3df5d2"/><stop offset=".5" stop-color="#56b6ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><path d="M16 1.8 28.3 8.9v14.2L16 30.2 3.7 23.1V8.9z" fill="url(#g)"/><path d="M12.2 9.8v12.4M12.2 16.3l7.3-6.5M14 14.6l6 7.6" stroke="#07080c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>

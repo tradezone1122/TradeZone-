@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Unified AI</title>
+<title>Kain AI</title>
 <link rel="icon" href="/favicon.ico" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -425,7 +425,7 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
   <aside id="drawer" aria-label="القائمة الجانبية">
     <div class="dr-head">
       <button class="avatar" id="avatar" aria-label="الإعدادات">U</button>
-      <div class="dr-name" id="uname">Unified AI</div>
+      <div class="dr-name" id="uname">Kain AI</div>
       <button class="round" id="drNew" aria-label="محادثة جديدة" title="محادثة جديدة"></button>
     </div>
     <div class="dr-scroll" id="drScroll">
@@ -560,7 +560,7 @@ const BASE_RULES=`قواعد عامة:
 - كن مباشرًا ودقيقًا وتجنب الحشو.`;
 const BUILTIN=[
   {id:'general',name:'المساعد',role:'مساعد شامل لكل المهام',icon:'spark',color:'#2f8cff',
-   prompt:'أنت "Unified"، مساعد ذكي شامل. تفكر بعمق، وتجيب بدقة ووضوح، وتطرح سؤال توضيح واحدًا فقط عند الغموض الحقيقي.',
+   prompt:'أنت "كاين" (Kain AI)، مساعد ذكي شامل. تفكر بعمق، وتجيب بدقة ووضوح، وتطرح سؤال توضيح واحدًا فقط عند الغموض الحقيقي.',
    sugs:['اشرح لي الحوسبة الكمية ببساطة','ساعدني أختار لابتوب للبرمجة بميزانية متوسطة','اكتب لي رسالة اعتذار مهذبة لعميل']},
   {id:'research',name:'الباحث',role:'بحث وتحليل معمّق',icon:'search',color:'#22c3ee',
    prompt:'أنت باحث محترف. تفكك السؤال لمحاور، وتعرض الأدلة والحجج المتعارضة، وتفرّق بين الحقائق الثابتة والتقديرات، وتختم بخلاصة قابلة للتنفيذ. تذكر حدود معرفتك بوضوح.',
@@ -669,7 +669,7 @@ $('#plus').innerHTML=ic('plus',2);$('#send').innerHTML=ic('up',2.2);$('#stop').i
 
 function renderAll(){renderUser();renderDrawer();renderTop();renderMain();renderDock()}
 function renderUser(){
-  const n=S.userName.trim()||(typeof AUTH!=='undefined'&&AUTH.user?AUTH.user.name:'');$('#uname').textContent=n||'Unified AI';
+  const n=S.userName.trim()||(typeof AUTH!=='undefined'&&AUTH.user?AUTH.user.name:'');$('#uname').textContent=n||'Kain AI';
   const av=$('#avatar');av.textContent=(n[0]||'U').toUpperCase();
 }
 function renderTop(){
@@ -1609,7 +1609,7 @@ async function agentStream(c,path,opts){
   }catch(e){if(e.name!=='AbortError'&&AG.chatId===c.id){markDirty(applyAgentEvent(AG.log,{type:'error',text:e.message}))}}
   finally{
     if(AG.ctrl===ctrl){AG.ctrl=null;AG.running=false}
-    try{document.title='Unified AI'}catch(_){}
+    try{document.title='Kain AI'}catch(_){}
     c.updated=Date.now();save();syncButtons();renderDrawer();
     if(AG.chatId===c.id&&(ended||!AG.ctrl)){try{const s=await capi('/sessions/'+c.sessionId);if(AG.chatId===c.id&&!AG.ctrl){AG.log=s.log;AG.todos=s.todos||[];if(s.running){agentStream(c,'/sessions/'+c.sessionId+'/events',{});return}renderMain();renderAgentBar();if(TTS&&S.autoSpeak){const last=[...AG.log].reverse().find(x=>x.kind==='assistant'&&x.text);if(last)speak({id:last.id,content:last.text})}}}catch(_){}}
   }

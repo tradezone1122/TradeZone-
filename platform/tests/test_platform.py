@@ -12,7 +12,7 @@ def test_health_and_ui(platform):
 def test_app_ui_served_with_local_assets(platform):
     url, _ = platform
     r = requests.get(url + "/app")
-    assert r.status_code == 200 and "<title>Unified AI</title>" in r.text
+    assert r.status_code == 200 and "<title>Kain AI</title>" in r.text
     for src in ("/chat-assets/markdown-it-15.0.2.min.js", "/chat-assets/markdown-links.js",
                 "/chat-assets/highlight-11.12.0.min.js"):
         assert src in r.text and requests.get(url + src).status_code == 200
