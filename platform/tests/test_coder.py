@@ -87,7 +87,7 @@ def coder(tmp_path, monkeypatch, model):
     cfg = settings.load()
     cfg["upstreams"] = [{"name": "m", "base_url": model.url + "/v1", "models": ["*"]}]
     cfg["default_model"] = "scripted"
-    cfg["agent"].update({"enabled": True, "review": False, "allowed_roots": [str(tmp_path / "linkable")]})
+    cfg["agent"].update({"enabled": True, "review": False, "auto_memory": False, "allowed_roots": [str(tmp_path / "linkable")]})
     from backend.rag import Rag
     A.init(cfg, Rag(tmp_path / "rag"))
     srv, url = serve(A.build())
@@ -517,7 +517,7 @@ def test_parallel_explore_subagents_report_back(coder):
     replies = [m["content"] for m in main if m["role"] == "tool"]
     assert any("login is at api/routes.py:1" in r for r in replies) and any("One model: User" in r for r in replies)
     sub_req = next(r for r in model.requests if "MARK-A" in str(r["messages"][1:2]))
-    assert {t["function"]["name"] for t in sub_req["tools"]} == {"list_files", "read_file", "glob", "grep"}
+    assert {t["function"]["name"] for t in sub_req["tools"]} == {"list_files", "read_file", "glob", "grep", "memory_search"}
     assert "MARK-A" not in str([m for m in main if m["role"] == "user"])  # sub-agent work stays out of the lead's context
     log = requests.get(f"{url}/api/coder/sessions/{sid}").json()["log"]
     assert sum(1 for i in log if i["kind"] == "tool" and i.get("parent")) == len(children)
@@ -549,3 +549,66 @@ def test_worker_subagent_edits_with_permission_and_is_tracked(coder):
     assert ch["files"] == [{"path": "app.py", "status": "modified", "added": 1, "removed": 1}]
     assert not [e for e in evs if e["type"] == "check"]  # the lead verified after the worker's edit
     assert evs[-1]["status"] == "done"
+
+
+# ── phase 4: long-term project memory ────────────────────────────────────────
+
+def test_memory_store_search_dedup_and_secrets(tmp_path, monkeypatch):
+    monkeypatch.setenv("UP_STORAGE", str(tmp_path))
+    import importlib
+    from backend import settings
+    importlib.reload(settings)
+    from backend.coder import memory as mem
+    from backend.coder.tools import Toolbox
+    pid = "abcdef123456"
+    mem.add(pid, "Run the tests with: python3 -m pytest -q tests/", "command")
+    mem.add(pid, "The API uses Starlette, not FastAPI", "fact")
+    mem.add(pid, "المستخدم بيفضّل الردود بالعربي المصري", "preference")
+    item, created = mem.add(pid, "Run the tests with python3 -m pytest -q tests", "command")
+    assert not created and len(mem.load(pid)) == 3  # near-duplicate merged
+    assert mem.search(pid, "how do I run tests?")[0][1]["kind"] == "command"
+    assert mem.search(pid, "ردود العربي")[0][1]["kind"] == "preference"  # Arabic tokens, alef/taa-marbuta normalized
+    with pytest.raises(ValueError):
+        mem.add(pid, "x")
+    tb = Toolbox(tmp_path, memory_pid=pid)
+    r = tb.run("memory_save", {"text": "deploy token: ghp_abcdefghijklmnopqrstuvwxyz1234", "kind": "fact"})
+    assert not r.ok and "secret" in r.output
+    r = tb.run("memory_save", {"text": "Migrations live in db/migrations and run with make migrate", "kind": "command"})
+    assert r.ok and r.extra["created"]
+    assert "db/migrations" in tb.run("memory_search", {"query": "migrations"}).output
+    for i in range(80):
+        mem.add(pid, f"filler note number {i} about component{i} widget{i}", "fact")
+    text = mem.for_prompt(pid, "how do I run the tests", budget_chars=600)
+    assert "pytest" in text and len(text) <= 700
+    assert mem.delete(pid, item["id"]) and not mem.delete(pid, item["id"])
+
+
+def test_memory_reaches_the_agent_and_is_learned_automatically(coder):
+    url, A, model, _ = coder
+    A.S.cfg["agent"]["auto_memory"] = True
+    p, root, sid = new_project(url, {"Makefile": "test:\n\tpython3 -c 'print(1)'\n", "app.py": "x = 1\n"})
+    r = requests.post(f"{url}/api/coder/projects/{p['id']}/memory", json={"text": "Always answer in Egyptian Arabic", "kind": "preference"}, headers=H)
+    assert r.status_code == 201
+    model.script += [
+        {"calls": [("read_file", {"path": "app.py"}), ("edit_file", {"path": "app.py", "old_string": "x = 1", "new_string": "x = 2"}),
+                   ("run_command", {"command": "make test"})]},
+        {"text": "تمام"},
+        {"text": '[{"text": "Tests run with `make test`", "kind": "command"}, {"text": "api key = sk-abcdefghijklmnopqrstuv", "kind": "fact"}]'},
+    ]
+    evs = run_stream(url, sid, "change x", mode="auto")
+    assert "Always answer in Egyptian Arabic" in model.requests[0]["messages"][0]["content"]
+    extraction = model.requests[-1]
+    assert extraction["stream"] is False and "make test" in extraction["messages"][1]["content"]
+    mem_ev = [e for e in evs if e["type"] == "memory"][0]
+    assert mem_ev["items"] == [{"text": "Tests run with `make test`", "kind": "command"}]  # the secret was refused
+    listed = requests.get(f"{url}/api/coder/projects/{p['id']}/memory").json()["memories"]
+    assert {m["text"] for m in listed} == {"Always answer in Egyptian Arabic", "Tests run with `make test`"}
+    mid = next(m["id"] for m in listed if m["kind"] == "command")
+    r = requests.patch(f"{url}/api/coder/projects/{p['id']}/memory/{mid}", json={"text": "Run tests: make test"}, headers=H)
+    assert r.json()["memory"]["text"] == "Run tests: make test"
+    assert requests.delete(f"{url}/api/coder/projects/{p['id']}/memory/{mid}", headers=H).json()["deleted"]
+    # a short chat with no real work does not trigger extraction
+    n = len(model.requests)
+    model.script += [{"text": "hi"}]
+    run_stream(url, sid, "hello", mode="auto")
+    assert len(model.requests) == n + 1

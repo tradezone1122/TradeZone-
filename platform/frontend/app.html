@@ -341,6 +341,19 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
 .agent-note{font-size:13.5px;color:var(--t3);margin:0 0 14px;display:flex;gap:8px;align-items:center}
 .agent-note svg{width:16px;height:16px}.agent-note.err{color:var(--danger)}
 .agent-note.check{color:var(--acc2)}
+.mem-list{max-height:48dvh;overflow-y:auto;margin:0 -4px}
+.mem{display:flex;gap:10px;align-items:flex-start;padding:10px 8px;border-bottom:1px solid var(--line)}
+.mem:last-child{border-bottom:0}
+.mem-kind{flex-shrink:0;font-size:11px;padding:2px 8px;border-radius:8px;background:var(--s2);color:var(--t2);margin-top:2px}
+.mem-kind.command{color:#86e8bf}.mem-kind.decision{color:#ffd08a}.mem-kind.preference{color:#b68cff}.mem-kind.gotcha{color:#ffa3a3}
+.mem-text{flex:1;min-width:0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.mem textarea{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:8px;font-size:14px;resize:vertical;outline:0}
+.mem-add{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--line2);margin-top:6px}
+.mem-add textarea{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:14px;min-height:60px;resize:vertical;outline:0}
+.mem-add-row{display:flex;gap:8px;align-items:center}
+.mem-add select{flex:1;height:36px;background:var(--s1);border:1px solid var(--line2);border-radius:10px;padding:0 10px;color:var(--t1)}
+.agent-note.memory{color:#b68cff;align-items:flex-start}
+.agent-note.memory ul{margin:2px 0 0;padding-inline-start:18px}
 .tool.task{border-color:rgba(182,140,255,.32)}
 .tool.task>.tool-head>svg:first-child{color:#b68cff}
 .task-kids{padding:8px 10px 2px;border-top:1px solid var(--line);background:var(--bg)}
@@ -567,12 +580,12 @@ const IMG_TYPES=['image/png','image/jpeg','image/webp','image/gif'];
 
 /* ───────── state & storage ───────── */
 const KEY='unified-ai.app.v1';
-const S={chats:[],agents:[],model:'',effort:'',autoSpeak:false,cur:null,pendingAgent:'general',agentsOpen:true,userName:'',agentPerm:'ask',pendingProject:null,planOpen:true,agentVerify:true,agentReview:true};
-try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);Object.assign(S,{chats:d.chats||[],agents:d.agents||[],model:d.model||'',effort:d.effort||'',autoSpeak:!!d.autoSpeak,agentsOpen:d.agentsOpen!==false,userName:d.userName||'',agentPerm:['ask','edits','auto'].includes(d.agentPerm)?d.agentPerm:'ask',agentVerify:d.agentVerify!==false,agentReview:d.agentReview!==false})}}catch(e){}
+const S={chats:[],agents:[],model:'',effort:'',autoSpeak:false,cur:null,pendingAgent:'general',agentsOpen:true,userName:'',agentPerm:'ask',pendingProject:null,planOpen:true,agentVerify:true,agentReview:true,agentMemory:true};
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);Object.assign(S,{chats:d.chats||[],agents:d.agents||[],model:d.model||'',effort:d.effort||'',autoSpeak:!!d.autoSpeak,agentsOpen:d.agentsOpen!==false,userName:d.userName||'',agentPerm:['ask','edits','auto'].includes(d.agentPerm)?d.agentPerm:'ask',agentVerify:d.agentVerify!==false,agentReview:d.agentReview!==false,agentMemory:d.agentMemory!==false})}}catch(e){}
 S.chats.forEach(c=>(c.msgs||[]).forEach(m=>{if(m.pending){m.pending=false;if(!m.content){m.err='http';m.errMsg='انقطع الرد قبل اكتماله.'}}}));
 let saveT=0,warnedSave=false;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{
-  const data=JSON.stringify({chats:S.chats.slice(0,300),agents:S.agents,model:S.model,effort:S.effort,autoSpeak:S.autoSpeak,agentsOpen:S.agentsOpen,userName:S.userName,agentPerm:S.agentPerm,agentVerify:S.agentVerify,agentReview:S.agentReview});
+  const data=JSON.stringify({chats:S.chats.slice(0,300),agents:S.agents,model:S.model,effort:S.effort,autoSpeak:S.autoSpeak,agentsOpen:S.agentsOpen,userName:S.userName,agentPerm:S.agentPerm,agentVerify:S.agentVerify,agentReview:S.agentReview,agentMemory:S.agentMemory});
   try{localStorage.setItem(KEY,data)}catch(e){if(!warnedSave){warnedSave=true;toast('تعذّر حفظ السجل في المتصفح — مساحة التخزين ممتلئة')}}
 },250)}
 const agents=()=>[...BUILTIN,...S.agents];
@@ -1185,7 +1198,7 @@ const CODER={enabled:false,canLink:false,maxMb:200,projects:[],loaded:false};
 const AG={chatId:null,sid:null,log:[],todos:[],running:false,ctrl:null,pending:new Set(),summaries:{},open:new Set(),closed:new Set(),nodes:new Map(),dirty:new Set(),raf:0};
 const MODE_NAMES={ask:'اسأل قبل التنفيذ',edits:'تعديل تلقائي',auto:'تلقائي بالكامل'};
 const MODE_DESC={ask:'يقرأ ويبحث وحده، ويستأذنك قبل أي تعديل أو أمر',edits:'يعدّل الملفات وحده، ويستأذنك قبل تشغيل الأوامر',auto:'ينفّذ كل شيء بدون سؤال — استخدمه بحذر'};
-const TOOL_META={list_files:['folder','عرض الملفات'],read_file:['file','قراءة'],glob:['search','بحث عن ملفات'],grep:['search','بحث في الكود'],edit_file:['edit','تعديل'],write_file:['pen','كتابة'],run_command:['code','تنفيذ'],web_fetch:['globe','جلب صفحة'],todo_write:['list','تحديث الخطة'],task:['brain','وكيل فرعي']};
+const TOOL_META={list_files:['folder','عرض الملفات'],read_file:['file','قراءة'],glob:['search','بحث عن ملفات'],grep:['search','بحث في الكود'],edit_file:['edit','تعديل'],write_file:['pen','كتابة'],run_command:['code','تنفيذ'],web_fetch:['globe','جلب صفحة'],todo_write:['list','تحديث الخطة'],task:['brain','وكيل فرعي'],memory_save:['book','حفظ في الذاكرة'],memory_search:['search','بحث في الذاكرة']};
 
 async function capi(path,{method='GET',json,body,headers}={}){
   const h={'X-Unified-Agent':'1',...(headers||{})};if(json!==undefined)h['Content-Type']='application/json';
@@ -1267,6 +1280,7 @@ function renderAgentBar(){
   bar.textContent='';const p=projectById(pid);
   const b1=el('button','abtn');b1.innerHTML=ic('cube');const nm=el('span',null,p?p.name:'مشروع محذوف');nm.dir='auto';b1.append(nm);b1.title='ملفات المشروع';b1.onclick=()=>p&&filesSheet(pid);bar.append(b1);
   const b2=el('button','abtn'+(S.agentPerm==='auto'?' warn':''));b2.innerHTML=ic('shield');b2.append(el('span',null,MODE_NAMES[S.agentPerm]+(S.agentVerify&&S.agentReview?' · تحقق ومراجعة':S.agentVerify?' · تحقق':S.agentReview?' · مراجعة':'')));b2.onclick=()=>modePop(b2);bar.append(b2);
+  if(p){const bm=el('button','abtn');bm.innerHTML=ic('book');bm.append(el('span',null,'الذاكرة'));bm.onclick=()=>memorySheet(pid);bar.append(bm)}
   const c=curChat();
   if(c&&c.mode==='agent'&&AG.chatId===c.id&&AG.todos.length){
     const done=AG.todos.filter(t=>t.status==='completed').length;
@@ -1285,11 +1299,36 @@ function modePop(anchor){
     const sw=(label,desc,key)=>{const b=el('button','menu-it');b.innerHTML=ic(key==='agentVerify'?'check':'search');const t=el('span');t.append(el('div',null,label));const d=el('div','opt-desc',desc);d.style.marginTop='0';t.append(d);t.style.flex='1';b.append(t);const k=el('i','sw'+(S[key]?' on':''));b.append(k);b.onclick=()=>{S[key]=!S[key];k.classList.toggle('on',S[key]);save();renderAgentBar()};p.append(b)};
     sw('تحقق إلزامي','لو عدّل ملفات لازم يشغّل اختبار قبل ما يخلّص','agentVerify');
     sw('مراجعة ذاتية','مراجع مستقل يدوّر على أخطاء في التعديلات','agentReview');
+    sw('ذاكرة تلقائية','يحفظ الدروس المهمة بعد كل مهمة للجلسات الجاية','agentMemory');
     L.append(p);return p;
   },{dim:false});
 }
 
 /* files viewer */
+const MEM_KINDS={fact:'معلومة',decision:'قرار',preference:'تفضيل',command:'أمر',gotcha:'تحذير'};
+function memorySheet(pid){
+  const p=projectById(pid);if(!p)return;
+  openLayer(L=>{
+    const s=el('div','sheet');s.append(el('div','grip'));
+    s.append(el('div','sheet-title','ذاكرة «'+p.name+'»'));
+    const hint=el('div','opt-desc','اللي هنا بيوصل للوكيل في كل جلسة على المشروع ده. احذف أي حاجة غلط أو قديمة.');hint.style.cssText='padding:0 6px 8px';s.append(hint);
+    const list=el('div','mem-list');list.textContent='…';s.append(list);
+    const render=items=>{list.textContent='';if(!items.length){list.append(el('div','empty-hist','لسه مفيش حاجة محفوظة.'));return}
+      items.slice().sort((a,b)=>b.updated-a.updated).forEach(m=>{
+        const r=el('div','mem');r.append(el('span','mem-kind '+m.kind,MEM_KINDS[m.kind]||m.kind));
+        const t=el('div','mem-text',m.text);t.dir='auto';r.append(t);
+        const ed=actBtn('edit','تعديل',()=>{const ta=el('textarea');ta.value=m.text;ta.dir='auto';t.replaceWith(ta);ta.focus();
+          ed.innerHTML=ic('check');ed.onclick=async()=>{try{await capi(`/projects/${pid}/memory/${m.id}`,{method:'PATCH',json:{text:ta.value}});load()}catch(e){toast(e.message)}}});
+        r.append(ed,delBtn('حذف',async()=>{try{await capi(`/projects/${pid}/memory/${m.id}`,{method:'DELETE'});load()}catch(e){toast(e.message)}}));
+        list.append(r)})};
+    const load=()=>capi(`/projects/${pid}/memory`).then(d=>render(d.memories||[])).catch(e=>{list.textContent=e.message});
+    const add=el('div','mem-add');const ta=el('textarea');ta.placeholder='اكتب حاجة عايز الوكيل يفتكرها دايمًا في المشروع ده…';ta.dir='auto';
+    const row=el('div','mem-add-row');const sel=el('select');Object.entries(MEM_KINDS).forEach(([k,v])=>{const o=el('option',null,v);o.value=k;sel.append(o)});
+    const btn=el('button','btn primary','حفظ');btn.onclick=async()=>{const v=ta.value.trim();if(!v)return;try{const r=await capi(`/projects/${pid}/memory`,{method:'POST',json:{text:v,kind:sel.value}});ta.value='';toast(r.created?'اتحفظت':'اتحدّثت ذكرى مشابهة');load()}catch(e){toast(e.message)}};
+    row.append(sel,btn);add.append(ta,row);s.append(add);
+    load();L.append(s);return s;
+  });
+}
 function filesSheet(pid){
   const p=projectById(pid);if(!p)return;
   openLayer(L=>{
@@ -1351,10 +1390,11 @@ function agentNode(it){
   else if(it.kind==='tool')n=it.name==='task'?taskNode(it):toolNode(it);
   else if(it.kind==='review'){n=el('div','card review '+(it.ok?'good':'bad'));const h=el('div','card-head');h.innerHTML=ic(it.ok?'check':'search');h.append(el('span',null,it.ok?'المراجعة الذاتية: لا توجد مشاكل':'المراجعة الذاتية لقت ملاحظات — الوكيل بيصلحها'));n.append(h);if(!it.ok){const md=el('div','md');md.dir='auto';md.innerHTML=mdHtml(it.text);n.append(md)}}
   else if(it.kind==='changes')n=changesNode(it);
+  else if(it.kind==='memory'){n=el('div','agent-note memory');n.innerHTML=ic('book');const w=el('div');w.append(el('div',null,'اتحفظ في ذاكرة المشروع للجلسات الجاية:'));const ul=el('ul');(it.items||[]).forEach(m=>{const li=el('li',null,m.text);li.dir='auto';ul.append(li)});w.append(ul);n.append(w)}
   else{n=el('div','agent-note'+(it.kind==='error'?' err':it.kind==='check'?' check':''));n.innerHTML=ic(it.kind==='error'?'warn':it.kind==='check'?'shield':'bulb');const t=el('span',null,it.text);t.dir='auto';n.append(t)}
   n.dataset.id=it.id;AG.nodes.set(it.id,n);return n;
 }
-function toolTarget(it){const a=it.args||{};switch(it.name){case 'run_command':return a.command||'';case 'grep':return (a.pattern||'')+(a.path&&a.path!=='.'?'  ·  '+a.path:'');case 'glob':return a.pattern||'';case 'web_fetch':return a.url||'';case 'todo_write':return '';case 'list_files':return a.path||'.';case 'task':return a.description||'';default:return a.path||a._raw||''}}
+function toolTarget(it){const a=it.args||{};switch(it.name){case 'run_command':return a.command||'';case 'grep':return (a.pattern||'')+(a.path&&a.path!=='.'?'  ·  '+a.path:'');case 'glob':return a.pattern||'';case 'web_fetch':return a.url||'';case 'todo_write':return '';case 'list_files':return a.path||'.';case 'task':return a.description||'';case 'memory_save':return a.text||'';case 'memory_search':return a.query||'';default:return a.path||a._raw||''}}
 function toolMetaText(it){const x=it.extra||{};switch(it.name){
   case 'read_file':return x.lines!=null?x.lines+' سطر':'';case 'edit_file':return x.added!=null?`+${x.added} −${x.removed}`:'';
   case 'write_file':return x.created?'ملف جديد':(x.lines!=null?x.lines+' سطر':'');case 'grep':case 'glob':return x.count!=null?x.count+' نتيجة':'';
@@ -1451,6 +1491,7 @@ function applyAgentEvent(log,ev){
     case 'tool_result':{const it=find(ev.id);if(it)Object.assign(it,{status:ev.status,output:ev.output||'',extra:ev.extra||{}});return ev.id}
     case 'notice':case 'error':case 'check':{const id=uid('n');log.push({kind:ev.type,id,text:ev.text});return id}
     case 'review':log.push({kind:'review',id:ev.id,text:ev.text,ok:ev.ok});return ev.id;
+    case 'memory':log.push({kind:'memory',id:ev.id,items:ev.items||[]});return ev.id;
     case 'changes':log.push({kind:'changes',id:ev.id,run_id:ev.run_id,files:ev.files,undoable:ev.undoable!==false,reverted:false});return ev.id;
   }
   return null;
@@ -1521,7 +1562,7 @@ async function agentSend(){
     S.chats.unshift(c);S.cur=c.id;S.pendingProject=null;detachAgent();AG.chatId=c.id;AG.sid=sess.id;
   }
   inp.value='';fit();pend.files=[];renderPend();c.updated=Date.now();S.chats.sort((a,b)=>b.updated-a.updated);save();renderAll();
-  agentStream(c,`/sessions/${c.sessionId}/run`,{method:'POST',json:{message,mode:S.agentPerm,model:S.model||null,effort:S.effort||null,verify:S.agentVerify,review:S.agentReview}});
+  agentStream(c,`/sessions/${c.sessionId}/run`,{method:'POST',json:{message,mode:S.agentPerm,model:S.model||null,effort:S.effort||null,verify:S.agentVerify,review:S.agentReview,memory:S.agentMemory}});
 }
 async function agentCancel(){
   if(!AG.sid)return;

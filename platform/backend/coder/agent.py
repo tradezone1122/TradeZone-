@@ -22,6 +22,7 @@ from pathlib import Path
 from .. import settings
 from ..router import RouteError
 from . import prompt as prompt_mod
+from . import memory as memory_mod
 from . import projects
 from .projects import PathError, relpath, resolve
 from .tools import EXEC, META, NET, READ, WRITE, Toolbox, clip, describe
@@ -47,7 +48,7 @@ PLAN_NUDGE = ("[Automatic check] Your plan still has unfinished items:\n{items}\
               "Finish them, or call todo_write to mark what is done and drop what no longer applies, then give your final answer.")
 REVIEW_NUDGE = ("[Automatic code review of your changes]\n{findings}\n\n"
                 "Fix every finding that is a real problem and verify again. If a finding is wrong, say why in one line. Then finish.")
-EXPLORE_TOOLS = {"list_files", "read_file", "glob", "grep"}
+EXPLORE_TOOLS = {"list_files", "read_file", "glob", "grep", "memory_search"}
 MAX_PARALLEL = 4
 TASK_SPEC = {"type": "function", "function": {
     "name": "task",
@@ -221,6 +222,8 @@ def apply_event(log: list[dict], ev: dict) -> list[dict]:
     elif t == "changes":
         log.append({"kind": "changes", "id": ev["id"], "run_id": ev["run_id"], "files": ev["files"],
                     "undoable": ev.get("undoable", True), "reverted": False})
+    elif t == "memory":
+        log.append({"kind": "memory", "id": ev["id"], "items": ev["items"]})
     elif t == "reverted":
         for item in log:
             if item.get("kind") == "changes" and item.get("run_id") == ev["run_id"]:
@@ -233,7 +236,7 @@ def apply_event(log: list[dict], ev: dict) -> list[dict]:
 class Run:
     def __init__(self, session: AgentSession, state, message: str, mode: str = "ask",
                  model: str | None = None, effort: str | None = None,
-                 verify: bool | None = None, review: bool | None = None):
+                 verify: bool | None = None, review: bool | None = None, auto_memory: bool | None = None):
         self.s = session
         self.state = state
         self.cfg = state.cfg.get("agent", {})
@@ -251,11 +254,13 @@ class Run:
         self.root = Path(rec["root"])
         self.project_name = rec["name"]
         secret_names = [u.get("api_key_env") for u in state.cfg.get("upstreams", []) if u.get("api_key_env")]
-        self.tools = Toolbox(self.root, self.cfg, on_todos=self._on_todos, secret_env_names=secret_names)
+        self.tools = Toolbox(self.root, self.cfg, on_todos=self._on_todos, secret_env_names=secret_names,
+                             memory_pid=session.project_id)
         self.tools.read_state = dict(session.read_state)
         self.run_id = _new_id("r_")
         self.verify = self.cfg.get("verify", True) if verify is None else bool(verify)
         self.review = self.cfg.get("review", True) if review is None else bool(review)
+        self.auto_memory = self.cfg.get("auto_memory", True) if auto_memory is None else bool(auto_memory)
         self.snap: dict[str, bytes | None] = {}
         self.snap_bytes = 0
         self.snap_complete = True
@@ -346,7 +351,9 @@ class Run:
                 s.title = " ".join(self.message.split())[:60]
             s.messages.append({"role": "user", "content": self.message})
         self.emit({"type": "user", "id": _new_id("u_"), "text": self.message})
-        system = prompt_mod.build(self.root, self.project_name)
+        system = prompt_mod.build(self.root, self.project_name,
+                                  memory=memory_mod.for_prompt(s.project_id, self.message))
+        self._turn_start = len(s.messages) - 1
         max_turns = int(self.cfg.get("max_turns", 60))
         for _ in range(max_turns):
             if self._cancel.is_set():
@@ -372,6 +379,7 @@ class Run:
             if not calls:
                 nudge = self._finish_check()
                 if not nudge:
+                    self._extract_memories()
                     return
                 with s.lock:
                     s.messages.append({"role": "user", "content": nudge})
@@ -586,13 +594,14 @@ class Run:
             self.emit({"type": "tool_result", "id": eid, "status": "error", "output": "prompt is required"})
             return "ERROR: task needs a prompt."
         secret_names = [u.get("api_key_env") for u in self.state.cfg.get("upstreams", []) if u.get("api_key_env")]
-        tb = Toolbox(self.root, self.cfg, secret_env_names=secret_names)
+        tb = Toolbox(self.root, self.cfg, secret_env_names=secret_names, memory_pid=self.s.project_id)
         if kind == "worker":
             tb.read_state = dict(self.tools.read_state)
             allowed = set(tb.names()) - {"todo_write"}
         else:
             allowed = set(EXPLORE_TOOLS)
-        system = prompt_mod.build(self.root, self.project_name, instructions=prompt_mod.SUB_INSTRUCTIONS[kind])
+        system = prompt_mod.build(self.root, self.project_name, instructions=prompt_mod.SUB_INSTRUCTIONS[kind],
+                                  memory=memory_mod.for_prompt(self.s.project_id, prompt))
         specs = [t for t in tb.specs() if t["function"]["name"] in allowed]
         msgs: list[dict] = [{"role": "user", "content": prompt}]
         steps, last_text = 0, ""
@@ -772,6 +781,53 @@ class Run:
                 manifest[rel] = entry
             (d / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), "utf-8")
         self.emit({"type": "changes", "id": _new_id("c_"), "run_id": self.run_id, "files": files, "undoable": undoable})
+
+    # long-term memory
+    def _extract_memories(self) -> None:
+        if not self.auto_memory or self.step < 3 or self._cancel.is_set():
+            return
+        with self.s.lock:
+            run_msgs = self.s.messages[getattr(self, "_turn_start", 0):]
+        transcript = clip("\n\n".join(self._render(m) for m in run_msgs), 40_000)
+        existing = memory_mod.load(self.s.project_id)
+        known = "\n".join(f"- {i['text']}" for i in existing[-60:]) or "(none)"
+        req = {"messages": [
+            {"role": "system", "content": "You maintain the long-term memory of a software project for an AI engineer who will work on it again later."},
+            {"role": "user", "content":
+                "From this work session, extract at most 4 durable, non-obvious lessons worth remembering for FUTURE sessions on this "
+                "project: commands that build/test/run it, conventions, architecture decisions, user preferences, pitfalls. Skip anything "
+                "already in memory, anything obvious from the code, temporary task progress, and secrets.\n\n"
+                f"Already in memory:\n{known}\n\nSession:\n{transcript}\n\n"
+                'Reply with ONLY a JSON array like [{"text": "...", "kind": "command"}] using kinds fact, decision, preference, command, '
+                "gotcha — or [] if nothing is worth saving."}],
+               "stream": False, "max_tokens": 800, "temperature": 0.2}
+        if self.model:
+            req["model"] = self.model
+        try:
+            status, data = self.state.router.complete(req)
+            raw = data["choices"][0]["message"]["content"] if status == 200 else ""
+        except Exception:
+            return
+        m = re.search(r"\[[\s\S]*\]", raw or "")
+        if not m:
+            return
+        try:
+            items = json.loads(m.group(0))
+        except ValueError:
+            return
+        saved = []
+        from .tools import SECRET_VALUE
+        for it in items[:4] if isinstance(items, list) else []:
+            if not isinstance(it, dict) or SECRET_VALUE.search(str(it.get("text", ""))):
+                continue
+            try:
+                item, created = memory_mod.add(self.s.project_id, it.get("text", ""), it.get("kind", "fact"), source="auto")
+            except ValueError:
+                continue
+            if created:
+                saved.append({"text": item["text"], "kind": item["kind"]})
+        if saved:
+            self.emit({"type": "memory", "id": _new_id("m_"), "items": saved})
 
     # context management
     def _estimate(self, messages: list[dict]) -> int:

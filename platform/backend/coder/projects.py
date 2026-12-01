@@ -128,6 +128,7 @@ def delete(pid: str) -> bool:
         _save(data)
     if rec.get("managed"):
         shutil.rmtree(projects_dir() / pid, ignore_errors=True)
+    (settings.STORAGE / "agent_memory" / f"{pid}.json").unlink(missing_ok=True)
     return True
 
 

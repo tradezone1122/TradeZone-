@@ -119,7 +119,7 @@ def _html_to_text(raw: str) -> str:
 
 class Toolbox:
     def __init__(self, root: Path, cfg: dict | None = None, on_todos: Callable[[list], None] | None = None,
-                 secret_env_names: list[str] | None = None):
+                 secret_env_names: list[str] | None = None, memory_pid: str | None = None):
         self.root = root.resolve()
         self.cfg = cfg or {}
         self.on_todos = on_todos or (lambda todos: None)
@@ -159,6 +159,18 @@ class Toolbox:
                                "status": {"type": "string", "enum": ["pending", "in_progress", "completed"]}},
                                "required": ["content", "status"]}}}, ["todos"]),
         }
+        self.memory_pid = memory_pid
+        if memory_pid:
+            self._tools["memory_save"] = (META, self.memory_save,
+                "Save one durable, non-obvious lesson about THIS project for future sessions: a command that builds/tests it, a convention, "
+                "an architecture decision, a user preference, or a pitfall you hit. One fact per call, self-contained. Never save secrets, "
+                "task progress, or things obvious from reading the code. Near-duplicates update the existing memory.",
+                {"text": {"type": "string"}, "kind": {"type": "string", "enum": ["fact", "decision", "preference", "command", "gotcha"]}},
+                ["text", "kind"])
+            self._tools["memory_search"] = (READ, self.memory_search,
+                "Search the project's long-term memory from earlier sessions (relevant memories are already shown in your instructions; "
+                "use this for anything else).",
+                {"query": {"type": "string"}}, ["query"])
 
     # ── registry ──────────────────────────────────────────────────────────────
     def names(self) -> list[str]:
@@ -477,6 +489,33 @@ class Toolbox:
         note = "" if sum(t["status"] == "in_progress" for t in clean) <= 1 else " Note: keep only one item in_progress."
         return ToolResult(True, f"Plan updated: {done}/{len(clean)} done." + (f" Now: {cur}." if cur else "") + note,
                           {"todos": clean})
+
+
+def _memory_methods():
+    from . import memory as mem
+
+    def memory_save(self, text: str, kind: str = "fact") -> ToolResult:
+        if SECRET_VALUE.search(str(text)):
+            raise ToolFailure("That looks like it contains a secret (key/token/password); memories must not store secrets.")
+        try:
+            item, created = mem.add(self.memory_pid, text, kind, source="agent")
+        except ValueError as e:
+            raise ToolFailure(str(e))
+        return ToolResult(True, f"{'Saved' if created else 'Updated existing'} memory [{item['kind']}]: {item['text']}",
+                          {"memory": item, "created": created})
+
+    def memory_search(self, query: str) -> ToolResult:
+        hits = mem.search(self.memory_pid, str(query), k=10)
+        if not hits:
+            return ToolResult(True, "(no matching memories)", {"count": 0})
+        return ToolResult(True, "\n".join(f"- [{it['kind']}] {it['text']}" for _, it in hits), {"count": len(hits)})
+
+    return memory_save, memory_search
+
+
+SECRET_VALUE = re.compile(r"(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|"
+                          r"(api[_-]?key|token|password|secret)\s*[:=]\s*\S{8,})", re.I)
+Toolbox.memory_save, Toolbox.memory_search = _memory_methods()
 
 
 def describe(name: str, args: dict) -> str:

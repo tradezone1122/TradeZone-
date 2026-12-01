@@ -20,6 +20,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
 from . import agent, projects
+from . import memory as memory_mod
 from .projects import PathError
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
@@ -141,6 +142,31 @@ def routes(get_state):
         return JSONResponse({"path": request.query_params["path"], "binary": False,
                              "content": data.decode("utf-8", "replace"), "size": p.stat().st_size})
 
+    async def memory_list(request, state):
+        rec = projects.get(request.path_params["pid"])
+        return JSONResponse({"memories": memory_mod.load(rec["id"])})
+
+    async def memory_add(request, state):
+        rec = projects.get(request.path_params["pid"])
+        b = await _json(request)
+        try:
+            item, created = memory_mod.add(rec["id"], b.get("text", ""), b.get("kind", "fact"), source="user")
+        except ValueError as e:
+            return _err(str(e))
+        return JSONResponse({"memory": item, "created": created}, status_code=201 if created else 200)
+
+    async def memory_edit(request, state):
+        rec = projects.get(request.path_params["pid"])
+        b = await _json(request)
+        try:
+            return JSONResponse({"memory": memory_mod.update(rec["id"], request.path_params["mid"], b.get("text"), b.get("kind"))})
+        except ValueError as e:
+            return _err(str(e))
+
+    async def memory_delete(request, state):
+        rec = projects.get(request.path_params["pid"])
+        return JSONResponse({"deleted": memory_mod.delete(rec["id"], request.path_params["mid"])})
+
     async def session_list(request, state):
         return JSONResponse({"sessions": agent.list_sessions(request.query_params.get("project"))})
 
@@ -183,7 +209,7 @@ def routes(get_state):
             return _err("message must be 1-200000 characters")
         run = agent.start_run(s, state, message, mode=str(b.get("mode", "ask")),
                               model=b.get("model") or None, effort=b.get("effort") or None,
-                              verify=b.get("verify"), review=b.get("review"))
+                              verify=b.get("verify"), review=b.get("review"), auto_memory=b.get("memory"))
         q = run.subscribe()
         run.start()
         return StreamingResponse(_stream(run, q), media_type="text/event-stream",
@@ -226,6 +252,10 @@ def routes(get_state):
         Route(f"{P}/projects/{{pid}}/download", wrap(project_download)),
         Route(f"{P}/projects/{{pid}}/tree", wrap(project_tree)),
         Route(f"{P}/projects/{{pid}}/file", wrap(project_file)),
+        Route(f"{P}/projects/{{pid}}/memory", wrap(memory_list)),
+        Route(f"{P}/projects/{{pid}}/memory", wrap(memory_add), methods=["POST"]),
+        Route(f"{P}/projects/{{pid}}/memory/{{mid}}", wrap(memory_edit), methods=["PATCH"]),
+        Route(f"{P}/projects/{{pid}}/memory/{{mid}}", wrap(memory_delete), methods=["DELETE"]),
         Route(f"{P}/sessions", wrap(session_list)),
         Route(f"{P}/sessions", wrap(session_create), methods=["POST"]),
         Route(f"{P}/sessions/{{sid}}", wrap(session_get)),
