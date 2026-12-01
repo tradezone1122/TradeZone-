@@ -1,0 +1,28 @@
+# run mode=direct kernel=mac4n B=1 d=8192 layers=715 model=24.01GB io_threads=4 ring=4 chunk=4MiB omp=4
+pass=0 time=8.456s storage_read=2.84GB/s tokens/s=0.1183 s/token=8.456 io_stall=71.5% compute=2.401s (20.0 Gweight-op/s) checksum=382.188743
+max_rss=130MB (model file 24.01GB, i.e. RAM/model = 0.005)
+# run mode=direct kernel=mac4n B=8 d=8192 layers=715 model=24.01GB io_threads=4 ring=4 chunk=4MiB omp=4
+pass=0 time=10.646s storage_read=2.26GB/s tokens/s=0.7515 s/token=1.331 io_stall=70.1% compute=3.169s (121.1 Gweight-op/s) checksum=1904.240326
+max_rss=131MB (model file 24.01GB, i.e. RAM/model = 0.005)
+# run mode=direct kernel=mac4n B=32 d=8192 layers=715 model=24.01GB io_threads=4 ring=4 chunk=4MiB omp=4
+pass=0 time=10.734s storage_read=2.24GB/s tokens/s=2.9811 s/token=0.335 io_stall=23.4% compute=8.197s (187.3 Gweight-op/s) checksum=2637.493675
+max_rss=133MB (model file 24.01GB, i.e. RAM/model = 0.006)
+# run mode=direct kernel=mac4n B=64 d=8192 layers=715 model=24.01GB io_threads=4 ring=4 chunk=4MiB omp=4
+pass=0 time=14.550s storage_read=1.65GB/s tokens/s=4.3986 s/token=0.227 io_stall=0.4% compute=14.379s (213.6 Gweight-op/s) checksum=1903.496285
+max_rss=135MB (model file 24.01GB, i.e. RAM/model = 0.006)
+# run mode=direct kernel=mac4n B=128 d=8192 layers=715 model=24.01GB io_threads=4 ring=4 chunk=4MiB omp=4
+pass=0 time=28.854s storage_read=0.83GB/s tokens/s=4.4361 s/token=0.225 io_stall=0.1% compute=28.761s (213.5 Gweight-op/s) checksum=6893.279299
+max_rss=139MB (model file 24.01GB, i.e. RAM/model = 0.006)
+# run mode=direct kernel=mac4n B=256 d=8192 layers=715 model=24.01GB io_threads=4 ring=4 chunk=4MiB omp=4
+pass=0 time=68.585s storage_read=0.35GB/s tokens/s=3.7326 s/token=0.268 io_stall=0.0% compute=68.503s (179.3 Gweight-op/s) checksum=4268.171361
+max_rss=148MB (model file 24.01GB, i.e. RAM/model = 0.006)
+# run mode=direct kernel=lut B=32 d=8192 layers=715 model=24.01GB io_threads=4 ring=4 chunk=4MiB omp=4
+pass=0 time=11.639s storage_read=2.06GB/s tokens/s=2.7494 s/token=0.364 io_stall=9.8% compute=10.477s (146.6 Gweight-op/s) checksum=-1073.782427
+max_rss=133MB (model file 24.01GB, i.e. RAM/model = 0.006)
+# run mode=mmap kernel=mac4n B=1 d=8192 layers=715 model=24.01GB io_threads=4 ring=4 chunk=4MiB omp=4
+pass=0 time=17.711s storage_read=1.36GB/s tokens/s=0.0565 s/token=17.711 io_stall=0.0% compute=17.711s (2.7 Gweight-op/s) checksum=382.188743
+pass=1 time=20.566s storage_read=1.17GB/s tokens/s=0.0486 s/token=20.566 io_stall=0.0% compute=20.565s (2.3 Gweight-op/s) checksum=513.761292
+max_rss=13574MB (model file 24.01GB, i.e. RAM/model = 0.565)
+# run mode=direct kernel=mac4n B=32 d=8192 layers=715 model=24.01GB io_threads=2 ring=8 chunk=4MiB omp=4
+pass=0 time=26.612s storage_read=0.90GB/s tokens/s=1.2025 s/token=0.832 io_stall=71.1% compute=7.686s (199.8 Gweight-op/s) checksum=2637.493675
+max_rss=261MB (model file 24.01GB, i.e. RAM/model = 0.011)

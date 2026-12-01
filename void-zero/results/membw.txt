@@ -1,0 +1,1 @@
+membw: 4096 MiB read, best 0.101 s -> 42.71 GB/s (threads=4, sink=0)

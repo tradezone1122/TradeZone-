@@ -1,0 +1,45 @@
+=== Target: 2 TB model file, dense, every weight touched per token ===
+
+-- file stored as FP16 (2 B/weight): 1.0 T parameters; 2.0 TFLOP (= 1.0 T MAC) per token
+storage                                   B=1 s/token     B*  best tok/s (B=B*)
+USB 3.2 Gen2 external SSD (~1.0 GB/s)          2000.0  430.0             0.2150
+this VM's disk (measured, 2.7 GB/s)             740.7  159.3             0.2147
+PCIe 4.0 x4 NVMe (~7 GB/s)                      285.7   61.4             0.2135
+PCIe 5.0 x4 NVMe (~14 GB/s)                     142.9   30.7             0.2100
+4x PCIe 5.0 NVMe RAID-0 (~50 GB/s)               40.0    8.6             0.2000
+
+-- file stored as INT8 (1 B/weight): 2.0 T parameters; 4.0 TFLOP (= 2.0 T MAC) per token
+storage                                   B=1 s/token     B*  best tok/s (B=B*)
+USB 3.2 Gen2 external SSD (~1.0 GB/s)          2000.0  215.0             0.1075
+this VM's disk (measured, 2.7 GB/s)             740.7   79.6             0.1066
+PCIe 4.0 x4 NVMe (~7 GB/s)                      285.7   30.7             0.1050
+PCIe 5.0 x4 NVMe (~14 GB/s)                     142.9   15.4             0.1050
+4x PCIe 5.0 NVMe RAID-0 (~50 GB/s)               40.0    4.3             0.1000
+
+-- file stored as 4-bit (0.5 B/weight): 4.0 T parameters; 8.0 TFLOP (= 4.0 T MAC) per token
+storage                                   B=1 s/token     B*  best tok/s (B=B*)
+USB 3.2 Gen2 external SSD (~1.0 GB/s)          2000.0  107.5             0.0535
+this VM's disk (measured, 2.7 GB/s)             740.7   39.8             0.0526
+PCIe 4.0 x4 NVMe (~7 GB/s)                      285.7   15.4             0.0525
+PCIe 5.0 x4 NVMe (~14 GB/s)                     142.9    7.7             0.0490
+4x PCIe 5.0 NVMe RAID-0 (~50 GB/s)               40.0    2.1             0.0500
+
+=== Sparse access (MoE / activation sparsity): only a fraction of bytes per token ===
+(2 TB 4-bit file; fraction values are illustrative, real ones depend on the model)
+ active fraction  NVMe5 s/token  4xNVMe5 s/token  USB s/token
+            1.00         142.86            40.00       2000.0
+            0.10          14.29             4.00        200.0
+            0.05           7.14             2.00        100.0
+            0.02           2.86             0.80         40.0
+
+=== Speculative verify: expected tokens per sweep for k drafts, acceptance a ===
+   k    a=0.5    a=0.7    a=0.8    a=0.9
+   0     1.00     1.00     1.00     1.00
+   1     1.50     1.70     1.80     1.90
+   4     1.94     2.77     3.36     4.10
+   8     2.00     3.20     4.33     6.13
+  16     2.00     3.33     4.89     8.33
+  32     2.00     3.33     5.00     9.69
+  64     2.00     3.33     5.00     9.99
+note: tokens/sweep saturates at 1/(1-a); a linear chain of drafts cannot use a large B*.
+      tree drafts (SpecExec-style) raise the ceiling; acceptance must be measured per model.

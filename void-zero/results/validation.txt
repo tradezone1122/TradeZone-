@@ -1,0 +1,8 @@
+model vs measurement, 24.0 GB synthetic 4-bit model (48.0 B weights)
+   B   pred s           meas s     err  bound
+   1     8.89        8.46/8.84      3%  storage
+   8     8.89      10.65/10.87    -17%  storage
+  32     8.89      10.73/10.52    -16%  storage
+  64    14.28      14.55/13.65      1%  compute
+ 128    28.57            28.85     -1%  compute
+ 256    57.13            68.58    -17%  compute
