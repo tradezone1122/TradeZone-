@@ -1,0 +1,8 @@
+only-tok_embd-q4 abl.vzm                            ppl= 18.2347  (2044 predicted tokens, 19.2s, file 457 MB)
+only-wq-q4 abl.vzm                            ppl= 17.5782  (2044 predicted tokens, 17.6s, file 516 MB)
+only-wk-q4 abl.vzm                            ppl= 17.6021  (2044 predicted tokens, 16.9s, file 524 MB)
+only-wv-q4 abl.vzm                            ppl= 17.8722  (2044 predicted tokens, 17.5s, file 524 MB)
+only-wo-q4 abl.vzm                            ppl= 17.6968  (2044 predicted tokens, 18.2s, file 516 MB)
+only-w_gate-q4 abl.vzm                            ppl= 17.6002  (2044 predicted tokens, 20.5s, file 473 MB)
+[import] 200/290 tensors (19s)only-w_up-q4 abl.vzm                            ppl= 18.0675  (2044 predicted tokens, 18.6s, file 473 MB)
+[import] 200/290 tensors (19s)only-w_down-q4 abl.vzm                            ppl= 18.5341  (2044 predicted tokens, 19.7s, file 473 MB)

@@ -1,0 +1,55 @@
+{
+ "file": "olmoe-1b-7b-q4.vzm",
+ "file_bytes": 4004646912,
+ "composition": {
+  "tensor_bytes": 4002717696,
+  "expert_bytes": 3623878656,
+  "global_bytes": 218931200,
+  "dense_layer_bytes": 159907840
+ },
+ "prompt_tokens": 64,
+ "gen": 32,
+ "cgroup_limit_mb": 6144,
+ "runs": [
+  {
+   "expert_cache_slots": 512,
+   "resident_weight_bytes": 2060853248.0,
+   "ttft_s": 2.4560664410000754,
+   "prefill_bytes_read": 3664650240.0,
+   "prefill_expert_touched_bytes": 3255828480.0,
+   "decode_tok_s": 8.92798903173264,
+   "decode_s_per_token": 0.11200730606250886,
+   "bytes_read_per_token": 230992384.0,
+   "expert_bytes_read_per_token": 71553024.0,
+   "expert_touched_per_token": 452984832.0,
+   "expert_touched_fraction_of_experts": 0.125,
+   "read_fraction_of_file": 0.057681086267013196,
+   "expert_hit_rate": 0.842041015625,
+   "io_wait_share": 0.523396707314438,
+   "storage_GBps": 2.0622974707657744,
+   "rss_peak_mb": 2260.59765625,
+   "cgroup_max_usage_mb": 2186.64453125,
+   "text": " the Royal Court Theatre . He also appeared in the television series The Bill , The Bill , The Bill , The Bill , The Bill , The Bill , The Bill"
+  },
+  {
+   "expert_cache_slots": 1024,
+   "resident_weight_bytes": 3872792576.0,
+   "ttft_s": 2.083759463000206,
+   "prefill_bytes_read": 3659653120.0,
+   "prefill_expert_touched_bytes": 3255828480.0,
+   "decode_tok_s": 9.214492959502396,
+   "decode_s_per_token": 0.10852469087501504,
+   "bytes_read_per_token": 159992320.0,
+   "expert_bytes_read_per_token": 552960.0,
+   "expert_touched_per_token": 452984832.0,
+   "expert_touched_fraction_of_experts": 0.125,
+   "read_fraction_of_file": 0.03995166702976485,
+   "expert_hit_rate": 0.998779296875,
+   "io_wait_share": 0.5692594152015543,
+   "storage_GBps": 1.4742481062144543,
+   "rss_peak_mb": 3656.25390625,
+   "cgroup_max_usage_mb": 3585.765625,
+   "text": " the Royal Court Theatre . He also appeared in the television series The Bill , The Bill , The Bill , The Bill , The Bill , The Bill , The Bill"
+  }
+ ]
+}

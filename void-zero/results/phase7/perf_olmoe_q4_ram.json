@@ -1,0 +1,35 @@
+{
+ "file": "olmoe-1b-7b-q4.vzm",
+ "file_bytes": 4004646912,
+ "mode": "ram",
+ "open_s": 2.846985434999624,
+ "open_bytes_read": 4004646912.0,
+ "resident_weight_bytes": 4004646912.0,
+ "kv_cache_bytes_allocated": 27262976.0,
+ "kv_bytes_per_token": 262144.0,
+ "rss_before_open_mb": 275.81640625,
+ "rss_mb": 4119.93359375,
+ "rss_peak_mb": 4119.93359375,
+ "threads": 4,
+ "runs": [
+  {
+   "prefill_tokens": 64,
+   "ttft_s": 0.9087731839999833,
+   "prefill_tok_s": 70.42461323330727,
+   "prefill_bytes_read": 0.0,
+   "prefill_io_wait_s": 0.0,
+   "prefill_matmul_s": 0.8282980890235194,
+   "decode_tokens": 32,
+   "decode_tok_s": 26.148817276243413,
+   "decode_ms_mean": 38.24264743738581,
+   "decode_ms_p50": 36.369396500049334,
+   "decode_ms_p95": 47.346419600035,
+   "decode_bytes_read_per_token": 0.0,
+   "decode_io_wait_s": 0.0,
+   "decode_matmul_s": 1.1306559809499959,
+   "decode_attn_s": 0.049046983009247924,
+   "decode_storage_GBps": 0.0,
+   "cpu_utilisation_cores": 3.951629190086897
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "file": "qwen2.5-0.5b-q4mix.vzm",
+ "file_bytes": 452440064,
+ "mode": "ram",
+ "open_s": 0.20975299500014444,
+ "open_bytes_read": 452440064.0,
+ "resident_weight_bytes": 452440064.0,
+ "kv_cache_bytes_allocated": 26148864.0,
+ "kv_bytes_per_token": 24576.0,
+ "rss_before_open_mb": 342.578125,
+ "rss_mb": 824.80859375,
+ "rss_peak_mb": 824.80859375,
+ "threads": 4,
+ "runs": [
+  {
+   "prefill_tokens": 1024,
+   "ttft_s": 7.196981269999924,
+   "prefill_tok_s": 142.28187646791122,
+   "prefill_bytes_read": 0.0,
+   "prefill_io_wait_s": 0.0,
+   "prefill_matmul_s": 4.197491728998102,
+   "decode_tokens": 32,
+   "decode_tok_s": 41.534403279728714,
+   "decode_ms_mean": 24.076426312547028,
+   "decode_ms_p50": 23.538765999774114,
+   "decode_ms_p95": 26.751188599814668,
+   "decode_bytes_read_per_token": 0.0,
+   "decode_io_wait_s": 0.0,
+   "decode_matmul_s": 0.5571560739836059,
+   "decode_attn_s": 0.19040922099702584,
+   "decode_storage_GBps": 0.0,
+   "cpu_utilisation_cores": 3.7580813637696933
+  }
+ ]
+}

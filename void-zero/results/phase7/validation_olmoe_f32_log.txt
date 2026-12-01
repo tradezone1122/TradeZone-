@@ -1,0 +1,22 @@
+[vz] olmoe-1b-7b-f32.vzm done
+[ref] 'The capital of France is' done (210s)
+[ref] 'def fibonacci(n):\n    """Retur' done (414s)
+[ref] 'In 1969, the first humans to w' done (474s)
+
+=== olmoe-1b-7b-f32.vzm ===
+kind           max_abs   mean_abs        rel   cos_min
+embed        0.000e+00  0.000e+00  0.000e+00  1.000000  'The capital of Franc' l=-1
+attn_norm    7.153e-07  8.731e-08  6.775e-07  1.000000  'def fibonacci(n):\n  ' l=15
+attn_out     1.853e-07  1.472e-08  1.296e-06  1.000000  'def fibonacci(n):\n  ' l=12
+router       1.466e-05  1.846e-06  1.888e-06  1.000000  'The capital of Franc' l=15
+mlp_out      1.341e-06  5.170e-09  1.548e-06  1.000000  'In 1969, the first h' l=5
+layer_out    2.378e-05  1.528e-07  1.169e-06  1.000000  'def fibonacci(n):\n  ' l=15
+final_norm   3.109e-04  1.418e-06  1.741e-06  1.000000  'def fibonacci(n):\n  ' l=-1
+logits       6.819e-05  1.886e-06  9.464e-07  1.000000  
+router top-8 expert-set agreement: min 1.000 mean 1.0000
+  'The capital of France is'       top1=1.000 top10_overlap=1.000 greedy_identical=24/24  vz=' Paris.\n\nThe capital of the United State'
+  'def fibonacci(n):\n    """Ret'  top1=1.000 top10_overlap=1.000 greedy_identical=24/24  vz='    if n < 0:\n        raise ValueError("'
+  'In 1969, the first humans to'   top1=1.000 top10_overlap=1.000 greedy_identical=24/24  vz=' Neil Armstrong and Buzz Aldrin.\n\nThe fi'
+note: greedy agreement is measured for the FIRST --vzm file (teacher forcing on its tokens)
+
+[validate] wrote results/phase7/validation_olmoe_f32.json

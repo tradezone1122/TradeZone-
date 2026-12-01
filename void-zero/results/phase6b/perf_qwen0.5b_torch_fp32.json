@@ -1,0 +1,19 @@
+{
+ "engine": "transformers 5.25.0 / torch 2.15.0+cu132 fp32 eager, 4 threads",
+ "prompt_tokens": 128,
+ "gen": 64,
+ "runs": [
+  {
+   "ttft_s": 0.34750379900015105,
+   "prefill_tok_s": 368.3412968959927,
+   "decode_tok_s": 17.121780981076036,
+   "decode_ms_mean": 58.40513910937517
+  },
+  {
+   "ttft_s": 0.33500229599985687,
+   "prefill_tok_s": 382.0869335177771,
+   "decode_tok_s": 16.93203099458936,
+   "decode_ms_mean": 59.059660375034184
+  }
+ ]
+}

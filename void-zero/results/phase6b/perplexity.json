@@ -1,0 +1,36 @@
+{
+ "dataset": "wikitext-2-raw-v1 test",
+ "tokens": 8192,
+ "ctx": 512,
+ "results": {
+  "torch-fp32": {
+   "ppl": 20.28876981871939,
+   "predicted": 8176,
+   "seconds": 32.1479115486145
+  },
+  "qwen2.5-0.5b-f32.vzm": {
+   "ppl": 20.288770177781174,
+   "predicted": 8176,
+   "seconds": 52.04099702835083,
+   "file_bytes": 1976340480
+  },
+  "qwen2.5-0.5b-q8.vzm": {
+   "ppl": 20.369816392144116,
+   "predicted": 8176,
+   "seconds": 62.87190508842468,
+   "file_bytes": 525381632
+  },
+  "qwen2.5-0.5b-q4mix.vzm": {
+   "ppl": 20.864517589391916,
+   "predicted": 8176,
+   "seconds": 63.762699604034424,
+   "file_bytes": 452440064
+  },
+  "qwen2.5-0.5b-q4.vzm": {
+   "ppl": 24.24070927112388,
+   "predicted": 8176,
+   "seconds": 64.51769804954529,
+   "file_bytes": 278401024
+  }
+ }
+}

@@ -1,0 +1,64 @@
+[ref] transformers reference loaded (16.7s)
+[ref] reference outputs computed (26.9s)
+
+=== qwen2.5-0.5b-f32.vzm ===
+kind           max_abs   mean_abs        rel   cos_min   worst at
+embed        0.000e+00  0.000e+00  0.000e+00  1.000000   'The capital of Franc' l=-1
+attn_norm    8.068e-04  2.827e-06  9.867e-06  1.000000   'In 1969, the first h' l=22
+attn_out     1.030e-04  1.396e-06  2.018e-05  1.000000   'In 1969, the first h' l=22
+mlp_out      2.489e-03  5.536e-06  2.877e-05  1.000000   'In 1969, the first h' l=22
+layer_out    3.662e-03  2.407e-06  1.233e-05  1.000000   'In 1969, the first h' l=21
+final_norm   7.324e-04  1.564e-05  4.521e-06  1.000000   'In 1969, the first h' l=-1
+logits       3.426e-04  7.207e-06  4.440e-06  1.000000   
+  'The capital of France is'       top1=1.000 top10_overlap=1.000 top10_order=1.000 greedy_identical=32/32
+  'def fibonacci(n):\n    """Ret'  top1=1.000 top10_overlap=1.000 top10_order=1.000 greedy_identical=32/32
+  'Water boils at a temperature'   top1=1.000 top10_overlap=1.000 top10_order=1.000 greedy_identical=32/32
+  'In 1969, the first humans to'   top1=1.000 top10_overlap=1.000 top10_order=1.000 greedy_identical=32/32
+  'مرحبا، اسمي'                    top1=1.000 top10_overlap=1.000 top10_order=1.000 greedy_identical=32/32
+
+=== qwen2.5-0.5b-q8.vzm ===
+kind           max_abs   mean_abs        rel   cos_min   worst at
+embed        2.208e-04  7.495e-05  6.054e-03  0.999979   'Water boils at a tem' l=-1
+attn_norm    9.254e+00  8.611e-02  1.626e-01  0.933065   'مرحبا، اسمي' l=22
+attn_out     9.813e-01  4.032e-02  4.309e-01  0.857718   'The capital of Franc' l=22
+mlp_out      2.014e+01  9.223e-02  2.741e-01  0.771142   'مرحبا، اسمي' l=22
+layer_out    2.286e+01  1.144e-01  1.662e-01  0.942429   'The capital of Franc' l=21
+final_norm   1.095e+01  6.884e-01  1.266e-01  0.974172   'Water boils at a tem' l=-1
+logits       4.316e+00  2.391e-01  1.081e-01  0.955223   
+  'The capital of France is'       top1=1.000 top10_overlap=0.880 top10_order=0.000 greedy_identical=32/32
+  'def fibonacci(n):\n    """Ret'  top1=0.923 top10_overlap=0.969 top10_order=0.308 greedy_identical=3/32
+  'Water boils at a temperature'   top1=1.000 top10_overlap=0.867 top10_order=0.000 greedy_identical=32/32
+  'In 1969, the first humans to'   top1=0.938 top10_overlap=0.981 top10_order=0.062 greedy_identical=17/32
+  'مرحبا، اسمي'                    top1=1.000 top10_overlap=0.850 top10_order=0.167 greedy_identical=3/32
+
+=== qwen2.5-0.5b-q4mix.vzm ===
+kind           max_abs   mean_abs        rel   cos_min   worst at
+embed        2.208e-04  7.495e-05  6.054e-03  0.999979   'Water boils at a tem' l=-1
+attn_norm    2.267e+01  3.375e-01  3.543e-01  0.784748   'Water boils at a tem' l=23
+attn_out     1.268e+00  1.148e-01  6.510e-01  0.732849   'Water boils at a tem' l=22
+mlp_out      2.149e+01  2.470e-01  4.997e-01  0.801509   'The capital of Franc' l=22
+layer_out    8.257e+01  3.649e-01  5.997e-01  0.900233   'Water boils at a tem' l=21
+final_norm   8.648e+01  2.124e+00  4.236e-01  0.668523   'Water boils at a tem' l=-1
+logits       1.557e+01  8.207e-01  4.182e-01  0.396482   
+  'The capital of France is'       top1=1.000 top10_overlap=0.740 top10_order=0.000 greedy_identical=5/32
+  'def fibonacci(n):\n    """Ret'  top1=0.846 top10_overlap=0.846 top10_order=0.000 greedy_identical=3/32
+  'Water boils at a temperature'   top1=1.000 top10_overlap=0.717 top10_order=0.000 greedy_identical=4/32
+  'In 1969, the first humans to'   top1=0.875 top10_overlap=0.875 top10_order=0.062 greedy_identical=32/32
+  'مرحبا، اسمي'                    top1=0.667 top10_overlap=0.650 top10_order=0.000 greedy_identical=4/32
+
+=== qwen2.5-0.5b-q4.vzm ===
+kind           max_abs   mean_abs        rel   cos_min   worst at
+embed        4.883e-03  9.633e-04  8.393e-02  0.996125   'The capital of Franc' l=-1
+attn_norm    2.264e+01  7.136e-01  6.779e-01  0.303517   'Water boils at a tem' l=23
+attn_out     4.352e+00  2.721e-01  2.868e+00 -0.013382   'The capital of Franc' l=22
+mlp_out      2.740e+01  6.619e-01  8.669e-01  0.036739   'Water boils at a tem' l=22
+layer_out    2.488e+01  1.531e+00  1.165e+00  0.138548   'Water boils at a tem' l=23
+final_norm   1.446e+02  4.149e+00  7.665e-01  0.157130   'Water boils at a tem' l=-1
+logits       1.932e+01  1.979e+00  5.706e-01  0.228071   
+  'The capital of France is'       top1=0.600 top10_overlap=0.560 top10_order=0.000 greedy_identical=2/32
+  'def fibonacci(n):\n    """Ret'  top1=0.692 top10_overlap=0.708 top10_order=0.000 greedy_identical=3/32
+  'Water boils at a temperature'   top1=0.667 top10_overlap=0.433 top10_order=0.000 greedy_identical=4/32
+  'In 1969, the first humans to'   top1=0.688 top10_overlap=0.719 top10_order=0.000 greedy_identical=7/32
+  'مرحبا، اسمي'                    top1=0.167 top10_overlap=0.533 top10_order=0.000 greedy_identical=0/32
+
+[validate] wrote results/phase6b/validation.json

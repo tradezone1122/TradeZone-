@@ -1,0 +1,19 @@
+{
+ "dataset": "wikitext-2-raw-v1 test",
+ "tokens": 4096,
+ "ctx": 512,
+ "results": {
+  "olmoe-1b-7b-f32.vzm": {
+   "ppl": 10.457248398008076,
+   "predicted": 4088,
+   "seconds": 161.21299767494202,
+   "file_bytes": 27678576640
+  },
+  "olmoe-1b-7b-q4.vzm": {
+   "ppl": 10.927741863152928,
+   "predicted": 4088,
+   "seconds": 86.13880491256714,
+   "file_bytes": 4004646912
+  }
+ }
+}

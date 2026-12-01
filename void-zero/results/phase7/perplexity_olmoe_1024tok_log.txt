@@ -1,0 +1,1 @@
+olmoe-1b-7b-f32.vzm ppl=9.6692 (1022 predicted tokens) / olmoe-1b-7b-q4.vzm ppl=10.1175 (1022) -- first, shorter run (1024 tokens)

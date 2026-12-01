@@ -1,0 +1,3 @@
+[import] olmoe: 3219 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /home/user/models/vzm/olmoe-1b-7b-f32.vzm: 27678.6 MB, weights=f32 (58.7s)

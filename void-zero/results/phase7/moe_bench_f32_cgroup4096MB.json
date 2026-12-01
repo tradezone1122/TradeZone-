@@ -1,0 +1,55 @@
+{
+ "file": "olmoe-1b-7b-f32.vzm",
+ "file_bytes": 27678576640,
+ "composition": {
+  "tensor_bytes": 27676647424,
+  "expert_bytes": 25769803776,
+  "global_bytes": 824188928,
+  "dense_layer_bytes": 1082654720
+ },
+ "prompt_tokens": 64,
+ "gen": 16,
+ "cgroup_limit_mb": 4096,
+ "runs": [
+  {
+   "expert_cache_slots": 16,
+   "resident_weight_bytes": 1429839872.0,
+   "ttft_s": 16.5831872130002,
+   "prefill_bytes_read": 25094070272.0,
+   "prefill_expert_touched_bytes": 23051894784.0,
+   "decode_tok_s": 0.3975923915387583,
+   "decode_s_per_token": 2.5151386728750253,
+   "bytes_read_per_token": 4303880192.0,
+   "expert_bytes_read_per_token": 3221225472.0,
+   "expert_touched_per_token": 3221225472.0,
+   "expert_touched_fraction_of_experts": 0.125,
+   "read_fraction_of_file": 0.15549499701441294,
+   "expert_hit_rate": 0.0,
+   "io_wait_share": 0.9186026075246921,
+   "storage_GBps": 1.7111900184335702,
+   "rss_peak_mb": 1661.3359375,
+   "cgroup_max_usage_mb": 1586.8359375,
+   "text": " the Royal Court Theatre . He has also appeared in the television series The Bill ,"
+  },
+  {
+   "expert_cache_slots": 64,
+   "resident_weight_bytes": 2637799424.0,
+   "ttft_s": 8.388061435999589,
+   "prefill_bytes_read": 25094070272.0,
+   "prefill_expert_touched_bytes": 23051894784.0,
+   "decode_tok_s": 0.9202163008490613,
+   "decode_s_per_token": 1.0867010278749945,
+   "bytes_read_per_token": 4227299328.0,
+   "expert_bytes_read_per_token": 3148873728.0,
+   "expert_touched_per_token": 3221225472.0,
+   "expert_touched_fraction_of_experts": 0.125,
+   "read_fraction_of_file": 0.1527282050295488,
+   "expert_hit_rate": 0.0224609375,
+   "io_wait_share": 0.8123218279281724,
+   "storage_GBps": 3.8900297501938823,
+   "rss_peak_mb": 2813.22265625,
+   "cgroup_max_usage_mb": 2740.62890625,
+   "text": " the Royal Court Theatre . He has also appeared in the television series The Bill ,"
+  }
+ ]
+}

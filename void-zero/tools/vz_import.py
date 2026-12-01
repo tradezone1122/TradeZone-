@@ -1,0 +1,518 @@
+#!/usr/bin/env python3
+"""VOID ZERO — model importer: Hugging Face safetensors -> VZM v1.
+
+    python3 tools/vz_import.py <hf_model_dir> <out.vzm> --wtype f32|q8|q4 [--verify]
+
+Dependencies: numpy only. The safetensors container is parsed by hand (8-byte header length,
+JSON header, raw little-endian data) so the importer does not depend on any inference library.
+
+VZM v1 layout (all integers little-endian):
+    [0, 4096)            fixed header  (struct HDR below)
+    [4096, data_offset)  tensor table (n_tensors x 192 B) + UTF-8 JSON metadata (for humans/tools)
+    [data_offset, ...)   tensor data. Global tensors first, then every layer as ONE contiguous region
+                         aligned to 4096 B (so a layer can be streamed with a single O_DIRECT read).
+Weight dtypes:
+    0 F32    : row-major float32
+    1 Q8G64  : u8 codes [M][K] (code = q + 128, symmetric), then f16 scale [M][K/64], f16 min [M][K/64]
+    2 Q4G64  : nibbles, per row K/64 chunks of 32 B (byte i: low = col i, high = col 32+i of the chunk),
+               then f16 scale [M][K/64], f16 min [M][K/64]   (asymmetric: w = s*q + m, q in 0..15)
+    Dequantisation for both: w = scale * code + min   (Q8: min = -128 * scale)
+Each section is padded to 64 B. Each tensor stores an FNV-1a-64 checksum of its bytes.
+
+The VZM v0 format used by vz_stream (magic "VZ0M", synthetic square layers) is untouched;
+v1 has a different magic ("VZ1M"), so neither reader can misread the other's files.
+"""
+import argparse
+import json
+import os
+import struct
+import sys
+import time
+
+import numpy as np
+
+MAGIC = 0x4D315A56  # "VZ1M"
+VERSION = 1
+DT_F32, DT_Q8, DT_Q4 = 0, 1, 2
+DT_NAMES = {DT_F32: "f32", DT_Q8: "q8g64", DT_Q4: "q4g64"}
+GROUP = 64
+ENTRY = 192
+HDR_FMT = "<IIQQI" + "I" * 12 + "dd" + "I" * 4 + "I" * 5   # see vz_llm.h: vzm_header
+# the last 5 fields (n_experts, top_k, norm_topk, qk_norm, exp_ff) were appended for MoE; files written
+# before they existed have zeros there, which means "dense model" -> old files stay valid.
+FNV_OFF, FNV_PRIME = 0xCBF29CE484222325, 0x100000001B3
+
+
+# --------------------------------------------------------------------------- safetensors
+
+class SafeTensors:
+    def __init__(self, path):
+        self.path = path
+        with open(path, "rb") as f:
+            n = struct.unpack("<Q", f.read(8))[0]
+            self.header = json.loads(f.read(n))
+        self.base = 8 + n
+        self.meta = self.header.pop("__metadata__", None)
+        self.mm = np.memmap(path, dtype=np.uint8, mode="r")
+
+    def names(self):
+        return list(self.header.keys())
+
+    def get(self, name) -> np.ndarray:
+        h = self.header[name]
+        a, b = h["data_offsets"]
+        raw = self.mm[self.base + a:self.base + b]
+        shape = h["shape"]
+        dt = h["dtype"]
+        if dt == "BF16":
+            u = raw.view("<u2").astype(np.uint32) << 16
+            return u.view(np.float32).reshape(shape)
+        if dt == "F16":
+            return raw.view("<f2").astype(np.float32).reshape(shape)
+        if dt == "F32":
+            return raw.view("<f4").astype(np.float32).reshape(shape)
+        raise ValueError(f"unsupported dtype {dt} for {name}")
+
+
+def open_model(d):
+    idx = os.path.join(d, "model.safetensors.index.json")
+    files = {}
+    if os.path.exists(idx):
+        wm = json.load(open(idx))["weight_map"]
+        shards = {f: SafeTensors(os.path.join(d, f)) for f in sorted(set(wm.values()))}
+        for n, f in wm.items():
+            files[n] = shards[f]
+    else:
+        st = SafeTensors(os.path.join(d, "model.safetensors"))
+        for n in st.names():
+            files[n] = st
+    return files
+
+
+# --------------------------------------------------------------------------- architectures
+
+class Qwen2Adapter:
+    """Qwen2ForCausalLM (also covers Llama-style decoders with q/k/v bias)."""
+    arch_id = 1
+    name = "qwen2"
+
+    def __init__(self, cfg):
+        self.c = cfg
+        self.L = cfg["num_hidden_layers"]
+        self.d = cfg["hidden_size"]
+        self.nh = cfg["num_attention_heads"]
+        self.nkv = cfg["num_key_value_heads"]
+        self.hd = cfg.get("head_dim", self.d // self.nh)
+        self.ff = cfg["intermediate_size"]
+        self.V = cfg["vocab_size"]
+        self.tie = bool(cfg.get("tie_word_embeddings", False))
+
+    def plan(self):
+        """(vzm_name, hf_name, expected_shape, is_matrix, layer) in on-disk order."""
+        d, hd, nh, nkv, ff, V = self.d, self.hd, self.nh, self.nkv, self.ff, self.V
+        out = [("tok_embd", "model.embed_tokens.weight", (V, d), True, -1),
+               ("out_norm", "model.norm.weight", (d,), False, -1)]
+        if not self.tie:
+            out.append(("lm_head", "lm_head.weight", (V, d), True, -1))
+        out = [o + ("G",) for o in out]
+        for i in range(self.L):
+            p = f"model.layers.{i}."
+            out += [
+                (f"blk.{i}.attn_norm", p + "input_layernorm.weight", (d,), False, i),
+                (f"blk.{i}.wq", p + "self_attn.q_proj.weight", (nh * hd, d), True, i),
+                (f"blk.{i}.bq", p + "self_attn.q_proj.bias", (nh * hd,), False, i),
+                (f"blk.{i}.wk", p + "self_attn.k_proj.weight", (nkv * hd, d), True, i),
+                (f"blk.{i}.bk", p + "self_attn.k_proj.bias", (nkv * hd,), False, i),
+                (f"blk.{i}.wv", p + "self_attn.v_proj.weight", (nkv * hd, d), True, i),
+                (f"blk.{i}.bv", p + "self_attn.v_proj.bias", (nkv * hd,), False, i),
+                (f"blk.{i}.wo", p + "self_attn.o_proj.weight", (d, nh * hd), True, i),
+                (f"blk.{i}.ffn_norm", p + "post_attention_layernorm.weight", (d,), False, i),
+                (f"blk.{i}.w_gate", p + "mlp.gate_proj.weight", (ff, d), True, i),
+                (f"blk.{i}.w_up", p + "mlp.up_proj.weight", (ff, d), True, i),
+                (f"blk.{i}.w_down", p + "mlp.down_proj.weight", (d, ff), True, i),
+            ]
+        # 6th field: alignment key. A new key starts a 4096-aligned region (one per layer here).
+        return [o if len(o) == 6 else o + (f"L{o[4]}",) for o in out]
+
+    def ignorable(self, hf_name):
+        return self.tie and hf_name == "lm_head.weight"
+
+    def header_fields(self):
+        c = self.c
+        return dict(arch=self.arch_id, n_layers=self.L, d_model=self.d, n_heads=self.nh, n_kv=self.nkv,
+                    head_dim=self.hd, d_ff=self.ff, vocab=self.V, max_pos=c.get("max_position_embeddings", 0),
+                    tie=int(self.tie), qkv_bias=1, rope_theta=float(c.get("rope_theta", 10000.0)),
+                    rms_eps=float(c.get("rms_norm_eps", 1e-6)),
+                    bos=c.get("bos_token_id") or 0, eos=c.get("eos_token_id") or 0,
+                    n_experts=0, top_k=0, norm_topk=0, qk_norm=0, exp_ff=0)
+
+
+class OlmoeAdapter:
+    """OlmoeForCausalLM: Llama-style attention without bias, RMSNorm on the full q and k projections,
+    and a sparse MoE MLP (softmax router -> top-k experts, each a SwiGLU MLP).
+    On-disk layer layout: [dense part: norms, attention, router] then one 4096-aligned block per
+    expert [w_gate | w_up | w_down], so the engine can read exactly the experts the router selects."""
+    arch_id = 2
+    name = "olmoe"
+
+    def __init__(self, cfg):
+        self.c = cfg
+        self.L, self.d = cfg["num_hidden_layers"], cfg["hidden_size"]
+        self.nh, self.nkv = cfg["num_attention_heads"], cfg["num_key_value_heads"]
+        self.hd = cfg.get("head_dim", self.d // self.nh)
+        self.ff, self.V = cfg["intermediate_size"], cfg["vocab_size"]
+        self.E, self.k = cfg["num_experts"], cfg["num_experts_per_tok"]
+        self.tie = bool(cfg.get("tie_word_embeddings", False))
+
+    def plan(self):
+        d, hd, nh, nkv, ff, V, E = self.d, self.hd, self.nh, self.nkv, self.ff, self.V, self.E
+        out = [("tok_embd", "model.embed_tokens.weight", (V, d), True, -1, "G"),
+               ("out_norm", "model.norm.weight", (d,), False, -1, "G")]
+        if not self.tie:
+            out.append(("lm_head", "lm_head.weight", (V, d), True, -1, "G"))
+        for i in range(self.L):
+            p, k = f"model.layers.{i}.", f"L{i}"
+            out += [
+                (f"blk.{i}.attn_norm", p + "input_layernorm.weight", (d,), False, i, k),
+                (f"blk.{i}.wq", p + "self_attn.q_proj.weight", (nh * hd, d), True, i, k),
+                (f"blk.{i}.wk", p + "self_attn.k_proj.weight", (nkv * hd, d), True, i, k),
+                (f"blk.{i}.wv", p + "self_attn.v_proj.weight", (nkv * hd, d), True, i, k),
+                (f"blk.{i}.wo", p + "self_attn.o_proj.weight", (d, nh * hd), True, i, k),
+                (f"blk.{i}.q_norm", p + "self_attn.q_norm.weight", (nh * hd,), False, i, k),
+                (f"blk.{i}.k_norm", p + "self_attn.k_norm.weight", (nkv * hd,), False, i, k),
+                (f"blk.{i}.ffn_norm", p + "post_attention_layernorm.weight", (d,), False, i, k),
+                # router kept in float32 (tiny, and expert selection is discontinuous in its output)
+                (f"blk.{i}.router", p + "mlp.gate.weight", (E, d), False, i, k),
+            ]
+            for e in range(E):
+                q, ke = p + f"mlp.experts.{e}.", f"L{i}E{e}"
+                out += [(f"blk.{i}.exp.{e}.w_gate", q + "gate_proj.weight", (ff, d), True, i, ke),
+                        (f"blk.{i}.exp.{e}.w_up", q + "up_proj.weight", (ff, d), True, i, ke),
+                        (f"blk.{i}.exp.{e}.w_down", q + "down_proj.weight", (d, ff), True, i, ke)]
+        return out
+
+    def ignorable(self, hf_name):
+        return self.tie and hf_name == "lm_head.weight"
+
+    def header_fields(self):
+        c = self.c
+        return dict(arch=self.arch_id, n_layers=self.L, d_model=self.d, n_heads=self.nh, n_kv=self.nkv,
+                    head_dim=self.hd, d_ff=self.ff, vocab=self.V, max_pos=c.get("max_position_embeddings", 0),
+                    tie=int(self.tie), qkv_bias=0, rope_theta=float(c.get("rope_theta", 10000.0)),
+                    rms_eps=float(c.get("rms_norm_eps", 1e-5)),
+                    bos=c.get("bos_token_id") or 0, eos=c.get("eos_token_id") or 0,
+                    n_experts=self.E, top_k=self.k, norm_topk=int(bool(c.get("norm_topk_prob", False))),
+                    qk_norm=1, exp_ff=self.ff)
+
+
+ADAPTERS = {"qwen2": Qwen2Adapter, "olmoe": OlmoeAdapter}
+
+
+# --------------------------------------------------------------------------- quantisation
+
+def pad64(b: bytes) -> bytes:
+    return b + b"\0" * ((-len(b)) % 64)
+
+
+def padn(n: int) -> int:
+    return n + (-n) % 64
+
+
+def _q4_fit(g, s, m, iters=4):
+    """Alternate: codes q = round((w-m)/s) clipped to [0,15]; then the least-squares (s, m) for those
+    codes (linear regression of w on q per group). Returns s, m, q, mse  (all per group)."""
+    for _ in range(iters):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            q = np.where(s > 0, np.rint((g - m) / s), 0.0)
+        q = np.clip(q, 0, 15)
+        n = g.shape[-1]
+        sq, sw = q.sum(-1, keepdims=True), g.sum(-1, keepdims=True)
+        sqq, sqw = (q * q).sum(-1, keepdims=True), (q * g).sum(-1, keepdims=True)
+        den = n * sqq - sq * sq
+        ok = den > 0
+        s_new = np.where(ok, (n * sqw - sq * sw) / np.where(ok, den, 1), s)
+        m_new = np.where(ok, (sw - s_new * sq) / n, m)
+        good = s_new > 0
+        s, m = np.where(good, s_new, s), np.where(good, m_new, m)
+    # final codes with f16-rounded parameters (what is actually stored)
+    s = s.astype(np.float16).astype(np.float32)
+    m = m.astype(np.float16).astype(np.float32)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        q = np.where(s > 0, np.rint((g - m) / s), 0.0)
+    q = np.clip(q, 0, 15)
+    mse = ((q * s + m - g) ** 2).mean(-1, keepdims=True)
+    return s, m, q, mse
+
+
+def quant_q4(w):
+    """Asymmetric 4-bit, group 64. Scale/min chosen to minimise squared error: several shrunken
+    min-max starting ranges, each refined by alternating least squares; best per group is kept."""
+    M, K = w.shape
+    g = w.reshape(M, K // GROUP, GROUP).astype(np.float32)
+    mn, mx = g.min(axis=2, keepdims=True), g.max(axis=2, keepdims=True)
+    best = None
+    for shrink in (1.0, 0.95, 0.9, 0.85, 0.8):
+        c, h = (mx + mn) / 2, (mx - mn) / 2 * shrink
+        s0, m0 = 2 * h / 15.0, c - h
+        s, m, q, mse = _q4_fit(g, np.where(s0 > 0, s0, 0.0), m0)
+        if best is None:
+            best = [s, m, q, mse]
+        else:
+            sel = mse < best[3]
+            for i, v in enumerate((s, m, q, mse)):
+                best[i] = np.where(sel, v, best[i])
+    s, m, q, _ = best
+    q = q.astype(np.uint8)
+    s16, m16 = s[..., 0].astype(np.float16), m[..., 0].astype(np.float16)
+    deq = (q.astype(np.float32) * s + m).reshape(M, K)
+    lo, hi = q[:, :, :32], q[:, :, 32:]
+    packed = (lo | (hi << 4)).astype(np.uint8).reshape(M, K // 2)
+    blob = pad64(packed.tobytes()) + pad64(s16.tobytes()) + pad64(m16.tobytes())
+    return blob, deq
+
+
+def quant_q8(w):
+    M, K = w.shape
+    g = w.reshape(M, K // GROUP, GROUP)
+    s16 = (np.abs(g).max(axis=2) / 127.0).astype(np.float16)
+    s = s16.astype(np.float32)[..., None]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        q = np.where(s > 0, np.rint(g / s), 0.0)
+    q = np.clip(q, -127, 127)
+    codes = (q + 128).astype(np.uint8).reshape(M, K)
+    m16 = (-128.0 * s16.astype(np.float32)).astype(np.float16)
+    deq = (q * s).reshape(M, K).astype(np.float32)
+    blob = pad64(codes.tobytes()) + pad64(s16.tobytes()) + pad64(m16.tobytes())
+    return blob, deq
+
+
+def dequant(blob, dt, shape):
+    """Reconstruct float32 weights from VZM bytes (used by --verify)."""
+    if dt == DT_F32:
+        return np.frombuffer(blob, dtype="<f4", count=int(np.prod(shape))).reshape(shape)
+    M, K = shape
+    G = K // GROUP
+    nw = M * K // 2 if dt == DT_Q4 else M * K
+    off = nw + (-nw) % 64
+    s = np.frombuffer(blob, dtype="<f2", count=M * G, offset=off).astype(np.float32).reshape(M, G, 1)
+    off2 = off + M * G * 2 + (-(M * G * 2)) % 64
+    m = np.frombuffer(blob, dtype="<f2", count=M * G, offset=off2).astype(np.float32).reshape(M, G, 1)
+    if dt == DT_Q4:
+        p = np.frombuffer(blob, dtype=np.uint8, count=nw).reshape(M, G, 32)
+        q = np.concatenate([p & 15, p >> 4], axis=2).astype(np.float32)
+    else:
+        q = np.frombuffer(blob, dtype=np.uint8, count=nw).reshape(M, G, GROUP).astype(np.float32)
+    return (q * s + m).reshape(M, K)
+
+
+# --------------------------------------------------------------------------- writer
+
+_LIB = None
+
+
+def _native():
+    global _LIB
+    if _LIB is None:
+        import ctypes
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "libvoidzero.so")
+        _LIB = ctypes.CDLL(path)
+        _LIB.vzm_checksum.restype = ctypes.c_uint64
+        _LIB.vzm_checksum.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+    return _LIB
+
+
+def checksum(buf: bytes) -> int:
+    """FNV-1a-64 over little-endian 64-bit words (zero-padded). Computed by vzm_checksum() in the C
+    library (build it first with `make`); the Python fallback below is the same definition."""
+    try:
+        return int(_native().vzm_checksum(buf, len(buf)))
+    except OSError:
+        pad = (-len(buf)) % 8
+        h = FNV_OFF
+        for w in np.frombuffer(buf + b"\0" * pad, dtype="<u8").tolist():
+            h = ((h ^ w) * FNV_PRIME) & 0xFFFFFFFFFFFFFFFF
+        return h
+
+
+def build(model_dir, out, wtype, verify, simulate=None, overrides=()):
+    t0 = time.time()
+    cfg = json.load(open(os.path.join(model_dir, "config.json")))
+    mt = cfg.get("model_type")
+    if mt not in ADAPTERS:
+        sys.exit(f"unsupported model_type {mt!r}; supported: {list(ADAPTERS)}")
+    ad = ADAPTERS[mt](cfg)
+    files = open_model(model_dir)
+    plan = ad.plan()
+
+    # ---- completeness / shape checks
+    expected = {o[1] for o in plan}
+    missing = [hf for hf in expected if hf not in files]
+    extra = [n for n in files if n not in expected and not ad.ignorable(n)]
+    if missing or extra:
+        sys.exit(f"weight set mismatch: missing={missing[:10]} unexpected={extra[:10]}")
+    for vz, hf, shape, *_ in plan:
+        got = tuple(files[hf].header[hf]["shape"])
+        if got != shape:
+            sys.exit(f"shape mismatch {hf}: file {got} expected {shape}")
+        if len(shape) == 2 and shape[1] % GROUP:
+            sys.exit(f"{hf}: K={shape[1]} not a multiple of {GROUP}")
+    print(f"[import] {mt}: {len(plan)} tensors, all present, shapes OK ({time.time() - t0:.1f}s)")
+
+    import re
+    tmap = {"f32": DT_F32, "q8": DT_Q8, "q4": DT_Q4}
+    dt_mat = tmap[wtype]
+    rules = [(re.compile(p), tmap[t]) for p, t in overrides]
+
+    def stored_type(vz, is_mat):
+        if not is_mat or simulate:
+            return DT_F32
+        return next((t for rx, t in rules if rx.fullmatch(vz)), dt_mat)
+
+    def nbytes(dt, shape):
+        if dt == DT_F32:
+            return padn(4 * int(np.prod(shape)))
+        M, K = shape
+        G = K // GROUP
+        return padn(M * K // 2 if dt == DT_Q4 else M * K) + 2 * padn(M * G * 2)
+
+    # ---- pass 1: layout (sizes are known without quantising) -> constant memory for any model size
+    n = len(plan)
+    meta = {"format": "VZM", "version": VERSION, "arch": ad.name, "weight_type": DT_NAMES[dt_mat],
+            "simulated_quant": simulate, "overrides": [list(o) for o in overrides],
+            "group": GROUP, "source": os.path.abspath(model_dir), "config": cfg, "tensors": []}
+    json_guess = len(json.dumps(meta, indent=1)) + n * 400 + 16384
+    data_offset = 4096 + n * ENTRY + json_guess
+    data_offset += (-data_offset) % 4096
+    cur, prev_key, layout = data_offset, None, []
+    for vz, hf, shape, is_mat, layer, key in plan:
+        if key != prev_key and key != "G":
+            cur += (-cur) % 4096          # every layer / expert block starts on a 4096 boundary
+        prev_key = key
+        dt = stored_type(vz, is_mat)
+        layout.append((vz, hf, shape, is_mat, layer, dt, cur, nbytes(dt, shape)))
+        cur += layout[-1][-1]
+    end = cur + (-cur) % 4096
+
+    # ---- pass 2: quantise + write tensor by tensor
+    report, table = [], bytearray()
+    with open(out, "wb") as f:
+        f.truncate(end)
+        for i, (vz, hf, shape, is_mat, layer, dt, off, nb) in enumerate(layout):
+            w = files[hf].get(hf)
+            q_t = next((t for rx, t in rules if rx.fullmatch(vz)), dt_mat) if is_mat else DT_F32
+            if is_mat and simulate:
+                # diagnostic: float32 weights equal to dequant(quant(w)) -> isolates weight-only error
+                _, deq = (quant_q8 if q_t == DT_Q8 or simulate == "q8" else quant_q4)(w)
+                blob = pad64(np.ascontiguousarray(deq, dtype="<f4").tobytes())
+            elif dt != DT_F32:
+                blob, deq = (quant_q4 if dt == DT_Q4 else quant_q8)(w)
+            else:
+                blob, deq = pad64(np.ascontiguousarray(w, dtype="<f4").tobytes()), None
+            if deq is not None:
+                err = deq - w
+                report.append((vz, float(np.sqrt((err ** 2).mean() / max((w ** 2).mean(), 1e-30))),
+                               float(np.abs(err).max())))
+            if len(blob) != nb:
+                sys.exit(f"internal: size mismatch for {vz}: {len(blob)} != {nb}")
+            ck = checksum(blob)
+            shp = list(shape) + [0] * (4 - len(shape))
+            table += struct.pack("<64sIIQQQQiIQQQ", vz.encode()[:63], dt, len(shape), *shp, layer, 0, off, nb, ck)
+            table += b"\0" * (ENTRY - (len(table) % ENTRY or ENTRY))
+            meta["tensors"].append({"name": vz, "hf": hf, "dtype": DT_NAMES[dt], "shape": list(shape),
+                                    "layer": layer, "offset": off, "nbytes": nb, "fnv64": f"{ck:016x}"})
+            f.seek(off)
+            f.write(blob)
+            if (i + 1) % 200 == 0:
+                print(f"\r[import] {i + 1}/{n} tensors ({time.time() - t0:.0f}s)", end="", file=sys.stderr)
+        js = json.dumps(meta, indent=1).encode()
+        if 4096 + len(table) + len(js) > data_offset:
+            sys.exit("internal: metadata region too small")
+        h = ad.header_fields()
+        hdr = struct.pack(HDR_FMT, MAGIC, VERSION, data_offset, 4096 + len(table), len(js),
+                          h["arch"], dt_mat, n, h["n_layers"], h["d_model"], h["n_heads"], h["n_kv"],
+                          h["head_dim"], h["d_ff"], h["vocab"], h["max_pos"], h["tie"],
+                          h["rope_theta"], h["rms_eps"], h["qkv_bias"], h["bos"], h["eos"], GROUP,
+                          h["n_experts"], h["top_k"], h["norm_topk"], h["qk_norm"], h["exp_ff"])
+        f.seek(0)
+        f.write(hdr)
+        f.seek(4096)
+        f.write(bytes(table))
+        f.write(js)
+    print(f"\n[import] wrote {out}: {end / 1e6:.1f} MB, weights={DT_NAMES[dt_mat]} ({time.time() - t0:.1f}s)")
+    if report:
+        rel = np.array([r[1] for r in report])
+        worst = max(report, key=lambda r: r[1])
+        print(f"[import] quantisation error (rel RMS) over {len(report)} matrices: "
+              f"mean={rel.mean():.4f} max={worst[1]:.4f} ({worst[0]})")
+    if verify:
+        verify_file(out, model_dir)
+    return report
+
+
+def read_vzm(path):
+    with open(path, "rb") as f:
+        hdr = f.read(4096)
+        v = struct.unpack_from(HDR_FMT, hdr)
+        if v[0] != MAGIC:
+            sys.exit("not a VZM v1 file")
+        data_offset, table_end, json_len, n = v[2], v[3], v[4], v[7]
+        f.seek(4096)
+        table = f.read(n * ENTRY)
+        meta = json.loads(f.read(json_len))
+    ents = []
+    for i in range(n):
+        e = struct.unpack_from("<64sIIQQQQiIQQQ", table, i * ENTRY)
+        ents.append(dict(name=e[0].rstrip(b"\0").decode(), dtype=e[1], shape=tuple(e[3:3 + e[2]]),
+                         layer=e[7], offset=e[9], nbytes=e[10], fnv=e[11]))
+    return meta, ents
+
+
+def verify_file(path, model_dir):
+    """Re-read the VZM file, check every checksum, dequantise every tensor and compare with source."""
+    t0 = time.time()
+    meta, ents = read_vzm(path)
+    files = open_model(model_dir)
+    hf_of = {t["name"]: t["hf"] for t in meta["tensors"]}
+    mm = np.memmap(path, dtype=np.uint8, mode="r")
+    bad, worst = 0, (0.0, "")
+    for e in ents:
+        blob = bytes(mm[e["offset"]:e["offset"] + e["nbytes"]])
+        if checksum(blob) != e["fnv"]:
+            print(f"[verify] CHECKSUM MISMATCH {e['name']}")
+            bad += 1
+            continue
+        w = files[hf_of[e["name"]]].get(hf_of[e["name"]])
+        r = dequant(blob, e["dtype"], e["shape"])
+        if e["dtype"] == DT_F32:
+            if not np.array_equal(r, w):
+                print(f"[verify] F32 MISMATCH {e['name']}")
+                bad += 1
+        else:
+            # exact reconstruction: re-quantise the source deterministically and compare bit-for-bit
+            _, expect = (quant_q4 if e["dtype"] == DT_Q4 else quant_q8)(w)
+            if not np.array_equal(r, expect):
+                print(f"[verify] RECONSTRUCTION MISMATCH {e['name']}")
+                bad += 1
+            rel = float(np.sqrt(((r - w) ** 2).mean() / max((w ** 2).mean(), 1e-30)))
+            worst = max(worst, (rel, e["name"]))
+    print(f"[verify] {len(ents)} tensors: checksums + bit-exact reconstruction, {bad} failures; "
+          f"quantisation error vs source (rel RMS, informative) worst={worst[0]:.4f} {worst[1]} "
+          f"({time.time() - t0:.1f}s)")
+    if bad:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("model_dir")
+    ap.add_argument("out")
+    ap.add_argument("--wtype", choices=["f32", "q8", "q4"], default="q4")
+    ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--simulate", choices=["q8", "q4"], help="store dequantised weights as f32 (diagnostic)")
+    ap.add_argument("--override", action="append", default=[], metavar="REGEX=TYPE",
+                    help="per-tensor weight type, e.g. 'tok_embd=q8' (mixed precision)")
+    a = ap.parse_args()
+    ovr = [tuple(o.rsplit("=", 1)) for o in a.override]
+    if a.simulate and a.wtype != "f32":
+        sys.exit("--simulate requires --wtype f32")
+    build(a.model_dir, a.out, a.wtype, a.verify and not a.simulate, a.simulate, ovr)
