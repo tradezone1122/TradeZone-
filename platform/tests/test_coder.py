@@ -18,6 +18,7 @@ H = {"X-Unified-Agent": "1"}
 class ScriptedModel:
     def __init__(self):
         self.script, self.requests, self.lock = [], [], threading.Lock()
+        self.sub: dict[str, list] = {}  # sub-agent scripts, keyed by a marker in the sub-agent's prompt
 
     def app(self):
         async def models(r):
@@ -25,9 +26,15 @@ class ScriptedModel:
 
         async def chat(r):
             body = await r.json()
+            msgs = body.get("messages", [])
+            is_sub = bool(msgs) and msgs[0].get("role") == "system" and "sub-agent working for a lead engineer" in msgs[0]["content"]
             with self.lock:
                 self.requests.append(body)
-                step = self.script.pop(0) if self.script else {"text": "done"}
+                if is_sub:
+                    key = next((k for k in self.sub if k in msgs[1]["content"]), None)
+                    step = self.sub[key].pop(0) if key and self.sub[key] else {"text": "report"}
+                else:
+                    step = self.script.pop(0) if self.script else {"text": "done"}
             if step.get("status"):
                 return JSONResponse({"error": {"message": step["message"]}}, status_code=step["status"])
             if not body.get("stream"):
@@ -86,6 +93,7 @@ def coder(tmp_path, monkeypatch, model):
     srv, url = serve(A.build())
     model.script.clear()
     model.requests.clear()
+    model.sub.clear()
     yield url, A, model, tmp_path
     srv.should_exit = True
 
@@ -348,7 +356,7 @@ def test_model_errors_and_bad_tool_args(coder):
     statuses = [e["status"] for e in evs if e["type"] == "tool_result"]
     assert statuses == ["error", "error"] and evs[-1]["status"] == "done"
     replies = [m["content"] for m in model.requests[-1]["messages"] if m["role"] == "tool"]
-    assert "not valid JSON" in replies[0] and "Unknown tool" in replies[1]
+    assert "not valid JSON" in replies[0] and "not available" in replies[1]
 
 
 def test_context_is_compacted_when_large(coder):
@@ -479,3 +487,65 @@ def test_undo_restores_every_changed_file(coder):
     log = requests.get(f"{url}/api/coder/sessions/{sid}").json()["log"]
     assert [i for i in log if i["kind"] == "changes"][0]["reverted"] is True
     assert requests.post(f"{url}/api/coder/sessions/{sid}/undo", json={"run_id": ch["run_id"]}, headers=H).status_code == 404
+
+
+# ── phase 3: sub-agents ──────────────────────────────────────────────────────
+
+def test_parallel_explore_subagents_report_back(coder):
+    url, _, model, _ = coder
+    _, root, sid = new_project(url, {"api/routes.py": "def login(): ...\n", "db/models.py": "class User: ...\n"})
+    model.script += [
+        {"calls": [("task", {"description": "find auth", "type": "explore", "prompt": "MARK-A where is login implemented?"}),
+                   ("task", {"description": "find models", "type": "explore", "prompt": "MARK-B what models exist?"})]},
+        {"text": "login في api/routes.py والموديل User في db/models.py."},
+    ]
+    model.sub["MARK-A"] = [{"calls": [("grep", {"pattern": "def login"})], "slow": 0.8},
+                           {"calls": [("edit_file", {"path": "api/routes.py", "old_string": "...", "new_string": "pass"})]},
+                           {"text": "login is at api/routes.py:1"}]
+    model.sub["MARK-B"] = [{"calls": [("read_file", {"path": "db/models.py"})], "slow": 0.8},
+                           {"text": "One model: User (db/models.py:1)"}]
+    t0 = time.time()
+    evs = run_stream(url, sid, "وين الـ login والموديلات؟", mode="auto")
+    assert time.time() - t0 < 2.4  # the two 0.8s sub-agent turns overlapped
+    tasks = [e for e in evs if e["type"] == "tool" and e.get("name") == "task"]
+    assert len(tasks) == 2 and not any(e.get("parent") for e in tasks)
+    children = [e for e in evs if e["type"] == "tool" and e.get("parent")]
+    assert {c["parent"] for c in children} == {t["id"] for t in tasks}
+    blocked = [e for e in evs if e["type"] == "tool_result" and "not available here" in e.get("output", "")]
+    assert len(blocked) == 1 and (root / "api/routes.py").read_text() == "def login(): ...\n"  # explore cannot edit
+    main = model.requests[-1]["messages"]
+    replies = [m["content"] for m in main if m["role"] == "tool"]
+    assert any("login is at api/routes.py:1" in r for r in replies) and any("One model: User" in r for r in replies)
+    sub_req = next(r for r in model.requests if "MARK-A" in str(r["messages"][1:2]))
+    assert {t["function"]["name"] for t in sub_req["tools"]} == {"list_files", "read_file", "glob", "grep"}
+    assert "MARK-A" not in str([m for m in main if m["role"] == "user"])  # sub-agent work stays out of the lead's context
+    log = requests.get(f"{url}/api/coder/sessions/{sid}").json()["log"]
+    assert sum(1 for i in log if i["kind"] == "tool" and i.get("parent")) == len(children)
+
+
+def test_worker_subagent_edits_with_permission_and_is_tracked(coder):
+    url, _, model, _ = coder
+    _, root, sid = new_project(url, {"app.py": "VERSION = 1\n"})
+    model.script += [
+        {"calls": [("task", {"description": "bump version", "type": "worker", "prompt": "MARK-W set VERSION to 2 in app.py"})]},
+        {"calls": [("run_command", {"command": "python3 -c 'import app; print(app.VERSION)'"})]},
+        {"text": "VERSION is now 2."},
+    ]
+    model.sub["MARK-W"] = [{"calls": [("read_file", {"path": "app.py"})]},
+                           {"calls": [("edit_file", {"path": "app.py", "old_string": "VERSION = 1", "new_string": "VERSION = 2"})]},
+                           {"text": "Changed app.py: VERSION = 2."}]
+    perms = []
+
+    def on_event(ev):
+        if ev["type"] == "permission":
+            perms.append(ev["name"])
+            requests.post(f"{url}/api/coder/sessions/{sid}/permission", json={"id": ev["id"], "decision": "allow"}, headers=H)
+    evs = run_stream(url, sid, "bump the version", mode="ask", on_event=on_event)
+    assert perms == ["edit_file", "run_command"]
+    edit = [e for e in evs if e["type"] == "tool" and e.get("name") == "edit_file"][0]
+    assert edit.get("parent")
+    assert (root / "app.py").read_text() == "VERSION = 2\n"
+    ch = [e for e in evs if e["type"] == "changes"][0]
+    assert ch["files"] == [{"path": "app.py", "status": "modified", "added": 1, "removed": 1}]
+    assert not [e for e in evs if e["type"] == "check"]  # the lead verified after the worker's edit
+    assert evs[-1]["status"] == "done"

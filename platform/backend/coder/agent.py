@@ -16,6 +16,7 @@ import shutil
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .. import settings
@@ -46,6 +47,20 @@ PLAN_NUDGE = ("[Automatic check] Your plan still has unfinished items:\n{items}\
               "Finish them, or call todo_write to mark what is done and drop what no longer applies, then give your final answer.")
 REVIEW_NUDGE = ("[Automatic code review of your changes]\n{findings}\n\n"
                 "Fix every finding that is a real problem and verify again. If a finding is wrong, say why in one line. Then finish.")
+EXPLORE_TOOLS = {"list_files", "read_file", "glob", "grep"}
+MAX_PARALLEL = 4
+TASK_SPEC = {"type": "function", "function": {
+    "name": "task",
+    "description": ("Delegate a self-contained sub-task to a sub-agent that works on its own and returns a written report. "
+                    "type 'explore': read-only and fast — call task several times in ONE turn to investigate different questions in parallel. "
+                    "type 'worker': can edit files and run commands for one well-scoped part of a change (workers run one at a time). "
+                    "The sub-agent sees none of this conversation, so the prompt must be complete and specific."),
+    "parameters": {"type": "object", "properties": {
+        "description": {"type": "string", "description": "3-6 word label shown to the user"},
+        "prompt": {"type": "string", "description": "Full instructions: goal, relevant paths, constraints, what to report"},
+        "type": {"type": "string", "enum": ["explore", "worker"]}},
+        "required": ["description", "prompt", "type"]}}}
+
 REVIEW_SYSTEM = ("You are a meticulous senior code reviewer. You review a diff an AI agent produced for a user's task. "
                  "Report only real defects you are confident about: bugs, broken logic, crashes, unhandled edge cases that matter, "
                  "security holes, parts of the task that were explicitly requested but not done, or changes that break existing behavior. "
@@ -193,7 +208,7 @@ def apply_event(log: list[dict], ev: dict) -> list[dict]:
                 break
         else:
             log.append({"kind": "tool", "id": ev["id"], "name": ev["name"], "args": ev.get("args", {}),
-                        "status": ev.get("status", "running"), "output": "", "extra": {}})
+                        "status": ev.get("status", "running"), "output": "", "extra": {}, "parent": ev.get("parent")})
     elif t == "tool_result":
         for item in reversed(log):
             if item.get("id") == ev["id"]:
@@ -338,7 +353,7 @@ class Run:
                 return
             self._maybe_compact(system)
             payload = {"messages": [{"role": "system", "content": system}, *s.messages],
-                       "tools": self.tools.specs(), "tool_choice": "auto", "stream": True}
+                       "tools": [*self.tools.specs(), TASK_SPEC], "tool_choice": "auto", "stream": True}
             if self.model:
                 payload["model"] = self.model
             if self.effort:
@@ -361,16 +376,47 @@ class Run:
                 with s.lock:
                     s.messages.append({"role": "user", "content": nudge})
                 continue
-            for call in calls:
-                result = self._handle(call)
-                with s.lock:
-                    s.messages.append({"role": "tool", "tool_call_id": call["id"],
-                                       "name": call["function"]["name"], "content": result})
-                if self._cancel.is_set():
-                    self._close_unanswered(calls)
-                    return
+            results = self._run_calls(calls)
+            with s.lock:
+                for call in calls:
+                    if call["id"] in results:
+                        s.messages.append({"role": "tool", "tool_call_id": call["id"],
+                                           "name": call["function"]["name"], "content": results[call["id"]]})
+            if self._cancel.is_set():
+                self._close_unanswered(calls)
+                return
             s.save()
         self.emit({"type": "notice", "text": f"توقف الوكيل بعد {max_turns} خطوة (الحد الأقصى). اكتب «كمّل» ليستمر."})
+
+    def _run_calls(self, calls: list) -> dict[str, str]:
+        """Run one turn's tool calls. Read-only explore sub-agents run in parallel; everything else in order."""
+        def task_type(c):
+            if c["function"]["name"] != "task":
+                return None
+            try:
+                return json.loads(c["function"].get("arguments") or "{}").get("type")
+            except ValueError:
+                return None
+        parallel = [c for c in calls if task_type(c) == "explore"]
+        results: dict[str, str] = {}
+        pool = None
+        futures = {}
+        if len(parallel) > 1:
+            pool = ThreadPoolExecutor(max_workers=min(MAX_PARALLEL, len(parallel)), thread_name_prefix="explore")
+            futures = {c["id"]: pool.submit(self._handle, c) for c in parallel}
+        try:
+            for call in calls:
+                if call["id"] in futures:
+                    continue
+                if self._cancel.is_set():
+                    break
+                results[call["id"]] = self._handle(call)
+            for cid, f in futures.items():
+                results[cid] = f.result()
+        finally:
+            if pool:
+                pool.shutdown(wait=True)
+        return results
 
     def _close_unanswered(self, calls: list) -> None:
         """Every tool call needs a tool reply or the next request is rejected by the API."""
@@ -382,7 +428,7 @@ class Run:
                                             "content": "Cancelled by the user before this ran."})
 
     # model call
-    def _stream(self, payload: dict, aid: str) -> tuple[str, str, list]:
+    def _stream(self, payload: dict, aid: str, quiet: bool = False) -> tuple[str, str, list]:
         router = self.state.router
         attempt, started = 0, False
         while True:
@@ -436,13 +482,17 @@ class Run:
                 for ch in chunk.get("choices") or []:
                     d = ch.get("delta") or {}
                     rc = d.get("reasoning_content") or d.get("reasoning") or ""
-                    if rc:
+                    if rc and quiet:
+                        reasoning.append(rc)
+                    elif rc:
                         if not started:
                             self.emit({"type": "assistant_start", "id": aid})
                             started = True
                         reasoning.append(rc)
                         self.emit({"type": "reasoning", "id": aid, "delta": rc})
-                    if d.get("content"):
+                    if d.get("content") and quiet:
+                        text.append(d["content"])
+                    elif d.get("content"):
                         if not started:
                             self.emit({"type": "assistant_start", "id": aid})
                             started = True
@@ -477,44 +527,112 @@ class Run:
             return f"run_command:{first[0] if first else ''}"
         return name
 
-    def _handle(self, call: dict) -> str:
-        cid = call["id"]
+    def _handle(self, call: dict, parent: str | None = None, toolbox: Toolbox | None = None,
+                allowed: set | None = None) -> str:
+        tb = toolbox or self.tools
+        eid = _new_id("t_")
         name = call["function"]["name"]
         raw = call["function"].get("arguments") or "{}"
+        base = {"parent": parent} if parent else {}
         try:
             args = json.loads(raw) if raw.strip() else {}
+            if not isinstance(args, dict):
+                raise ValueError("arguments must be a JSON object")
         except ValueError as e:
-            self.emit({"type": "tool", "id": cid, "name": name, "args": {"_raw": raw[:2000]}, "status": "running"})
+            self.emit({"type": "tool", "id": eid, "name": name, "args": {"_raw": raw[:2000]}, "status": "running", **base})
             msg = f"Arguments were not valid JSON ({e}). Send the call again with valid JSON."
-            self.emit({"type": "tool_result", "id": cid, "status": "error", "output": msg})
+            self.emit({"type": "tool_result", "id": eid, "status": "error", "output": msg})
             return msg
-        kind = self.tools.kind(name)
-        self.emit({"type": "tool", "id": cid, "name": name, "args": args, "status": "running"})
-        if kind is None:
-            res_text = f"Unknown tool {name!r}. Available tools: {', '.join(self.tools.names())}"
-            self.emit({"type": "tool_result", "id": cid, "status": "error", "output": res_text})
+        self.emit({"type": "tool", "id": eid, "name": name, "args": args, "status": "running", **base})
+        if name == "task" and parent is None:
+            return self._run_task(eid, args)
+        kind = tb.kind(name)
+        if kind is None or (allowed is not None and name not in allowed):
+            names = sorted(allowed) if allowed is not None else [*tb.names(), "task"]
+            res_text = f"Tool {name!r} is not available here. Available tools: {', '.join(names)}"
+            self.emit({"type": "tool_result", "id": eid, "status": "error", "output": res_text})
             return res_text
         if kind not in MODES[self.mode] and self._always_key(name, args) not in self.s.always:
-            decision = self._ask(cid, name, args)
+            decision = self._ask(eid, name, args)
             if decision == "deny":
                 note = ("The user did not allow this action. Do not retry it; continue another way or ask the user."
                         if not self._cancel.is_set() else "Cancelled by the user.")
-                self.emit({"type": "tool_result", "id": cid, "status": "denied", "output": ""})
+                self.emit({"type": "tool_result", "id": eid, "status": "denied", "output": ""})
                 return note
             if decision == "always":
                 self.s.always.add(self._always_key(name, args))
-            self.emit({"type": "tool", "id": cid, "status": "running"})
+            self.emit({"type": "tool", "id": eid, "status": "running"})
         if kind == WRITE:
             self._snapshot(args.get("path"))
-        res = self.tools.run(name, args)
-        self.step += 1
-        if kind == WRITE and res.ok:
-            self.last_change = self.step
-        elif name == "run_command" and "exit_code" in res.extra and VERIFY_RX.search(str(args.get("command", ""))):
-            self.last_verify = self.step
-        self.emit({"type": "tool_result", "id": cid, "status": "ok" if res.ok else "error",
+        res = tb.run(name, args)
+        with self._lk:
+            self.step += 1
+            if kind == WRITE and res.ok:
+                self.last_change = self.step
+            elif name == "run_command" and "exit_code" in res.extra and VERIFY_RX.search(str(args.get("command", ""))):
+                self.last_verify = self.step
+        if kind == WRITE and res.ok and tb is not self.tools:
+            rel = res.extra.get("path")
+            if rel and rel in tb.read_state:
+                self.tools.read_state[rel] = tb.read_state[rel]
+        self.emit({"type": "tool_result", "id": eid, "status": "ok" if res.ok else "error",
                    "output": clip(res.output, 6000), "extra": res.extra})
         return res.output if res.ok else f"ERROR: {res.output}"
+
+    def _run_task(self, eid: str, args: dict) -> str:
+        kind = args.get("type") if args.get("type") in ("explore", "worker") else "explore"
+        prompt = str(args.get("prompt") or "").strip()
+        if not prompt:
+            self.emit({"type": "tool_result", "id": eid, "status": "error", "output": "prompt is required"})
+            return "ERROR: task needs a prompt."
+        secret_names = [u.get("api_key_env") for u in self.state.cfg.get("upstreams", []) if u.get("api_key_env")]
+        tb = Toolbox(self.root, self.cfg, secret_env_names=secret_names)
+        if kind == "worker":
+            tb.read_state = dict(self.tools.read_state)
+            allowed = set(tb.names()) - {"todo_write"}
+        else:
+            allowed = set(EXPLORE_TOOLS)
+        system = prompt_mod.build(self.root, self.project_name, instructions=prompt_mod.SUB_INSTRUCTIONS[kind])
+        specs = [t for t in tb.specs() if t["function"]["name"] in allowed]
+        msgs: list[dict] = [{"role": "user", "content": prompt}]
+        steps, last_text = 0, ""
+        max_turns = int(self.cfg.get("sub_max_turns", 30))
+        try:
+            for _ in range(max_turns):
+                if self._cancel.is_set():
+                    break
+                payload = {"messages": [{"role": "system", "content": system}, *msgs],
+                           "tools": specs, "tool_choice": "auto", "stream": True}
+                if self.model:
+                    payload["model"] = self.model
+                text, reasoning, calls = self._stream(payload, "", quiet=True)
+                last_text = text or last_text
+                msg: dict = {"role": "assistant", "content": text or ""}
+                if reasoning:
+                    msg["reasoning_content"] = reasoning
+                if calls:
+                    msg["tool_calls"] = calls
+                msgs.append(msg)
+                if not calls:
+                    report = text.strip() or "(the sub-agent finished without a report)"
+                    self.emit({"type": "tool_result", "id": eid, "status": "ok", "output": clip(report, 8000),
+                               "extra": {"type": kind, "steps": steps}})
+                    return f"Report from {kind} sub-agent ({steps} tool calls):\n{clip(report, 20000)}"
+                for call in calls:
+                    out = self._handle(call, parent=eid, toolbox=tb, allowed=allowed)
+                    steps += 1
+                    msgs.append({"role": "tool", "tool_call_id": call["id"], "name": call["function"]["name"], "content": out})
+                    if self._cancel.is_set():
+                        break
+        except AgentError as e:
+            self.emit({"type": "tool_result", "id": eid, "status": "error", "output": str(e), "extra": {"type": kind, "steps": steps}})
+            return f"ERROR: the sub-agent failed: {e}"
+        if self._cancel.is_set():
+            self.emit({"type": "tool_result", "id": eid, "status": "denied", "output": "أُلغي", "extra": {"type": kind, "steps": steps}})
+            return "Cancelled by the user."
+        note = f"The sub-agent stopped after {max_turns} turns without finishing. Its last notes:\n{last_text}"
+        self.emit({"type": "tool_result", "id": eid, "status": "error", "output": clip(note, 8000), "extra": {"type": kind, "steps": steps}})
+        return note
 
     def _ask(self, cid: str, name: str, args: dict) -> str:
         ev = threading.Event()

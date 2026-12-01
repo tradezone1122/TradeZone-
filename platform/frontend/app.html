@@ -341,6 +341,12 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
 .agent-note{font-size:13.5px;color:var(--t3);margin:0 0 14px;display:flex;gap:8px;align-items:center}
 .agent-note svg{width:16px;height:16px}.agent-note.err{color:var(--danger)}
 .agent-note.check{color:var(--acc2)}
+.tool.task{border-color:rgba(182,140,255,.32)}
+.tool.task>.tool-head>svg:first-child{color:#b68cff}
+.task-kids{padding:8px 10px 2px;border-top:1px solid var(--line);background:var(--bg)}
+.task-kids .tool{margin-bottom:6px;background:var(--bg2)}
+.task-report{padding:10px 14px;border-top:1px solid var(--line);font-size:14px;max-height:340px;overflow:auto}
+.task-report .md{font-size:14px}
 .card{margin:0 0 14px;border:1px solid var(--line2);border-radius:16px;background:var(--bg2);overflow:hidden}
 .card-head{display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:14px;font-weight:500}
 .card-head svg{width:17px;height:17px}
@@ -1179,7 +1185,7 @@ const CODER={enabled:false,canLink:false,maxMb:200,projects:[],loaded:false};
 const AG={chatId:null,sid:null,log:[],todos:[],running:false,ctrl:null,pending:new Set(),summaries:{},open:new Set(),closed:new Set(),nodes:new Map(),dirty:new Set(),raf:0};
 const MODE_NAMES={ask:'اسأل قبل التنفيذ',edits:'تعديل تلقائي',auto:'تلقائي بالكامل'};
 const MODE_DESC={ask:'يقرأ ويبحث وحده، ويستأذنك قبل أي تعديل أو أمر',edits:'يعدّل الملفات وحده، ويستأذنك قبل تشغيل الأوامر',auto:'ينفّذ كل شيء بدون سؤال — استخدمه بحذر'};
-const TOOL_META={list_files:['folder','عرض الملفات'],read_file:['file','قراءة'],glob:['search','بحث عن ملفات'],grep:['search','بحث في الكود'],edit_file:['edit','تعديل'],write_file:['pen','كتابة'],run_command:['code','تنفيذ'],web_fetch:['globe','جلب صفحة'],todo_write:['list','تحديث الخطة']};
+const TOOL_META={list_files:['folder','عرض الملفات'],read_file:['file','قراءة'],glob:['search','بحث عن ملفات'],grep:['search','بحث في الكود'],edit_file:['edit','تعديل'],write_file:['pen','كتابة'],run_command:['code','تنفيذ'],web_fetch:['globe','جلب صفحة'],todo_write:['list','تحديث الخطة'],task:['brain','وكيل فرعي']};
 
 async function capi(path,{method='GET',json,body,headers}={}){
   const h={'X-Unified-Agent':'1',...(headers||{})};if(json!==undefined)h['Content-Type']='application/json';
@@ -1323,7 +1329,7 @@ function renderAgentThread(c){
   const p=projectById(c.projectId);
   const tag=el('div','agent-tag');tag.append(agentIcon({icon:'cube',color:'#ff8a4c'}));const tn=el('span',null,(p?p.name:'مشروع محذوف')+' · وكيل برمجي');tn.dir='auto';tag.append(tn);box.append(tag);
   if(AG.chatId!==c.id){box.append(el('div','empty-hist','جارٍ تحميل الجلسة…'));return}
-  AG.log.forEach(it=>box.append(agentNode(it)));
+  AG.log.forEach(it=>{if(!it.parent)box.append(agentNode(it))});
   requestAnimationFrame(()=>stick(true));
 }
 function lastAssistantId(){for(let i=AG.log.length-1;i>=0;i--)if(AG.log[i].kind==='assistant')return AG.log[i].id;return null}
@@ -1342,13 +1348,13 @@ function agentNode(it){
     const md=el('div','md');md.dir='auto';md.innerHTML=mdHtml(it.text||'');if(!live)enhance(md);n.append(md);
     if(!live&&it.text&&it.id===lastAssistantId()){const a=el('div','acts');if(TTS)a.append(speakBtn({id:it.id,content:it.text}));a.append(actBtn('copy','نسخ',btn=>copyText(it.text,btn)));n.append(a)}
   }
-  else if(it.kind==='tool')n=toolNode(it);
+  else if(it.kind==='tool')n=it.name==='task'?taskNode(it):toolNode(it);
   else if(it.kind==='review'){n=el('div','card review '+(it.ok?'good':'bad'));const h=el('div','card-head');h.innerHTML=ic(it.ok?'check':'search');h.append(el('span',null,it.ok?'المراجعة الذاتية: لا توجد مشاكل':'المراجعة الذاتية لقت ملاحظات — الوكيل بيصلحها'));n.append(h);if(!it.ok){const md=el('div','md');md.dir='auto';md.innerHTML=mdHtml(it.text);n.append(md)}}
   else if(it.kind==='changes')n=changesNode(it);
   else{n=el('div','agent-note'+(it.kind==='error'?' err':it.kind==='check'?' check':''));n.innerHTML=ic(it.kind==='error'?'warn':it.kind==='check'?'shield':'bulb');const t=el('span',null,it.text);t.dir='auto';n.append(t)}
   n.dataset.id=it.id;AG.nodes.set(it.id,n);return n;
 }
-function toolTarget(it){const a=it.args||{};switch(it.name){case 'run_command':return a.command||'';case 'grep':return (a.pattern||'')+(a.path&&a.path!=='.'?'  ·  '+a.path:'');case 'glob':return a.pattern||'';case 'web_fetch':return a.url||'';case 'todo_write':return '';case 'list_files':return a.path||'.';default:return a.path||a._raw||''}}
+function toolTarget(it){const a=it.args||{};switch(it.name){case 'run_command':return a.command||'';case 'grep':return (a.pattern||'')+(a.path&&a.path!=='.'?'  ·  '+a.path:'');case 'glob':return a.pattern||'';case 'web_fetch':return a.url||'';case 'todo_write':return '';case 'list_files':return a.path||'.';case 'task':return a.description||'';default:return a.path||a._raw||''}}
 function toolMetaText(it){const x=it.extra||{};switch(it.name){
   case 'read_file':return x.lines!=null?x.lines+' سطر':'';case 'edit_file':return x.added!=null?`+${x.added} −${x.removed}`:'';
   case 'write_file':return x.created?'ملف جديد':(x.lines!=null?x.lines+' سطر':'');case 'grep':case 'glob':return x.count!=null?x.count+' نتيجة':'';
@@ -1388,6 +1394,23 @@ function toolNode(it){
   }
   return n;
 }
+function taskNode(it){
+  const kids=AG.log.filter(x=>x.parent===it.id);const a=it.args||{};const worker=a.type==='worker';
+  const n=el('div','tool task st-'+(it.status||'running'));
+  const head=el('button','tool-head');head.type='button';head.innerHTML=ic(worker?'bolt':'brain');
+  const ti=el('span','tool-title');ti.append(el('b',null,worker?'وكيل منفّذ':'وكيل مستكشف'));if(a.description){const d=el('code',null,a.description);d.dir='auto';d.style.fontFamily='var(--font)';ti.append(d)}head.append(ti);
+  head.append(el('span','tool-meta',`${kids.length} خطوة`));
+  const waiting=kids.some(k=>k.status==='waiting');
+  const st=el('span','tool-st');if(it.status==='running')st.append(el('i',waiting?'wait':'spin'));else st.innerHTML=ic(ST_ICON[it.status]||'check',2.4);head.append(st);
+  head.insertAdjacentHTML('beforeend',ic('chev',2).replace('<svg','<svg class="tool-chev"'));
+  n.append(head);
+  const box=el('div','task-kids');kids.forEach(k=>box.append(toolNode(k)));
+  const open=waiting||AG.open.has(it.id)||(it.status==='running'&&!AG.closed.has(it.id));
+  box.hidden=!open||!kids.length;n.classList.toggle('open',open);n.append(box);
+  head.onclick=()=>{const o=box.hidden;box.hidden=!o||!kids.length;n.classList.toggle('open',o);if(o){AG.open.add(it.id);AG.closed.delete(it.id)}else{AG.open.delete(it.id);AG.closed.add(it.id)}};
+  if(it.output&&it.status!=='running'){const r=el('div','task-report');const md=el('div','md');md.dir='auto';md.innerHTML=mdHtml(it.output);enhance(md);r.append(md);n.append(r)}
+  return n;
+}
 function changesNode(it){
   const n=el('div','card changes'+(it.reverted?' reverted':''));
   const h=el('div','card-head');h.innerHTML=ic('edit');
@@ -1424,7 +1447,7 @@ function applyAgentEvent(log,ev){
     case 'user':log.push({kind:'user',id:ev.id,text:ev.text});return ev.id;
     case 'assistant_start':log.push({kind:'assistant',id:ev.id,text:'',reasoning:''});return ev.id;
     case 'text':case 'reasoning':{const it=find(ev.id);if(it){const k=ev.type==='text'?'text':'reasoning';it[k]=(it[k]||'')+ev.delta}return ev.id}
-    case 'tool':{const it=find(ev.id);if(it){['status','args','name'].forEach(k=>{if(k in ev)it[k]=ev[k]})}else log.push({kind:'tool',id:ev.id,name:ev.name,args:ev.args||{},status:ev.status||'running',output:'',extra:{}});return ev.id}
+    case 'tool':{const it=find(ev.id);if(it){['status','args','name'].forEach(k=>{if(k in ev)it[k]=ev[k]})}else log.push({kind:'tool',id:ev.id,name:ev.name,args:ev.args||{},status:ev.status||'running',output:'',extra:{},parent:ev.parent||null});return ev.id}
     case 'tool_result':{const it=find(ev.id);if(it)Object.assign(it,{status:ev.status,output:ev.output||'',extra:ev.extra||{}});return ev.id}
     case 'notice':case 'error':case 'check':{const id=uid('n');log.push({kind:ev.type,id,text:ev.text});return id}
     case 'review':log.push({kind:'review',id:ev.id,text:ev.text,ok:ev.ok});return ev.id;
@@ -1436,7 +1459,7 @@ function markDirty(id){if(!id)return;AG.dirty.add(id);if(!AG.raf)AG.raf=requestA
 function flushAgent(){
   AG.raf=0;const c=curChat();if(!c||c.mode!=='agent'||AG.chatId!==c.id){AG.dirty.clear();return}
   const box=$('#msgs');
-  AG.dirty.forEach(id=>{const it=AG.log.find(x=>x.id===id);if(!it)return;const old=AG.nodes.get(id);const n=agentNode(it);if(old&&old.isConnected)old.replaceWith(n);else box.append(n)});
+  AG.dirty.forEach(id=>{const it=AG.log.find(x=>x.id===id);if(!it||it.parent)return;const old=AG.nodes.get(id);const n=agentNode(it);if(old&&old.isConnected)old.replaceWith(n);else box.append(n)});
   AG.dirty.clear();stick();
 }
 function agentEvent(c,ev){
@@ -1445,7 +1468,7 @@ function agentEvent(c,ev){
   if(ev.type==='permission'){AG.pending.add(ev.id);if(document.hidden)try{document.title='⏳ الوكيل محتاج موافقتك'}catch(_){}return}
   if(ev.type==='end'){AG.running=false;return}
   const prevLast=AG.log.length?AG.log[AG.log.length-1].id:null;
-  const id=applyAgentEvent(AG.log,ev);
+  const id0=applyAgentEvent(AG.log,ev);const own=id0&&AG.log.find(x=>x.id===id0);const id=own&&own.parent?own.parent:id0;
   if(ev.type==='assistant_start'||ev.type==='tool'||ev.type==='user')markDirty(prevLast);
   markDirty(id);
 }
@@ -1509,7 +1532,7 @@ function agentExport(c){
   (AG.chatId===c.id?AG.log:[]).forEach(it=>{
     if(it.kind==='user')out+=`## أنت\n\n${it.text}\n\n`;
     else if(it.kind==='assistant'&&it.text)out+=`## الوكيل\n\n${it.text}\n\n`;
-    else if(it.kind==='tool'){const [,verb]=TOOL_META[it.name]||['',it.name];out+=`> ${verb}: \`${toolTarget(it)}\` (${it.status})\n\n`}
+    else if(it.kind==='tool'&&!it.parent){const [,verb]=TOOL_META[it.name]||['',it.name];out+=`> ${verb}: \`${toolTarget(it)}\` (${it.status})\n\n`}
   });
   return out;
 }

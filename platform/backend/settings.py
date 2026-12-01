@@ -19,7 +19,7 @@ DEFAULTS = {
     # Coding agent (/api/coder). Off by default: it edits files and runs commands.
     "agent": {"enabled": False, "max_turns": 60, "context_tokens": 120000, "command_timeout": 600,
               "max_upload_mb": 200, "allowed_roots": [], "allowed_hosts": [],
-              "verify": True, "review": True},
+              "verify": True, "review": True, "sub_max_turns": 30},
 }
 
 def load() -> dict:
