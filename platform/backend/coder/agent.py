@@ -22,6 +22,7 @@ from pathlib import Path
 from .. import settings
 from ..router import RouteError
 from . import prompt as prompt_mod
+from . import execsafe
 from . import memory as memory_mod
 from . import projects
 from .projects import PathError, relpath, resolve
@@ -205,7 +206,7 @@ def apply_event(log: list[dict], ev: dict) -> list[dict]:
     elif t == "tool":
         for item in reversed(log):
             if item.get("id") == ev["id"]:
-                item.update({k: ev[k] for k in ("status", "args", "name") if k in ev})
+                item.update({k: ev[k] for k in ("status", "args", "name", "danger") if k in ev})
                 break
         else:
             log.append({"kind": "tool", "id": ev["id"], "name": ev["name"], "args": ev.get("args", {}),
@@ -351,7 +352,7 @@ class Run:
                 s.title = " ".join(self.message.split())[:60]
             s.messages.append({"role": "user", "content": self.message})
         self.emit({"type": "user", "id": _new_id("u_"), "text": self.message})
-        system = prompt_mod.build(self.root, self.project_name,
+        system = prompt_mod.build(self.root, self.project_name, extra=self._sandbox_note(),
                                   memory=memory_mod.for_prompt(s.project_id, self.message))
         self._turn_start = len(s.messages) - 1
         max_turns = int(self.cfg.get("max_turns", 60))
@@ -425,6 +426,14 @@ class Run:
             if pool:
                 pool.shutdown(wait=True)
         return results
+
+    def _sandbox_note(self) -> str:
+        where = execsafe.describe_backend(self.cfg)
+        net = ""
+        if (self.cfg.get("sandbox") or "local") == "docker" and (self.cfg.get("docker", {}) or {}).get("network", "none") == "none":
+            net = " There is no network inside it: package installs and downloads will fail, so work with what is installed."
+        return (f"<command_sandbox>\nrun_command executes in: {where}.{net} Commands that delete data outside the task, escalate "
+                "privileges or publish anything always require the user's explicit approval.\n</command_sandbox>")
 
     def _close_unanswered(self, calls: list) -> None:
         """Every tool call needs a tool reply or the next request is rejected by the API."""
@@ -560,14 +569,15 @@ class Run:
             res_text = f"Tool {name!r} is not available here. Available tools: {', '.join(names)}"
             self.emit({"type": "tool_result", "id": eid, "status": "error", "output": res_text})
             return res_text
-        if kind not in MODES[self.mode] and self._always_key(name, args) not in self.s.always:
-            decision = self._ask(eid, name, args)
+        danger = execsafe.danger_reason(str(args.get("command", ""))) if name == "run_command" else None
+        if danger or (kind not in MODES[self.mode] and self._always_key(name, args) not in self.s.always):
+            decision = self._ask(eid, name, args, danger)
             if decision == "deny":
                 note = ("The user did not allow this action. Do not retry it; continue another way or ask the user."
                         if not self._cancel.is_set() else "Cancelled by the user.")
                 self.emit({"type": "tool_result", "id": eid, "status": "denied", "output": ""})
                 return note
-            if decision == "always":
+            if decision == "always" and not danger:
                 self.s.always.add(self._always_key(name, args))
             self.emit({"type": "tool", "id": eid, "status": "running"})
         if kind == WRITE:
@@ -643,12 +653,13 @@ class Run:
         self.emit({"type": "tool_result", "id": eid, "status": "error", "output": clip(note, 8000), "extra": {"type": kind, "steps": steps}})
         return note
 
-    def _ask(self, cid: str, name: str, args: dict) -> str:
+    def _ask(self, cid: str, name: str, args: dict, danger: str | None = None) -> str:
         ev = threading.Event()
         with self._lk:
             self._pending[cid] = {"event": ev, "decision": "deny"}
         self.emit({"type": "tool", "id": cid, "status": "waiting"})
-        self.emit({"type": "permission", "id": cid, "name": name, "summary": describe(name, args)})
+        self.emit({"type": "tool", "id": cid, "danger": danger} if danger else {"type": "tool", "id": cid})
+        self.emit({"type": "permission", "id": cid, "name": name, "summary": describe(name, args), "danger": danger})
         ev.wait(PERMISSION_TIMEOUT)
         with self._lk:
             p = self._pending.pop(cid, {"decision": "deny"})

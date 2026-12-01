@@ -12,4 +12,4 @@ python3 -m pytest tests -v                              # needs pytest
 Docker sandbox (needs a running Docker daemon): `docker build -t unified-sandbox:latest sandbox_image/`, then set `"sandbox": {"backend": "docker"}` in config/platform.json. Not verified on a real daemon.
 Upload a document: `curl -X POST --data-binary @file.md "http://127.0.0.1:8000/api/upload?filename=file.md"`.
 Local models: any server that speaks `/v1/chat/completions` (e.g. a Splaude/Splash server on a Mac, llama.cpp server). Hosted APIs need `api_key_env` set to the name of an env var holding the key.
-Do not expose this to a network: no user auth.
+Accounts: set "auth": {"enabled": true} (or UP_AUTH=1), create an admin with `python3 -m backend.auth add-user NAME --role admin`, then open /login. Only expose the server beyond 127.0.0.1 with accounts on and behind HTTPS (set auth.secure_cookie). Isolate the agent's commands with "agent": {"sandbox": "docker"} (needs Docker; image in agent.docker.image).

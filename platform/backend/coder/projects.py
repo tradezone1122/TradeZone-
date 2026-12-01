@@ -96,7 +96,7 @@ def get(pid: str) -> dict:
     return rec
 
 
-def create(name: str, path: str | None = None, allowed_roots: list[str] | None = None) -> dict:
+def create(name: str, path: str | None = None, allowed_roots: list[str] | None = None, owner: str | None = None) -> dict:
     name = re.sub(r"\s+", " ", str(name or "")).strip()[:80] or "مشروع"
     pid = uuid.uuid4().hex[:12]
     if path:
@@ -111,7 +111,7 @@ def create(name: str, path: str | None = None, allowed_roots: list[str] | None =
         root = projects_dir() / pid / "files"
         root.mkdir(parents=True)
         managed = True
-    rec = {"id": pid, "name": name, "root": str(root), "managed": managed, "created": time.time()}
+    rec = {"id": pid, "name": name, "root": str(root), "managed": managed, "created": time.time(), "owner": owner}
     with _lock:
         data = _load()
         data[pid] = rec

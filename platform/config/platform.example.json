@@ -54,7 +54,20 @@
     "max_upload_mb":  200,
     "allowed_roots":  [],
     "verify":         true,
-    "review":         true
+    "review":         true,
+    "auto_memory":    true,
+    "allow_members":  false,
+    "sandbox":        "local",
+    "_comment_sandbox": "set to docker to run every agent command in a locked-down container",
+    "docker":         {"image": "python:3.12-slim", "network": "none", "memory_mb": 2048, "cpus": 2, "pids": 256},
+    "max_file_mb":    1024
+  },
+
+  "_comment_auth": "Turn on before exposing the server beyond 127.0.0.1. Create users with: python3 -m backend.auth add-user NAME --role admin",
+  "auth": {
+    "enabled":       false,
+    "session_hours": 336,
+    "secure_cookie": false
   },
 
   "max_upload_bytes": 20971520

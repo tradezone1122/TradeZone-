@@ -417,20 +417,30 @@ class Toolbox:
         return env
 
     def run_command(self, command: str, timeout: int = 120) -> ToolResult:
+        from . import execsafe
         if not isinstance(command, str) or not command.strip():
             raise ToolFailure("command is empty")
         cap = int(self.cfg.get("command_timeout", 600))
         timeout = max(1, min(int(timeout or 120), cap))
+        docker = (self.cfg.get("sandbox") or "local") == "docker"
+        name = f"uagent-{os.getpid()}-{os.urandom(4).hex()}"
+        if docker:
+            if not shutil.which("docker"):
+                raise ToolFailure("The docker sandbox is selected but the docker CLI is not installed; commands will not run outside it.")
+            argv, kw = execsafe.docker_argv(command, self.root, self.cfg, name), {"start_new_session": True}
+        else:
+            argv, kw = ["bash", "-c", command], {"preexec_fn": execsafe.limits_preexec(self.cfg, timeout)}
         try:
-            proc = subprocess.Popen(["bash", "-c", command], cwd=self.root, env=self._env(),
-                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                    start_new_session=True)
+            proc = subprocess.Popen(argv, cwd=self.root, env=self._env(), stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
         except OSError as e:
-            raise ToolFailure(f"could not start bash: {e}")
+            raise ToolFailure(f"could not start the command: {e}")
         try:
             out, _ = proc.communicate(timeout=timeout)
             timed_out = False
         except subprocess.TimeoutExpired:
+            if docker:
+                subprocess.run(["docker", "kill", name], capture_output=True, timeout=30)
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
             except (ProcessLookupError, PermissionError):
@@ -439,9 +449,16 @@ class Toolbox:
             timed_out = True
         text = out.decode("utf-8", errors="replace")
         code = proc.returncode
-        head = f"exit code: {code}" + (f" (killed after {timeout}s timeout)" if timed_out else "")
+        if docker and code == 125 and ("docker daemon" in text.lower() or "docker api" in text.lower() or "unable to find image" in text.lower()):
+            raise ToolFailure("The docker sandbox is unavailable: " + text.strip()[:300])
+        note = ""
+        if code in (-signal.SIGXFSZ, 128 + signal.SIGXFSZ):
+            note = f" (stopped: a file grew past the {self.cfg.get('max_file_mb', 1024)} MB limit)"
+        elif code in (-signal.SIGXCPU, 128 + signal.SIGXCPU, -signal.SIGKILL) and not timed_out:
+            note = " (stopped by the CPU-time limit)" if code != -signal.SIGKILL else " (killed)"
+        head = f"exit code: {code}" + (f" (killed after {timeout}s timeout)" if timed_out else note)
         return ToolResult(code == 0 and not timed_out, f"{head}\n{text}" if text else head,
-                          {"exit_code": code, "timed_out": timed_out})
+                          {"exit_code": code, "timed_out": timed_out, "sandbox": "docker" if docker else "local"})
 
     def web_fetch(self, url: str, max_chars: int = 20000) -> ToolResult:
         max_chars = max(500, min(int(max_chars or 20000), 100_000))

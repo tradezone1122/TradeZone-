@@ -16,10 +16,14 @@ DEFAULTS = {
                 "backend": "local", "docker_image": "unified-sandbox:latest", "cpus": 1},
     "tools_enabled": False,
     "max_upload_bytes": 20 * 1024 * 1024,
+    # Accounts. Off by default (single local user). Turn on before exposing the server beyond 127.0.0.1.
+    "auth": {"enabled": False, "session_hours": 336, "secure_cookie": False},
     # Coding agent (/api/coder). Off by default: it edits files and runs commands.
     "agent": {"enabled": False, "max_turns": 60, "context_tokens": 120000, "command_timeout": 600,
               "max_upload_mb": 200, "allowed_roots": [], "allowed_hosts": [],
-              "verify": True, "review": True, "sub_max_turns": 30, "auto_memory": True},
+              "verify": True, "review": True, "sub_max_turns": 30, "auto_memory": True, "allow_members": False,
+              "sandbox": "local", "max_file_mb": 1024, "command_mem_mb": 0,
+              "docker": {"image": "python:3.12-slim", "network": "none", "memory_mb": 2048, "cpus": 2, "pids": 256}},
 }
 
 def load() -> dict:
@@ -34,6 +38,8 @@ def load() -> dict:
                 cfg[k] = v
     if os.environ.get("UP_TOOLS") == "1":
         cfg["tools_enabled"] = True
+    if os.environ.get("UP_AUTH") == "1":
+        cfg["auth"]["enabled"] = True
     if os.environ.get("UP_AGENT") == "1":
         cfg["agent"]["enabled"] = True
     return cfg

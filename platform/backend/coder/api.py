@@ -72,12 +72,37 @@ def _sse(ev: dict) -> bytes:
     return f"data: {json.dumps(ev, ensure_ascii=False)}\n\n".encode()
 
 
+def _user(request: Request) -> dict | None:
+    """The signed-in user when accounts are on; None in single-user mode."""
+    return getattr(request.state, "user", None)
+
+
+def _owns(user: dict | None, rec: dict) -> bool:
+    return user is None or user.get("role") == "admin" or rec.get("owner") == user.get("name")
+
+
+def _project(request: Request, pid: str) -> dict:
+    rec = projects.get(pid)
+    if not _owns(_user(request), rec):
+        raise KeyError(pid)  # reported as 404: do not reveal other users' projects
+    return rec
+
+
+def _session(request: Request, sid: str):
+    s = agent.get_session(sid)
+    _project(request, s.project_id)
+    return s
+
+
 def routes(get_state):
     def wrap(fn, need_enabled=True):
         async def handler(request: Request):
             state = get_state()
             if (bad := guard(request, state, need_enabled)):
                 return bad
+            user = _user(request)
+            if need_enabled and user and user.get("role") != "admin" and not _cfg(state).get("allow_members"):
+                return _err("the coding agent is limited to admins (set agent.allow_members to open it to members)", 403)
             try:
                 return await fn(request, state)
             except KeyError:
@@ -90,23 +115,31 @@ def routes(get_state):
 
     async def status(request, state):
         c = _cfg(state)
-        return JSONResponse({"enabled": enabled(state), "modes": list(agent.MODES),
-                             "can_link_folders": bool(c.get("allowed_roots")),
+        user = _user(request)
+        usable = enabled(state) and (user is None or user.get("role") == "admin" or bool(c.get("allow_members")))
+        return JSONResponse({"enabled": usable, "modes": list(agent.MODES), "sandbox": c.get("sandbox", "local"),
+                             "can_link_folders": bool(c.get("allowed_roots")) and (user is None or user.get("role") == "admin"),
                              "max_upload_mb": int(c.get("max_upload_mb", 200))})
 
     async def project_list(request, state):
-        return JSONResponse({"projects": projects.list_projects()})
+        user = _user(request)
+        return JSONResponse({"projects": [p for p in projects.list_projects() if _owns(user, p)]})
 
     async def project_create(request, state):
         b = await _json(request)
-        rec = projects.create(b.get("name", ""), b.get("path") or None, _cfg(state).get("allowed_roots", []))
+        user = _user(request)
+        if b.get("path") and user and user.get("role") != "admin":
+            return _err("only admins can link folders from the server's disk", 403)
+        rec = projects.create(b.get("name", ""), b.get("path") or None, _cfg(state).get("allowed_roots", []),
+                              owner=user.get("name") if user else None)
         return JSONResponse(rec, status_code=201)
 
     async def project_delete(request, state):
-        return JSONResponse({"deleted": projects.delete(request.path_params["pid"])})
+        rec = _project(request, request.path_params["pid"])
+        return JSONResponse({"deleted": projects.delete(rec["id"])})
 
     async def project_upload(request, state):
-        rec = projects.get(request.path_params["pid"])
+        rec = _project(request, request.path_params["pid"])
         limit = int(_cfg(state).get("max_upload_mb", 200)) << 20
         body = bytearray()
         async for chunk in request.stream():
@@ -119,7 +152,7 @@ def routes(get_state):
 
     async def project_download(request, state):
         from pathlib import Path
-        rec = projects.get(request.path_params["pid"])
+        rec = _project(request, request.path_params["pid"])
         data = await asyncio.to_thread(projects.zip_dir, Path(rec["root"]))
         safe = "".join(ch for ch in rec["name"] if ch.isalnum() or ch in "-_ ").strip() or "project"
         return Response(data, media_type="application/zip",
@@ -127,12 +160,12 @@ def routes(get_state):
 
     async def project_tree(request, state):
         from pathlib import Path
-        rec = projects.get(request.path_params["pid"])
+        rec = _project(request, request.path_params["pid"])
         return JSONResponse({"root": rec["name"], "entries": projects.tree(Path(rec["root"]))})
 
     async def project_file(request, state):
         from pathlib import Path
-        rec = projects.get(request.path_params["pid"])
+        rec = _project(request, request.path_params["pid"])
         p = projects.resolve(Path(rec["root"]), request.query_params.get("path", ""))
         if not p.is_file():
             return _err("not a file", 404)
@@ -143,11 +176,11 @@ def routes(get_state):
                              "content": data.decode("utf-8", "replace"), "size": p.stat().st_size})
 
     async def memory_list(request, state):
-        rec = projects.get(request.path_params["pid"])
+        rec = _project(request, request.path_params["pid"])
         return JSONResponse({"memories": memory_mod.load(rec["id"])})
 
     async def memory_add(request, state):
-        rec = projects.get(request.path_params["pid"])
+        rec = _project(request, request.path_params["pid"])
         b = await _json(request)
         try:
             item, created = memory_mod.add(rec["id"], b.get("text", ""), b.get("kind", "fact"), source="user")
@@ -156,7 +189,7 @@ def routes(get_state):
         return JSONResponse({"memory": item, "created": created}, status_code=201 if created else 200)
 
     async def memory_edit(request, state):
-        rec = projects.get(request.path_params["pid"])
+        rec = _project(request, request.path_params["pid"])
         b = await _json(request)
         try:
             return JSONResponse({"memory": memory_mod.update(rec["id"], request.path_params["mid"], b.get("text"), b.get("kind"))})
@@ -164,25 +197,30 @@ def routes(get_state):
             return _err(str(e))
 
     async def memory_delete(request, state):
-        rec = projects.get(request.path_params["pid"])
+        rec = _project(request, request.path_params["pid"])
         return JSONResponse({"deleted": memory_mod.delete(rec["id"], request.path_params["mid"])})
 
     async def session_list(request, state):
-        return JSONResponse({"sessions": agent.list_sessions(request.query_params.get("project"))})
+        user = _user(request)
+        mine = {p["id"] for p in projects.list_projects() if _owns(user, p)}
+        return JSONResponse({"sessions": [x for x in agent.list_sessions(request.query_params.get("project"))
+                                          if x["project_id"] in mine]})
 
     async def session_create(request, state):
         b = await _json(request)
+        _project(request, str(b.get("project_id", "")))
         s = agent.create_session(str(b.get("project_id", "")))
         return JSONResponse(s.public(), status_code=201)
 
     async def session_get(request, state):
-        s = agent.get_session(request.path_params["sid"])
+        s = _session(request, request.path_params["sid"])
         d = s.public()
         d["pending"] = s.run.pending() if s.run and s.run.alive() else []
         return JSONResponse(d)
 
     async def session_delete(request, state):
-        return JSONResponse({"deleted": agent.delete_session(request.path_params["sid"])})
+        s = _session(request, request.path_params["sid"])
+        return JSONResponse({"deleted": agent.delete_session(s.id)})
 
     async def _stream(run: agent.Run, q: queue.Queue):
         try:
@@ -202,7 +240,7 @@ def routes(get_state):
             run.unsubscribe(q)
 
     async def session_run(request, state):
-        s = agent.get_session(request.path_params["sid"])
+        s = _session(request, request.path_params["sid"])
         b = await _json(request)
         message = str(b.get("message", "")).strip()
         if not message or len(message) > 200_000:
@@ -216,7 +254,7 @@ def routes(get_state):
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     async def session_events(request, state):
-        s = agent.get_session(request.path_params["sid"])
+        s = _session(request, request.path_params["sid"])
         if not (s.run and s.run.alive()):
             return _err("no active run", 404)
         q = s.run.subscribe()
@@ -224,19 +262,19 @@ def routes(get_state):
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     async def session_permission(request, state):
-        s = agent.get_session(request.path_params["sid"])
+        s = _session(request, request.path_params["sid"])
         b = await _json(request)
         ok = bool(s.run and s.run.decide(str(b.get("id", "")), str(b.get("decision", "deny"))))
         return JSONResponse({"ok": ok}, status_code=200 if ok else 404)
 
     async def session_undo(request, state):
-        s = agent.get_session(request.path_params["sid"])
+        s = _session(request, request.path_params["sid"])
         b = await _json(request)
         restored = await asyncio.to_thread(agent.undo_run, s, str(b.get("run_id", "")))
         return JSONResponse({"restored": restored})
 
     async def session_cancel(request, state):
-        s = agent.get_session(request.path_params["sid"])
+        s = _session(request, request.path_params["sid"])
         if s.run and s.run.alive():
             s.run.cancel()
             return JSONResponse({"cancelled": True})

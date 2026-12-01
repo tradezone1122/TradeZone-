@@ -337,6 +337,7 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
 .diff .add{background:rgba(52,211,153,.1);color:#86e8bf}.diff .del{background:rgba(255,107,107,.1);color:#ffa3a3}.diff .hunk{color:var(--acc2);padding-top:4px}
 .perm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,184,77,.25);background:rgba(255,184,77,.06)}
 .perm-txt{flex:1 1 100%;font-size:13.5px;color:#ffd08a}
+.perm.danger{background:rgba(255,107,107,.1);border-top-color:rgba(255,107,107,.4)}.perm.danger .perm-txt{color:#ffa3a3;font-weight:500}
 .perm .btn{height:34px;font-size:13.5px}
 .agent-note{font-size:13.5px;color:var(--t3);margin:0 0 14px;display:flex;gap:8px;align-items:center}
 .agent-note svg{width:16px;height:16px}.agent-note.err{color:var(--danger)}
@@ -655,7 +656,7 @@ $('#plus').innerHTML=ic('plus',2);$('#send').innerHTML=ic('up',2.2);$('#stop').i
 
 function renderAll(){renderUser();renderDrawer();renderTop();renderMain();renderDock()}
 function renderUser(){
-  const n=S.userName.trim();$('#uname').textContent=n||'Unified AI';
+  const n=S.userName.trim()||(typeof AUTH!=='undefined'&&AUTH.user?AUTH.user.name:'');$('#uname').textContent=n||'Unified AI';
   const av=$('#avatar');av.textContent=(n[0]||'U').toUpperCase();
 }
 function renderTop(){
@@ -721,7 +722,7 @@ function renderHome(){
   if(S.pendingProject){renderProjectHome();return}
   const a=agentOf(S.pendingAgent);
   const hello=$('#hello'),sub=$('#helloSub'),sugs=$('#sugs');
-  const first=S.userName.trim().split(/\s+/)[0]||'';
+  const first=(S.userName.trim()||(typeof AUTH!=='undefined'&&AUTH.user?AUTH.user.name:'')).split(/\s+/)[0]||'';
   if(a.id==='general'){hello.textContent=`مرحبًا${first?' '+first:''}، ماذا سنفعل اليوم؟`;sub.hidden=true}
   else{hello.textContent=`${a.name} جاهز لمساعدتك${first?'، '+first:''}`;sub.hidden=false;sub.textContent=a.role}
   sugs.textContent='';
@@ -1150,7 +1151,19 @@ function smallDialog(title,label,value,onSave,{max=80,placeholder=''}={}){
   });
 }
 function renameDialog(c){smallDialog('إعادة تسمية المحادثة','',c.title,v=>{if(v){c.title=v;save();renderDrawer()}})}
-function settingsDialog(){smallDialog('الإعدادات','اسمك (يظهر في الترحيب)',S.userName,v=>{S.userName=v;save();renderAll()},{max:40,placeholder:'مثال: محمود'})}
+function settingsDialog(){
+  openLayer(L=>{
+    const d=el('div','dlg');d.append(el('h2',null,'الإعدادات'));
+    const f=el('label','fld');f.append(el('span',null,'اسمك (يظهر في الترحيب)'));const i=el('input');i.value=S.userName;i.dir='auto';i.maxLength=40;i.placeholder='مثال: محمود';f.append(i);d.append(f);
+    if(AUTH.user){const a=el('div','fld');a.append(el('span',null,'الحساب'));const row=el('div');row.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+      const nm=el('b',null,AUTH.user.name+' · '+(AUTH.user.role==='admin'?'مدير':'عضو'));nm.dir='auto';nm.style.flex='1';
+      const lo=el('button','btn danger','تسجيل خروج');lo.onclick=async()=>{try{await fetch('/api/auth/logout',{method:'POST'})}catch(_){}location.href='/login'};row.append(nm,lo);a.append(row);d.append(a)}
+    const acts=el('div','dlg-acts');const cancel=el('button','btn','إلغاء'),ok=el('button','btn primary','حفظ');acts.append(cancel,ok);d.append(acts);
+    cancel.onclick=closeLayer;ok.onclick=()=>{S.userName=i.value.trim();save();renderAll();closeLayer()};
+    i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok.click()}};
+    L.append(d);return d;
+  });
+}
 function agentDialog(){
   let icon='bolt',color=COLORS[0];
   openLayer(L=>{
@@ -1192,6 +1205,11 @@ let tT=0;function toast(msg){const old=$('#toast');if(old)old.remove();const t=e
 
 const eyes=$('#eyes');
 addEventListener('pointermove',e=>{if($('#home').hidden)return;const r=$('#orb').getBoundingClientRect();const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const d=Math.hypot(dx,dy)||1;const k=Math.min(6,d/40);eyes.style.transform=`translate(${dx/d*k}px,${dy/d*k}px)`},{passive:true});
+
+/* ───────── accounts ───────── */
+const AUTH={enabled:false,user:null};
+(()=>{const f=window.fetch.bind(window);window.fetch=async(...a)=>{const r=await f(...a);if(r.status===401&&AUTH.enabled)location.href='/login?next='+encodeURIComponent(location.pathname);return r}})();
+async function loadAuth(){try{const d=await (await fetch('/api/auth/me')).json();AUTH.enabled=!!d.enabled;AUTH.user=d.user||null}catch(_){}renderUser();if(!curChat())renderHome()}
 
 /* ───────── coding agent (projects, live tool runs, permissions) ───────── */
 const CODER={enabled:false,canLink:false,maxMb:200,projects:[],loaded:false};
@@ -1426,10 +1444,11 @@ function toolNode(it){
   head.onclick=()=>{if(!hasBody)return;const o=body.hidden;body.hidden=!o;n.classList.toggle('open',o);if(o){AG.open.add(it.id);AG.closed.delete(it.id)}else{AG.open.delete(it.id);AG.closed.add(it.id)}};
   n.append(body);
   if(it.status==='waiting'){
-    const pr=el('div','perm');const tx=el('div','perm-txt',permText(it));tx.dir='rtl';pr.append(tx);
+    const pr=el('div','perm'+(it.danger?' danger':''));const tx=el('div','perm-txt',it.danger?`⚠ أمر خطير — ${it.danger}. اتأكد كويس قبل ما توافق.`:permText(it));tx.dir='rtl';pr.append(tx);
     const allow=el('button','btn primary','سماح'),always=el('button','btn',it.name==='run_command'?`سماح دائمًا لـ «${String((it.args||{}).command||'').trim().split(/\s+/)[0]}»`:'سماح دائمًا'),deny=el('button','btn danger','رفض');
     [allow,always,deny].forEach(b=>b.dir='auto');
     allow.onclick=()=>decide(it.id,'allow',pr);always.onclick=()=>decide(it.id,'always',pr);deny.onclick=()=>decide(it.id,'deny',pr);
+    if(it.danger)always.hidden=true;
     pr.append(allow,always,deny);n.append(pr);
   }
   return n;
@@ -1487,7 +1506,7 @@ function applyAgentEvent(log,ev){
     case 'user':log.push({kind:'user',id:ev.id,text:ev.text});return ev.id;
     case 'assistant_start':log.push({kind:'assistant',id:ev.id,text:'',reasoning:''});return ev.id;
     case 'text':case 'reasoning':{const it=find(ev.id);if(it){const k=ev.type==='text'?'text':'reasoning';it[k]=(it[k]||'')+ev.delta}return ev.id}
-    case 'tool':{const it=find(ev.id);if(it){['status','args','name'].forEach(k=>{if(k in ev)it[k]=ev[k]})}else log.push({kind:'tool',id:ev.id,name:ev.name,args:ev.args||{},status:ev.status||'running',output:'',extra:{},parent:ev.parent||null});return ev.id}
+    case 'tool':{const it=find(ev.id);if(it){['status','args','name','danger'].forEach(k=>{if(k in ev)it[k]=ev[k]})}else log.push({kind:'tool',id:ev.id,name:ev.name,args:ev.args||{},status:ev.status||'running',output:'',extra:{},parent:ev.parent||null});return ev.id}
     case 'tool_result':{const it=find(ev.id);if(it)Object.assign(it,{status:ev.status,output:ev.output||'',extra:ev.extra||{}});return ev.id}
     case 'notice':case 'error':case 'check':{const id=uid('n');log.push({kind:ev.type,id,text:ev.text});return id}
     case 'review':log.push({kind:'review',id:ev.id,text:ev.text,ok:ev.ok});return ev.id;
@@ -1579,6 +1598,7 @@ function agentExport(c){
 }
 
 renderAll();
+loadAuth();
 loadModels();
 loadCoder();
 </script>

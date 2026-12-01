@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تسجيل الدخول · Unified AI</title>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d0d0e;--s1:#1c1c1f;--s2:#252529;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
+  --t1:#f4f4f5;--t2:#a1a1aa;--t3:#66666e;--acc:#2f8cff;--danger:#ff6b6b;
+  --font:'Inter','IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--t1);font-family:var(--font)}
+body{min-height:100dvh;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+main{width:min(380px,100%);text-align:center}
+.orb{width:72px;height:72px;border-radius:50%;margin:0 auto 22px;position:relative;
+  background:radial-gradient(circle at 34% 30%,#9fd0ff 0%,#4ea0ff 28%,#1f6fff 62%,#1550d6 100%);
+  box-shadow:0 0 0 5px rgba(255,255,255,.04),0 10px 40px rgba(47,140,255,.35),inset 0 -8px 18px rgba(0,20,90,.45)}
+.orb::before,.orb::after{content:"";position:absolute;top:27px;width:8px;height:15px;border-radius:5px;background:#fff}
+.orb::before{left:24px}.orb::after{right:24px}
+h1{font-size:22px;font-weight:600;margin:0 0 6px}
+p.sub{color:var(--t2);font-size:14.5px;margin:0 0 26px}
+form{display:flex;flex-direction:column;gap:12px;text-align:start}
+label span{display:block;font-size:13px;color:var(--t2);margin-bottom:6px}
+input{width:100%;height:48px;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:0 16px;color:var(--t1);font:inherit;font-size:16px;outline:0;transition:border-color .15s}
+input:focus{border-color:var(--acc)}
+button{height:48px;border:0;border-radius:24px;background:var(--t1);color:#0d0d0e;font:inherit;font-weight:600;font-size:15.5px;cursor:pointer;margin-top:8px}
+button:disabled{opacity:.6;cursor:default}
+.err{min-height:20px;color:var(--danger);font-size:13.5px;text-align:center}
+.note{margin-top:22px;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--s1);color:var(--t2);font-size:13.5px;text-align:start;line-height:1.7}
+.note code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--t1);direction:ltr;unicode-bidi:isolate;word-break:break-all}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <div class="orb" aria-hidden="true"></div>
+  <h1>Unified AI</h1>
+  <p class="sub">سجّل دخولك للمتابعة</p>
+  <form id="f" autocomplete="on">
+    <label><span>اسم المستخدم</span><input id="u" name="username" autocomplete="username" required dir="ltr" autofocus></label>
+    <label><span>كلمة السر</span><input id="p" name="password" type="password" autocomplete="current-password" required dir="ltr"></label>
+    <div class="err" id="e" role="alert"></div>
+    <button id="b" type="submit">دخول</button>
+  </form>
+  <div class="note" id="nousers" hidden>مفيش أي مستخدم لسه. اعمل حساب مدير من فولدر المنصة على السيرفر:<br><code>python3 -m backend.auth add-user NAME --role admin</code></div>
+</main>
+<script>
+"use strict";
+const next=(()=>{const n=new URLSearchParams(location.search).get('next')||'/app';return /^\/(?!\/)[^\s\\]*$/.test(n)?n:'/app'})();
+fetch('/api/auth/me').then(r=>r.json()).then(d=>{if(!d.enabled||d.user)location.replace(next);else if(d.has_users===false)document.getElementById('nousers').hidden=false}).catch(()=>{});
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();const b=document.getElementById('b'),err=document.getElementById('e');err.textContent='';b.disabled=true;
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('u').value.trim(),password:document.getElementById('p').value})});
+    if(r.ok){location.replace(next);return}
+    err.textContent=r.status===429?'محاولات كتير غلط. استنى ربع ساعة وجرّب تاني.':r.status===401?'اسم المستخدم أو كلمة السر غلط.':'حصلت مشكلة، جرّب تاني.';
+    document.getElementById('p').select();
+  }catch(_){err.textContent='الخادم مش متاح.'}
+  b.disabled=false;
+});
+</script>
+</body>
+</html>

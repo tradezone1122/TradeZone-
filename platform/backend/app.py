@@ -8,9 +8,13 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, HTMLResponse, StreamingResponse, FileResponse, Response
 from starlette.routing import Route, Mount
+from starlette.middleware import Middleware
+from starlette.responses import RedirectResponse
+from urllib.parse import quote
 from starlette.staticfiles import StaticFiles
 
 from . import settings, store, sandbox, skills, memory, agents
+from . import auth
 from .router import Router, RouteError
 from .orch_api import ROUTES as ORCH_ROUTES
 from .multi_agent_api import ROUTES as MULTI_AGENT_ROUTES
@@ -242,12 +246,95 @@ async def index(request: Request):
 async def app_page(request: Request):
     return FileResponse(settings.ROOT / "frontend" / "app.html")
 
+OPEN_PATHS = {"/login", "/api/auth/login", "/api/auth/logout", "/api/auth/me", "/health", "/favicon.ico"}
+
+
+class AuthGate:
+    """When accounts are enabled, every request needs a valid session cookie except the login page itself."""
+    def __init__(self, app, get_state):
+        self.app, self.get_state = app, get_state
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not auth.enabled(self.get_state().cfg):
+            return await self.app(scope, receive, send)
+        path = scope.get("path", "")
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+        token = _cookie(headers.get("cookie", ""), auth.COOKIE)
+        user = auth.session_user(token)
+        if user:
+            scope.setdefault("state", {})["user"] = user
+        elif not (path in OPEN_PATHS or path.startswith("/chat-assets/")):
+            if scope.get("method") == "GET" and "text/html" in headers.get("accept", ""):
+                resp = RedirectResponse(f"/login?next={quote(path)}", status_code=303)
+            else:
+                resp = JSONResponse({"error": {"message": "login required"}}, status_code=401)
+            return await resp(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
+def _cookie(header: str, name: str) -> str | None:
+    for part in header.split(";"):
+        k, _, v = part.strip().partition("=")
+        if k == name:
+            return v
+    return None
+
+
+def current_user(request: Request) -> dict | None:
+    return getattr(request.state, "user", None) if auth.enabled(S.cfg) else None
+
+
+async def login_page(request: Request):
+    if not auth.enabled(S.cfg):
+        return RedirectResponse("/app", status_code=303)
+    return FileResponse(settings.ROOT / "frontend" / "login.html")
+
+
+async def auth_login(request: Request):
+    if not auth.enabled(S.cfg):
+        return err("accounts are not enabled", 404)
+    if "application/json" not in request.headers.get("content-type", ""):
+        return err("JSON body required", 415)
+    try:
+        b = await request.json()
+    except ValueError:
+        return err("invalid JSON")
+    ip = request.client.host if request.client else "?"
+    hours = float((S.cfg.get("auth") or {}).get("session_hours", 24 * 14))
+    try:
+        res = auth.login(str(b.get("username", "")), str(b.get("password", "")), ip, hours)
+    except auth.RateLimited:
+        return err("too many failed attempts; try again in 15 minutes", 429)
+    if not res:
+        return err("wrong username or password", 401)
+    token, user = res
+    resp = JSONResponse({"user": user})
+    secure = request.url.scheme == "https" or bool((S.cfg.get("auth") or {}).get("secure_cookie"))
+    resp.set_cookie(auth.COOKIE, token, max_age=int(hours * 3600), path="/", httponly=True, samesite="strict", secure=secure)
+    return resp
+
+
+async def auth_logout(request: Request):
+    auth.logout(_cookie(request.headers.get("cookie", ""), auth.COOKIE))
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(auth.COOKIE, path="/")
+    return resp
+
+
+async def auth_me(request: Request):
+    on = auth.enabled(S.cfg)
+    user = auth.session_user(_cookie(request.headers.get("cookie", ""), auth.COOKIE)) if on else None
+    return JSONResponse({"enabled": on, "user": user, "has_users": auth.has_users() if on else None})
+
+
 async def favicon(request: Request):
     return FileResponse(settings.ROOT / "frontend" / "favicon.svg", media_type="image/svg+xml")
 
 def build() -> Starlette:
     return Starlette(routes=[
-        Route("/", index), Route("/app", app_page), Route("/favicon.ico", favicon), Route("/health", health),
+        Route("/", index), Route("/app", app_page), Route("/favicon.ico", favicon),
+        Route("/login", login_page), Route("/api/auth/login", auth_login, methods=["POST"]),
+        Route("/api/auth/logout", auth_logout, methods=["POST"]), Route("/api/auth/me", auth_me), Route("/health", health),
         Route("/v1/models", models), Route("/v1/chat/completions", chat, methods=["POST"]),
         Route("/api/upload", upload, methods=["POST"]), Route("/api/rag/search", rag_search),
         Route("/api/skills", skills_list), Route("/api/tools/run", tool_run, methods=["POST"]),
@@ -262,4 +349,4 @@ def build() -> Starlette:
         *ORCH_ROUTES,
         *MULTI_AGENT_ROUTES,
         *coder_api.routes(lambda: S),
-    ])
+    ], middleware=[Middleware(AuthGate, get_state=lambda: S)])
