@@ -238,12 +238,15 @@ async def health(request: Request):
 async def index(request: Request):
     return FileResponse(settings.ROOT / "frontend" / "index.html")
 
+async def app_page(request: Request):
+    return FileResponse(settings.ROOT / "frontend" / "app.html")
+
 async def favicon(request: Request):
     return FileResponse(settings.ROOT / "frontend" / "favicon.svg", media_type="image/svg+xml")
 
 def build() -> Starlette:
     return Starlette(routes=[
-        Route("/", index), Route("/favicon.ico", favicon), Route("/health", health),
+        Route("/", index), Route("/app", app_page), Route("/favicon.ico", favicon), Route("/health", health),
         Route("/v1/models", models), Route("/v1/chat/completions", chat, methods=["POST"]),
         Route("/api/upload", upload, methods=["POST"]), Route("/api/rag/search", rag_search),
         Route("/api/skills", skills_list), Route("/api/tools/run", tool_run, methods=["POST"]),

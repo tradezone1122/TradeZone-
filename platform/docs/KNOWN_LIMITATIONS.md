@@ -17,5 +17,6 @@
 | Logging/monitoring | MINIMAL: /health only |
 | Frontend | Chat page keeps chats in browser localStorage and does not show RAG sources inline. A separate /panel page shows agents + tool activity, knowledge upload/search, memory, artifacts, skills, sessions |
 | Terminal UI, project workspace, plugins | MISSING |
+| Frontend /app (new UI) | INTEGRATED: right-to-left Arabic UI on /v1/models + /v1/chat/completions (streaming, reasoning_content, reasoning_effort when the model reports efforts), images only for models reporting image input or named *vision*, /api/upload knowledge base. Personas are system prompts, not /api/agent/run tool agents. Voice uses the browser's Web Speech API (availability depends on the browser). Tested end-to-end with a MOCK upstream only |
 Agents do not run from the chat page; they run from /panel or /api/agent/run.
 Not claimed: that this "matches Claude". It is a small chat+RAG gateway.

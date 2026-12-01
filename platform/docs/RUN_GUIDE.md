@@ -3,6 +3,7 @@ Requires Python 3.11+, with `starlette`, `uvicorn`, `requests` (and `pymupdf` fo
 ```
 cp config/platform.example.json config/platform.json   # point upstreams at your OpenAI-compatible server
 python3 run.py --port 8000                              # http://127.0.0.1:8000
+# New Arabic-first UI (agents, model/reasoning picker, files, images, knowledge base, voice): http://127.0.0.1:8000/app
 UP_TOOLS=1 python3 run.py                               # also enables /api/tools/run (prints the admin token)
 python3 -m pytest tests -v                              # needs pytest
 ```

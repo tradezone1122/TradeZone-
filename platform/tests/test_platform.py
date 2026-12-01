@@ -9,6 +9,14 @@ def test_health_and_ui(platform):
     assert r.status_code == 200 and "<title>" in r.text
     assert requests.get(url + "/chat-assets/markdown-it-15.0.2.min.js").status_code == 200
 
+def test_app_ui_served_with_local_assets(platform):
+    url, _ = platform
+    r = requests.get(url + "/app")
+    assert r.status_code == 200 and "<title>Unified AI</title>" in r.text
+    for src in ("/chat-assets/markdown-it-15.0.2.min.js", "/chat-assets/markdown-links.js",
+                "/chat-assets/highlight-11.12.0.min.js"):
+        assert src in r.text and requests.get(url + src).status_code == 200
+
 def test_models_aggregates_upstream(platform):
     url, _ = platform
     ids = [m["id"] for m in requests.get(url + "/v1/models").json()["data"]]
