@@ -18,7 +18,8 @@ STAT_NAMES = ["bytes_read", "io_wait_s", "forward_s", "matmul_s", "attn_s", "n_f
               "layer_loads", "resident_weight_bytes", "kv_cache_bytes", "expert_touched_bytes", "expert_hits",
               "expert_misses", "expert_bytes_read", "expert_load_s",
               "dense_hits", "dense_misses", "dense_bytes_read", "embedding_bytes_read",
-              "mem_global_bytes", "mem_ring_bytes", "mem_dense_bytes", "mem_expert_bytes"] + STAT_NAMES_PF
+              "mem_global_bytes", "mem_ring_bytes", "mem_dense_bytes", "mem_expert_bytes"] + STAT_NAMES_PF + \
+             ["refusals", "recoveries", "io_retries"]
 
 
 class Header(C.Structure):
@@ -55,6 +56,20 @@ def lib():
             L.vz_llm_set_prefetch.argtypes = [C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int, C.POINTER(C.c_float)]
         L.vz_llm_set_plan.argtypes = [C.c_void_p, C.POINTER(C.c_int), C.POINTER(C.c_int), C.c_int]
         L.vz_llm_preload.argtypes = [C.c_void_p]
+        if hasattr(L, "vz_llm_set_mem_limit"):
+            L.vz_llm_set_mem_limit.argtypes = [C.c_void_p, C.c_uint64]
+            L.vz_llm_engine_mem.restype = C.c_uint64
+            L.vz_llm_engine_mem.argtypes = [C.c_void_p]
+            L.vz_llm_last_error.restype = C.c_char_p
+            L.vz_llm_last_error.argtypes = [C.c_void_p]
+            L.vz_llm_inject_fault.argtypes = [C.c_int, C.c_int]
+            L.vz_llm_set_kv_reserve.argtypes = [C.c_void_p, C.c_int]
+        if hasattr(L, "vz_llm_monitor"):
+            L.vz_llm_monitor.argtypes = [C.c_void_p, C.POINTER(C.c_double), C.POINTER(C.c_double)]
+            L.vz_llm_monitor_reset.argtypes = [C.c_void_p]
+            L.vz_llm_trace_enable.argtypes = [C.c_void_p, C.c_int]
+            L.vz_llm_trace_read.argtypes = [C.c_void_p, C.POINTER(C.c_int16), C.c_int]
+            L.vz_llm_resize_experts.argtypes = [C.c_void_p, C.POINTER(C.c_int)]
         L.vz_llm_verify_resident.argtypes = [C.c_void_p]
         L.vz_llm_layer_stats.argtypes = [C.c_void_p] + [C.POINTER(C.c_double)] * 4
         L.vz_llm_layer_bytes.restype = C.c_uint64
@@ -103,7 +118,7 @@ class Model:
         rc = self.L.vz_llm_forward(self.ptr, t.ctypes.data_as(C.POINTER(C.c_int32)), T, pos, fptr(out),
                                    1 if all_logits else 0)
         if rc:
-            raise RuntimeError(f"vz_llm_forward failed ({rc})")
+            raise RuntimeError(f"vz_llm_forward failed ({rc}): {self.last_error()}")
         return out if all_logits else out[0]
 
     def capture(self, store):
@@ -136,7 +151,7 @@ class Model:
         e = (C.c_int * L)(*[int(x) for x in expert_slots]) if expert_slots is not None else None
         rc = self.L.vz_llm_set_plan(self.ptr, d, e, int(bool(embd_resident)))
         if rc:
-            raise RuntimeError(f"vz_llm_set_plan failed ({rc})")
+            raise RuntimeError(f"vz_llm_set_plan failed ({rc}): {self.last_error()}")
 
     def set_prefetch(self, mode, lookahead=1, topn=8, threads=4, table=None):
         """mode 0 off, 1 pre-gating, 2 table ([L][E][E] float32)."""
@@ -147,6 +162,39 @@ class Model:
         rc = self.L.vz_llm_set_prefetch(self.ptr, mode, lookahead, topn, threads, tp)
         if rc:
             raise RuntimeError(f"vz_llm_set_prefetch failed ({rc})")
+
+    MON_FIELDS = ["expert_hits", "expert_misses", "expert_bytes", "expert_load_s", "dense_reads", "dense_bytes",
+                  "dense_load_s", "expert_slots"]
+
+    def monitor(self):
+        """Runtime monitor: per-layer cache behaviour and global read latency / KV usage."""
+        L = self.h.n_layers
+        lay, glo = (C.c_double * (L * 8))(), (C.c_double * 8)()
+        self.L.vz_llm_monitor(self.ptr, lay, glo)
+        arr = np.array(list(lay)).reshape(L, 8)
+        g = list(glo)
+        return dict(layers={f: arr[:, i].copy() for i, f in enumerate(self.MON_FIELDS)},
+                    read_latency_sum_s=g[0], reads=g[1], read_latency_max_s=g[2], kv_used=int(g[3]),
+                    kv_bytes_per_pos=g[4], kv_alloc_pos=int(g[5]), dense_resident=int(g[6]), trace_tokens=int(g[7]))
+
+    def monitor_reset(self):
+        self.L.vz_llm_monitor_reset(self.ptr)
+
+    def trace_enable(self, cap=256):
+        self.L.vz_llm_trace_enable(self.ptr, cap)
+        self._trace_cap = cap
+
+    def trace_read(self):
+        L, K = self.h.n_layers, self.h.top_k
+        buf = np.zeros((self._trace_cap, L, K), dtype=np.int16)
+        n = self.L.vz_llm_trace_read(self.ptr, buf.ctypes.data_as(C.POINTER(C.c_int16)), self._trace_cap)
+        return np.sort(buf[:n], axis=2)
+
+    def resize_experts(self, slots):
+        arr = (C.c_int * self.h.n_layers)(*[int(x) for x in slots])
+        rc = self.L.vz_llm_resize_experts(self.ptr, arr)
+        if rc:
+            raise RuntimeError(f"vz_llm_resize_experts failed ({rc}): {self.last_error()}")
 
     def preload(self):
         return self.L.vz_llm_preload(self.ptr)
@@ -164,6 +212,27 @@ class Model:
         eb = C.c_uint64()
         dense = [int(self.L.vz_llm_layer_bytes(self.ptr, l, C.byref(eb))) for l in range(self.h.n_layers)]
         return dense, int(eb.value)
+
+    def last_error(self):
+        if not hasattr(self.L, "vz_llm_last_error"):
+            return ""
+        v = self.L.vz_llm_last_error(self.ptr)
+        return v.decode() if v else ""
+
+    def set_mem_limit(self, nbytes):
+        self.L.vz_llm_set_mem_limit(self.ptr, int(nbytes))
+
+    def engine_mem(self):
+        return int(self.L.vz_llm_engine_mem(self.ptr))
+
+    def set_kv_reserve(self, positions):
+        rc = self.L.vz_llm_set_kv_reserve(self.ptr, int(positions))
+        if rc:
+            raise RuntimeError(f"vz_llm_set_kv_reserve failed ({rc}): {self.last_error()}")
+
+    @staticmethod
+    def inject_fault(kind, count):
+        lib().vz_llm_inject_fault(kind, count)
 
     def set_expert_cache(self, slots):
         self.L.vz_llm_set_expert_cache(self.ptr, slots)

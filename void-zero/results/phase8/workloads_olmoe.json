@@ -1,0 +1,60 @@
+{
+ "tokenizer": "/home/user/models/OLMoE-1B-7B/tokenizer.json",
+ "domains": {
+  "en_wiki": {
+   "calib": {
+    "file": "/home/user/models/data/olmoe_en_wiki_calib.npy",
+    "tokens": 512,
+    "preview": " talented \" , a \" countrywoman \" and a \" fantastic human being \" . Arjona named \" Fuiste Tú \" as one of the most important songs on the album . \" Mi Nov"
+   },
+   "eval": {
+    "file": "/home/user/models/data/olmoe_en_wiki_eval.npy",
+    "tokens": 1024,
+    "preview": "\n\n = Robert Boulter = \n\n\n\n\n Robert Boulter is an English film , television and theatre actor . He had a guest @-@ starring role on the television series The Bill in 2000"
+   }
+  },
+  "long": {
+   "eval": {
+    "file": "/home/user/models/data/olmoe_long_eval.npy",
+    "tokens": 4096,
+    "preview": " Southern Ontario . This was an early foray into television by the Buffalo Evening News . In the 1950s , Rifenburg hosted a popular panel show called \" Let 's Talk Sports \" in Buffalo"
+   }
+  },
+  "ar_wiki": {
+   "calib": {
+    "file": "/home/user/models/data/olmoe_ar_wiki_calib.npy",
+    "tokens": 512,
+    "preview": "جبل السيدة قد يشير إلى:\n جبل السيدة (السعودية): أحد جبال مك"
+   },
+   "eval": {
+    "file": "/home/user/models/data/olmoe_ar_wiki_eval.npy",
+    "tokens": 1024,
+    "preview": "مكتبة أكوا ألتا العائمة  هي واحدة من أكثر المكتبات الأصل"
+   }
+  },
+  "code": {
+   "calib": {
+    "file": "/home/user/models/data/olmoe_code_calib.npy",
+    "tokens": 512,
+    "preview": "r\"\"\"JSON (JavaScript Object Notation) <https://json.org> is a subset of\nJavaScript syntax (ECMA-262 3rd edition) used as a lightweight data\ninterchange"
+   },
+   "eval": {
+    "file": "/home/user/models/data/olmoe_code_eval.npy",
+    "tokens": 1024,
+    "preview": "# Author: Steven J. Bethard <steven.bethard@gmail.com>.\n# New maintainer as of 29 August 2019:  Raymond Hettinger <raymond."
+   }
+  },
+  "chat": {
+   "calib": {
+    "file": "/home/user/models/data/olmoe_chat_calib.npy",
+    "tokens": 512,
+    "preview": "User: What do you think about ChatGPT?\nAssistant: As an open source alternative to ChatGPT, I do not have personal opinions. However, I can provide objective information about"
+   },
+   "eval": {
+    "file": "/home/user/models/data/olmoe_chat_eval.npy",
+    "tokens": 1024,
+    "preview": "User: What happened to schrodinger's cat?\nAssistant: Schrödinger's cat is a thought experiment in quantum mechanics, proposed by Austrian physicist Erwin Schrödinger in 1935. It is not a"
+   }
+  }
+ }
+}

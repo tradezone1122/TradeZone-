@@ -1,0 +1,5 @@
+[adaptive 2048MB] olmoe_en_wiki_eval.npy tok/s=11.59 (excl. planning 11.69) disk/tok=130MB hit=71.2% iow=24% ppl=8.911 identical=128/128 replans=2 applied=0 limit=2048MB usage=1988MB
+[adaptive 2048MB] olmoe_code_eval.npy    tok/s=14.37 (excl. planning 14.76) disk/tok=86MB hit=80.9% iow=21% ppl=4.799 identical=128/128 replans=2 applied=0 limit=2048MB usage=1989MB
+[adaptive 2048MB] olmoe_ar_wiki_eval.npy tok/s=9.02 (excl. planning 9.16) disk/tok=191MB hit=57.9% iow=25% ppl=5.772 identical=128/128 replans=2 applied=0 limit=2048MB usage=1989MB EVENT->1024MB applied=False memory.limit_in_bytes: [Errno 16] Device or resource busy
+[adaptive 2048MB] olmoe_chat_eval.npy    tok/s=7.19 (excl. planning 7.28) disk/tok=264MB hit=41.7% iow=30% ppl=4.936 identical=128/128 replans=2 applied=0 limit=2048MB usage=1989MB
+exit=0

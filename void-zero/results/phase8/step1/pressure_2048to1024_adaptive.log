@@ -1,0 +1,5 @@
+[adaptive 2048MB] olmoe_en_wiki_eval.npy tok/s=11.53 (excl. planning 11.63) disk/tok=131MB hit=71.1% iow=24% ppl=8.911 identical=128/128 replans=2 applied=0 limit=2048MB usage=1985MB
+[adaptive 2048MB] olmoe_code_eval.npy    tok/s=15.23 (excl. planning 15.69) disk/tok=87MB hit=80.7% iow=21% ppl=4.799 identical=128/128 replans=2 applied=0 limit=2048MB usage=1984MB
+[adaptive 2048MB] olmoe_ar_wiki_eval.npy tok/s=9.15 (excl. planning 9.30) disk/tok=191MB hit=57.9% iow=23% ppl=5.772 identical=128/128 replans=2 applied=0 limit=1024MB usage=959MB EVENT->1024MB applied=True 
+[adaptive 2048MB] olmoe_chat_eval.npy    tok/s=7.11 (excl. planning 7.20) disk/tok=264MB hit=41.7% iow=27% ppl=4.936 identical=128/128 replans=2 applied=0 limit=1024MB usage=959MB
+exit=0

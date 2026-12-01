@@ -414,6 +414,157 @@ class TestResidency(unittest.TestCase):
         self.run_plan([1, 0], [2, 3], False, path=self.f32, ref=r)
 
 
+class TestAdaptiveMonitor(unittest.TestCase):
+    """Phase 8: online trace, runtime monitor, expert-partition resize without flushing."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix="vz_ad_")
+        write_tiny_olmoe(cls.dir)
+        cls.q4 = os.path.join(cls.dir, "moe-q4.vzm")
+        I.build(cls.dir, cls.q4, "q4", verify=False)
+
+    def decode(self, m, n, resize_at=None, new_slots=None):
+        lg = m.forward([3, 17, 200, 45], 0)
+        outs, pos = [lg], 4
+        for i in range(n):
+            if resize_at is not None and i == resize_at:
+                m.resize_experts(new_slots)
+            t = int(np.argmax(lg))
+            lg = m.forward([t], pos)
+            pos += 1
+            outs.append(lg)
+        return np.array(outs)
+
+    def test_trace_matches_router(self):
+        m = V.Model(self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        m.set_plan([1, 1], [4, 4], False)
+        m.trace_enable(32)
+        cap = {}
+        m.capture(cap)
+        m.forward([3, 17, 200], 0)
+        m.capture(None)
+        tr = m.trace_read()
+        self.assertEqual(tr.shape, (3, 2, 2))
+        for l in range(2):
+            r = cap[("router", l)].reshape(3, 8)
+            np.testing.assert_array_equal(tr[:, l, :], np.sort(np.argsort(-r, axis=1)[:, :2], axis=1))
+        self.assertEqual(len(m.trace_read()), 0)        # read clears
+        m.close()
+
+    def test_resize_keeps_results_and_cache(self):
+        ref_m = V.Model(self.q4, max_seq=64)
+        ref = self.decode(ref_m, 16)
+        ref_m.close()
+        for new in ([1, 1], [2, 7], [8, 8], [5, 2]):
+            m = V.Model(self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+            m.set_plan([1, 0], [4, 4], False)
+            out = self.decode(m, 16, resize_at=8, new_slots=new)
+            mon = m.monitor()
+            self.assertEqual(list(mon["layers"]["expert_slots"]), new)
+            m.close()
+            np.testing.assert_array_equal(out, ref)
+
+    def test_resize_does_not_flush(self):
+        m = V.Model(self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        m.set_plan([1, 1], [8, 8], False)
+        m.forward([3, 17, 200, 45, 9, 311], 0)            # 6 tokens x top-2 -> most of the 8 experts cached
+        m.resize_experts([8, 8])                          # same size: nothing may be lost
+        m.reset_stats(); m.monitor_reset()
+        m.forward([3, 17, 200, 45, 9, 311], 0)
+        st = m.stats()
+        m.close()
+        self.assertEqual(st["expert_misses"], 0)
+        self.assertGreater(st["expert_hits"], 0)
+
+
+class TestMemorySafety(unittest.TestCase):
+    """Phase 8 part B: allocation guard with reasons, KV reservation, recovery from read errors/corruption."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix="vz_safe_")
+        write_tiny_olmoe(cls.dir)
+        cls.q4 = os.path.join(cls.dir, "moe-q4.vzm")
+        I.build(cls.dir, cls.q4, "q4", verify=False)
+        cls.ids = [3, 17, 200, 45, 9, 311, 0, 77]
+        m = V.Model(cls.q4, max_seq=64)
+        cls.ref = m.forward(cls.ids, 0, True)
+        m.close()
+
+    def open(self):
+        return V.Model(self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2, lazy=True)
+
+    def test_plan_refused_with_reason_state_kept(self):
+        m = self.open()
+        m.set_plan([1, 1], [2, 2], False)
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        m.set_mem_limit(m.engine_mem() + 1000)                # almost nothing left
+        with self.assertRaises(RuntimeError) as cm:
+            m.set_plan([1, 1], [8, 8], False)                 # would need more expert slots
+        self.assertIn("refused", str(cm.exception))
+        self.assertGreater(m.stats()["refusals"], 0)
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)   # old plan still works
+        with self.assertRaises(RuntimeError):
+            m.resize_experts([8, 8])                          # growth refused too
+        m.close()
+
+    def test_kv_reservation_refuses_long_context(self):
+        m = self.open()
+        m.set_plan([1, 1], [2, 2], False)
+        m.set_kv_reserve(8)
+        m.forward(self.ids, 0)                                # exactly 8 positions: allowed
+        with self.assertRaises(RuntimeError) as cm:
+            m.forward([5], 8)
+        self.assertIn("KV reservation", str(cm.exception))
+        m.set_kv_reserve(16)
+        m.forward([5], 8)                                     # after growing the reservation: allowed
+        m.close()
+
+    def test_recovery_bounce_when_resident_load_refused(self):
+        m = self.open()
+        m.set_plan([1, 1], [2, 2], False)                     # planned resident, not loaded yet (lazy)
+        dense, _ = m.layer_bytes()
+        m.set_mem_limit(m.engine_mem() + max(dense) + 4096)   # room for the bounce buffer, not for 2 layers
+        for _ in range(2):
+            np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        st = m.stats()
+        self.assertGreater(st["recoveries"], 0)
+        self.assertGreater(st["refusals"], 0)
+        m.close()
+
+    def test_read_errors_retried_then_reported_then_recovered(self):
+        m = self.open()
+        m.set_plan([0, 0], [1, 1], False)                     # everything streamed: many reads
+        m.forward(self.ids, 0, True)
+        V.Model.inject_fault(1, 2)                            # 2 failures: absorbed by the retries
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        V.Model.inject_fault(1, 1000)                         # persistent failure: reported, not a crash
+        with self.assertRaises(RuntimeError) as cm:
+            m.forward(self.ids, 0, True)
+        self.assertIn("I/O error", str(cm.exception))
+        V.Model.inject_fault(1, 0)                            # device back: same model object works again
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        m.close()
+
+    def test_corruption_detected_and_recovered(self):
+        m = self.open()
+        m.set_plan([1, 1], [2, 2], False)
+        V.Model.inject_fault(2, 1)                            # one corrupted resident load: re-read fixes it
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        self.assertGreater(m.stats()["recoveries"], 0)
+        m.close()
+        m = self.open()
+        m.set_plan([1, 1], [2, 2], False)
+        V.Model.inject_fault(2, 100)                          # stays corrupted: reported, never used
+        with self.assertRaises(RuntimeError) as cm:
+            m.forward(self.ids, 0, True)
+        self.assertIn("checksum", str(cm.exception))
+        V.Model.inject_fault(2, 0)
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        m.close()
+
+
 class TestTinyModel(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

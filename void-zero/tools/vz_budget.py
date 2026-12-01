@@ -23,7 +23,8 @@ def enter_cgroup(limit_mb):
     v = str(limit_mb * 1024 * 1024)
     mem, memsw = os.path.join(CG, "memory.limit_in_bytes"), os.path.join(CG, "memory.memsw.limit_in_bytes")
     try:   # migrate pages the interpreter already owns, so they are charged to this cgroup too
-        open(os.path.join(CG, "memory.move_charge_at_immigrate"), "w").write("3")
+        with open(os.path.join(CG, "memory.move_charge_at_immigrate"), "w") as fh:
+            fh.write("3")
     except OSError:
         pass
     open(os.path.join(CG, "cgroup.procs"), "w").write(str(os.getpid()))

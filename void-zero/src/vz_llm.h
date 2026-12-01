@@ -89,6 +89,27 @@ uint64_t vz_llm_layer_bytes(const vz_llm *m, int layer, uint64_t *expert_bytes);
  * table[l][j][e] (float [L][E][E]; frequency or co-occurrence statistics). Predictions are only hints: the
  * real router decides, missing experts are read synchronously as before, results are bit-identical. */
 int vz_llm_set_prefetch(vz_llm *m, int mode, int lookahead, int topn, int threads, const float *table);
+/* Phase 8 runtime monitor. layer[L][8] = {expert hits, expert misses, expert bytes read, expert sync-load
+ * seconds, dense reads, dense bytes read, dense load seconds, expert slots}; global[8] = {sum of expert read
+ * latencies (s), number of expert reads, max read latency (s), KV positions used, KV bytes per position,
+ * KV positions allocated, dense layers resident, trace tokens recorded}. */
+int vz_llm_monitor(const vz_llm *m, double *layer, double *global);
+void vz_llm_monitor_reset(vz_llm *m);
+/* online expert-selection trace (MoE): ring buffer of the last `cap` tokens' top-k selections per layer */
+int vz_llm_trace_enable(vz_llm *m, int cap);
+int vz_llm_trace_read(vz_llm *m, int16_t *out, int max_tokens);   /* [n][L][K], oldest first; clears */
+/* resize per-layer expert partitions keeping the most recently used cached experts (no flush) */
+int vz_llm_resize_experts(vz_llm *m, const int *new_slots);
+/* Phase 8 memory safety. A non-zero limit makes the engine REFUSE (not attempt) any allocation that would push
+ * its managed memory (globals + ring + resident dense + expert cache + recovery buffer + KV reservation) over
+ * the limit; vz_llm_set_plan checks the whole plan before allocating. Refusals and failures leave a reason in
+ * vz_llm_last_error(). Reads are retried; a resident layer that cannot be allocated is served through a
+ * temporary buffer (recovery path); a layer whose checksum stays wrong is reported (forward returns -4). */
+void vz_llm_set_mem_limit(vz_llm *m, uint64_t bytes);
+uint64_t vz_llm_engine_mem(const vz_llm *m);
+const char *vz_llm_last_error(const vz_llm *m);
+int vz_llm_set_kv_reserve(vz_llm *m, int positions);   /* forwards beyond it return -5 with a reason */
+void vz_llm_inject_fault(int kind, int count);   /* tests: 1 = next N reads fail, 2 = next N dense loads corrupted */
 /* MoE only: number of expert blocks kept in RAM (default n_experts). When slots >= n_layers the cache is
  * partitioned evenly per layer (LRU inside each partition); otherwise one global LRU. */
 void vz_llm_set_expert_cache(vz_llm *m, int slots);
@@ -104,7 +125,7 @@ void vz_llm_set_dump(vz_llm *m, vz_dump_fn fn, void *user);
 int vz_sample(const float *logits, int n, float temperature, float top_p, uint64_t *rng);
 
 /* statistics since open (or last reset): see vz_llm.c for the order of fields */
-#define VZ_NSTATS 31
+#define VZ_NSTATS 34
 void vz_llm_stats(const vz_llm *m, double out[VZ_NSTATS]);
 void vz_llm_reset_stats(vz_llm *m);
 
