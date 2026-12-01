@@ -45,5 +45,15 @@
 
   "tools_enabled": true,
 
+  "_comment_agent": "Coding agent at /app → المشاريع. It edits files and runs shell commands in the project folder; keep the server on 127.0.0.1.",
+  "agent": {
+    "enabled":        true,
+    "max_turns":      60,
+    "context_tokens": 120000,
+    "command_timeout": 600,
+    "max_upload_mb":  200,
+    "allowed_roots":  []
+  },
+
   "max_upload_bytes": 20971520
 }

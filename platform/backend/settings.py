@@ -16,6 +16,9 @@ DEFAULTS = {
                 "backend": "local", "docker_image": "unified-sandbox:latest", "cpus": 1},
     "tools_enabled": False,
     "max_upload_bytes": 20 * 1024 * 1024,
+    # Coding agent (/api/coder). Off by default: it edits files and runs commands.
+    "agent": {"enabled": False, "max_turns": 60, "context_tokens": 120000, "command_timeout": 600,
+              "max_upload_mb": 200, "allowed_roots": [], "allowed_hosts": []},
 }
 
 def load() -> dict:
@@ -30,6 +33,8 @@ def load() -> dict:
                 cfg[k] = v
     if os.environ.get("UP_TOOLS") == "1":
         cfg["tools_enabled"] = True
+    if os.environ.get("UP_AGENT") == "1":
+        cfg["agent"]["enabled"] = True
     return cfg
 
 def setup_rag_path() -> None:

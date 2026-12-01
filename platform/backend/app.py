@@ -14,6 +14,7 @@ from . import settings, store, sandbox, skills, memory, agents
 from .router import Router, RouteError
 from .orch_api import ROUTES as ORCH_ROUTES
 from .multi_agent_api import ROUTES as MULTI_AGENT_ROUTES
+from .coder import api as coder_api
 
 log = logging.getLogger("platform")
 
@@ -260,4 +261,5 @@ def build() -> Starlette:
         Mount("/chat-assets", StaticFiles(directory=settings.ROOT / "frontend" / "chat-assets")),
         *ORCH_ROUTES,
         *MULTI_AGENT_ROUTES,
+        *coder_api.routes(lambda: S),
     ])
