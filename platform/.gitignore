@@ -11,3 +11,4 @@
 **/*.pkl
 **/*.model
 **/*.tiktoken
+bench/results/

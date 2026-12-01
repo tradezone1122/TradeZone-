@@ -1,0 +1,8 @@
+{
+  "id": "log_summary",
+  "title": "Summarize a log file",
+  "category": "feature",
+  "prompt": "Implement summarize(path) in logsum.py. Each valid line looks like \"<ISO timestamp> <LEVEL> <message>\" separated by single\nspaces, e.g. \"2024-05-01T10:00:00 ERROR disk full\". Levels are case-insensitive and reported uppercase. Lines that don't match\n(blank, missing parts, timestamp that is not YYYY-MM-DDTHH:MM:SS) are ignored. Return\n{\"counts\": {LEVEL: n, ...}, \"top_errors\": [(message, n), ...]} where top_errors has the 3 most frequent ERROR messages\n(message text stripped), sorted by count descending, ties alphabetically.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

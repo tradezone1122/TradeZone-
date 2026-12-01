@@ -4,6 +4,7 @@ Requires Python 3.11+, with `starlette`, `uvicorn`, `requests` (and `pymupdf` fo
 cp config/platform.example.json config/platform.json   # point upstreams at your OpenAI-compatible server
 python3 run.py --port 8000                              # http://127.0.0.1:8000
 # Coding agent: UP_AGENT=1 python3 run.py (or "agent": {"enabled": true}), then /app → المشاريع → مشروع جديد (empty, a zip, or a folder under agent.allowed_roots)
+# Benchmark the agent on 12 hidden-test tasks: python3 bench/bench.py --validate ; UP_CONFIG=config/platform.json python3 bench/bench.py --model kimi/<model> (see bench/README.md)
 # New Arabic-first UI (agents, model/reasoning picker, files, images, knowledge base, voice): http://127.0.0.1:8000/app
 UP_TOOLS=1 python3 run.py                               # also enables /api/tools/run (prints the admin token)
 python3 -m pytest tests -v                              # needs pytest

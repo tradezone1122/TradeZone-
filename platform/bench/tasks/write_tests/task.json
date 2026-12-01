@@ -1,0 +1,8 @@
+{
+  "id": "write_tests",
+  "title": "Write tests that catch bugs",
+  "category": "testing",
+  "prompt": "slug.py has a slugify function whose behavior is documented in its docstring. Write a thorough pytest file at\ntests/test_slug.py covering every rule in the docstring. Your tests must pass against the current slug.py and should fail\nif any documented rule is broken. Do not modify slug.py.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

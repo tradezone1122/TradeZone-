@@ -1,0 +1,8 @@
+{
+  "id": "fix_pagination",
+  "title": "Fix pagination off-by-one",
+  "category": "bugfix",
+  "prompt": "Users report that the first page of results is never shown and the page count is wrong when the last page is partial.\nFix `paginate` in paging.py. Rules: pages are 1-based; total pages = ceil(len(items) / per_page); an empty list has 0 pages and\npage 1 of an empty list returns ([], 0); any other page outside 1..total_pages raises ValueError; per_page <= 0 raises ValueError.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

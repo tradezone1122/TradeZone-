@@ -1,0 +1,8 @@
+{
+  "id": "thread_safe_stats",
+  "title": "Fix a race condition",
+  "category": "concurrency",
+  "prompt": "Stats in stats.py is shared by many worker threads, and the counts come out lower than the number of record() calls.\nMake Stats thread-safe so no update is ever lost, keep the API, and make snapshot() return a copy that later updates don't\nchange.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

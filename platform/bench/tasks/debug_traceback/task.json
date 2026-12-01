@@ -1,0 +1,8 @@
+{
+  "id": "debug_traceback",
+  "title": "Fix a crash from its traceback",
+  "category": "debugging",
+  "prompt": "Running `python3 -m app.main sales.csv` crashes:\n\n    Traceback (most recent call last):\n      File \"app/main.py\", line 12, in <module>\n        main(sys.argv[1])\n      File \"app/main.py\", line 8, in main\n        print(report.summary(rows))\n      File \"app/report.py\", line 4, in summary\n        total = sum(float(r[\"amount\"]) for r in rows)\n    KeyError: 'amount'\n\nFind the root cause and fix it so the command prints the summary. CSV files come from different tools, so header names may\nhave different capitalization and surrounding spaces; the loader should normalize them (strip + lowercase). Don't special-case\nthis one file.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

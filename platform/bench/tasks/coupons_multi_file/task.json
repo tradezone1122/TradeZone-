@@ -1,0 +1,8 @@
+{
+  "id": "coupons_multi_file",
+  "title": "Coupon codes across modules",
+  "category": "multi-file",
+  "prompt": "Add coupon support to the shop package. receipt(cart, coupon=None) in shop/checkout.py must accept a coupon code.\nCodes live in a new module shop/coupons.py as COUPONS = {\"SAVE10\": 10, \"HALF\": 50} (percent off). The discount applies to the\nsubtotal before tax; the receipt dict gains a \"discount\" key (0.0 without a coupon) and total = subtotal - discount + tax,\nwhere tax is 10% of (subtotal - discount). Coupon codes are case-insensitive; an unknown code raises ValueError. All money\nvalues are rounded to 2 decimals. Existing behavior without a coupon must not change.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

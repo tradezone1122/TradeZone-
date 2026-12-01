@@ -1,0 +1,8 @@
+{
+  "id": "perf_duplicates",
+  "title": "Make duplicate detection fast",
+  "category": "performance",
+  "prompt": "find_duplicates in dupes.py is far too slow on real data (hundreds of thousands of items). Make it fast (roughly linear time)\nwithout changing its results: it returns each value that occurs more than once, exactly once, in the order of the value's\nfirst appearance in the input. Items are hashable.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

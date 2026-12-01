@@ -1,0 +1,8 @@
+{
+  "id": "cli_top_words",
+  "title": "Add --top to a word-count CLI",
+  "category": "feature",
+  "prompt": "Add a `--top N` option to wordcount.py. Keep the existing first line (\"total: X\"). With --top N, print the N most frequent\nwords after it, one per line as \"<word> <count>\". Words are runs of letters and apostrophes after lowercasing the text\n(regex [a-z']+). Sort by count descending, ties alphabetically. N must be a positive integer; otherwise exit with argparse's\nusual error (exit code 2). Without --top the output stays exactly as it is now.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

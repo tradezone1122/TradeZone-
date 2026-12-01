@@ -712,13 +712,13 @@ class Run:
             checks = detect_checks(self.root)
             hint = f" (this project defines: {', '.join(checks)})" if checks else ""
             files = ", ".join(changed[:8]) + (" …" if len(changed) > 8 else "")
-            self.emit({"type": "check", "text": "الوكيل عدّل ملفات ولسه ماتأكدش إنها شغالة — رجّعته يتحقق قبل ما يخلّص."})
+            self.emit({"type": "check", "gate": "verify", "text": "الوكيل عدّل ملفات ولسه ماتأكدش إنها شغالة — رجّعته يتحقق قبل ما يخلّص."})
             return VERIFY_NUDGE.format(files=files, hint=hint)
         open_items = [t for t in self.tools.todos if t["status"] != "completed"]
         if open_items and not self.plan_nudged:
             self.plan_nudged = True
             self.nudges += 1
-            self.emit({"type": "check", "text": "فيه بنود في الخطة لسه ماخلصتش — رجّعته يكمّلها أو يحدّث الخطة."})
+            self.emit({"type": "check", "gate": "plan", "text": "فيه بنود في الخطة لسه ماخلصتش — رجّعته يكمّلها أو يحدّث الخطة."})
             return PLAN_NUDGE.format(items="\n".join(f"- [{t['status']}] {t['content']}" for t in open_items))
         if self.review and changed and self.reviewed_at < self.last_change:
             self.reviewed_at = self.last_change
@@ -732,7 +732,7 @@ class Run:
         diff = self._diff_text()
         if not diff.strip():
             return None
-        self.emit({"type": "check", "text": "مراجعة ذاتية: مراجع مستقل بيقرا كل التعديلات ويدور على أخطاء…"})
+        self.emit({"type": "check", "gate": "review", "text": "مراجعة ذاتية: مراجع مستقل بيقرا كل التعديلات ويدور على أخطاء…"})
         req = {"messages": [{"role": "system", "content": REVIEW_SYSTEM},
                             {"role": "user", "content": f"Task given to the agent:\n{clip(self.message, 4000)}\n\nDiff:\n{diff}\n\n"
                                                         "If there are no real defects reply exactly NO_ISSUES. Otherwise reply with a short "

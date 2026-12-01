@@ -1,0 +1,8 @@
+{
+  "id": "fix_shared_state",
+  "title": "Inventory objects share state",
+  "category": "bugfix",
+  "prompt": "Two separate Inventory objects seem to share their stock, and removing more than is in stock leaves negative counts.\nFix inventory.py: every Inventory must be independent (a dict passed to the constructor is copied, never mutated);\nremove() raises ValueError when there is not enough stock or the item is unknown; when a count reaches 0 the item is\nremoved from `.items`. Keep the existing method names and signatures.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

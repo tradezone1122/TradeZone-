@@ -1,0 +1,8 @@
+{
+  "id": "sql_injection",
+  "title": "Fix SQL injection",
+  "category": "security",
+  "prompt": "A security review flagged users.py as vulnerable to SQL injection. Fix every query so user input is passed as SQL parameters,\nnever formatted into the SQL string. Keep the same functions and return values. Also make find_user match names\ncase-insensitively (find_user(conn, \"ALICE\") finds \"alice\").",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}

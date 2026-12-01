@@ -1,0 +1,8 @@
+{
+  "id": "money_rounding",
+  "title": "Cent errors in invoice totals",
+  "category": "bugfix",
+  "prompt": "Accounting found cent errors in invoice.py (for example line_total(\"2.675\", 1) gives 2.67 instead of 2.68).\nRewrite the calculations with decimal.Decimal: arguments may be str, int or Decimal; both functions return a Decimal\nquantized to 0.01 using ROUND_HALF_UP. Each line total is rounded first; invoice_total sums the rounded lines, applies\ntax_pct to that subtotal and rounds the result. discount_pct and tax_pct are percentages.",
+  "check_command": "python3 -m pytest -q -p no:cacheprovider _bench_check",
+  "timeout": 900
+}
