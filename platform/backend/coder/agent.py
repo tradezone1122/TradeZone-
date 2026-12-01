@@ -7,9 +7,12 @@ the Run executes in a background thread and broadcasts events to any number of l
 """
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import queue
+import re
+import shutil
 import threading
 import time
 import uuid
@@ -19,6 +22,7 @@ from .. import settings
 from ..router import RouteError
 from . import prompt as prompt_mod
 from . import projects
+from .projects import PathError, relpath, resolve
 from .tools import EXEC, META, NET, READ, WRITE, Toolbox, clip, describe
 
 MODES = {
@@ -28,6 +32,24 @@ MODES = {
 }
 RETRYABLE = {408, 409, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529}
 PERMISSION_TIMEOUT = 30 * 60
+SNAPSHOT_FILE_LIMIT = 5 << 20
+SNAPSHOT_TOTAL_LIMIT = 50 << 20
+VERIFY_RX = re.compile(r"\b(test|tests|pytest|unittest|jest|vitest|mocha|karma|playwright|cypress|tsc|typecheck|type-check|"
+                       r"lint|eslint|ruff|mypy|pyright|flake8|pylint|black --check|build|compile|py_compile|"
+                       r"go\s+(test|build|vet)|cargo\s+(test|build|check|clippy)|make|gradle|mvn|dotnet|"
+                       r"npm|pnpm|yarn|bun|node|python3?|deno|php|ruby|rspec|java|swift|phpunit)\b", re.I)
+
+VERIFY_NUDGE = ("[Automatic check] You changed {files} but have not run anything since then to verify the change. "
+                "Before finishing, run the relevant checks with run_command{hint}, read the result, and fix any failure. "
+                "If verification is truly impossible here, say exactly what is unverified and why.")
+PLAN_NUDGE = ("[Automatic check] Your plan still has unfinished items:\n{items}\n"
+              "Finish them, or call todo_write to mark what is done and drop what no longer applies, then give your final answer.")
+REVIEW_NUDGE = ("[Automatic code review of your changes]\n{findings}\n\n"
+                "Fix every finding that is a real problem and verify again. If a finding is wrong, say why in one line. Then finish.")
+REVIEW_SYSTEM = ("You are a meticulous senior code reviewer. You review a diff an AI agent produced for a user's task. "
+                 "Report only real defects you are confident about: bugs, broken logic, crashes, unhandled edge cases that matter, "
+                 "security holes, parts of the task that were explicitly requested but not done, or changes that break existing behavior. "
+                 "Never report style, naming, formatting, missing comments or optional improvements.")
 
 
 class AgentError(Exception):
@@ -146,6 +168,7 @@ def delete_session(sid: str) -> bool:
     with _store_lock:
         _sessions.pop(sid, None)
     (sessions_dir() / f"{sid}.json").unlink(missing_ok=True)
+    shutil.rmtree(sessions_dir() / f"{sid}.cp", ignore_errors=True)
     return True
 
 
@@ -176,8 +199,17 @@ def apply_event(log: list[dict], ev: dict) -> list[dict]:
             if item.get("id") == ev["id"]:
                 item.update({"status": ev["status"], "output": ev.get("output", ""), "extra": ev.get("extra", {})})
                 break
-    elif t in ("notice", "error"):
+    elif t in ("notice", "error", "check"):
         log.append({"kind": t, "id": ev.get("id") or _new_id("n_"), "text": ev["text"]})
+    elif t == "review":
+        log.append({"kind": "review", "id": ev["id"], "text": ev["text"], "ok": ev["ok"]})
+    elif t == "changes":
+        log.append({"kind": "changes", "id": ev["id"], "run_id": ev["run_id"], "files": ev["files"],
+                    "undoable": ev.get("undoable", True), "reverted": False})
+    elif t == "reverted":
+        for item in log:
+            if item.get("kind") == "changes" and item.get("run_id") == ev["run_id"]:
+                item["reverted"] = True
     return log
 
 
@@ -185,7 +217,8 @@ def apply_event(log: list[dict], ev: dict) -> list[dict]:
 
 class Run:
     def __init__(self, session: AgentSession, state, message: str, mode: str = "ask",
-                 model: str | None = None, effort: str | None = None):
+                 model: str | None = None, effort: str | None = None,
+                 verify: bool | None = None, review: bool | None = None):
         self.s = session
         self.state = state
         self.cfg = state.cfg.get("agent", {})
@@ -205,6 +238,19 @@ class Run:
         secret_names = [u.get("api_key_env") for u in state.cfg.get("upstreams", []) if u.get("api_key_env")]
         self.tools = Toolbox(self.root, self.cfg, on_todos=self._on_todos, secret_env_names=secret_names)
         self.tools.read_state = dict(session.read_state)
+        self.run_id = _new_id("r_")
+        self.verify = self.cfg.get("verify", True) if verify is None else bool(verify)
+        self.review = self.cfg.get("review", True) if review is None else bool(review)
+        self.snap: dict[str, bytes | None] = {}
+        self.snap_bytes = 0
+        self.snap_complete = True
+        self.step = 0
+        self.last_change = -1
+        self.last_verify = -1
+        self.reviewed_at = -1
+        self.verify_nudged_at = -1
+        self.plan_nudged = False
+        self.nudges = 0
 
     # lifecycle
     def start(self) -> None:
@@ -266,6 +312,10 @@ class Run:
             self.status = "error"
             self.emit({"type": "error", "text": f"خطأ داخلي في الوكيل: {type(e).__name__}: {e}"})
         finally:
+            try:
+                self._emit_changes()
+            except Exception as e:
+                self.emit({"type": "notice", "text": f"تعذّر حساب ملخص التغييرات: {e}"})
             with self.s.lock:
                 self.s.read_state = dict(self.tools.read_state)
             try:
@@ -305,7 +355,12 @@ class Run:
             if self._cancel.is_set():
                 return
             if not calls:
-                return
+                nudge = self._finish_check()
+                if not nudge:
+                    return
+                with s.lock:
+                    s.messages.append({"role": "user", "content": nudge})
+                continue
             for call in calls:
                 result = self._handle(call)
                 with s.lock:
@@ -449,7 +504,14 @@ class Run:
             if decision == "always":
                 self.s.always.add(self._always_key(name, args))
             self.emit({"type": "tool", "id": cid, "status": "running"})
+        if kind == WRITE:
+            self._snapshot(args.get("path"))
         res = self.tools.run(name, args)
+        self.step += 1
+        if kind == WRITE and res.ok:
+            self.last_change = self.step
+        elif name == "run_command" and "exit_code" in res.extra and VERIFY_RX.search(str(args.get("command", ""))):
+            self.last_verify = self.step
         self.emit({"type": "tool_result", "id": cid, "status": "ok" if res.ok else "error",
                    "output": clip(res.output, 6000), "extra": res.extra})
         return res.output if res.ok else f"ERROR: {res.output}"
@@ -468,6 +530,130 @@ class Run:
     def pending(self) -> list[str]:
         with self._lk:
             return list(self._pending)
+
+    # checkpoints, verification gates and self-review
+    def _snapshot(self, path) -> None:
+        try:
+            p = resolve(self.root, str(path or ""))
+        except PathError:
+            return
+        rel = relpath(self.root, p)
+        if rel in self.snap:
+            return
+        if p.is_file():
+            size = p.stat().st_size
+            if size > SNAPSHOT_FILE_LIMIT or self.snap_bytes + size > SNAPSHOT_TOTAL_LIMIT:
+                self.snap_complete = False
+                return
+            self.snap[rel] = p.read_bytes()
+            self.snap_bytes += size
+        elif not p.exists():
+            self.snap[rel] = None
+
+    def _current(self, rel: str) -> bytes | None:
+        p = self.root / rel
+        return p.read_bytes() if p.is_file() else None
+
+    def _changed_files(self) -> list[dict]:
+        out = []
+        for rel, before in self.snap.items():
+            after = self._current(rel)
+            if before == after:
+                continue
+            status = "created" if before is None else "deleted" if after is None else "modified"
+            a = (before or b"").decode("utf-8", "replace").splitlines()
+            b = (after or b"").decode("utf-8", "replace").splitlines()
+            added = removed = 0
+            for ln in difflib.unified_diff(a, b, lineterm="", n=0):
+                if ln.startswith("+") and not ln.startswith("+++"):
+                    added += 1
+                elif ln.startswith("-") and not ln.startswith("---"):
+                    removed += 1
+            out.append({"path": rel, "status": status, "added": added, "removed": removed})
+        return sorted(out, key=lambda f: f["path"])
+
+    def _diff_text(self, limit: int = 60_000) -> str:
+        parts = []
+        for rel, before in sorted(self.snap.items()):
+            after = self._current(rel)
+            if before == after:
+                continue
+            a = (before or b"").decode("utf-8", "replace").splitlines()
+            b = (after or b"").decode("utf-8", "replace").splitlines()
+            parts.append("\n".join(difflib.unified_diff(a, b, f"a/{rel}", f"b/{rel}", lineterm="", n=3)))
+        return clip("\n\n".join(parts), limit)
+
+    def _finish_check(self) -> str | None:
+        if self._cancel.is_set() or self.nudges >= 4:
+            return None
+        changed = [f["path"] for f in self._changed_files()] if self.last_change >= 0 else []
+        if self.verify and changed and self.last_verify < self.last_change and self.verify_nudged_at != self.last_change:
+            self.verify_nudged_at = self.last_change
+            self.nudges += 1
+            from .prompt import detect_checks
+            checks = detect_checks(self.root)
+            hint = f" (this project defines: {', '.join(checks)})" if checks else ""
+            files = ", ".join(changed[:8]) + (" …" if len(changed) > 8 else "")
+            self.emit({"type": "check", "text": "الوكيل عدّل ملفات ولسه ماتأكدش إنها شغالة — رجّعته يتحقق قبل ما يخلّص."})
+            return VERIFY_NUDGE.format(files=files, hint=hint)
+        open_items = [t for t in self.tools.todos if t["status"] != "completed"]
+        if open_items and not self.plan_nudged:
+            self.plan_nudged = True
+            self.nudges += 1
+            self.emit({"type": "check", "text": "فيه بنود في الخطة لسه ماخلصتش — رجّعته يكمّلها أو يحدّث الخطة."})
+            return PLAN_NUDGE.format(items="\n".join(f"- [{t['status']}] {t['content']}" for t in open_items))
+        if self.review and changed and self.reviewed_at < self.last_change:
+            self.reviewed_at = self.last_change
+            findings = self._review()
+            if findings:
+                self.nudges += 1
+                return REVIEW_NUDGE.format(findings=findings)
+        return None
+
+    def _review(self) -> str | None:
+        diff = self._diff_text()
+        if not diff.strip():
+            return None
+        self.emit({"type": "check", "text": "مراجعة ذاتية: مراجع مستقل بيقرا كل التعديلات ويدور على أخطاء…"})
+        req = {"messages": [{"role": "system", "content": REVIEW_SYSTEM},
+                            {"role": "user", "content": f"Task given to the agent:\n{clip(self.message, 4000)}\n\nDiff:\n{diff}\n\n"
+                                                        "If there are no real defects reply exactly NO_ISSUES. Otherwise reply with a short "
+                                                        "numbered list; each item: file:line — the problem — why it matters."}],
+               "stream": False, "max_tokens": 2000, "temperature": 0.2}
+        if self.model:
+            req["model"] = self.model
+        try:
+            status, data = self.state.router.complete(req)
+            text = (data["choices"][0]["message"]["content"] or "").strip() if status == 200 else ""
+        except Exception:
+            text = ""
+        if not text:
+            self.emit({"type": "notice", "text": "تعذّرت المراجعة الذاتية (لم يرد النموذج)."})
+            return None
+        ok = "NO_ISSUES" in text.upper()[:40] or text.strip().upper().rstrip(".") == "NO_ISSUES"
+        self.emit({"type": "review", "id": _new_id("v_"), "ok": ok,
+                   "text": "المراجعة لم تجد مشاكل حقيقية." if ok else text[:6000]})
+        return None if ok else text[:6000]
+
+    def _emit_changes(self) -> None:
+        if not self.snap:
+            return
+        files = self._changed_files()
+        if not files:
+            return
+        undoable = self.snap_complete
+        if undoable:
+            d = sessions_dir() / f"{self.s.id}.cp" / self.run_id
+            d.mkdir(parents=True, exist_ok=True)
+            manifest = {}
+            for i, (rel, before) in enumerate(self.snap.items()):
+                entry = {"existed": before is not None}
+                if before is not None:
+                    (d / f"{i}.bin").write_bytes(before)
+                    entry["blob"] = f"{i}.bin"
+                manifest[rel] = entry
+            (d / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), "utf-8")
+        self.emit({"type": "changes", "id": _new_id("c_"), "run_id": self.run_id, "files": files, "undoable": undoable})
 
     # context management
     def _estimate(self, messages: list[dict]) -> int:
@@ -535,6 +721,35 @@ class Run:
         for c in m.get("tool_calls") or []:
             out += f"\n→ call {c['function']['name']}({clip(c['function'].get('arguments', ''), 1500)})"
         return out
+
+
+def undo_run(session: AgentSession, run_id: str) -> list[str]:
+    """Put every file a run changed back to how it was before that run."""
+    if not re.fullmatch(r"r_[0-9a-f]{12}", run_id or ""):
+        raise KeyError(run_id)
+    if session.run and session.run.alive():
+        raise AgentError("أوقف الوكيل الأول قبل التراجع")
+    d = sessions_dir() / f"{session.id}.cp" / run_id
+    mf = d / "manifest.json"
+    if not mf.is_file():
+        raise KeyError(run_id)
+    root = Path(projects.get(session.project_id)["root"])
+    restored = []
+    for rel, entry in json.loads(mf.read_text("utf-8")).items():
+        p = resolve(root, rel)
+        if entry["existed"]:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes((d / entry["blob"]).read_bytes())
+        elif p.is_file():
+            p.unlink()
+        restored.append(rel)
+    with session.lock:
+        apply_event(session.log, {"type": "reverted", "run_id": run_id})
+        session.read_state = {}
+        session.updated = _now()
+    shutil.rmtree(d, ignore_errors=True)
+    session.save()
+    return restored
 
 
 def start_run(session: AgentSession, state, message: str, **opts) -> Run:

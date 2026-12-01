@@ -340,6 +340,22 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
 .perm .btn{height:34px;font-size:13.5px}
 .agent-note{font-size:13.5px;color:var(--t3);margin:0 0 14px;display:flex;gap:8px;align-items:center}
 .agent-note svg{width:16px;height:16px}.agent-note.err{color:var(--danger)}
+.agent-note.check{color:var(--acc2)}
+.card{margin:0 0 14px;border:1px solid var(--line2);border-radius:16px;background:var(--bg2);overflow:hidden}
+.card-head{display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:14px;font-weight:500}
+.card-head svg{width:17px;height:17px}
+.card-head .sp{flex:1}
+.card.review.bad{border-color:rgba(255,184,77,.35)}.card.review.bad .card-head{color:#ffd08a}
+.card.review.good .card-head{color:var(--ok)}
+.card .md{padding:0 14px 12px;font-size:14px}
+.chg-row{display:flex;align-items:center;gap:10px;padding:7px 14px;border-top:1px solid var(--line);font-size:13px;direction:ltr}
+.chg-row code{flex:1;min-width:0;font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chg-row .a{color:#86e8bf}.chg-row .r{color:#ffa3a3}
+.chg-st{font-size:11px;padding:1px 7px;border-radius:8px;background:var(--s2);color:var(--t2);font-family:var(--font)}
+.chg-st.created{color:#86e8bf}.chg-st.deleted{color:#ffa3a3}
+.card.reverted{opacity:.6}
+.chk{font-size:11.5px;padding:1px 7px;border-radius:8px;white-space:nowrap}
+.chk.ok{background:rgba(52,211,153,.12);color:#86e8bf}.chk.bad{background:rgba(255,107,107,.14);color:#ffa3a3}
 #agentBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .abtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:17px;background:var(--s1);border:1px solid var(--line);font-size:13px;color:var(--t2);max-width:100%;min-width:0}
 .abtn:hover{background:var(--s2);color:var(--t1)}.abtn svg{width:15px;height:15px}.abtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -545,12 +561,12 @@ const IMG_TYPES=['image/png','image/jpeg','image/webp','image/gif'];
 
 /* ───────── state & storage ───────── */
 const KEY='unified-ai.app.v1';
-const S={chats:[],agents:[],model:'',effort:'',autoSpeak:false,cur:null,pendingAgent:'general',agentsOpen:true,userName:'',agentPerm:'ask',pendingProject:null,planOpen:true};
-try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);Object.assign(S,{chats:d.chats||[],agents:d.agents||[],model:d.model||'',effort:d.effort||'',autoSpeak:!!d.autoSpeak,agentsOpen:d.agentsOpen!==false,userName:d.userName||'',agentPerm:['ask','edits','auto'].includes(d.agentPerm)?d.agentPerm:'ask'})}}catch(e){}
+const S={chats:[],agents:[],model:'',effort:'',autoSpeak:false,cur:null,pendingAgent:'general',agentsOpen:true,userName:'',agentPerm:'ask',pendingProject:null,planOpen:true,agentVerify:true,agentReview:true};
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);Object.assign(S,{chats:d.chats||[],agents:d.agents||[],model:d.model||'',effort:d.effort||'',autoSpeak:!!d.autoSpeak,agentsOpen:d.agentsOpen!==false,userName:d.userName||'',agentPerm:['ask','edits','auto'].includes(d.agentPerm)?d.agentPerm:'ask',agentVerify:d.agentVerify!==false,agentReview:d.agentReview!==false})}}catch(e){}
 S.chats.forEach(c=>(c.msgs||[]).forEach(m=>{if(m.pending){m.pending=false;if(!m.content){m.err='http';m.errMsg='انقطع الرد قبل اكتماله.'}}}));
 let saveT=0,warnedSave=false;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{
-  const data=JSON.stringify({chats:S.chats.slice(0,300),agents:S.agents,model:S.model,effort:S.effort,autoSpeak:S.autoSpeak,agentsOpen:S.agentsOpen,userName:S.userName,agentPerm:S.agentPerm});
+  const data=JSON.stringify({chats:S.chats.slice(0,300),agents:S.agents,model:S.model,effort:S.effort,autoSpeak:S.autoSpeak,agentsOpen:S.agentsOpen,userName:S.userName,agentPerm:S.agentPerm,agentVerify:S.agentVerify,agentReview:S.agentReview});
   try{localStorage.setItem(KEY,data)}catch(e){if(!warnedSave){warnedSave=true;toast('تعذّر حفظ السجل في المتصفح — مساحة التخزين ممتلئة')}}
 },250)}
 const agents=()=>[...BUILTIN,...S.agents];
@@ -1244,7 +1260,7 @@ function renderAgentBar(){
   bar.hidden=!pid||!CODER.enabled;plan.hidden=true;if(bar.hidden)return;
   bar.textContent='';const p=projectById(pid);
   const b1=el('button','abtn');b1.innerHTML=ic('cube');const nm=el('span',null,p?p.name:'مشروع محذوف');nm.dir='auto';b1.append(nm);b1.title='ملفات المشروع';b1.onclick=()=>p&&filesSheet(pid);bar.append(b1);
-  const b2=el('button','abtn'+(S.agentPerm==='auto'?' warn':''));b2.innerHTML=ic('shield');b2.append(el('span',null,MODE_NAMES[S.agentPerm]));b2.onclick=()=>modePop(b2);bar.append(b2);
+  const b2=el('button','abtn'+(S.agentPerm==='auto'?' warn':''));b2.innerHTML=ic('shield');b2.append(el('span',null,MODE_NAMES[S.agentPerm]+(S.agentVerify&&S.agentReview?' · تحقق ومراجعة':S.agentVerify?' · تحقق':S.agentReview?' · مراجعة':'')));b2.onclick=()=>modePop(b2);bar.append(b2);
   const c=curChat();
   if(c&&c.mode==='agent'&&AG.chatId===c.id&&AG.todos.length){
     const done=AG.todos.filter(t=>t.status==='completed').length;
@@ -1259,6 +1275,10 @@ function modePop(anchor){
     p.style.left=Math.max(16,Math.min(r.right-w,innerWidth-16-w))+'px';p.style.bottom=(innerHeight-r.top+8)+'px';
     p.append(Object.assign(el('div','pop-head'),{textContent:'صلاحيات الوكيل'}));
     Object.keys(MODE_NAMES).forEach(m=>p.append(optNode(MODE_NAMES[m],MODE_DESC[m],S.agentPerm===m,()=>{S.agentPerm=m;save();closeLayer();renderAgentBar();if(!curChat())renderHome()})));
+    p.append(el('div','sep'));
+    const sw=(label,desc,key)=>{const b=el('button','menu-it');b.innerHTML=ic(key==='agentVerify'?'check':'search');const t=el('span');t.append(el('div',null,label));const d=el('div','opt-desc',desc);d.style.marginTop='0';t.append(d);t.style.flex='1';b.append(t);const k=el('i','sw'+(S[key]?' on':''));b.append(k);b.onclick=()=>{S[key]=!S[key];k.classList.toggle('on',S[key]);save();renderAgentBar()};p.append(b)};
+    sw('تحقق إلزامي','لو عدّل ملفات لازم يشغّل اختبار قبل ما يخلّص','agentVerify');
+    sw('مراجعة ذاتية','مراجع مستقل يدوّر على أخطاء في التعديلات','agentReview');
     L.append(p);return p;
   },{dim:false});
 }
@@ -1323,7 +1343,9 @@ function agentNode(it){
     if(!live&&it.text&&it.id===lastAssistantId()){const a=el('div','acts');if(TTS)a.append(speakBtn({id:it.id,content:it.text}));a.append(actBtn('copy','نسخ',btn=>copyText(it.text,btn)));n.append(a)}
   }
   else if(it.kind==='tool')n=toolNode(it);
-  else{n=el('div','agent-note'+(it.kind==='error'?' err':''));n.innerHTML=ic(it.kind==='error'?'warn':'bulb');const t=el('span',null,it.text);t.dir='auto';n.append(t)}
+  else if(it.kind==='review'){n=el('div','card review '+(it.ok?'good':'bad'));const h=el('div','card-head');h.innerHTML=ic(it.ok?'check':'search');h.append(el('span',null,it.ok?'المراجعة الذاتية: لا توجد مشاكل':'المراجعة الذاتية لقت ملاحظات — الوكيل بيصلحها'));n.append(h);if(!it.ok){const md=el('div','md');md.dir='auto';md.innerHTML=mdHtml(it.text);n.append(md)}}
+  else if(it.kind==='changes')n=changesNode(it);
+  else{n=el('div','agent-note'+(it.kind==='error'?' err':it.kind==='check'?' check':''));n.innerHTML=ic(it.kind==='error'?'warn':it.kind==='check'?'shield':'bulb');const t=el('span',null,it.text);t.dir='auto';n.append(t)}
   n.dataset.id=it.id;AG.nodes.set(it.id,n);return n;
 }
 function toolTarget(it){const a=it.args||{};switch(it.name){case 'run_command':return a.command||'';case 'grep':return (a.pattern||'')+(a.path&&a.path!=='.'?'  ·  '+a.path:'');case 'glob':return a.pattern||'';case 'web_fetch':return a.url||'';case 'todo_write':return '';case 'list_files':return a.path||'.';default:return a.path||a._raw||''}}
@@ -1339,6 +1361,7 @@ function toolNode(it){
   const [icn,verb]=TOOL_META[it.name]||['bolt',it.name];head.innerHTML=ic(icn);
   const ti=el('span','tool-title');ti.append(el('b',null,verb));const tg=toolTarget(it);if(tg){const code=el('code',null,tg);code.dir='ltr';ti.append(code)}head.append(ti);
   const meta=toolMetaText(it);if(meta)head.append(el('span','tool-meta',meta));
+  const ck=(it.extra||{}).check;if(ck)head.append(Object.assign(el('span','chk '+(ck.ok?'ok':'bad'),ck.ok?'سليم':'خطأ صياغة'),{title:ck.msg}));
   const st=el('span','tool-st');if(it.status==='running')st.append(el('i','spin'));else if(it.status==='waiting')st.append(el('i','wait'));else st.innerHTML=ic(ST_ICON[it.status]||'check',2.4);head.append(st);
   n.append(head);
   const x=it.extra||{};const hasDiff=(it.name==='edit_file'||it.name==='write_file')&&x.diff;
@@ -1365,6 +1388,25 @@ function toolNode(it){
   }
   return n;
 }
+function changesNode(it){
+  const n=el('div','card changes'+(it.reverted?' reverted':''));
+  const h=el('div','card-head');h.innerHTML=ic('edit');
+  const add=it.files.reduce((x,f)=>x+f.added,0),rem=it.files.reduce((x,f)=>x+f.removed,0);
+  h.append(el('span',null,it.reverted?`تم التراجع عن تغييرات ${it.files.length} ملف`:`غيّر ${it.files.length} ملف`));
+  const st=el('span','tool-meta',`+${add} −${rem}`);h.append(st,el('span','sp'));
+  if(!it.reverted&&it.undoable){const u=el('button','btn','تراجع');u.style.height='32px';u.onclick=()=>undoRun(it,u);h.append(u)}
+  n.append(h);
+  const names={created:'جديد',deleted:'محذوف',modified:'معدّل'};
+  it.files.forEach(f=>{const r=el('div','chg-row');r.append(el('span','chg-st '+f.status,names[f.status]||f.status),el('code',null,f.path),el('span','a','+'+f.added),el('span','r','−'+f.removed));n.append(r)});
+  if(!it.undoable&&!it.reverted){const r=el('div','chg-row');r.dir='rtl';r.append(el('span',null,'لا يمكن التراجع تلقائيًا (ملفات كبيرة جدًا).'));n.append(r)}
+  return n;
+}
+async function undoRun(it,btn){
+  if(btn.dataset.armed!=='1'){btn.dataset.armed='1';btn.textContent='تأكيد التراجع؟';btn.classList.add('danger');setTimeout(()=>{if(btn.isConnected){btn.dataset.armed='';btn.textContent='تراجع';btn.classList.remove('danger')}},3000);return}
+  btn.disabled=true;
+  try{const r=await capi(`/sessions/${AG.sid}/undo`,{method:'POST',json:{run_id:it.run_id}});it.reverted=true;markDirty(it.id);toast(`رجّعت ${r.restored.length} ملف زي ما كانوا`)}
+  catch(e){btn.disabled=false;toast(e.message)}
+}
 function permText(it){
   switch(it.name){case 'run_command':return 'الوكيل عايز يشغّل الأمر ده. توافق؟';case 'edit_file':return 'الوكيل عايز يعدّل الملف ده. توافق؟';
     case 'write_file':return 'الوكيل عايز يكتب الملف ده. توافق؟';case 'web_fetch':return 'الوكيل عايز يفتح الصفحة دي من الإنترنت. توافق؟';default:return 'الوكيل محتاج موافقتك على الإجراء ده.'}
@@ -1384,7 +1426,9 @@ function applyAgentEvent(log,ev){
     case 'text':case 'reasoning':{const it=find(ev.id);if(it){const k=ev.type==='text'?'text':'reasoning';it[k]=(it[k]||'')+ev.delta}return ev.id}
     case 'tool':{const it=find(ev.id);if(it){['status','args','name'].forEach(k=>{if(k in ev)it[k]=ev[k]})}else log.push({kind:'tool',id:ev.id,name:ev.name,args:ev.args||{},status:ev.status||'running',output:'',extra:{}});return ev.id}
     case 'tool_result':{const it=find(ev.id);if(it)Object.assign(it,{status:ev.status,output:ev.output||'',extra:ev.extra||{}});return ev.id}
-    case 'notice':case 'error':{const id=uid('n');log.push({kind:ev.type,id,text:ev.text});return id}
+    case 'notice':case 'error':case 'check':{const id=uid('n');log.push({kind:ev.type,id,text:ev.text});return id}
+    case 'review':log.push({kind:'review',id:ev.id,text:ev.text,ok:ev.ok});return ev.id;
+    case 'changes':log.push({kind:'changes',id:ev.id,run_id:ev.run_id,files:ev.files,undoable:ev.undoable!==false,reverted:false});return ev.id;
   }
   return null;
 }
@@ -1454,7 +1498,7 @@ async function agentSend(){
     S.chats.unshift(c);S.cur=c.id;S.pendingProject=null;detachAgent();AG.chatId=c.id;AG.sid=sess.id;
   }
   inp.value='';fit();pend.files=[];renderPend();c.updated=Date.now();S.chats.sort((a,b)=>b.updated-a.updated);save();renderAll();
-  agentStream(c,`/sessions/${c.sessionId}/run`,{method:'POST',json:{message,mode:S.agentPerm,model:S.model||null,effort:S.effort||null}});
+  agentStream(c,`/sessions/${c.sessionId}/run`,{method:'POST',json:{message,mode:S.agentPerm,model:S.model||null,effort:S.effort||null,verify:S.agentVerify,review:S.agentReview}});
 }
 async function agentCancel(){
   if(!AG.sid)return;

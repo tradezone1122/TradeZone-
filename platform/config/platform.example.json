@@ -52,7 +52,9 @@
     "context_tokens": 120000,
     "command_timeout": 600,
     "max_upload_mb":  200,
-    "allowed_roots":  []
+    "allowed_roots":  [],
+    "verify":         true,
+    "review":         true
   },
 
   "max_upload_bytes": 20971520

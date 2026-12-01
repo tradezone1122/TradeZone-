@@ -80,7 +80,7 @@ def coder(tmp_path, monkeypatch, model):
     cfg = settings.load()
     cfg["upstreams"] = [{"name": "m", "base_url": model.url + "/v1", "models": ["*"]}]
     cfg["default_model"] = "scripted"
-    cfg["agent"].update({"enabled": True, "allowed_roots": [str(tmp_path / "linkable")]})
+    cfg["agent"].update({"enabled": True, "review": False, "allowed_roots": [str(tmp_path / "linkable")]})
     from backend.rag import Rag
     A.init(cfg, Rag(tmp_path / "rag"))
     srv, url = serve(A.build())
@@ -251,7 +251,9 @@ def test_agent_explores_edits_asks_and_verifies(coder):
         {"calls": [("todo_write", {"todos": [{"content": "fix add", "status": "in_progress"},
                                              {"content": "verify", "status": "pending"}]}),
                    ("edit_file", {"path": "calc.py", "old_string": "a - b", "new_string": "a + b"})]},
-        {"calls": [("run_command", {"command": "python3 -c 'import calc; print(calc.add(2, 3))'"})]},
+        {"calls": [("run_command", {"command": "python3 -c 'import calc; print(calc.add(2, 3))'"}),
+                   ("todo_write", {"todos": [{"content": "fix add", "status": "completed"},
+                                             {"content": "verify", "status": "completed"}]})]},
         {"text": "صلحت الدالة وتأكدت إنها بترجع 5."},
     ]
 
@@ -275,12 +277,16 @@ def test_agent_explores_edits_asks_and_verifies(coder):
     assert last[0]["role"] == "system" and "calc.py" in last[0]["content"]
     tool_msgs = [m for m in last if m["role"] == "tool"]
     call_ids = [c["id"] for m in last if m.get("tool_calls") for c in m["tool_calls"]]
-    assert [m["tool_call_id"] for m in tool_msgs] == call_ids and len(call_ids) == 5
+    assert [m["tool_call_id"] for m in tool_msgs] == call_ids and len(call_ids) == 6
     assert model.requests[0]["tools"] and model.requests[0]["tool_choice"] == "auto"
     # persisted, reloadable log
     s = requests.get(f"{url}/api/coder/sessions/{sid}").json()
     kinds = [i["kind"] for i in s["log"]]
-    assert kinds[0] == "user" and kinds.count("tool") == 5 and s["log"][-1]["text"].startswith("صلحت")
+    final = [i for i in s["log"] if i["kind"] == "assistant"][-1]
+    assert kinds[0] == "user" and kinds.count("tool") == 6 and final["text"].startswith("صلحت")
+    assert "check" not in kinds  # verified and plan completed: no automatic nudges were needed
+    assert s["log"][-1]["kind"] == "changes" and s["log"][-1]["files"] == [
+        {"path": "calc.py", "status": "modified", "added": 1, "removed": 1}]
     assert s["todos"][0]["content"] == "fix add" and not s["running"]
     from backend.coder import agent
     agent._sessions.clear()  # simulate a restart: read back from disk
@@ -378,3 +384,98 @@ def test_one_run_at_a_time_and_project_download(coder):
     assert {"path": "src/a.py", "type": "file", "size": 6} in tree
     f = requests.get(f"{url}/api/coder/projects/{p['id']}/file", params={"path": "../../etc/passwd"})
     assert f.status_code == 400
+
+
+# ── phase 2: verification, self-review, undo ─────────────────────────────────
+
+def test_syntax_check_after_edit(tmp_path):
+    from backend.coder.tools import Toolbox
+    tb = Toolbox(tmp_path)
+    r = tb.run("write_file", {"path": "a.py", "content": "def f(:\n    pass\n"})
+    assert r.ok and "Syntax check FAILED" in r.output and "line 1" in r.output and r.extra["check"]["ok"] is False
+    r = tb.run("write_file", {"path": "b.json", "content": '{"a": 1}'})
+    assert "Syntax check: OK" in r.output
+    r = tb.run("write_file", {"path": "c.json", "content": '{"a": }'})
+    assert "FAILED" in r.output
+    assert "check" not in tb.run("write_file", {"path": "notes.txt", "content": "x"}).extra
+
+
+def test_detects_project_checks(tmp_path):
+    from backend.coder.prompt import detect_checks, build
+    (tmp_path / "package.json").write_text(json.dumps({"scripts": {"test": "echo \"Error: no test specified\" && exit 1",
+                                                                    "lint": "eslint .", "build": "tsc"}}))
+    (tmp_path / "tests").mkdir(); (tmp_path / "tests" / "test_x.py").write_text("")
+    (tmp_path / "Makefile").write_text("all:\n\ttrue\ntest:\n\tpytest\n")
+    assert detect_checks(tmp_path) == ["npm run lint", "npm run build", "python3 -m pytest -q", "make test"]
+    assert "- npm run lint" in build(tmp_path, "p")
+
+
+def test_unverified_changes_and_open_plan_are_sent_back(coder):
+    url, _, model, _ = coder
+    _, root, sid = new_project(url, {"a.py": "x = 1\n"})
+    model.script += [
+        {"calls": [("read_file", {"path": "a.py"}), ("edit_file", {"path": "a.py", "old_string": "x = 1", "new_string": "x = 2"}),
+                   ("todo_write", {"todos": [{"content": "edit", "status": "completed"}, {"content": "test", "status": "pending"}]})]},
+        {"text": "خلصت"},                                   # tries to finish without verifying
+        {"calls": [("run_command", {"command": "python3 -c 'import a; print(a.x)'"})]},
+        {"text": "خلصت وتأكدت"},                            # still has an open plan item
+        {"calls": [("todo_write", {"todos": [{"content": "edit", "status": "completed"}, {"content": "test", "status": "completed"}]})]},
+        {"text": "تمام"},
+    ]
+    evs = run_stream(url, sid, "change x", mode="auto")
+    checks = [e["text"] for e in evs if e["type"] == "check"]
+    assert len(checks) == 2 and "يتحقق" in checks[0] and "الخطة" in checks[1]
+    users = [m["content"] for m in model.requests[2]["messages"] if m["role"] == "user"]
+    assert "[Automatic check]" in users[-1] and "a.py" in users[-1]
+    users = [m["content"] for m in model.requests[4]["messages"] if m["role"] == "user"]
+    assert "unfinished items" in users[-1] and "[pending] test" in users[-1]
+    assert evs[-1]["status"] == "done" and len(model.requests) == 6
+
+
+def test_self_review_findings_go_back_to_agent(coder):
+    url, A, model, _ = coder
+    A.S.cfg["agent"]["review"] = True
+    _, root, sid = new_project(url, {"m.py": "def div(a, b):\n    return a / b\n"})
+    model.script += [
+        {"calls": [("read_file", {"path": "m.py"}),
+                   ("edit_file", {"path": "m.py", "old_string": "return a / b", "new_string": "return a // b"}),
+                   ("run_command", {"command": "python3 -m py_compile m.py"})]},
+        {"text": "done"},
+        {"text": "1. m.py:2 — integer division changes results for floats — breaks div(1, 2)."},  # reviewer (non-stream)
+        {"calls": [("read_file", {"path": "m.py"}),
+                   ("edit_file", {"path": "m.py", "old_string": "return a // b", "new_string": "return a / b if b else 0"}),
+                   ("run_command", {"command": "python3 -c 'import m; print(m.div(1, 2))'"})]},
+        {"text": "fixed after review"},
+        {"text": "NO_ISSUES"},  # second review of the new change
+    ]
+    evs = run_stream(url, sid, "make div safe", mode="auto")
+    reviews = [e for e in evs if e["type"] == "review"]
+    assert [r["ok"] for r in reviews] == [False, True] and "m.py:2" in reviews[0]["text"]
+    assert model.requests[2]["stream"] is False and "Diff:" in model.requests[2]["messages"][1]["content"]
+    assert "-    return a / b" in model.requests[2]["messages"][1]["content"]
+    nudge = [m["content"] for m in model.requests[3]["messages"] if m["role"] == "user"][-1]
+    assert nudge.startswith("[Automatic code review") and "m.py:2" in nudge
+    assert (root / "m.py").read_text() == "def div(a, b):\n    return a / b if b else 0\n"
+    assert evs[-1]["status"] == "done"
+
+
+def test_undo_restores_every_changed_file(coder):
+    url, _, model, _ = coder
+    _, root, sid = new_project(url, {"keep.txt": "original\n", "gone.txt": "bye\n"})
+    model.script += [
+        {"calls": [("read_file", {"path": "keep.txt"}), ("edit_file", {"path": "keep.txt", "old_string": "original", "new_string": "changed"}),
+                   ("write_file", {"path": "new/dir/file.py", "content": "print(1)\n"}),
+                   ("run_command", {"command": "rm gone.txt && python3 new/dir/file.py"})]},
+        {"text": "done"},
+    ]
+    evs = run_stream(url, sid, "change things", mode="auto")
+    ch = [e for e in evs if e["type"] == "changes"][0]
+    assert {f["path"]: f["status"] for f in ch["files"]} == {"keep.txt": "modified", "new/dir/file.py": "created"}
+    assert ch["undoable"]
+    assert requests.post(f"{url}/api/coder/sessions/{sid}/undo", json={"run_id": "r_bad"}, headers=H).status_code == 404
+    r = requests.post(f"{url}/api/coder/sessions/{sid}/undo", json={"run_id": ch["run_id"]}, headers=H)
+    assert r.status_code == 200 and sorted(r.json()["restored"]) == ["keep.txt", "new/dir/file.py"]
+    assert (root / "keep.txt").read_text() == "original\n" and not (root / "new/dir/file.py").exists()
+    log = requests.get(f"{url}/api/coder/sessions/{sid}").json()["log"]
+    assert [i for i in log if i["kind"] == "changes"][0]["reverted"] is True
+    assert requests.post(f"{url}/api/coder/sessions/{sid}/undo", json={"run_id": ch["run_id"]}, headers=H).status_code == 404

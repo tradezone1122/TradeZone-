@@ -60,6 +60,42 @@ def _diff(path: str, before: str, after: str, limit: int = 400) -> str:
     return "\n".join(lines)
 
 
+def check_syntax(p: Path, text: str) -> dict | None:
+    """Fast, side-effect-free syntax check for common file types. None when there is no checker."""
+    suffix = p.suffix.lower()
+    try:
+        if suffix in (".py", ".pyw"):
+            compile(text, str(p.name), "exec", dont_inherit=True)
+        elif suffix == ".json":
+            json.loads(text)
+        elif suffix == ".toml":
+            import tomllib
+            tomllib.loads(text)
+        elif suffix in (".yaml", ".yml"):
+            try:
+                import yaml
+            except ImportError:
+                return None
+            list(yaml.safe_load_all(text))
+        elif suffix in (".js", ".mjs", ".cjs"):
+            node = shutil.which("node")
+            if not node:
+                return None
+            r = subprocess.run([node, "--check", str(p)], capture_output=True, text=True, timeout=15)
+            if r.returncode != 0:
+                lines = [ln for ln in r.stderr.splitlines() if ln.strip()]
+                return {"ok": False, "msg": "\n".join(lines[:6])[:800]}
+        else:
+            return None
+    except SyntaxError as e:
+        return {"ok": False, "msg": f"SyntaxError line {e.lineno}: {e.msg}"}
+    except ValueError as e:  # json / toml decode errors
+        return {"ok": False, "msg": f"{type(e).__name__}: {e}"}
+    except Exception as e:  # yaml and anything unexpected
+        return {"ok": False, "msg": f"{type(e).__name__}: {str(e)[:500]}"}
+    return {"ok": True, "msg": "syntax OK"}
+
+
 def _public_host(host: str) -> bool:
     try:
         infos = socket.getaddrinfo(host, None)
@@ -326,8 +362,9 @@ class Toolbox:
         diff = _diff(rel, before, after)
         added = sum(1 for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++"))
         removed = sum(1 for ln in diff.splitlines() if ln.startswith("-") and not ln.startswith("---"))
-        return ToolResult(True, f"Edited {rel}: {n if replace_all else 1} replacement(s), +{added} −{removed} lines.",
-                          {"path": rel, "diff": diff, "added": added, "removed": removed})
+        out = f"Edited {rel}: {n if replace_all else 1} replacement(s), +{added} −{removed} lines."
+        extra = {"path": rel, "diff": diff, "added": added, "removed": removed}
+        return ToolResult(True, out + self._check_note(p, after, extra), extra)
 
     def write_file(self, path: str, content: str) -> ToolResult:
         p = self._p(path)
@@ -344,8 +381,19 @@ class Toolbox:
         self.read_state[rel] = p.stat().st_mtime_ns
         diff = _diff(rel, before, content)
         lines = content.count("\n") + (1 if content and not content.endswith("\n") else 0)
-        return ToolResult(True, f"{'Overwrote' if existed else 'Created'} {rel} ({lines} lines).",
-                          {"path": rel, "diff": diff, "created": not existed, "lines": lines})
+        out = f"{'Overwrote' if existed else 'Created'} {rel} ({lines} lines)."
+        extra = {"path": rel, "diff": diff, "created": not existed, "lines": lines}
+        return ToolResult(True, out + self._check_note(p, content, extra), extra)
+
+    @staticmethod
+    def _check_note(p: Path, text: str, extra: dict) -> str:
+        chk = check_syntax(p, text)
+        if chk is None:
+            return ""
+        extra["check"] = chk
+        if chk["ok"]:
+            return "\nSyntax check: OK."
+        return f"\nSyntax check FAILED — the file is now broken, fix it next:\n{chk['msg']}"
 
     # ── exec / net ────────────────────────────────────────────────────────────
     def _env(self) -> dict:

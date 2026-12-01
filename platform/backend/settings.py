@@ -18,7 +18,8 @@ DEFAULTS = {
     "max_upload_bytes": 20 * 1024 * 1024,
     # Coding agent (/api/coder). Off by default: it edits files and runs commands.
     "agent": {"enabled": False, "max_turns": 60, "context_tokens": 120000, "command_timeout": 600,
-              "max_upload_mb": 200, "allowed_roots": [], "allowed_hosts": []},
+              "max_upload_mb": 200, "allowed_roots": [], "allowed_hosts": [],
+              "verify": True, "review": True},
 }
 
 def load() -> dict:

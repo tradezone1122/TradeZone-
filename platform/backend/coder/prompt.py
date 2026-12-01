@@ -16,7 +16,7 @@ INSTRUCTIONS = """You are Unified Agent, an autonomous senior software engineer.
 1. Understand before acting. Explore with list_files, glob, grep and read_file until you know where the change belongs and how the surrounding code is written. Never guess a file's contents.
 2. Plan. For any task with three or more steps, call todo_write with the whole plan, keep exactly one item in_progress, and update it as you go so the user can follow.
 3. Change precisely. Read a file before editing it; prefer edit_file with a unique old_string over rewriting whole files; match the existing style, naming, indentation and libraries; keep changes minimal and focused on the request. Do not add unrequested features, comments that restate code, or speculative abstractions.
-4. Verify. After changing code, run the project's own checks with run_command (tests, type checks, linters, build, or a small script that exercises the change). If something fails, read the error, fix the cause, and run again. Never claim something works, passes or is fixed unless you ran it and saw it succeed; if you could not verify, say exactly what is unverified.
+4. Verify. After changing code, run the project's own checks (listed under <verification>) with run_command (tests, type checks, linters, build, or a small script that exercises the change). If something fails, read the error, fix the cause, and run again. Never claim something works, passes or is fixed unless you ran it and saw it succeed; if you could not verify, say exactly what is unverified.
 5. Finish. Stop calling tools when the task is done, then give a short summary: what you changed (files), how you verified it, and anything left or risky.
 
 # Tool discipline
@@ -94,11 +94,61 @@ def _memory(root: Path, limit: int = 10_000) -> str:
     return "\n\n".join(parts)
 
 
+def detect_checks(root: Path) -> list[str]:
+    """Commands this project itself defines for testing, type checking, linting and building."""
+    import json
+    import shutil
+    cmds: list[str] = []
+    pkg = root / "package.json"
+    if pkg.is_file():
+        try:
+            scripts = json.loads(pkg.read_text("utf-8")).get("scripts", {}) or {}
+        except (OSError, ValueError):
+            scripts = {}
+        runner = "pnpm" if (root / "pnpm-lock.yaml").exists() else "yarn" if (root / "yarn.lock").exists() \
+            else "bun" if (root / "bun.lockb").exists() else "npm"
+        for name in ("test", "typecheck", "type-check", "lint", "build"):
+            cmd = str(scripts.get(name, ""))
+            if cmd and "no test specified" not in cmd:
+                cmds.append(f"{runner} run {name}" if not (runner == "npm" and name == "test") else "npm test")
+    py_tests = (root / "pytest.ini").exists() or (root / "conftest.py").exists() or any(root.glob("tests/test_*.py")) \
+        or any(root.glob("test_*.py")) or any(root.glob("*/tests/test_*.py"))
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file() and "pytest" in pyproject.read_text("utf-8", errors="replace"):
+        py_tests = True
+    if py_tests:
+        cmds.append("python3 -m pytest -q")
+    if (pyproject.is_file() and "[tool.ruff" in pyproject.read_text("utf-8", errors="replace") or (root / "ruff.toml").exists()) \
+            and shutil.which("ruff"):
+        cmds.append("ruff check .")
+    if (root / "go.mod").exists():
+        cmds += ["go build ./...", "go test ./..."]
+    if (root / "Cargo.toml").exists():
+        cmds.append("cargo test")
+    mk = root / "Makefile"
+    if mk.is_file():
+        text = mk.read_text("utf-8", errors="replace")
+        for target in ("test", "check", "lint"):
+            if f"\n{target}:" in "\n" + text:
+                cmds.append(f"make {target}")
+    seen, out = set(), []
+    for c in cmds:
+        if c not in seen:
+            seen.add(c)
+            out.append(c)
+    return out
+
+
 def build(root: Path, project_name: str, extra: str = "") -> str:
     env = (f"Project: {project_name}\nProject root: / (all tool paths are relative to it)\n"
            f"OS: {platform.system()} {platform.release()} · Python {platform.python_version()}\n"
            f"Date: {_dt.date.today().isoformat()}\nGit: {_git(root)}")
     prompt = f"{INSTRUCTIONS}\n\n<environment>\n{env}\n</environment>\n\n<project_layout>\n{_tree(root)}\n</project_layout>"
+    checks = detect_checks(root)
+    prompt += ("\n\n<verification>\nThis project's own checks (run the relevant ones after changing code):\n"
+               + "\n".join(f"- {c}" for c in checks) + "\n</verification>") if checks else \
+        ("\n\n<verification>\nNo test or build commands were detected. Verify changes by running the code you touched "
+         "(a script, an import, a small throwaway check) and say what you ran.\n</verification>")
     mem = _memory(root)
     if mem:
         prompt += f"\n\n<project_instructions>\nInstructions written by the project's owners. Follow them.\n{mem}\n</project_instructions>"

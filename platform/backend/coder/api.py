@@ -182,7 +182,8 @@ def routes(get_state):
         if not message or len(message) > 200_000:
             return _err("message must be 1-200000 characters")
         run = agent.start_run(s, state, message, mode=str(b.get("mode", "ask")),
-                              model=b.get("model") or None, effort=b.get("effort") or None)
+                              model=b.get("model") or None, effort=b.get("effort") or None,
+                              verify=b.get("verify"), review=b.get("review"))
         q = run.subscribe()
         run.start()
         return StreamingResponse(_stream(run, q), media_type="text/event-stream",
@@ -201,6 +202,12 @@ def routes(get_state):
         b = await _json(request)
         ok = bool(s.run and s.run.decide(str(b.get("id", "")), str(b.get("decision", "deny"))))
         return JSONResponse({"ok": ok}, status_code=200 if ok else 404)
+
+    async def session_undo(request, state):
+        s = agent.get_session(request.path_params["sid"])
+        b = await _json(request)
+        restored = await asyncio.to_thread(agent.undo_run, s, str(b.get("run_id", "")))
+        return JSONResponse({"restored": restored})
 
     async def session_cancel(request, state):
         s = agent.get_session(request.path_params["sid"])
@@ -227,4 +234,5 @@ def routes(get_state):
         Route(f"{P}/sessions/{{sid}}/events", wrap(session_events)),
         Route(f"{P}/sessions/{{sid}}/permission", wrap(session_permission), methods=["POST"]),
         Route(f"{P}/sessions/{{sid}}/cancel", wrap(session_cancel), methods=["POST"]),
+        Route(f"{P}/sessions/{{sid}}/undo", wrap(session_undo), methods=["POST"]),
     ]
