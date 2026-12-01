@@ -1,0 +1,7 @@
+Exception ignored in: <_io.TextIOWrapper name='/sys/fs/cgroup/memory/vz_budget/memory.move_charge_at_immigrate' mode='w' encoding='utf-8'>
+Traceback (most recent call last):
+  File "/home/user/TradeZone-/void-zero/tools/vz_budget.py", line 26, in enter_cgroup
+    open(os.path.join(CG, "memory.move_charge_at_immigrate"), "w").write("3")
+OSError: [Errno 22] Invalid argument
+[baseline 1024MB] dense_res=0/16 slots=192 embd=1 decode=4.55 tok/s disk/tok=422.6MB (dense 159.8) exp_hit=42.0% dense_hit=0.0% iowait=46% ppl=19.8301 ok=True/32 cg_max=976MB
+baseline 1024 exit=0

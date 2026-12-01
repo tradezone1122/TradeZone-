@@ -1,0 +1,281 @@
+{
+ "tokens": 256,
+ "train_tokens": 128,
+ "test_tokens": 128,
+ "expert_bytes": 3538944,
+ "results": [
+  {
+   "predictor": "freq",
+   "lookahead": 1,
+   "n": 8,
+   "recall": 0.38912760416666664,
+   "precision": 0.38912760416666664,
+   "wasted_bytes_per_token": 259421184.0,
+   "miss_coverage": {
+    "8": 0.3038136426184392,
+    "12": 0.24201561391057488,
+    "16": 0.19054985234144284
+   }
+  },
+  {
+   "predictor": "freq",
+   "lookahead": 1,
+   "n": 12,
+   "recall": 0.48561197916666665,
+   "precision": 0.3237413194444444,
+   "wasted_bytes_per_token": 430783488.0,
+   "miss_coverage": {
+    "8": 0.41232553567918223,
+    "12": 0.3529690087532529,
+    "16": 0.29517648713261146
+   }
+  },
+  {
+   "predictor": "freq",
+   "lookahead": 1,
+   "n": 16,
+   "recall": 0.578125,
+   "precision": 0.2890625,
+   "wasted_bytes_per_token": 603832320.0,
+   "miss_coverage": {
+    "8": 0.5118930607430706,
+    "12": 0.46049207475751125,
+    "16": 0.4107720433131768
+   }
+  },
+  {
+   "predictor": "prev",
+   "lookahead": 1,
+   "n": 8,
+   "recall": 0.33763020833333335,
+   "precision": 0.33763020833333335,
+   "wasted_bytes_per_token": 281290752.0,
+   "miss_coverage": {
+    "8": 0.0,
+    "12": 0.0,
+    "16": 0.0
+   }
+  },
+  {
+   "predictor": "prev",
+   "lookahead": 1,
+   "n": 12,
+   "recall": 0.33763020833333335,
+   "precision": 0.22508680555555555,
+   "wasted_bytes_per_token": 493627392.0,
+   "miss_coverage": {
+    "8": 0.0,
+    "12": 0.0,
+    "16": 0.0
+   }
+  },
+  {
+   "predictor": "prev",
+   "lookahead": 1,
+   "n": 16,
+   "recall": 0.33763020833333335,
+   "precision": 0.16881510416666667,
+   "wasted_bytes_per_token": 705964032.0,
+   "miss_coverage": {
+    "8": 0.0,
+    "12": 0.0,
+    "16": 0.0
+   }
+  },
+  {
+   "predictor": "trans",
+   "lookahead": 1,
+   "n": 8,
+   "recall": 0.5994791666666667,
+   "precision": 0.5994791666666667,
+   "wasted_bytes_per_token": 170090496.0,
+   "miss_coverage": {
+    "8": 0.5683113819540004,
+    "12": 0.5409273716583866,
+    "16": 0.5222894107720433
+   }
+  },
+  {
+   "predictor": "trans",
+   "lookahead": 1,
+   "n": 12,
+   "recall": 0.7530598958333333,
+   "precision": 0.5020399305555556,
+   "wasted_bytes_per_token": 317205504.0,
+   "miss_coverage": {
+    "8": 0.7380577943778258,
+    "12": 0.729004021764845,
+    "16": 0.7141049078891858
+   }
+  },
+  {
+   "predictor": "trans",
+   "lookahead": 1,
+   "n": 16,
+   "recall": 0.8362630208333334,
+   "precision": 0.4181315104166667,
+   "wasted_bytes_per_token": 494208000.0,
+   "miss_coverage": {
+    "8": 0.8235698840180853,
+    "12": 0.8194937307783298,
+    "16": 0.8143720995640557
+   }
+  },
+  {
+   "predictor": "pregate",
+   "lookahead": 1,
+   "n": 8,
+   "recall": 0.8319010416666667,
+   "precision": 0.8319010416666667,
+   "wasted_bytes_per_token": 71387136.0,
+   "miss_coverage": {
+    "8": 0.8423432278356595,
+    "12": 0.8420865862313698,
+    "16": 0.8488257629025453
+   }
+  },
+  {
+   "predictor": "pregate",
+   "lookahead": 1,
+   "n": 12,
+   "recall": 0.9396484375,
+   "precision": 0.6264322916666667,
+   "wasted_bytes_per_token": 237966336.0,
+   "miss_coverage": {
+    "8": 0.9405346962846471,
+    "12": 0.9408563993375917,
+    "16": 0.9424834763043173
+   }
+  },
+  {
+   "predictor": "pregate",
+   "lookahead": 1,
+   "n": 16,
+   "recall": 0.9694010416666666,
+   "precision": 0.4847005208333333,
+   "wasted_bytes_per_token": 437667840.0,
+   "miss_coverage": {
+    "8": 0.9716925496363279,
+    "12": 0.9709013484740951,
+    "16": 0.9741245956968078
+   }
+  },
+  {
+   "predictor": "freq",
+   "lookahead": 2,
+   "n": 8,
+   "recall": 0.3931361607142857,
+   "precision": 0.3931361607142857,
+   "wasted_bytes_per_token": 240537600.0,
+   "miss_coverage": {
+    "8": 0.30934559452523525,
+    "12": 0.2436014031440821,
+    "16": 0.19103405185879413
+   }
+  },
+  {
+   "predictor": "freq",
+   "lookahead": 2,
+   "n": 12,
+   "recall": 0.4893275669642857,
+   "precision": 0.3262183779761904,
+   "wasted_bytes_per_token": 400591872.0,
+   "miss_coverage": {
+    "8": 0.41862703165098375,
+    "12": 0.3571521371963102,
+    "16": 0.2972508591065292
+   }
+  },
+  {
+   "predictor": "freq",
+   "lookahead": 2,
+   "n": 16,
+   "recall": 0.5818917410714286,
+   "precision": 0.2909458705357143,
+   "wasted_bytes_per_token": 562083840.0,
+   "miss_coverage": {
+    "8": 0.5178571428571429,
+    "12": 0.4647265168247369,
+    "16": 0.41299593876913465
+   }
+  },
+  {
+   "predictor": "prev",
+   "lookahead": 2,
+   "n": 8,
+   "recall": 0.34765625,
+   "precision": 0.34765625,
+   "wasted_bytes_per_token": 258564096.0,
+   "miss_coverage": {
+    "8": 0.0,
+    "12": 0.0,
+    "16": 0.0
+   }
+  },
+  {
+   "predictor": "prev",
+   "lookahead": 2,
+   "n": 12,
+   "recall": 0.34765625,
+   "precision": 0.23177083333333334,
+   "wasted_bytes_per_token": 456744960.0,
+   "miss_coverage": {
+    "8": 0.0,
+    "12": 0.0,
+    "16": 0.0
+   }
+  },
+  {
+   "predictor": "prev",
+   "lookahead": 2,
+   "n": 16,
+   "recall": 0.34765625,
+   "precision": 0.173828125,
+   "wasted_bytes_per_token": 654925824.0,
+   "miss_coverage": {
+    "8": 0.0,
+    "12": 0.0,
+    "16": 0.0
+   }
+  },
+  {
+   "predictor": "pregate",
+   "lookahead": 2,
+   "n": 8,
+   "recall": 0.7377232142857143,
+   "precision": 0.7377232142857143,
+   "wasted_bytes_per_token": 103956480.0,
+   "miss_coverage": {
+    "8": 0.7619760479041916,
+    "12": 0.7771859165908795,
+    "16": 0.7902218056857232
+   }
+  },
+  {
+   "predictor": "pregate",
+   "lookahead": 2,
+   "n": 12,
+   "recall": 0.8601422991071429,
+   "precision": 0.573428199404762,
+   "wasted_bytes_per_token": 253615104.0,
+   "miss_coverage": {
+    "8": 0.8746792130025663,
+    "12": 0.8812524360140315,
+    "16": 0.887222742892846
+   }
+  },
+  {
+   "predictor": "pregate",
+   "lookahead": 2,
+   "n": 16,
+   "recall": 0.9183175223214286,
+   "precision": 0.4591587611607143,
+   "wasted_bytes_per_token": 428737536.0,
+   "miss_coverage": {
+    "8": 0.9291060735671514,
+    "12": 0.9307522411329089,
+    "16": 0.9343955014058107
+   }
+  }
+ ]
+}

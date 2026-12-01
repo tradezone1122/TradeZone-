@@ -69,6 +69,20 @@ class TestOps(unittest.TestCase):
                 self.assertEqual(V.lib().vz_matmul_blob(dt, blob, M, K, V.fptr(X), T, V.fptr(Y)), 0)
                 self.assertLess(rel(Y, X.astype(np.float64) @ deq.T), tol, f"dtype {dt} T={T}")
 
+    def test_matmul_batch_invariant(self):
+        """Y for a token must not depend on how many tokens are processed together (any T)."""
+        M, K = 70, 256
+        W = (RNG.standard_normal((M, K)) * 0.05).astype(np.float32)
+        X = RNG.standard_normal((9, K)).astype(np.float32)
+        for dt, blob in ((I.DT_F32, W.tobytes()), (I.DT_Q8, I.quant_q8(W)[0]), (I.DT_Q4, I.quant_q4(W)[0])):
+            full = np.zeros((9, M), np.float32)
+            V.lib().vz_matmul_blob(dt, blob, M, K, V.fptr(X), 9, V.fptr(full))
+            for t in range(9):
+                one = np.zeros((1, M), np.float32)
+                x1 = np.ascontiguousarray(X[t:t + 1])
+                V.lib().vz_matmul_blob(dt, blob, M, K, V.fptr(x1), 1, V.fptr(one))
+                np.testing.assert_array_equal(one[0], full[t], f"dtype {dt} token {t}")
+
     def test_matmul_outlier_activation(self):
         # one huge activation channel must not destroy the other 63 in its block beyond int8 resolution
         M, K = 64, 128
@@ -203,12 +217,14 @@ class TestTinyMoE(unittest.TestCase):
             b.close()
 
     def test_kv_cache_incremental_equals_full(self):
-        m = V.Model(self.f32, max_seq=64)
-        full = m.forward(self.ids, 0, all_logits=True)
-        m.forward(self.ids[:6], 0)
-        inc = [m.forward([t], 6 + i) for i, t in enumerate(self.ids[6:])]
-        m.close()
-        self.assertLess(rel(np.array(inc), full[6:]), 1e-5)
+        for path in (self.f32, self.q4):
+            m = V.Model(path, max_seq=64)
+            full = m.forward(self.ids, 0, all_logits=True)
+            m.forward(self.ids[:6], 0)
+            inc = [m.forward([t], 6 + i) for i, t in enumerate(self.ids[6:])]
+            m.close()
+            # batch verification must be EXACTLY token-by-token decoding (needed for lossless Sweep-Verify)
+            np.testing.assert_array_equal(np.array(inc), full[6:])
 
     def test_against_transformers(self):
         try:
@@ -223,6 +239,179 @@ class TestTinyMoE(unittest.TestCase):
         a = m.forward(self.ids, 0, all_logits=True)
         m.close()
         self.assertLess(rel(a, r), 1e-5)
+
+
+def write_tiny_olmo(d, seed=21, clip=0.6):
+    """A random OLMo checkpoint: no norm weights (non-parametric LayerNorm), q/k/v clipping, untied head."""
+    cfg = dict(architectures=["OlmoForCausalLM"], model_type="olmo", hidden_size=128, intermediate_size=256,
+               num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=4, vocab_size=320,
+               max_position_embeddings=256, rope_theta=10000.0, tie_word_embeddings=False, hidden_act="silu",
+               attention_bias=False, clip_qkv=clip, pad_token_id=1, eos_token_id=2, torch_dtype="float32")
+    r = np.random.default_rng(seed)
+    t = {"model.embed_tokens.weight": r.standard_normal((320, 128)) * 0.5, "lm_head.weight": r.standard_normal((320, 128)) * 0.1}
+    for i in range(2):
+        p = f"model.layers.{i}."
+        for n in ("q_proj", "k_proj", "v_proj", "o_proj"):
+            t[p + "self_attn." + n + ".weight"] = r.standard_normal((128, 128)) * 0.12
+        t[p + "mlp.gate_proj.weight"] = r.standard_normal((256, 128)) * 0.09
+        t[p + "mlp.up_proj.weight"] = r.standard_normal((256, 128)) * 0.09
+        t[p + "mlp.down_proj.weight"] = r.standard_normal((128, 256)) * 0.09
+    hdr, off, blobs = {}, 0, []
+    for k, v in t.items():
+        b = np.ascontiguousarray(v, dtype="<f4").tobytes()
+        hdr[k] = {"dtype": "F32", "shape": list(v.shape), "data_offsets": [off, off + len(b)]}
+        off += len(b)
+        blobs.append(b)
+    h = json.dumps(hdr).encode()
+    h += b" " * ((-len(h)) % 8)
+    with open(os.path.join(d, "model.safetensors"), "wb") as f:
+        f.write(struct.pack("<Q", len(h)) + h + b"".join(blobs))
+    json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+
+
+class TestTinyOlmo(unittest.TestCase):
+    def test_against_transformers_and_stream(self):
+        d = tempfile.mkdtemp(prefix="vz_olmo_")
+        write_tiny_olmo(d)
+        f32 = os.path.join(d, "olmo-f32.vzm")
+        I.build(d, f32, "f32", verify=True)
+        ids = [3, 17, 200, 45, 9, 311, 0, 77, 12, 300]
+        m = V.Model(f32, max_seq=64)
+        self.assertEqual((m.h.arch, m.h.norm_type), (3, 1))
+        self.assertAlmostEqual(m.h.clip_qkv, 0.6, places=6)
+        a = m.forward(ids, 0, all_logits=True)
+        m.close()
+        b = V.Model(f32, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        np.testing.assert_array_equal(b.forward(ids, 0, True), a)
+        b.close()
+        try:
+            import torch
+            from transformers import AutoModelForCausalLM
+        except Exception:
+            self.skipTest("torch/transformers not installed")
+        ref = AutoModelForCausalLM.from_pretrained(d, dtype=torch.float32, attn_implementation="eager").eval()
+        with torch.no_grad():
+            r = ref(torch.tensor([ids])).logits[0].numpy()
+        self.assertLess(rel(a, r), 1e-5)
+
+
+class TestPrefetch(unittest.TestCase):
+    """Expert prefetch is a hint only: outputs must be bit-identical with it on or off."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix="vz_pf_")
+        write_tiny_olmoe(cls.dir)
+        cls.q4 = os.path.join(cls.dir, "moe-q4.vzm")
+        I.build(cls.dir, cls.q4, "q4", verify=False)
+
+    def decode(self, mode, slots, table=None):
+        m = V.Model(self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        m.set_plan([1, 1], slots, False)
+        if mode:
+            m.set_prefetch(mode, 1, 3, 2, table)
+        lg = m.forward([3, 17, 200, 45], 0)
+        outs, pos = [lg], 4
+        for _ in range(20):
+            t = int(np.argmax(lg))
+            lg = m.forward([t], pos)
+            pos += 1
+            outs.append(lg)
+        st = m.stats()
+        m.close()
+        return np.array(outs), st
+
+    def test_prefetch_bit_identical(self):
+        ref, _ = self.decode(0, [2, 2])
+        rng = np.random.default_rng(0)
+        table = rng.random((2, 8, 8)).astype(np.float32)
+        for mode, tab in ((1, None), (2, table)):
+            for slots in ([2, 2], [3, 5], [8, 8]):
+                out, st = self.decode(mode, slots, tab)
+                np.testing.assert_array_equal(out, ref)
+                self.assertGreater(st["pred_true"], 0)        # predictions were scored against the router
+        _, st = self.decode(1, [2, 3])
+        self.assertGreater(st["prefetch_issued"], 0)
+
+
+class TestResidency(unittest.TestCase):
+    """VOID MEMORY ENGINE: dense-layer residency, per-layer expert partitions, on-demand embedding rows."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix="vz_res_")
+        write_tiny_olmoe(cls.dir)
+        cls.q4 = os.path.join(cls.dir, "moe-q4.vzm")
+        cls.f32 = os.path.join(cls.dir, "moe-f32.vzm")
+        I.build(cls.dir, cls.q4, "q4", verify=False)
+        I.build(cls.dir, cls.f32, "f32", verify=False)
+        cls.ids = [3, 17, 200, 45, 9, 311, 0, 77, 12, 300, 5, 6, 150, 151]
+        m = V.Model(cls.q4, max_seq=64)
+        cls.ref = m.forward(cls.ids, 0, True)
+        m.close()
+
+    def run_plan(self, dense, slots, embd, path=None, ref=None):
+        m = V.Model(path or self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        m.set_plan(dense, slots, embd)
+        outs = [m.forward(self.ids, 0, True) for _ in range(3)]
+        ls, st, rv = m.layer_stats(), m.stats(), m.verify_resident()
+        m.close()
+        for o in outs:
+            np.testing.assert_array_equal(o, self.ref if ref is None else ref)
+        return ls, st, rv
+
+    def test_plans_bit_identical(self):
+        for dense in ([0, 0], [1, 0], [0, 1], [1, 1]):
+            for slots in ([1, 1], [3, 1], [8, 8], [2, 5]):
+                for embd in (True, False):
+                    self.run_plan(dense, slots, embd)
+
+    def test_resident_layers_read_once(self):
+        ls, st, rv = self.run_plan([1, 0], [8, 8], False)
+        self.assertEqual(ls["dense_reads"][0], 1)          # loaded once, then 2 more forwards with no reads
+        self.assertGreaterEqual(ls["dense_reads"][1], 3)   # streamed layer: read on every forward
+        self.assertEqual(rv, 0)
+        self.assertEqual(st["dense_hits"], 2)
+        self.assertGreater(st["embedding_bytes_read"], 0)
+        self.assertGreater(st["mem_dense_bytes"], 0)
+
+    def test_full_residency_no_reads_after_warmup(self):
+        m = V.Model(self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        m.set_plan([1, 1], [8, 8], True)
+        m.forward(self.ids, 0, True)
+        m.reset_stats()
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        st = m.stats()
+        m.close()
+        self.assertEqual(st["bytes_read"], 0)               # everything resident: zero storage I/O
+        self.assertEqual(st["mem_ring_bytes"], 0)           # no ring needed when nothing is streamed
+
+    def test_lazy_open_reads_nothing_before_plan(self):
+        m = V.Model(self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2, lazy=True)
+        m.set_plan([1, 1], [4, 4], False)
+        for _ in range(2):
+            np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        self.assertEqual(m.layer_stats()["dense_reads"], [1.0, 1.0])   # exactly one load per resident layer
+        m.close()
+
+    def test_evict_and_reload(self):
+        m = V.Model(self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        m.set_plan([1, 1], [4, 4], True)
+        m.forward(self.ids, 0, True)
+        full = m.stats()["mem_dense_bytes"]
+        m.set_plan([0, 1], [4, 4], True)                     # evict layer 0 under "budget pressure"
+        self.assertLess(m.stats()["mem_dense_bytes"], full)
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        m.set_plan([1, 1], [4, 4], True)                     # bring it back
+        np.testing.assert_array_equal(m.forward(self.ids, 0, True), self.ref)
+        self.assertEqual(m.verify_resident(), 0)
+        m.close()
+
+    def test_f32_residency_matches_ram(self):
+        a = V.Model(self.f32, max_seq=64)
+        r = a.forward(self.ids, 0, True)
+        a.close()
+        self.run_plan([1, 0], [2, 3], False, path=self.f32, ref=r)
 
 
 class TestTinyModel(unittest.TestCase):
@@ -259,6 +448,16 @@ class TestTinyModel(unittest.TestCase):
             inc = [m.forward([t], 5 + i) for i, t in enumerate(self.ids[5:])]
             m.close()
             self.assertLess(rel(np.array(inc), full[5:]), tol, path)
+
+    def test_dense_residency_tied_embeddings(self):
+        a = V.Model(self.q8, mode=V.MODE_RAM, max_seq=64)
+        r = a.forward(self.ids, 0, True)
+        a.close()
+        b = V.Model(self.q8, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        b.set_plan([1, 0], None, False)                   # embd_resident ignored: tied to the LM head
+        for _ in range(2):
+            np.testing.assert_array_equal(b.forward(self.ids, 0, True), r)
+        b.close()
 
     def test_stream_mode_identical_to_ram(self):
         a = V.Model(self.q8, mode=V.MODE_RAM, max_seq=64)

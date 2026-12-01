@@ -1,0 +1,100 @@
+{
+ "configs": {
+  "phase7: all dense streamed, 64 uniform slots": {
+   "bit_identical_to_phase7_config": true,
+   "greedy": [
+    " Paris.\n\nThe capital of the United States is Washington",
+    " Neil Armstrong and Buzz Aldrin.\n\nThe first man"
+   ],
+   "greedy_matches_validated_run": [
+    true,
+    true
+   ],
+   "seconds": 31.447753326001475,
+   "disk_bytes": 132095344640.0,
+   "dense_reads_per_layer": [
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0,
+    26.0
+   ],
+   "mem_dense_mb": 0.0
+  },
+  "phase7b: all dense resident, 8 slots/layer, embedding on disk": {
+   "bit_identical_to_phase7_config": true,
+   "greedy": [
+    " Paris.\n\nThe capital of the United States is Washington",
+    " Neil Armstrong and Buzz Aldrin.\n\nThe first man"
+   ],
+   "greedy_matches_validated_run": [
+    true,
+    true
+   ],
+   "seconds": 15.382717601998593,
+   "disk_bytes": 79048327168.0,
+   "dense_reads_per_layer": [
+    2.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mem_dense_mb": 1032.5
+  },
+  "phase7b: half dense resident, mixed slots": {
+   "bit_identical_to_phase7_config": true,
+   "greedy": [
+    " Paris.\n\nThe capital of the United States is Washington",
+    " Neil Armstrong and Buzz Aldrin.\n\nThe first man"
+   ],
+   "greedy_matches_validated_run": [
+    true,
+    true
+   ],
+   "seconds": 18.127735511998253,
+   "disk_bytes": 109897269248.0,
+   "dense_reads_per_layer": [
+    28.0,
+    1.0,
+    27.0,
+    1.0,
+    27.0,
+    1.0,
+    26.0,
+    1.0,
+    26.0,
+    1.0,
+    26.0,
+    1.0,
+    26.0,
+    1.0,
+    26.0,
+    1.0
+   ],
+   "mem_dense_mb": 516.25
+  }
+ }
+}

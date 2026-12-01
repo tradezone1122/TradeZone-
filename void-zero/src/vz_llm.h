@@ -6,7 +6,8 @@
  * SwiGLU MLP, residuals, LM head, sampling) is implemented here in C. No external inference
  * library is used. Tokenisation is done by the caller (see tools/vz_lib.py).
  *
- * Supported architectures: arch 1 = Qwen2 (dense, q/k/v bias), arch 2 = OLMoE (sparse MoE, q/k RMSNorm).
+ * Supported architectures: arch 1 = Qwen2 (dense, q/k/v bias), arch 2 = OLMoE (sparse MoE, q/k RMSNorm),
+ * arch 3 = OLMo (dense, non-parametric LayerNorm, q/k/v clipping).
  *
  * Two weight residency modes:
  *   VZ_MODE_RAM    : the whole file is read into RAM once.
@@ -36,6 +37,9 @@ typedef struct {
     uint32_t qkv_bias, bos, eos, group;
     /* appended for MoE (zero in files written before -> dense model) */
     uint32_t n_experts, top_k, norm_topk, qk_norm, exp_ff;
+    /* appended for OLMo (zero in older files -> RMSNorm, no clipping) */
+    uint32_t norm_type;      /* 0 = RMSNorm with weight, 1 = LayerNorm without affine parameters */
+    float clip_qkv;          /* > 0: clamp q, k, v to [-clip, clip] */
 } vzm_header;
 
 typedef struct {
@@ -62,6 +66,29 @@ typedef void (*vz_dump_fn)(const char *name, int layer, const float *data, int64
 
 /* open / close */
 vz_llm *vz_llm_open(const char *path, int mode, int max_seq, int io_threads, int ring);
+/* lazy = 1 (stream mode): do not load the embedding table and allocate only a 1-slot expert cache, so a
+ * tight memory budget is never exceeded before vz_llm_set_plan() is applied. */
+vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, int ring, int lazy);
+/* VOID MEMORY ENGINE (stream mode). Apply a residency plan; may be called between forwards.
+ *   dense_resident[L] : 1 = keep the layer's dense part (norms, attention, router / dense MLP) in RAM; it is
+ *                       read from storage on first use (checksum-verified) and never again; 0 = stream it.
+ *                       Turning a layer off frees (evicts) its copy.
+ *   expert_slots[L]   : expert-cache slots for each layer (MoE; >= 1 each), NULL = keep current cache.
+ *   embd_resident     : 0 = the token-embedding table stays on disk and each token reads only its own row
+ *                       (ignored for tied embeddings, which double as the LM head).
+ * Returns 0 on success. */
+int vz_llm_set_plan(vz_llm *m, const int *dense_resident, const int *expert_slots, int embd_resident);
+int vz_llm_preload(vz_llm *m);                 /* load all planned resident layers now; returns count */
+int vz_llm_verify_resident(vz_llm *m);         /* re-check checksums of resident layers; returns #bad tensors */
+void vz_llm_layer_stats(const vz_llm *m, double *dense_reads, double *dense_bytes, double *exp_reads, double *exp_bytes);
+uint64_t vz_llm_layer_bytes(const vz_llm *m, int layer, uint64_t *expert_bytes);
+/* Expert prefetch (stream mode, MoE, single-token decode steps). After layer l finishes, predict the experts
+ * of layer l+lookahead and read the top-n not yet cached, in background threads, into that layer's cache
+ * partition. mode 0 = off; 1 = pre-gating (that layer's router applied to the current residual stream; the
+ * layer's dense part must be resident); 2 = table: score[e] = sum over experts j chosen at layer l of
+ * table[l][j][e] (float [L][E][E]; frequency or co-occurrence statistics). Predictions are only hints: the
+ * real router decides, missing experts are read synchronously as before, results are bit-identical. */
+int vz_llm_set_prefetch(vz_llm *m, int mode, int lookahead, int topn, int threads, const float *table);
 /* MoE only: number of expert blocks kept in RAM (default n_experts). When slots >= n_layers the cache is
  * partitioned evenly per layer (LRU inside each partition); otherwise one global LRU. */
 void vz_llm_set_expert_cache(vz_llm *m, int slots);
@@ -77,7 +104,7 @@ void vz_llm_set_dump(vz_llm *m, vz_dump_fn fn, void *user);
 int vz_sample(const float *logits, int n, float temperature, float top_p, uint64_t *rng);
 
 /* statistics since open (or last reset): see vz_llm.c for the order of fields */
-#define VZ_NSTATS 15
+#define VZ_NSTATS 31
 void vz_llm_stats(const vz_llm *m, double out[VZ_NSTATS]);
 void vz_llm_reset_stats(vz_llm *m);
 
@@ -89,6 +116,7 @@ uint64_t vzm_checksum(const void *buf, size_t n);
 void vz_matmul(const vz_tensor *W, const float *X, int T, float *Y);          /* Y[T][M] = X[T][K] W^T */
 int vz_matmul_blob(int dtype, const uint8_t *blob, int M, int K, const float *X, int T, float *Y);
 void vz_rmsnorm(const float *x, const float *w, int n, double eps, float *out);
+void vz_layernorm_noaffine(const float *x, int n, double eps, float *out);
 void vz_rope(float *v, int n_heads, int head_dim, int pos, double theta);
 void vz_dequant_row(const vz_tensor *W, int row, float *out);
 

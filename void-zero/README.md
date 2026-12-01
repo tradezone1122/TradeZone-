@@ -25,6 +25,15 @@
   ومطابق لمرجع PyTorch طبقة-بطبقة (خطأ ≤ ‎2.4×10⁻⁶، نفس الخبراء المختارين 100%). نسخة Q4 (4.0 GB) تعمل تحت حد ذاكرة
   صارم 1.5 GB. **نسبة البايتات المقروءة لكل رمز مقاسة** (وليست 5% المفترضة).
 
+## المرحلة 7B — الإقامة الذكية في الذاكرة (مقاسة تحت cgroup حقيقي، انظر [07](docs/07-memory-residency.md))
+
+- الطبقات الكثيفة تُقرأ من القرص **مرة واحدة** ثم تبقى في RAM (صفر إعادة قراءة)، ومخطِّط ذاكرة يوزّع الميزانية حسب أثر اختيار الخبراء
+  الحقيقي وتكلفة القراءة المقاسة — بلا نسب ثابتة.
+- OLMoE Q4 (ملف 4.0 GB) تحت حدود 512 MB → 6 GB: **أسرع 1.5–2.3×** من سياسة المرحلة 7 تحت نفس الحد، وقراءة أقل 28–97% لكل رمز،
+  ومخرجات مطابقة بت-ببت في كل التشغيلات الـ 42.
+- الجلب المسبق للخبراء بـ pre-gating (دقة تنبؤ 87%): تسريع إضافي 1.04–3.8× بين 768 و 2048 MB؛ بلا فائدة عند 512 MB.
+- Sweep-Verify (OLMo-1B مسودة): مطابق للجشع، قبول عالٍ، لكنه **أبطأ** على MoE (المسح يقرأ اتحاد الخبراء) — فشل بالمعايير المحددة.
+
 ## المستندات (حسب مراحل المشروع)
 
 | المرحلة | المستند |
@@ -35,6 +44,7 @@
 | 6–7 — النموذج الأولي والقياسات الحقيقية + إسقاط 2TB | [docs/04-prototype-results.md](docs/04-prototype-results.md) |
 | 8 — خارطة الطريق والتطبيق | [docs/05-roadmap.md](docs/05-roadmap.md) |
 | 6B + 7 — نموذج لغة حقيقي، التحقق، الجودة، الأداء، MoE أكبر من RAM | [docs/06-phase6b-real-llm.md](docs/06-phase6b-real-llm.md) |
+| 7B — إقامة الطبقات، مخطِّط الذاكرة، الجلب المسبق، Sweep-Verify | [docs/07-memory-residency.md](docs/07-memory-residency.md) |
 | المراجع | [docs/references.md](docs/references.md) |
 
 ## الكود
@@ -54,7 +64,9 @@ tools/vz_lib.py       ربط Python (ctypes) + المرمِّز
 tools/vz_validate*.py المقارنة مع PyTorch طبقة-بطبقة
 tools/vz_eval.py      perplexity + الأداء؛  tools/vz_moe_bench.py  قياس MoE تحت حد cgroup
 tools/vz_generate.py  التوليد من البداية للنهاية
-tests/test_vz.py      17 اختباراً آلياً (make && python3 tests/test_vz.py)
+tests/test_vz.py      27 اختباراً آلياً (make && python3 tests/test_vz.py)
+tools/vz_planner.py   VOID MEMORY RESIDENCY PLANNER؛ vz_profile.py المعايرة؛ vz_budget.py التشغيل تحت cgroup
+tools/vz_prefetch_study.py, vz_sweep_verify.py   الجلب المسبق و A4
 results/phase6b/, results/phase7/   المخرجات الخام
 ```
 

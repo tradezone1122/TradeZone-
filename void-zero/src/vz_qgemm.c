@@ -44,14 +44,33 @@ void vz_dequant_row(const vz_tensor *W, int row, float *out) {
     }
 }
 
-/* FP32: register-blocked 4 rows x 4 tokens (16 zmm accumulators) when T >= 4, plain dots otherwise */
+/* FP32: each output is accumulated in 16 lanes over k (lane = k mod 16) and reduced with the same
+ * horizontal sum, whether it comes from the register-blocked 4 rows x 4 tokens path (T >= 4) or from the
+ * remainder path. Results are therefore bit-identical for any batch size T, which keeps batched
+ * verification (Sweep-Verify) and prefill exactly consistent with token-by-token decoding. */
+static inline float dot16(const float *w, const float *x, int K) {
+    __m512 a = _mm512_setzero_ps();
+    for (int k = 0; k < K; k += 16) a = _mm512_fmadd_ps(_mm512_loadu_ps(w + k), _mm512_loadu_ps(x + k), a);
+    return _mm512_reduce_add_ps(a);
+}
+
 static void matmul_f32(const vz_tensor *W, const float *X, int T, float *Y) {
     const int M = W->M, K = W->K;
     const float *Wf = (const float *)W->w;
-    const int T4 = T / 4 * 4, M4 = M / 4 * 4;
-    if (T4 && K % 16 == 0) {
+    if (K % 16) {                                   /* generic fallback (not used by supported models) */
         #pragma omp parallel for schedule(static)
-        for (int r = 0; r < M4; r += 4) {
+        for (int r = 0; r < M; r++)
+            for (int t = 0; t < T; t++) {
+                float s = 0.f;
+                for (int k = 0; k < K; k++) s += Wf[(size_t)r * K + k] * X[(size_t)t * K + k];
+                Y[(size_t)t * M + r] = s;
+            }
+        return;
+    }
+    const int T4 = T / 4 * 4, M4 = M / 4 * 4;
+    #pragma omp parallel for schedule(static)
+    for (int r = 0; r < M; r += 4) {
+        if (r < M4) {
             const float *w0 = Wf + (size_t)r * K, *w1 = w0 + K, *w2 = w1 + K, *w3 = w2 + K;
             for (int t = 0; t < T4; t += 4) {
                 const float *x0 = X + (size_t)t * K, *x1 = x0 + K, *x2 = x1 + K, *x3 = x2 + K;
@@ -64,18 +83,11 @@ static void matmul_f32(const vz_tensor *W, const float *X, int T, float *Y) {
                 }
                 for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) Y[(size_t)(t + j) * M + r + i] = _mm512_reduce_add_ps(a[i][j]);
             }
-        }
-    }
-    #pragma omp parallel for schedule(static)
-    for (int r = 0; r < M; r++) {
-        const float *w = Wf + (size_t)r * K;
-        const int t_from = (T4 && K % 16 == 0 && r < M4) ? T4 : 0;
-        for (int t = t_from; t < T; t++) {
-            const float *x = X + (size_t)t * K;
-            float s = 0.f;
-            #pragma omp simd reduction(+:s)
-            for (int k = 0; k < K; k++) s += w[k] * x[k];
-            Y[(size_t)t * M + r] = s;
+            for (int t = T4; t < T; t++)
+                for (int i = 0; i < 4; i++) Y[(size_t)t * M + r + i] = dot16(Wf + (size_t)(r + i) * K, X + (size_t)t * K, K);
+        } else {
+            for (int i = r; i < M; i++)
+                for (int t = 0; t < T; t++) Y[(size_t)t * M + i] = dot16(Wf + (size_t)i * K, X + (size_t)t * K, K);
         }
     }
 }

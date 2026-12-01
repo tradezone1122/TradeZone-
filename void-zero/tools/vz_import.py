@@ -37,9 +37,10 @@ DT_F32, DT_Q8, DT_Q4 = 0, 1, 2
 DT_NAMES = {DT_F32: "f32", DT_Q8: "q8g64", DT_Q4: "q4g64"}
 GROUP = 64
 ENTRY = 192
-HDR_FMT = "<IIQQI" + "I" * 12 + "dd" + "I" * 4 + "I" * 5   # see vz_llm.h: vzm_header
+HDR_FMT = "<IIQQI" + "I" * 12 + "dd" + "I" * 4 + "I" * 5 + "If"   # see vz_llm.h: vzm_header
 # the last 5 fields (n_experts, top_k, norm_topk, qk_norm, exp_ff) were appended for MoE; files written
 # before they existed have zeros there, which means "dense model" -> old files stay valid.
+# Then (norm_type, clip_qkv) were appended for OLMo: zeros = RMSNorm, no clipping -> old files stay valid.
 FNV_OFF, FNV_PRIME = 0xCBF29CE484222325, 0x100000001B3
 
 
@@ -205,7 +206,51 @@ class OlmoeAdapter:
                     qk_norm=1, exp_ff=self.ff)
 
 
-ADAPTERS = {"qwen2": Qwen2Adapter, "olmoe": OlmoeAdapter}
+class OlmoAdapter:
+    """OlmoForCausalLM (OLMo-1B-0724-hf): non-parametric LayerNorm (no norm weights in the checkpoint),
+    attention without bias and optional q/k/v clipping, dense SwiGLU MLP, untied LM head."""
+    arch_id = 3
+    name = "olmo"
+
+    def __init__(self, cfg):
+        self.c = cfg
+        self.L, self.d = cfg["num_hidden_layers"], cfg["hidden_size"]
+        self.nh, self.nkv = cfg["num_attention_heads"], cfg["num_key_value_heads"]
+        self.hd = cfg.get("head_dim", self.d // self.nh)
+        self.ff, self.V = cfg["intermediate_size"], cfg["vocab_size"]
+        self.tie = bool(cfg.get("tie_word_embeddings", False))
+
+    def plan(self):
+        d, hd, nh, nkv, ff, V = self.d, self.hd, self.nh, self.nkv, self.ff, self.V
+        out = [("tok_embd", "model.embed_tokens.weight", (V, d), True, -1, "G")]
+        if not self.tie:
+            out.append(("lm_head", "lm_head.weight", (V, d), True, -1, "G"))
+        for i in range(self.L):
+            p, k = f"model.layers.{i}.", f"L{i}"
+            out += [(f"blk.{i}.wq", p + "self_attn.q_proj.weight", (nh * hd, d), True, i, k),
+                    (f"blk.{i}.wk", p + "self_attn.k_proj.weight", (nkv * hd, d), True, i, k),
+                    (f"blk.{i}.wv", p + "self_attn.v_proj.weight", (nkv * hd, d), True, i, k),
+                    (f"blk.{i}.wo", p + "self_attn.o_proj.weight", (d, nh * hd), True, i, k),
+                    (f"blk.{i}.w_gate", p + "mlp.gate_proj.weight", (ff, d), True, i, k),
+                    (f"blk.{i}.w_up", p + "mlp.up_proj.weight", (ff, d), True, i, k),
+                    (f"blk.{i}.w_down", p + "mlp.down_proj.weight", (d, ff), True, i, k)]
+        return out
+
+    def ignorable(self, hf_name):
+        return self.tie and hf_name == "lm_head.weight"
+
+    def header_fields(self):
+        c = self.c
+        return dict(arch=self.arch_id, n_layers=self.L, d_model=self.d, n_heads=self.nh, n_kv=self.nkv,
+                    head_dim=self.hd, d_ff=self.ff, vocab=self.V, max_pos=c.get("max_position_embeddings", 0),
+                    tie=int(self.tie), qkv_bias=0, rope_theta=float(c.get("rope_theta", 10000.0)),
+                    rms_eps=1e-5,                       # OlmoLayerNorm uses a fixed eps of 1e-5
+                    bos=c.get("bos_token_id") or 0, eos=c.get("eos_token_id") or 0,
+                    n_experts=0, top_k=0, norm_topk=0, qk_norm=0, exp_ff=0,
+                    norm_type=1, clip_qkv=float(c.get("clip_qkv") or 0.0))
+
+
+ADAPTERS = {"qwen2": Qwen2Adapter, "olmoe": OlmoeAdapter, "olmo": OlmoAdapter}
 
 
 # --------------------------------------------------------------------------- quantisation
@@ -432,7 +477,8 @@ def build(model_dir, out, wtype, verify, simulate=None, overrides=()):
                           h["arch"], dt_mat, n, h["n_layers"], h["d_model"], h["n_heads"], h["n_kv"],
                           h["head_dim"], h["d_ff"], h["vocab"], h["max_pos"], h["tie"],
                           h["rope_theta"], h["rms_eps"], h["qkv_bias"], h["bos"], h["eos"], GROUP,
-                          h["n_experts"], h["top_k"], h["norm_topk"], h["qk_norm"], h["exp_ff"])
+                          h["n_experts"], h["top_k"], h["norm_topk"], h["qk_norm"], h["exp_ff"],
+                          h.get("norm_type", 0), float(h.get("clip_qkv", 0.0)))
         f.seek(0)
         f.write(hdr)
         f.seek(4096)

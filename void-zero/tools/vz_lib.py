@@ -12,9 +12,13 @@ import numpy as np
 _HERE = os.path.dirname(os.path.abspath(__file__))
 LIB_PATH = os.path.join(_HERE, "..", "build", "libvoidzero.so")
 MODE_RAM, MODE_STREAM = 0, 1
+STAT_NAMES_PF = ["prefetch_issued", "prefetch_bytes", "prefetch_hits", "prefetch_wasted_bytes", "prefetch_wait_s",
+                 "pred_hits", "pred_true", "pred_n"]
 STAT_NAMES = ["bytes_read", "io_wait_s", "forward_s", "matmul_s", "attn_s", "n_forward", "n_tokens",
               "layer_loads", "resident_weight_bytes", "kv_cache_bytes", "expert_touched_bytes", "expert_hits",
-              "expert_misses", "expert_bytes_read", "expert_load_s"]
+              "expert_misses", "expert_bytes_read", "expert_load_s",
+              "dense_hits", "dense_misses", "dense_bytes_read", "embedding_bytes_read",
+              "mem_global_bytes", "mem_ring_bytes", "mem_dense_bytes", "mem_expert_bytes"] + STAT_NAMES_PF
 
 
 class Header(C.Structure):
@@ -25,7 +29,8 @@ class Header(C.Structure):
                                          "head_dim", "d_ff", "vocab", "max_pos", "tie")] + \
                [("rope_theta", C.c_double), ("rms_eps", C.c_double)] + \
                [(n, C.c_uint32) for n in ("qkv_bias", "bos", "eos", "group",
-                                         "n_experts", "top_k", "norm_topk", "qk_norm", "exp_ff")]
+                                         "n_experts", "top_k", "norm_topk", "qk_norm", "exp_ff",
+                                         "norm_type")] + [("clip_qkv", C.c_float)]
 
 
 DUMP_FN = C.CFUNCTYPE(None, C.c_char_p, C.c_int, C.POINTER(C.c_float), C.c_int64, C.c_void_p)
@@ -39,11 +44,21 @@ def lib():
         L = C.CDLL(LIB_PATH)
         L.vz_llm_open.restype = C.c_void_p
         L.vz_llm_open.argtypes = [C.c_char_p, C.c_int, C.c_int, C.c_int, C.c_int]
+        L.vz_llm_open_ex.restype = C.c_void_p
+        L.vz_llm_open_ex.argtypes = [C.c_char_p, C.c_int, C.c_int, C.c_int, C.c_int, C.c_int]
         L.vz_llm_close.argtypes = [C.c_void_p]
         L.vz_llm_header.restype = C.POINTER(Header)
         L.vz_llm_header.argtypes = [C.c_void_p]
         L.vz_llm_forward.argtypes = [C.c_void_p, C.POINTER(C.c_int32), C.c_int, C.c_int, C.POINTER(C.c_float), C.c_int]
         L.vz_llm_set_expert_cache.argtypes = [C.c_void_p, C.c_int]
+        if hasattr(L, "vz_llm_set_prefetch"):
+            L.vz_llm_set_prefetch.argtypes = [C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int, C.POINTER(C.c_float)]
+        L.vz_llm_set_plan.argtypes = [C.c_void_p, C.POINTER(C.c_int), C.POINTER(C.c_int), C.c_int]
+        L.vz_llm_preload.argtypes = [C.c_void_p]
+        L.vz_llm_verify_resident.argtypes = [C.c_void_p]
+        L.vz_llm_layer_stats.argtypes = [C.c_void_p] + [C.POINTER(C.c_double)] * 4
+        L.vz_llm_layer_bytes.restype = C.c_uint64
+        L.vz_llm_layer_bytes.argtypes = [C.c_void_p, C.c_int, C.POINTER(C.c_uint64)]
         L.vz_llm_set_dump.argtypes = [C.c_void_p, DUMP_FN, C.c_void_p]
         L.vz_sample.argtypes = [C.POINTER(C.c_float), C.c_int, C.c_float, C.c_float, C.POINTER(C.c_uint64)]
         L.vz_llm_stats.argtypes = [C.c_void_p, C.POINTER(C.c_double)]
@@ -63,10 +78,10 @@ def fptr(a):
 
 
 class Model:
-    def __init__(self, path, mode=MODE_RAM, max_seq=2048, io_threads=4, ring=3):
+    def __init__(self, path, mode=MODE_RAM, max_seq=2048, io_threads=4, ring=3, lazy=False):
         self.L = lib()
         self.h = None
-        self.ptr = self.L.vz_llm_open(path.encode(), mode, max_seq, io_threads, ring)
+        self.ptr = self.L.vz_llm_open_ex(path.encode(), mode, max_seq, io_threads, ring, int(lazy))
         if not self.ptr:
             raise RuntimeError(f"cannot open {path}")
         self.h = self.L.vz_llm_header(self.ptr).contents
@@ -113,6 +128,42 @@ class Model:
         a = (C.c_double * len(STAT_NAMES))()
         self.L.vz_llm_stats(self.ptr, a)
         return dict(zip(STAT_NAMES, list(a)))
+
+    def set_plan(self, dense_resident, expert_slots=None, embd_resident=True):
+        """Apply a residency plan (stream mode). dense_resident / expert_slots: one entry per layer."""
+        L = self.h.n_layers
+        d = (C.c_int * L)(*[int(bool(x)) for x in dense_resident])
+        e = (C.c_int * L)(*[int(x) for x in expert_slots]) if expert_slots is not None else None
+        rc = self.L.vz_llm_set_plan(self.ptr, d, e, int(bool(embd_resident)))
+        if rc:
+            raise RuntimeError(f"vz_llm_set_plan failed ({rc})")
+
+    def set_prefetch(self, mode, lookahead=1, topn=8, threads=4, table=None):
+        """mode 0 off, 1 pre-gating, 2 table ([L][E][E] float32)."""
+        tp = None
+        if table is not None:
+            self._pf_table = np.ascontiguousarray(table, dtype=np.float32)
+            tp = fptr(self._pf_table)
+        rc = self.L.vz_llm_set_prefetch(self.ptr, mode, lookahead, topn, threads, tp)
+        if rc:
+            raise RuntimeError(f"vz_llm_set_prefetch failed ({rc})")
+
+    def preload(self):
+        return self.L.vz_llm_preload(self.ptr)
+
+    def verify_resident(self):
+        return self.L.vz_llm_verify_resident(self.ptr)
+
+    def layer_stats(self):
+        L = self.h.n_layers
+        arrs = [(C.c_double * L)() for _ in range(4)]
+        self.L.vz_llm_layer_stats(self.ptr, *arrs)
+        return dict(zip(["dense_reads", "dense_bytes", "expert_reads", "expert_bytes"], [list(a) for a in arrs]))
+
+    def layer_bytes(self):
+        eb = C.c_uint64()
+        dense = [int(self.L.vz_llm_layer_bytes(self.ptr, l, C.byref(eb))) for l in range(self.h.n_layers)]
+        return dense, int(eb.value)
 
     def set_expert_cache(self, slots):
         self.L.vz_llm_set_expert_cache(self.ptr, slots)

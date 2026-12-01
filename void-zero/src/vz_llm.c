@@ -24,7 +24,10 @@ static const char *ENAMES[E_N] = {"w_gate", "w_up", "w_down"};
 
 /* stats layout (see vz_lib.py STAT_NAMES) */
 enum { S_BYTES, S_IOWAIT, S_FWD, S_MATMUL, S_ATTN, S_NFWD, S_NTOK, S_NLAYER, S_RESIDENT, S_KV,
-       S_EXP_TOUCHED, S_EXP_HIT, S_EXP_MISS, S_EXP_BYTES, S_EXP_LOAD };
+       S_EXP_TOUCHED, S_EXP_HIT, S_EXP_MISS, S_EXP_BYTES, S_EXP_LOAD,
+       S_DENSE_HIT, S_DENSE_MISS, S_DENSE_BYTES, S_EMB_BYTES,
+       S_MEM_GLOBAL, S_MEM_RING, S_MEM_DENSE, S_MEM_EXPERT,
+       S_PF_ISSUED, S_PF_BYTES, S_PF_HIT, S_PF_WASTE, S_PF_WAIT, S_PF_PRED_HIT, S_PF_PRED_TRUE, S_PF_PRED_N };
 
 static double now(void) {
     struct timespec ts;
@@ -60,7 +63,27 @@ struct vz_llm {
     pthread_cond_t cv;
     long seq;
     /* expert cache (stream mode) */
-    int n_eslots;
+    int n_eslots, io_started;
+    int *pl_lo, *pl_hi;                            /* expert-cache partition [lo,hi) of each layer */
+    /* dense-layer residency (stream mode) */
+    uint8_t **dres;                                /* resident copy of a layer's dense region, or NULL */
+    int *dres_want;                                /* planner: keep layer resident */
+    int *sorder, n_sorder;                         /* layers that are streamed, in execution order */
+    double *ld_reads, *ld_bytes, *le_reads, *le_bytes;   /* per-layer disk reads (dense / experts) */
+    /* globals loaded tensor by tensor (stream mode) */
+    uint8_t *gbuf_norm, *gbuf_head, *gbuf_embd;
+    int embd_res;
+    uint8_t *rowbuf;                               /* aligned scratch for on-demand embedding rows */
+    /* expert prefetch (decode only): predictions are hints; correctness never depends on them */
+    int pf_look, pf_topn, pf_mode, pf_nth, pf_stop;
+    float *pf_table;                               /* mode 2: [L][E][E] score of expert e at l+look given j at l */
+    int *eslot_loading, *eslot_pref;               /* slot being filled by a prefetch / prefetched-and-unused */
+    int *pf_job_slot, pf_jh, pf_jt, pf_jcap;       /* job ring buffer */
+    pthread_t pf_th[8];
+    pthread_mutex_t pfmu;
+    pthread_cond_t pfcv, pfdone;
+    int *pf_pred, *pf_npred;                       /* last prediction per layer [L][topn] */
+    int *last_sel;                                 /* [L][K] selection of the last decoded token */
     uint8_t **eslot;
     int *eslot_key;                                /* l*E+e or -1 */
     long *eslot_tick, tick;
@@ -95,7 +118,10 @@ static void *io_worker(void *p) {
     io_arg *a = p;
     struct vz_llm *m = a->m;
     for (long g = 0;; g++) {
-        const int L = m->h.n_layers, s = (int)(g % m->R), l = (int)(g % L);
+        const int s = (int)(g % m->R);
+        pthread_mutex_lock(&m->mu);
+        const int l = m->n_sorder ? m->sorder[g % m->n_sorder] : 0;
+        pthread_mutex_unlock(&m->mu);
         pthread_mutex_lock(&m->mu);
         while (!m->stop && g - m->R >= m->consumed) pthread_cond_wait(&m->cv, &m->mu);
         int stop = m->stop;
@@ -111,21 +137,58 @@ static void *io_worker(void *p) {
         }
         pthread_mutex_lock(&m->mu);
         m->st[S_BYTES] += (double)(to - from);
+        m->ld_bytes[l] += (double)(to - from);
+        m->st[S_DENSE_BYTES] += (double)(to - from);
         if (++m->stripes[s] == m->nio) {
             m->stripes[s] = 0; m->ready[s] = g;
             m->st[S_NLAYER] += 1;
+            m->ld_reads[l] += 1;
+            m->st[S_DENSE_MISS] += 1;
             pthread_cond_broadcast(&m->cv);
         }
         pthread_mutex_unlock(&m->mu);
     }
 }
 
+static int layer_verify(const vz_llm *m, int l, const uint8_t *base);
+static void pf_drain(vz_llm *m);
+static void io_start(vz_llm *m);
+static void pf_stop_threads(vz_llm *m);
+
+/* load layer l's dense region into its resident buffer (once), verifying every tensor checksum */
+static void dense_load(vz_llm *m, int l) {
+    double t0 = now();
+    m->dres[l] = aligned_alloc(ALIGN, m->lay_len[l]);
+    if (!m->dres[l]) { fprintf(stderr, "vz_llm: out of memory for resident layer %d\n", l); abort(); }
+    const size_t len = m->lay_len[l], step = 4u << 20;
+    const int nchunk = (int)((len + step - 1) / step);
+    #pragma omp parallel for schedule(dynamic, 1) num_threads(nchunk < 4 ? nchunk : 4)
+    for (int c = 0; c < nchunk; c++) {
+        const size_t o = (size_t)c * step, n = len - o < step ? len - o : step;
+        read_full(m->fd_direct, m->dres[l] + o, n, (off_t)(m->lay_off[l] + o));
+    }
+    if (layer_verify(m, l, m->dres[l] - m->lay_off[l])) {
+        fprintf(stderr, "vz_llm: checksum mismatch while loading resident layer %d\n", l);
+        abort();
+    }
+    m->ld_reads[l] += 1; m->ld_bytes[l] += (double)len;
+    m->st[S_BYTES] += (double)len; m->st[S_DENSE_BYTES] += (double)len; m->st[S_DENSE_MISS] += 1;
+    m->st[S_MEM_DENSE] += (double)len;
+    m->st[S_IOWAIT] += now() - t0;
+}
+
 /* base pointer such that a tensor at absolute file offset `off` lives at base + off */
 static const uint8_t *acquire_layer(vz_llm *m, int l) {
     if (m->mode == VZ_MODE_RAM) return m->all;
+    if (m->dres_want[l]) {                       /* resident: load on first use, then never re-read */
+        if (m->dres[l]) m->st[S_DENSE_HIT] += 1;
+        else dense_load(m, l);
+        return m->dres[l] - m->lay_off[l];
+    }
+    if (!m->io_started) io_start(m);
     const long g = m->seq;
     const int s = (int)(g % m->R);
-    if ((int)(g % m->h.n_layers) != l) { fprintf(stderr, "vz_llm: layer sequence desync\n"); abort(); }
+    if (m->sorder[g % m->n_sorder] != l) { fprintf(stderr, "vz_llm: layer sequence desync\n"); abort(); }
     double t0 = now();
     pthread_mutex_lock(&m->mu);
     while (m->ready[s] != g) pthread_cond_wait(&m->cv, &m->mu);
@@ -134,12 +197,42 @@ static const uint8_t *acquire_layer(vz_llm *m, int l) {
     return m->slot[s] - m->lay_off[l];
 }
 
-static void release_layer(vz_llm *m) {
-    if (m->mode == VZ_MODE_RAM) return;
+static void release_layer(vz_llm *m, int l) {
+    if (m->mode == VZ_MODE_RAM || m->dres_want[l]) return;
     pthread_mutex_lock(&m->mu);
     m->consumed = ++m->seq;
     pthread_cond_broadcast(&m->cv);
     pthread_mutex_unlock(&m->mu);
+}
+
+static void io_start(vz_llm *m) {
+    m->stop = 0; m->seq = 0; m->consumed = 0;
+    for (int i = 0; i < m->R; i++) { m->ready[i] = -1; m->stripes[i] = 0; }
+    m->io_started = 1;
+    if (!m->n_sorder) return;
+    for (int i = 0; i < m->nio; i++) { m->ia[i] = (io_arg){m, i}; pthread_create(&m->th[i], NULL, io_worker, &m->ia[i]); }
+}
+
+static void io_stop(vz_llm *m) {
+    if (!m->slot || !m->io_started) return;
+    m->io_started = 0;
+    pthread_mutex_lock(&m->mu);
+    const int running = !m->stop && m->n_sorder;
+    m->stop = 1;
+    pthread_cond_broadcast(&m->cv);
+    pthread_mutex_unlock(&m->mu);
+    if (running) for (int i = 0; i < m->nio; i++) pthread_join(m->th[i], NULL);
+}
+
+/* read [off, off+len) with O_DIRECT into a new aligned buffer; returns pointer to byte `off` */
+static uint8_t *load_region(vz_llm *m, uint64_t off, uint64_t len, uint8_t **owner) {
+    const uint64_t a = off / ALIGN * ALIGN, e = up4k(off + len);
+    uint8_t *buf = aligned_alloc(ALIGN, e - a);
+    read_full(m->fd_direct, buf, e - a, (off_t)a);
+    *owner = buf;
+    m->st[S_BYTES] += (double)(e - a);
+    m->st[S_MEM_GLOBAL] += (double)(e - a);
+    return buf + (off - a);
 }
 
 /* ------------------------------------------------------------------ open / close */
@@ -160,7 +253,7 @@ static vz_tensor resolve(const vz_llm *m, int idx, const uint8_t *base) {
 
 static void fail(vz_llm *m, const char *msg) { fprintf(stderr, "vz_llm: %s\n", msg); vz_llm_close(m); }
 
-vz_llm *vz_llm_open(const char *path, int mode, int max_seq, int io_threads, int ring) {
+vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, int ring, int lazy) {
     vz_llm *m = calloc(1, sizeof *m);
     m->mode = mode; m->max_seq = max_seq; m->fd_direct = -1;
     m->fd = open(path, O_RDONLY);
@@ -168,7 +261,7 @@ vz_llm *vz_llm_open(const char *path, int mode, int max_seq, int io_threads, int
     if (pread(m->fd, &m->h, sizeof m->h, 0) != sizeof m->h || m->h.magic != VZM1_MAGIC || m->h.version != 1) {
         fprintf(stderr, "vz_llm: not a VZM v1 file\n"); close(m->fd); free(m); return NULL;
     }
-    if ((m->h.arch != 1 && m->h.arch != 2) || m->h.group != VZ_GROUP || m->h.n_experts > 256) {
+    if ((m->h.arch < 1 || m->h.arch > 3) || m->h.group != VZ_GROUP || m->h.n_experts > 256) {
         fprintf(stderr, "vz_llm: unsupported arch %u / group %u\n", m->h.arch, m->h.group);
         close(m->fd); free(m); return NULL;
     }
@@ -180,7 +273,8 @@ vz_llm *vz_llm_open(const char *path, int mode, int max_seq, int io_threads, int
     }
     /* required tensors per architecture */
     int req[T_NLAYER] = {0};
-    req[T_ATTN_NORM] = req[T_WQ] = req[T_WK] = req[T_WV] = req[T_WO] = req[T_FFN_NORM] = 1;
+    req[T_WQ] = req[T_WK] = req[T_WV] = req[T_WO] = 1;
+    if (m->h.norm_type == 0) req[T_ATTN_NORM] = req[T_FFN_NORM] = 1;   /* LayerNorm without affine: no weights */
     if (m->h.qkv_bias) req[T_BQ] = req[T_BK] = req[T_BV] = 1;
     if (m->h.qk_norm) req[T_QNORM] = req[T_KNORM] = 1;
     if (E) req[T_ROUTER] = 1; else req[T_GATE] = req[T_UP] = req[T_DOWN] = 1;
@@ -223,7 +317,7 @@ vz_llm *vz_llm_open(const char *path, int mode, int max_seq, int io_threads, int
     }
     m->t_embd = find(m, "tok_embd"); m->t_norm = find(m, "out_norm");
     m->t_head = m->h.tie ? m->t_embd : find(m, "lm_head");
-    if (m->t_embd < 0 || m->t_norm < 0 || m->t_head < 0) { fail(m, "missing global tensors"); return NULL; }
+    if (m->t_embd < 0 || (m->t_norm < 0 && m->h.norm_type == 0) || m->t_head < 0) { fail(m, "missing global tensors"); return NULL; }
     m->glob_off = m->h.data_offset;
     m->glob_len = m->lay_off[0] - m->glob_off;
 
@@ -235,29 +329,40 @@ vz_llm *vz_llm_open(const char *path, int mode, int max_seq, int io_threads, int
         m->st[S_BYTES] = (double)fsize;
         m->st[S_RESIDENT] = (double)fsize;
         m->embd = resolve(m, m->t_embd, m->all);
-        m->norm = resolve(m, m->t_norm, m->all);
+        if (m->t_norm >= 0) m->norm = resolve(m, m->t_norm, m->all);
         m->head = resolve(m, m->t_head, m->all);
     } else {
-        m->glob = aligned_alloc(ALIGN, up4k(m->glob_len));
-        read_full(m->fd, m->glob, m->glob_len, m->glob_off);
-        m->st[S_BYTES] = (double)m->glob_len;
-        const uint8_t *gb = m->glob - m->glob_off;
-        m->embd = resolve(m, m->t_embd, gb);
-        m->norm = resolve(m, m->t_norm, gb);
-        m->head = resolve(m, m->t_head, gb);
         m->fd_direct = open(path, O_RDONLY | O_DIRECT);
         if (m->fd_direct < 0) { perror("vz_llm O_DIRECT"); fail(m, "cannot open with O_DIRECT"); return NULL; }
+        /* globals are loaded tensor by tensor so the embedding table can stay on disk (planner) */
+        const vzm_entry *eh = &m->ents[m->t_head], *ee = &m->ents[m->t_embd];
+        if (m->t_norm >= 0) {
+            const vzm_entry *en = &m->ents[m->t_norm];
+            m->norm = resolve(m, m->t_norm, load_region(m, en->offset, en->nbytes, &m->gbuf_norm) - en->offset);
+        }
+        m->head = resolve(m, m->t_head, load_region(m, eh->offset, eh->nbytes, &m->gbuf_head) - eh->offset);
+        if (m->h.tie) m->embd = m->head;
+        else if (!lazy) m->embd = resolve(m, m->t_embd, load_region(m, ee->offset, ee->nbytes, &m->gbuf_embd) - ee->offset);
+        m->embd_res = m->h.tie || !lazy;
+        m->rowbuf = aligned_alloc(ALIGN, up4k((size_t)m->h.d_model * 4) + 2 * ALIGN);
         m->R = ring > 1 ? ring : 2;
         m->nio = io_threads > 0 ? (io_threads < 32 ? io_threads : 32) : 2;
+        m->dres = calloc(L, sizeof(uint8_t *));
+        m->dres_want = calloc(L, sizeof(int));
+        m->sorder = malloc(sizeof(int) * L);
+        m->n_sorder = L;
+        for (int l = 0; l < L; l++) m->sorder[l] = l;
+        m->ld_reads = calloc(L, 8); m->ld_bytes = calloc(L, 8); m->le_reads = calloc(L, 8); m->le_bytes = calloc(L, 8);
         m->slot = calloc(m->R, sizeof(uint8_t *));
         m->ready = malloc(sizeof(long) * m->R);
         m->stripes = calloc(m->R, sizeof(int));
         for (int i = 0; i < m->R; i++) { m->slot[i] = aligned_alloc(ALIGN, m->max_lay); m->ready[i] = -1; }
-        m->st[S_RESIDENT] = (double)m->glob_len + (double)m->R * m->max_lay;
+        m->st[S_MEM_RING] = (double)m->R * m->max_lay;
         pthread_mutex_init(&m->mu, NULL);
         pthread_cond_init(&m->cv, NULL);
-        for (int i = 0; i < m->nio; i++) { m->ia[i] = (io_arg){m, i}; pthread_create(&m->th[i], NULL, io_worker, &m->ia[i]); }
-        if (E) vz_llm_set_expert_cache(m, E);
+        if (!lazy) io_start(m);            /* lazy: start streaming only once a plan is set (or at first use) */
+        if (E) vz_llm_set_expert_cache(m, lazy ? 1 : E);   /* lazy: minimal cache until a plan is set */
+        m->st[S_RESIDENT] = m->st[S_MEM_GLOBAL] + m->st[S_MEM_RING] + m->st[S_MEM_DENSE] + m->st[S_MEM_EXPERT];
     }
     const size_t kv = (size_t)L * max_seq * m->h.n_kv * m->h.head_dim;
     m->kc = calloc(kv, sizeof(float));
@@ -266,34 +371,140 @@ vz_llm *vz_llm_open(const char *path, int mode, int max_seq, int io_threads, int
     return m;
 }
 
+static void expert_cache_alloc(vz_llm *m, const int *per_layer, int total) {
+    const int L = (int)m->h.n_layers;
+    for (int i = 0; i < m->n_eslots; i++) free(m->eslot[i]);
+    free(m->eslot); free(m->eslot_key); free(m->eslot_tick); free(m->key_slot); free(m->pl_lo); free(m->pl_hi);
+    free(m->eslot_loading); free(m->eslot_pref);
+    m->eslot_loading = calloc(total, sizeof(int));
+    m->eslot_pref = calloc(total, sizeof(int));
+    m->n_eslots = total;
+    m->eslot = malloc(sizeof(uint8_t *) * total);
+    m->eslot_key = malloc(sizeof(int) * total);
+    m->eslot_tick = calloc(total, sizeof(long));
+    for (int i = 0; i < total; i++) { m->eslot[i] = aligned_alloc(ALIGN, m->max_ex); m->eslot_key[i] = -1; }
+    const int nk = L * m->E;
+    m->key_slot = malloc(sizeof(int) * nk);
+    for (int i = 0; i < nk; i++) m->key_slot[i] = -1;
+    m->pl_lo = malloc(sizeof(int) * L); m->pl_hi = malloc(sizeof(int) * L);
+    int c = 0;
+    for (int l = 0; l < L; l++) {
+        if (per_layer) { m->pl_lo[l] = c; c += per_layer[l]; m->pl_hi[l] = c; }
+        else { m->pl_lo[l] = 0; m->pl_hi[l] = total; }       /* one shared LRU */
+    }
+    m->st[S_MEM_EXPERT] = (double)total * m->max_ex;
+    m->st[S_RESIDENT] = m->st[S_MEM_GLOBAL] + m->st[S_MEM_RING] + m->st[S_MEM_DENSE] + m->st[S_MEM_EXPERT];
+}
+
+vz_llm *vz_llm_open(const char *path, int mode, int max_seq, int io_threads, int ring) {
+    return vz_llm_open_ex(path, mode, max_seq, io_threads, ring, 0);
+}
+
 void vz_llm_set_expert_cache(vz_llm *m, int slots) {
     if (!m->E || m->mode != VZ_MODE_STREAM) return;
     if (slots < 1) slots = 1;
-    for (int i = 0; i < m->n_eslots; i++) free(m->eslot[i]);
-    free(m->eslot); free(m->eslot_key); free(m->eslot_tick); free(m->key_slot);
-    m->st[S_RESIDENT] -= (double)m->n_eslots * m->max_ex;
-    m->n_eslots = slots;
-    m->eslot = malloc(sizeof(uint8_t *) * slots);
-    m->eslot_key = malloc(sizeof(int) * slots);
-    m->eslot_tick = calloc(slots, sizeof(long));
-    for (int i = 0; i < slots; i++) { m->eslot[i] = aligned_alloc(ALIGN, m->max_ex); m->eslot_key[i] = -1; }
-    const int nk = (int)m->h.n_layers * m->E;
-    m->key_slot = malloc(sizeof(int) * nk);
-    for (int i = 0; i < nk; i++) m->key_slot[i] = -1;
-    m->st[S_RESIDENT] += (double)slots * m->max_ex;
+    const int L = (int)m->h.n_layers;
+    if (slots >= L) {                       /* even per-layer partition, remainder to the first layers */
+        int *pl = malloc(sizeof(int) * L);
+        for (int l = 0; l < L; l++) pl[l] = slots / L + (l < slots % L);
+        expert_cache_alloc(m, pl, slots);
+        free(pl);
+    } else {
+        expert_cache_alloc(m, NULL, slots);
+    }
+}
+
+int vz_llm_set_plan(vz_llm *m, const int *dense_resident, const int *expert_slots, int embd_resident) {
+    if (m->mode != VZ_MODE_STREAM) return -1;
+    const int L = (int)m->h.n_layers;
+    if (m->E && expert_slots) for (int l = 0; l < L; l++) if (expert_slots[l] < 1) return -2;
+    pf_drain(m);
+    io_stop(m);
+    m->n_sorder = 0;
+    for (int l = 0; l < L; l++) {
+        const int want = dense_resident ? (dense_resident[l] != 0) : 0;
+        if (!want && m->dres[l]) {                 /* evict */
+            free(m->dres[l]); m->dres[l] = NULL;
+            m->st[S_MEM_DENSE] -= (double)m->lay_len[l];
+        }
+        m->dres_want[l] = want;
+        if (!want) m->sorder[m->n_sorder++] = l;
+    }
+    /* ring is only needed while at least one layer is streamed */
+    if (!m->n_sorder && m->slot[0]) {
+        for (int i = 0; i < m->R; i++) { free(m->slot[i]); m->slot[i] = NULL; }
+        m->st[S_MEM_RING] = 0;
+    } else if (m->n_sorder && !m->slot[0]) {
+        for (int i = 0; i < m->R; i++) m->slot[i] = aligned_alloc(ALIGN, m->max_lay);
+        m->st[S_MEM_RING] = (double)m->R * m->max_lay;
+    }
+    if (m->E && expert_slots) {
+        int total = 0;
+        for (int l = 0; l < L; l++) total += expert_slots[l];
+        expert_cache_alloc(m, expert_slots, total);
+    }
+    if (!m->h.tie) {
+        if (!embd_resident && m->gbuf_embd) {
+            free(m->gbuf_embd); m->gbuf_embd = NULL;
+            m->st[S_MEM_GLOBAL] -= (double)up4k(m->ents[m->t_embd].offset + m->ents[m->t_embd].nbytes) -
+                                   (double)(m->ents[m->t_embd].offset / ALIGN * ALIGN);
+            m->embd_res = 0;
+        } else if (embd_resident && !m->gbuf_embd) {
+            const vzm_entry *ee = &m->ents[m->t_embd];
+            m->embd = resolve(m, m->t_embd, load_region(m, ee->offset, ee->nbytes, &m->gbuf_embd) - ee->offset);
+            m->embd_res = 1;
+        }
+    }
+    m->st[S_RESIDENT] = m->st[S_MEM_GLOBAL] + m->st[S_MEM_RING] + m->st[S_MEM_DENSE] + m->st[S_MEM_EXPERT];
+    io_start(m);
+    return 0;
+}
+
+int vz_llm_preload(vz_llm *m) {
+    if (m->mode != VZ_MODE_STREAM) return 0;
+    int n = 0;
+    for (int l = 0; l < (int)m->h.n_layers; l++)
+        if (m->dres_want[l] && !m->dres[l]) { dense_load(m, l); n++; }
+    return n;
+}
+
+int vz_llm_verify_resident(vz_llm *m) {
+    if (m->mode != VZ_MODE_STREAM) return 0;
+    int bad = 0;
+    for (int l = 0; l < (int)m->h.n_layers; l++)
+        if (m->dres[l]) bad += layer_verify(m, l, m->dres[l] - m->lay_off[l]);
+    return bad;
+}
+
+void vz_llm_layer_stats(const vz_llm *m, double *dense_reads, double *dense_bytes, double *exp_reads, double *exp_bytes) {
+    const int L = (int)m->h.n_layers;
+    for (int l = 0; l < L; l++) {
+        if (dense_reads) dense_reads[l] = m->ld_reads ? m->ld_reads[l] : 0;
+        if (dense_bytes) dense_bytes[l] = m->ld_bytes ? m->ld_bytes[l] : 0;
+        if (exp_reads) exp_reads[l] = m->le_reads ? m->le_reads[l] : 0;
+        if (exp_bytes) exp_bytes[l] = m->le_bytes ? m->le_bytes[l] : 0;
+    }
+}
+
+uint64_t vz_llm_layer_bytes(const vz_llm *m, int layer, uint64_t *expert_bytes) {
+    if (expert_bytes) *expert_bytes = m->E ? m->max_ex : 0;
+    return m->lay_len[layer];
 }
 
 void vz_llm_close(vz_llm *m) {
     if (!m) return;
+    pf_stop_threads(m);
+    free(m->pf_table); free(m->pf_pred); free(m->pf_npred); free(m->last_sel); free(m->pf_job_slot);
+    free(m->eslot_loading); free(m->eslot_pref);
     if (m->mode == VZ_MODE_STREAM && m->slot) {
-        pthread_mutex_lock(&m->mu);
-        m->stop = 1;
-        pthread_cond_broadcast(&m->cv);
-        pthread_mutex_unlock(&m->mu);
-        for (int i = 0; i < m->nio; i++) pthread_join(m->th[i], NULL);
+        io_stop(m);
         for (int i = 0; i < m->R; i++) free(m->slot[i]);
         free(m->slot); free(m->ready); free(m->stripes);
     }
+    if (m->dres) for (int l = 0; l < (int)m->h.n_layers; l++) free(m->dres[l]);
+    free(m->dres); free(m->dres_want); free(m->sorder);
+    free(m->ld_reads); free(m->ld_bytes); free(m->le_reads); free(m->le_bytes);
+    free(m->gbuf_norm); free(m->gbuf_head); free(m->gbuf_embd); free(m->rowbuf); free(m->pl_lo); free(m->pl_hi);
     for (int i = 0; i < m->n_eslots; i++) free(m->eslot[i]);
     free(m->eslot); free(m->eslot_key); free(m->eslot_tick); free(m->key_slot);
     if (m->fd_direct >= 0) close(m->fd_direct);
@@ -307,9 +518,12 @@ const vzm_header *vz_llm_header(const vz_llm *m) { return &m->h; }
 void vz_llm_set_dump(vz_llm *m, vz_dump_fn fn, void *user) { m->dump = fn; m->dump_user = user; }
 void vz_llm_stats(const vz_llm *m, double out[VZ_NSTATS]) { memcpy(out, m->st, sizeof m->st); }
 void vz_llm_reset_stats(vz_llm *m) {
-    double r = m->st[S_RESIDENT], kv = m->st[S_KV];
+    double keep[VZ_NSTATS];
+    memcpy(keep, m->st, sizeof keep);
     memset(m->st, 0, sizeof m->st);
-    m->st[S_RESIDENT] = r; m->st[S_KV] = kv;
+    m->st[S_RESIDENT] = keep[S_RESIDENT]; m->st[S_KV] = keep[S_KV];
+    m->st[S_MEM_GLOBAL] = keep[S_MEM_GLOBAL]; m->st[S_MEM_RING] = keep[S_MEM_RING];
+    m->st[S_MEM_DENSE] = keep[S_MEM_DENSE]; m->st[S_MEM_EXPERT] = keep[S_MEM_EXPERT];
 }
 
 /* ------------------------------------------------------------------ ops */
@@ -337,6 +551,21 @@ void vz_rope(float *v, int n_heads, int head_dim, int pos, double theta) {
     }
 }
 
+/* LayerNorm without learnable parameters (OLMo): (x - mean) / sqrt(var + eps), accumulated in double */
+void vz_layernorm_noaffine(const float *x, int n, double eps, float *out) {
+    double mu = 0, var = 0;
+    for (int i = 0; i < n; i++) mu += x[i];
+    mu /= n;
+    for (int i = 0; i < n; i++) { const double dx = x[i] - mu; var += dx * dx; }
+    const float inv = (float)(1.0 / sqrt(var / n + eps)), muf = (float)mu;
+    for (int i = 0; i < n; i++) out[i] = (x[i] - muf) * inv;
+}
+
+static void norm_apply(const vz_llm *m, const float *x, const float *w, int n, float *out) {
+    if (m->h.norm_type == 1) vz_layernorm_noaffine(x, n, m->h.rms_eps, out);
+    else vz_rmsnorm(x, w, n, m->h.rms_eps, out);
+}
+
 static void add_bias(float *y, const vz_tensor *b, int T, int M) {
     const float *bb = (const float *)b->w;
     for (int t = 0; t < T; t++)
@@ -360,16 +589,32 @@ static void experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8
     const int E = m->E;
     if (m->mode == VZ_MODE_RAM) { for (int i = 0; i < n; i++) base[i] = m->all; return; }
     int miss[256], slot_of[256], nmiss = 0;
+    if (m->pf_nth) {                                 /* wait for in-flight prefetches into this layer */
+        double tw = now();
+        pthread_mutex_lock(&m->pfmu);
+        for (;;) {
+            int busy = 0;
+            for (int c = m->pl_lo[l]; c < m->pl_hi[l]; c++) busy |= m->eslot_loading[c];
+            if (!busy) break;
+            pthread_cond_wait(&m->pfdone, &m->pfmu);
+        }
+        pthread_mutex_unlock(&m->pfmu);
+        const double w = now() - tw;
+        m->st[S_PF_WAIT] += w; m->st[S_IOWAIT] += w;
+    }
     for (int i = 0; i < n; i++) {
         const int key = l * E + ids[i];
         int s = m->key_slot[key];
-        if (s >= 0) { m->st[S_EXP_HIT] += 1; m->eslot_tick[s] = ++m->tick; slot_of[i] = s; continue; }
+        if (s >= 0) {
+            m->st[S_EXP_HIT] += 1; m->eslot_tick[s] = ++m->tick; slot_of[i] = s;
+            if (m->eslot_pref[s]) { m->st[S_PF_HIT] += 1; m->eslot_pref[s] = 0; }
+            continue;
+        }
         /* victim: least recently used slot, within this layer's partition of the cache, not holding
          * an expert of the current chunk. A single global LRU thrashes: a decode step touches
          * L*top_k experts in a fixed layer order, which evicts everything before it is reused. */
         int best = -1;
-        const int per = m->n_eslots / (int)m->h.n_layers;
-        const int c_lo = per >= 1 ? l * per : 0, c_hi = per >= 1 ? c_lo + per : m->n_eslots;
+        const int c_lo = m->pl_lo[l], c_hi = m->pl_hi[l];
         for (int c = c_lo; c < c_hi; c++) {
             int k2 = m->eslot_key[c], inchunk = 0;
             for (int j = 0; j < n && k2 >= 0; j++) if (k2 == l * E + ids[j]) { inchunk = 1; break; }
@@ -378,6 +623,7 @@ static void experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8
         }
         if (best < 0) { fprintf(stderr, "vz_llm: expert cache too small for chunk\n"); abort(); }
         if (m->eslot_key[best] >= 0) m->key_slot[m->eslot_key[best]] = -1;
+        if (m->eslot_pref[best]) { m->st[S_PF_WASTE] += (double)m->max_ex; m->eslot_pref[best] = 0; }
         m->eslot_key[best] = key; m->key_slot[key] = best; m->eslot_tick[best] = ++m->tick;
         slot_of[i] = best;
         miss[nmiss++] = i;
@@ -394,6 +640,7 @@ static void experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8
         const double b = (double)m->ex_len[(size_t)l * E + ids[miss[j]]];
         m->st[S_EXP_BYTES] += b;
         m->st[S_BYTES] += b;
+        m->le_bytes[l] += b; m->le_reads[l] += 1;
     }
     const double dt = now() - t0;
     m->st[S_EXP_LOAD] += dt;
@@ -431,13 +678,19 @@ static void moe_block(vz_llm *m, int l, const uint8_t *lbase, const float *xn, i
     int cnt[256] = {0}, needed[256], nneed = 0;
     for (int i = 0; i < T * K; i++) cnt[sel[i]]++;
     for (int e = 0; e < E; e++) if (cnt[e]) needed[nneed++] = e;
+    if (m->pf_pred && m->pf_npred[l] >= 0) {         /* score the prediction made for this layer */
+        int hit = 0;
+        for (int j = 0; j < m->pf_npred[l]; j++) hit += cnt[m->pf_pred[l * m->pf_topn + j]] > 0;
+        m->st[S_PF_PRED_HIT] += hit; m->st[S_PF_PRED_TRUE] += nneed; m->st[S_PF_PRED_N] += m->pf_npred[l];
+        m->pf_npred[l] = -1;
+    }
+    if (m->last_sel && T == 1) for (int k = 0; k < K; k++) m->last_sel[l * K + k] = sel[k];
     memset(out, 0, sizeof(float) * T * d);
     float *X = malloc(sizeof(float) * T * d), *g = malloc(sizeof(float) * (size_t)T * ff),
           *u = malloc(sizeof(float) * (size_t)T * ff), *y = malloc(sizeof(float) * T * d);
     int *tok = malloc(sizeof(int) * T);
     float *tw = malloc(sizeof(float) * T);
-    const int per = m->mode == VZ_MODE_STREAM ? m->n_eslots / (int)h->n_layers : 0;
-    const int chunk = m->mode == VZ_MODE_STREAM ? (per >= 1 ? per : m->n_eslots) : nneed;
+    const int chunk = m->mode == VZ_MODE_STREAM ? m->pl_hi[l] - m->pl_lo[l] : nneed;
     for (int c0 = 0; c0 < nneed; c0 += chunk) {
         const int nc = nneed - c0 < chunk ? nneed - c0 : chunk;
         const uint8_t *base[256];
@@ -467,6 +720,193 @@ static void moe_block(vz_llm *m, int l, const uint8_t *lbase, const float *xn, i
     free(rl); free(sel); free(wsel); free(X); free(g); free(u); free(y); free(tok); free(tw);
 }
 
+/* ------------------------------------------------------------------ embedding rows */
+
+/* read bytes [off, off+n) (n <= 2*ALIGN) through an aligned O_DIRECT window into dst */
+static void read_small(vz_llm *m, uint8_t *win, uint64_t off, size_t n, void *dst) {
+    const uint64_t a = off / ALIGN * ALIGN, e = up4k(off + n);
+    read_full(m->fd_direct, win, e - a, (off_t)a);
+    memcpy(dst, win + (off - a), n);
+    m->st[S_BYTES] += (double)(e - a);
+    m->st[S_EMB_BYTES] += (double)(e - a);
+}
+
+static void embd_row(vz_llm *m, int tok, float *out) {
+    if (m->mode == VZ_MODE_RAM || m->embd_res) { vz_dequant_row(&m->embd, tok, out); return; }
+    /* embedding table not resident: read only this token's row (codes + its scales/mins) */
+    const vzm_entry *e = &m->ents[m->t_embd];
+    const int K = (int)e->shape[1], M = (int)e->shape[0], G = K / VZ_GROUP;
+    uint8_t *win = m->rowbuf;
+    const size_t rowb = e->dtype == VZ_DT_F32 ? (size_t)K * 4 : e->dtype == VZ_DT_Q8 ? (size_t)K : (size_t)K / 2;
+    uint8_t codes[16384];
+    uint16_t sc[512], mn[512];
+    if (rowb > sizeof codes || G > 512) { fprintf(stderr, "vz_llm: embedding row too large\n"); abort(); }
+    read_small(m, win, e->offset + (uint64_t)tok * rowb, rowb, codes);
+    vz_tensor r = {e->dtype, 1, K, codes, NULL, NULL};
+    if (e->dtype != VZ_DT_F32) {
+        /* same layout as vz_tensor_from_blob: [codes M*rowb | pad64][scales f16 M*G | pad64][mins f16 M*G] */
+        const uint64_t nw = (uint64_t)M * rowb, off_s = (nw + 63) & ~63ull;
+        const uint64_t off_m = off_s + (((uint64_t)M * G * 2 + 63) & ~63ull);
+        read_small(m, win, e->offset + off_s + (uint64_t)tok * G * 2, (size_t)G * 2, sc);
+        read_small(m, win, e->offset + off_m + (uint64_t)tok * G * 2, (size_t)G * 2, mn);
+        r.scale = sc; r.mins = mn;
+    }
+    vz_dequant_row(&r, 0, out);
+}
+
+static int layer_verify(const vz_llm *m, int l, const uint8_t *base) {
+    int bad = 0;
+    for (int k = 0; k < T_NLAYER; k++) {
+        const int i = m->lt[l][k];
+        if (i < 0) continue;
+        if (vzm_checksum(base + m->ents[i].offset, m->ents[i].nbytes) != m->ents[i].fnv64) bad++;
+    }
+    return bad;
+}
+
+/* ------------------------------------------------------------------ expert prefetch */
+
+static void *pf_worker(void *p) {
+    vz_llm *m = p;
+    for (;;) {
+        pthread_mutex_lock(&m->pfmu);
+        while (!m->pf_stop && m->pf_jh == m->pf_jt) pthread_cond_wait(&m->pfcv, &m->pfmu);
+        if (m->pf_stop && m->pf_jh == m->pf_jt) { pthread_mutex_unlock(&m->pfmu); return NULL; }
+        const int s = m->pf_job_slot[m->pf_jh % m->pf_jcap];
+        m->pf_jh++;
+        const int key = m->eslot_key[s];
+        pthread_mutex_unlock(&m->pfmu);
+        const size_t ke = (size_t)key;
+        read_full(m->fd_direct, m->eslot[s], m->ex_len[ke], (off_t)m->ex_off[ke]);
+        pthread_mutex_lock(&m->pfmu);
+        m->eslot_loading[s] = 0;
+        m->st[S_BYTES] += (double)m->ex_len[ke]; m->st[S_EXP_BYTES] += (double)m->ex_len[ke];
+        m->st[S_PF_BYTES] += (double)m->ex_len[ke];
+        m->le_bytes[key / m->E] += (double)m->ex_len[ke]; m->le_reads[key / m->E] += 1;
+        pthread_cond_broadcast(&m->pfdone);
+        pthread_mutex_unlock(&m->pfmu);
+    }
+}
+
+static void pf_drain(vz_llm *m) {
+    if (!m->pf_nth) return;
+    pthread_mutex_lock(&m->pfmu);
+    for (;;) {
+        int busy = m->pf_jh != m->pf_jt;
+        for (int c = 0; c < m->n_eslots && !busy; c++) busy |= m->eslot_loading[c];
+        if (!busy) break;
+        pthread_cond_wait(&m->pfdone, &m->pfmu);
+    }
+    pthread_mutex_unlock(&m->pfmu);
+}
+
+static void pf_stop_threads(vz_llm *m) {
+    if (!m->pf_nth) return;
+    pf_drain(m);
+    pthread_mutex_lock(&m->pfmu);
+    m->pf_stop = 1;
+    pthread_cond_broadcast(&m->pfcv);
+    pthread_mutex_unlock(&m->pfmu);
+    for (int i = 0; i < m->pf_nth; i++) pthread_join(m->pf_th[i], NULL);
+    m->pf_nth = 0;
+}
+
+int vz_llm_set_prefetch(vz_llm *m, int mode, int lookahead, int topn, int threads, const float *table) {
+    if (m->mode != VZ_MODE_STREAM || !m->E) return -1;
+    pf_stop_threads(m);
+    const int L = (int)m->h.n_layers, E = m->E;
+    free(m->pf_table); m->pf_table = NULL;
+    free(m->pf_pred); free(m->pf_npred); free(m->last_sel); free(m->pf_job_slot);
+    m->pf_pred = NULL; m->pf_npred = NULL; m->last_sel = NULL; m->pf_job_slot = NULL;
+    m->pf_mode = mode; m->pf_look = lookahead; m->pf_topn = topn;
+    if (!mode) return 0;
+    if (lookahead < 1 || lookahead >= L || topn < 1 || topn > E) return -2;
+    if (mode == 2) {
+        if (!table) return -3;
+        m->pf_table = malloc(sizeof(float) * L * E * E);
+        memcpy(m->pf_table, table, sizeof(float) * L * E * E);
+    }
+    m->pf_pred = malloc(sizeof(int) * L * topn);
+    m->pf_npred = malloc(sizeof(int) * L);
+    for (int l = 0; l < L; l++) m->pf_npred[l] = -1;
+    m->last_sel = malloc(sizeof(int) * L * m->h.top_k);
+    m->pf_jcap = 4 * E;
+    m->pf_job_slot = malloc(sizeof(int) * m->pf_jcap);
+    m->pf_jh = m->pf_jt = 0;
+    m->pf_stop = 0;
+    pthread_mutex_init(&m->pfmu, NULL);
+    pthread_cond_init(&m->pfcv, NULL);
+    pthread_cond_init(&m->pfdone, NULL);
+    m->pf_nth = threads < 1 ? 1 : threads > 8 ? 8 : threads;
+    for (int i = 0; i < m->pf_nth; i++) pthread_create(&m->pf_th[i], NULL, pf_worker, m);
+    return 0;
+}
+
+/* after layer l of a single-token step: predict the experts of layer l2 = l + look and start reading the
+ * ones not cached into l2's partition. x = residual stream after layer l. */
+static void pf_issue(vz_llm *m, int l, const float *x) {
+    const vzm_header *h = &m->h;
+    const int L = (int)h->n_layers, E = m->E, d = (int)h->d_model, K = (int)h->top_k;
+    const int l2 = l + m->pf_look;
+    if (l2 >= L) return;                                 /* next token's layers depend on the sampled token */
+    float score[256];
+    if (m->pf_mode == 1) {                                /* pre-gating: router of l2 on the current stream */
+        if (!m->dres_want[l2] || !m->dres[l2]) return;    /* needs l2's router + norm in RAM */
+        const uint8_t *b2 = m->dres[l2] - m->lay_off[l2];
+        vz_tensor Wn = resolve(m, m->lt[l2][T_FFN_NORM], b2), Wr = resolve(m, m->lt[l2][T_ROUTER], b2);
+        float *xn = malloc(sizeof(float) * d);
+        vz_rmsnorm(x, (const float *)Wn.w, d, h->rms_eps, xn);
+        const float *W = (const float *)Wr.w;
+        for (int e = 0; e < E; e++) {
+            float sacc = 0.f;
+            for (int i = 0; i < d; i++) sacc += W[(size_t)e * d + i] * xn[i];
+            score[e] = sacc;
+        }
+        free(xn);
+    } else {                                              /* table: sum over experts chosen at layer l */
+        for (int e = 0; e < E; e++) score[e] = 0.f;
+        for (int k = 0; k < K; k++) {
+            const float *row = m->pf_table + ((size_t)l * E + m->last_sel[l * K + k]) * E;
+            for (int e = 0; e < E; e++) score[e] += row[e];
+        }
+    }
+    int pred[256], np = 0;
+    for (int k = 0; k < m->pf_topn; k++) {               /* top-n by score */
+        int b = -1;
+        for (int e = 0; e < E; e++) {
+            int taken = 0;
+            for (int j = 0; j < np; j++) if (pred[j] == e) { taken = 1; break; }
+            if (!taken && (b < 0 || score[e] > score[b])) b = e;
+        }
+        pred[np++] = b;
+    }
+    for (int j = 0; j < np; j++) m->pf_pred[l2 * m->pf_topn + j] = pred[j];
+    m->pf_npred[l2] = np;
+    pthread_mutex_lock(&m->pfmu);
+    for (int j = 0; j < np; j++) {
+        const int key = l2 * E + pred[j];
+        if (m->key_slot[key] >= 0) continue;              /* already cached (or being loaded) */
+        int best = -1;
+        for (int c = m->pl_lo[l2]; c < m->pl_hi[l2]; c++) {
+            if (m->eslot_loading[c]) continue;
+            int k2 = m->eslot_key[c], inpred = 0;
+            for (int q = 0; q < np && k2 >= 0; q++) if (k2 == l2 * E + pred[q]) { inpred = 1; break; }
+            if (inpred) continue;
+            if (best < 0 || m->eslot_tick[c] < m->eslot_tick[best]) best = c;
+        }
+        if (best < 0) break;
+        if (m->eslot_key[best] >= 0) m->key_slot[m->eslot_key[best]] = -1;
+        if (m->eslot_pref[best]) m->st[S_PF_WASTE] += (double)m->max_ex;
+        m->eslot_key[best] = key; m->key_slot[key] = best; m->eslot_tick[best] = ++m->tick;
+        m->eslot_loading[best] = 1; m->eslot_pref[best] = 1;
+        m->pf_job_slot[m->pf_jt % m->pf_jcap] = best;
+        m->pf_jt++;
+        m->st[S_PF_ISSUED] += 1;
+    }
+    pthread_cond_broadcast(&m->pfcv);
+    pthread_mutex_unlock(&m->pfmu);
+}
+
 /* ------------------------------------------------------------------ forward */
 
 int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits, int all_logits) {
@@ -482,7 +922,7 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
     float *att = malloc(sizeof(float) * T * qd), *o = malloc(sizeof(float) * T * d);
     float *g = malloc(sizeof(float) * (size_t)T * ff), *u = malloc(sizeof(float) * (size_t)T * ff);
 
-    for (int t = 0; t < T; t++) vz_dequant_row(&m->embd, tok[t], x + (size_t)t * d);
+    for (int t = 0; t < T; t++) embd_row(m, tok[t], x + (size_t)t * d);
     dump(m, "embed", -1, x, (int64_t)T * d);
 
     for (int l = 0; l < L; l++) {
@@ -492,12 +932,17 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         float *kc = m->kc + (size_t)l * m->max_seq * kvd, *vc = m->vc + (size_t)l * m->max_seq * kvd;
 
         /* --- attention block --- */
-        for (int t = 0; t < T; t++) vz_rmsnorm(x + (size_t)t * d, (const float *)W[T_ATTN_NORM].w, d, h->rms_eps, xn + (size_t)t * d);
+        for (int t = 0; t < T; t++) norm_apply(m, x + (size_t)t * d, m->lt[l][T_ATTN_NORM] >= 0 ? (const float *)W[T_ATTN_NORM].w : NULL, d, xn + (size_t)t * d);
         dump(m, "attn_norm", l, xn, (int64_t)T * d);
         mm(m, &W[T_WQ], xn, T, q);
         mm(m, &W[T_WK], xn, T, k);
         mm(m, &W[T_WV], xn, T, v);
         if (m->lt[l][T_BQ] >= 0) { add_bias(q, &W[T_BQ], T, qd); add_bias(k, &W[T_BK], T, kvd); add_bias(v, &W[T_BV], T, kvd); }
+        if (h->clip_qkv > 0.f) {                       /* OLMo: clamp q, k, v */
+            const float c = h->clip_qkv;
+            for (size_t i = 0; i < (size_t)T * qd; i++) q[i] = q[i] < -c ? -c : q[i] > c ? c : q[i];
+            for (size_t i = 0; i < (size_t)T * kvd; i++) { k[i] = k[i] < -c ? -c : k[i] > c ? c : k[i]; v[i] = v[i] < -c ? -c : v[i] > c ? c : v[i]; }
+        }
         if (m->lt[l][T_QNORM] >= 0)
             for (int t = 0; t < T; t++) {
                 vz_rmsnorm(q + (size_t)t * qd, (const float *)W[T_QNORM].w, qd, h->rms_eps, q + (size_t)t * qd);
@@ -546,7 +991,7 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         for (size_t i = 0; i < (size_t)T * d; i++) x[i] += o[i];
 
         /* --- MLP block: dense SwiGLU or sparse MoE --- */
-        for (int t = 0; t < T; t++) vz_rmsnorm(x + (size_t)t * d, (const float *)W[T_FFN_NORM].w, d, h->rms_eps, xn + (size_t)t * d);
+        for (int t = 0; t < T; t++) norm_apply(m, x + (size_t)t * d, m->lt[l][T_FFN_NORM] >= 0 ? (const float *)W[T_FFN_NORM].w : NULL, d, xn + (size_t)t * d);
         if (m->E) {
             moe_block(m, l, base, xn, T, o);
         } else {
@@ -558,12 +1003,13 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         dump(m, "mlp_out", l, o, (int64_t)T * d);
         for (size_t i = 0; i < (size_t)T * d; i++) x[i] += o[i];
         dump(m, "layer_out", l, x, (int64_t)T * d);
-        release_layer(m);
+        if (m->pf_nth && T == 1) pf_issue(m, l, x);
+        release_layer(m, l);
     }
 
     /* --- final norm + LM head --- */
     const int t_first = all_logits ? 0 : T - 1, nt = T - t_first;
-    for (int t = t_first; t < T; t++) vz_rmsnorm(x + (size_t)t * d, (const float *)m->norm.w, d, h->rms_eps, xn + (size_t)t * d);
+    for (int t = t_first; t < T; t++) norm_apply(m, x + (size_t)t * d, m->t_norm >= 0 ? (const float *)m->norm.w : NULL, d, xn + (size_t)t * d);
     dump(m, "final_norm", -1, xn + (size_t)t_first * d, (int64_t)nt * d);
     mm(m, &m->head, xn + (size_t)t_first * d, nt, logits);
 
