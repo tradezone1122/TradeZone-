@@ -27,6 +27,7 @@ MAX_READ_BYTES = 4 << 20
 SECRET_ENV = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|SESSION)", re.I)
 
 READ, WRITE, EXEC, NET, META = "read", "write", "exec", "net", "meta"
+MCP, MCPT = "mcp", "mcp_trusted"   # tools from MCP servers (untrusted / trusted in config)
 
 
 class ToolFailure(Exception):
@@ -119,7 +120,7 @@ def _html_to_text(raw: str) -> str:
 
 class Toolbox:
     def __init__(self, root: Path, cfg: dict | None = None, on_todos: Callable[[list], None] | None = None,
-                 secret_env_names: list[str] | None = None, memory_pid: str | None = None):
+                 secret_env_names: list[str] | None = None, memory_pid: str | None = None, bg_key: str | None = None):
         self.root = root.resolve()
         self.cfg = cfg or {}
         self.on_todos = on_todos or (lambda todos: None)
@@ -159,6 +160,21 @@ class Toolbox:
                                "status": {"type": "string", "enum": ["pending", "in_progress", "completed"]}},
                                "required": ["content", "status"]}}}, ["todos"]),
         }
+        self._tools["multi_edit"] = (WRITE, self.multi_edit,
+            "Apply several exact replacements to ONE file in a single step, all or nothing (if any edit fails, nothing changes). "
+            "Edits apply in order, each to the result of the previous one. Prefer it to several edit_file calls on the same file.",
+            {"path": {"type": "string"}, "edits": {"type": "array", "items": {"type": "object", "properties": {
+                "old_string": {"type": "string"}, "new_string": {"type": "string"}, "replace_all": {"type": "boolean"}},
+                "required": ["old_string", "new_string"]}}}, ["path", "edits"])
+        self.bg_key = bg_key
+        if bg_key:
+            self._tools["bg_start"] = (EXEC, self.bg_start,
+                "Start a long-running command in the background (dev server, watcher, slow build) and return its id at once. "
+                "Read its output later with bg_output; stop it with bg_stop. At most 4 at a time.",
+                {"command": {"type": "string"}}, ["command"])
+            self._tools["bg_output"] = (READ, self.bg_output, "Show the latest output of a background command and whether it is still running.",
+                {"id": {"type": "string"}, "tail": {"type": "integer", "description": "Lines from the end (default 80)"}}, ["id"])
+            self._tools["bg_stop"] = (META, self.bg_stop, "Stop a background command.", {"id": {"type": "string"}}, ["id"])
         self.memory_pid = memory_pid
         if memory_pid:
             self._tools["memory_save"] = (META, self.memory_save,
@@ -182,10 +198,16 @@ class Toolbox:
 
     def specs(self) -> list[dict]:
         out = []
-        for name, (_, _, desc, props, req) in self._tools.items():
-            out.append({"type": "function", "function": {"name": name, "description": desc,
-                        "parameters": {"type": "object", "properties": props, "required": req}}})
+        for name, spec in self._tools.items():
+            _, _, desc, props, req = spec[:5]
+            params = spec[5] if len(spec) > 5 and spec[5] else {"type": "object", "properties": props, "required": req}
+            out.append({"type": "function", "function": {"name": name, "description": desc, "parameters": params}})
         return out
+
+    def register(self, name: str, kind: str, fn, description: str, schema: dict) -> None:
+        """Add an external tool (MCP, search). `fn(**arguments)` returns a ToolResult or raises ToolFailure."""
+        schema = schema if isinstance(schema, dict) and schema.get("type") == "object" else {"type": "object", "properties": {}}
+        self._tools[name] = (kind, fn, description[:1500], schema.get("properties", {}), schema.get("required", []), schema)
 
     def run(self, name: str, args: dict) -> ToolResult:
         tool = self._tools.get(name)
@@ -378,6 +400,46 @@ class Toolbox:
         extra = {"path": rel, "diff": diff, "added": added, "removed": removed}
         return ToolResult(True, out + self._check_note(p, after, extra), extra)
 
+    def multi_edit(self, path: str, edits: list) -> ToolResult:
+        p = self._p(path)
+        if not p.is_file():
+            raise ToolFailure(f"File not found: {path}")
+        self._require_fresh_read(p)
+        if not isinstance(edits, list) or not edits:
+            raise ToolFailure("edits must be a non-empty list")
+        before = text = p.read_text("utf-8", errors="replace")
+        for i, e in enumerate(edits[:100], 1):
+            if not isinstance(e, dict):
+                raise ToolFailure(f"edit {i} must be an object")
+            old, new = str(e.get("old_string", "")), str(e.get("new_string", ""))
+            if not old or old == new:
+                raise ToolFailure(f"edit {i}: old_string must be non-empty and differ from new_string; nothing was changed")
+            n = text.count(old)
+            if n == 0:
+                raise ToolFailure(f"edit {i}: old_string not found (after applying edits 1..{i - 1}); nothing was changed")
+            if n > 1 and not e.get("replace_all"):
+                raise ToolFailure(f"edit {i}: old_string appears {n} times; make it unique or set replace_all; nothing was changed")
+            text = text.replace(old, new) if e.get("replace_all") else text.replace(old, new, 1)
+        p.write_text(text, "utf-8")
+        rel = self._rel(p)
+        self.read_state[rel] = p.stat().st_mtime_ns
+        diff = _diff(rel, before, text)
+        added = sum(1 for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++"))
+        removed = sum(1 for ln in diff.splitlines() if ln.startswith("-") and not ln.startswith("---"))
+        extra = {"path": rel, "diff": diff, "added": added, "removed": removed}
+        return ToolResult(True, f"Applied {len(edits)} edits to {rel}: +{added} −{removed} lines." + self._check_note(p, text, extra), extra)
+
+    def bg_start(self, command: str) -> ToolResult:
+        if not isinstance(command, str) or not command.strip():
+            raise ToolFailure("command is empty")
+        return BACKGROUND.start(self.bg_key, command, self.root, self._env(), self.cfg)
+
+    def bg_output(self, id: str, tail: int = 80) -> ToolResult:
+        return BACKGROUND.output(self.bg_key, str(id), int(tail or 80))
+
+    def bg_stop(self, id: str) -> ToolResult:
+        return BACKGROUND.stop(self.bg_key, str(id))
+
     def write_file(self, path: str, content: str) -> ToolResult:
         p = self._p(path)
         if p.is_dir():
@@ -535,12 +597,103 @@ SECRET_VALUE = re.compile(r"(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-
 Toolbox.memory_save, Toolbox.memory_search = _memory_methods()
 
 
+class _Background:
+    """Long-running commands started by the agent, grouped by session; output goes to a capped log file."""
+    MAX = 4
+
+    def __init__(self):
+        import threading
+        self.lock = threading.Lock()
+        self.procs: dict[str, dict] = {}
+
+    def start(self, key: str, command: str, root: Path, env: dict, cfg: dict) -> ToolResult:
+        import tempfile
+        import time
+        from . import execsafe
+        with self.lock:
+            mine = [p for p in self.procs.values() if p["key"] == key and p["proc"].poll() is None]
+            if len(mine) >= self.MAX:
+                raise ToolFailure(f"already {self.MAX} background commands running; stop one with bg_stop first")
+        bid = "bg" + os.urandom(3).hex()
+        log = Path(tempfile.gettempdir()) / f"unified-{bid}.log"
+        fh = open(log, "wb")
+        life = int(cfg.get("bg_max_seconds", 3600))
+        if (cfg.get("sandbox") or "local") == "docker":
+            if not shutil.which("docker"):
+                raise ToolFailure("The docker sandbox is selected but docker is not installed.")
+            argv, kw = execsafe.docker_argv(command, root, cfg, f"uagent-{bid}"), {"start_new_session": True}
+        else:
+            argv, kw = ["bash", "-c", command], {"preexec_fn": execsafe.limits_preexec(cfg, life)}
+        proc = subprocess.Popen(argv, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=fh, stderr=subprocess.STDOUT, **kw)
+        with self.lock:
+            self.procs[bid] = {"key": key, "proc": proc, "log": log, "fh": fh, "command": command, "started": time.time(),
+                               "docker": (cfg.get("sandbox") or "local") == "docker"}
+        time.sleep(0.5)
+        first = self._tail(log, 20)
+        state = "running" if proc.poll() is None else f"exited with code {proc.returncode}"
+        return ToolResult(True, f"started {bid} ({state})" + (f"\n{first}" if first else ""), {"id": bid, "running": proc.poll() is None})
+
+    @staticmethod
+    def _tail(path: Path, lines: int) -> str:
+        try:
+            with open(path, "rb") as f:
+                f.seek(0, 2)
+                size = f.tell()
+                f.seek(max(0, size - 200_000))
+                data = f.read().decode("utf-8", "replace")
+        except OSError:
+            return ""
+        return "\n".join(data.splitlines()[-max(1, min(lines, 2000)):])
+
+    def _get(self, key: str, bid: str) -> dict:
+        with self.lock:
+            p = self.procs.get(bid)
+        if not p or p["key"] != key:
+            raise ToolFailure(f"no background command {bid!r} in this session")
+        return p
+
+    def output(self, key: str, bid: str, tail: int) -> ToolResult:
+        p = self._get(key, bid)
+        code = p["proc"].poll()
+        state = "running" if code is None else f"exited with code {code}"
+        return ToolResult(True, f"{bid} [{state}] $ {p['command']}\n{self._tail(p['log'], tail)}", {"running": code is None})
+
+    def stop(self, key: str, bid: str) -> ToolResult:
+        p = self._get(key, bid)
+        self._kill(bid, p)
+        return ToolResult(True, f"stopped {bid}")
+
+    def _kill(self, bid: str, p: dict) -> None:
+        if p["proc"].poll() is None:
+            if p.get("docker"):
+                subprocess.run(["docker", "kill", f"uagent-{bid}"], capture_output=True, timeout=30)
+            try:
+                os.killpg(p["proc"].pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                p["proc"].kill()
+            p["proc"].wait(timeout=10)
+        p["fh"].close()
+
+    def stop_all(self, key: str) -> int:
+        with self.lock:
+            mine = [(b, p) for b, p in self.procs.items() if p["key"] == key]
+        for b, p in mine:
+            self._kill(b, p)
+            with self.lock:
+                self.procs.pop(b, None)
+            Path(p["log"]).unlink(missing_ok=True)
+        return len(mine)
+
+
+BACKGROUND = _Background()
+
+
 def describe(name: str, args: dict) -> str:
     """Short human summary of a tool call, used in permission prompts and logs."""
     a = args if isinstance(args, dict) else {}
-    if name == "run_command":
+    if name in ("run_command", "bg_start"):
         return str(a.get("command", ""))[:500]
-    if name in ("edit_file", "write_file", "read_file"):
+    if name in ("edit_file", "write_file", "read_file", "multi_edit"):
         return str(a.get("path", ""))
     if name == "web_fetch":
         return str(a.get("url", ""))

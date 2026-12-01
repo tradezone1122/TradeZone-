@@ -27,7 +27,8 @@ python3 bench/bench.py --tasks "fix_*,lru_cache" --repeat 3 --no-review   # subs
 Output: `report.md` (score per category and per task, failure details), `results.json`, and the final project of every
 attempt under `projects/` so you can read what the agent did.
 
-Compare models or settings by running the same tasks with different `--model`, `--effort`, `--no-verify`, `--no-review`.
+Compare models or settings by running the same tasks with different `--model`, `--effort`, `--no-verify`, `--no-review`,
+and `--attempts 3` (three parallel attempts per task, the one that passes the project's checks is kept).
 Use `--repeat 3` or more before drawing conclusions: one run of 12 tasks is noisy.
 
 The agent runs in auto mode (no permission prompts) inside throwaway copies of the tasks and may run any shell command

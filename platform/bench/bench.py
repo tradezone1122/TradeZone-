@@ -133,14 +133,15 @@ def _setup_platform(storage: Path, cfg_overrides: dict | None = None):
 
 
 def run_task(task: dict, state, model: str | None = None, effort: str | None = None,
-             verify: bool | None = None, review: bool | None = None, attempt: int = 1, keep: Path | None = None) -> Result:
+             verify: bool | None = None, review: bool | None = None, attempt: int = 1, keep: Path | None = None,
+             attempts: int = 1) -> Result:
     from backend.coder import agent, projects
     rec = projects.create(f"bench-{task['id']}")
     root = Path(rec["root"])
     _copy(task["dir"] / "repo", root)
     session = agent.create_session(rec["id"])
     run = agent.start_run(session, state, task["prompt"], mode="auto", model=model, effort=effort,
-                          verify=verify, review=review)
+                          verify=verify, review=review, attempts=attempts)
     q = run.subscribe()
     t0 = time.time()
     run.start()
@@ -205,7 +206,8 @@ def summarize(results: list[Result], meta: dict) -> str:
     ok = sum(r.passed for r in results)
     lines = [f"# Benchmark report", "",
              f"- model: `{meta.get('model') or 'default from config'}`" + (f" · effort `{meta['effort']}`" if meta.get("effort") else ""),
-             f"- verify gate: {'on' if meta.get('verify') else 'off'} · self-review: {'on' if meta.get('review') else 'off'}",
+             f"- verify gate: {'on' if meta.get('verify') else 'off'} · self-review: {'on' if meta.get('review') else 'off'}"
+             f" · parallel attempts: {meta.get('attempts', 1)}",
              f"- date: {meta.get('date')}", "",
              f"## Score: {ok}/{n} = {100 * ok / n:.0f}%" if n else "## Score: no tasks", ""]
     cats: dict[str, list[Result]] = {}
@@ -239,6 +241,7 @@ def main(argv=None) -> int:
     ap.add_argument("--repeat", type=int, default=1, help="attempts per task (score = share of passing attempts)")
     ap.add_argument("--no-verify", action="store_true", help="disable the verification gate")
     ap.add_argument("--no-review", action="store_true", help="disable the self-review pass")
+    ap.add_argument("--attempts", type=int, default=1, help="parallel attempts per task, best one kept (1-4)")
     ap.add_argument("--out", help="folder for report.md, results.json and the final project of each attempt")
     args = ap.parse_args(argv)
     if str(PLATFORM) not in sys.path:
@@ -266,14 +269,15 @@ def main(argv=None) -> int:
             for i in range(1, max(1, args.repeat) + 1):
                 print(f"→ {t['id']} (try {i}) …", flush=True)
                 r = run_task(t, state, model=args.model, effort=args.effort, verify=False if args.no_verify else None,
-                             review=False if args.no_review else None, attempt=i, keep=out / "projects")
+                             review=False if args.no_review else None, attempt=i, keep=out / "projects",
+                             attempts=args.attempts)
                 print(f"   {'PASS' if r.passed else 'FAIL'} {r.status} in {r.seconds}s, {r.tool_calls} tool calls", flush=True)
                 results.append(r)
     agent_cfg = state.cfg.get("agent", {})
     meta = {"model": args.model, "effort": args.effort,
             "verify": (not args.no_verify) and agent_cfg.get("verify", True),
             "review": (not args.no_review) and agent_cfg.get("review", True),
-            "date": time.strftime("%Y-%m-%d %H:%M"), "tasks": [t["id"] for t in tasks], "repeat": args.repeat}
+            "attempts": args.attempts, "date": time.strftime("%Y-%m-%d %H:%M"), "tasks": [t["id"] for t in tasks], "repeat": args.repeat}
     (out / "results.json").write_text(json.dumps({"meta": meta, "results": [asdict(r) for r in results]},
                                                  ensure_ascii=False, indent=1), "utf-8")
     report = summarize(results, meta)

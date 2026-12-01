@@ -21,6 +21,9 @@ from starlette.routing import Route
 
 from . import agent, projects
 from . import memory as memory_mod
+from . import extensions as ext
+from . import mcp as mcp_mod
+from . import search as search_mod
 from .projects import PathError
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
@@ -200,6 +203,33 @@ def routes(get_state):
         rec = _project(request, request.path_params["pid"])
         return JSONResponse({"deleted": memory_mod.delete(rec["id"], request.path_params["mid"])})
 
+    async def project_extensions(request, state):
+        from pathlib import Path as _P
+        rec = _project(request, request.path_params["pid"])
+        root = _P(rec["root"])
+        hooks, skipped = ext.load_hooks(root, _cfg(state), bool(rec.get("trusted_hooks")))
+        servers = _cfg(state).get("mcp_servers") or {}
+        mcp = []
+        if servers:
+            for srv in await asyncio.to_thread(mcp_mod.MANAGER.ensure, servers):
+                mcp.append({"name": srv.name, "tools": len(srv.tools), "trust": srv.trust, "error": srv.error})
+        return JSONResponse({
+            "commands": [{"name": n, "description": c["description"], "builtin": c["builtin"]} for n, c in ext.commands(root).items()],
+            "agents": [{"name": n, "description": a["description"], "tools": a["tools"]} for n, a in ext.custom_agents(root).items()],
+            "hooks": {"project_file": ext.project_hooks_file(root).is_file(), "trusted": bool(rec.get("trusted_hooks")),
+                      "active": {e: len(v) for e, v in hooks.items()}},
+            "mcp": mcp, "search": bool(search_mod.make_search(_cfg(state)))})
+
+    async def project_update(request, state):
+        rec = _project(request, request.path_params["pid"])
+        user = _user(request)
+        b = await _json(request)
+        if "trusted_hooks" in b:
+            if user and user.get("role") != "admin":
+                return _err("only admins can allow a project's hooks to run commands", 403)
+            rec = projects.set_flag(rec["id"], "trusted_hooks", bool(b["trusted_hooks"]))
+        return JSONResponse(rec)
+
     async def session_list(request, state):
         user = _user(request)
         mine = {p["id"] for p in projects.list_projects() if _owns(user, p)}
@@ -245,7 +275,14 @@ def routes(get_state):
         message = str(b.get("message", "")).strip()
         if not message or len(message) > 200_000:
             return _err("message must be 1-200000 characters")
-        run = agent.start_run(s, state, message, mode=str(b.get("mode", "ask")),
+        from pathlib import Path as _P
+        rec = _project(request, s.project_id)
+        expanded, cmd = ext.expand_command(_P(rec["root"]), message)
+        attempts = max(1, min(int(b.get("attempts") or 1), 4))
+        if attempts > 1 and str(b.get("mode")) != "auto":
+            return _err("المحاولات المتعددة بتحتاج الوضع «تلقائي بالكامل» لأن المحاولات بتشتغل بالتوازي من غير ما تستناك", 400)
+        run = agent.start_run(s, state, expanded, display=message if cmd else None, attempts=attempts,
+                              mode=str(b.get("mode", "ask")),
                               model=b.get("model") or None, effort=b.get("effort") or None,
                               verify=b.get("verify"), review=b.get("review"), auto_memory=b.get("memory"))
         q = run.subscribe()
@@ -290,6 +327,8 @@ def routes(get_state):
         Route(f"{P}/projects/{{pid}}/download", wrap(project_download)),
         Route(f"{P}/projects/{{pid}}/tree", wrap(project_tree)),
         Route(f"{P}/projects/{{pid}}/file", wrap(project_file)),
+        Route(f"{P}/projects/{{pid}}/extensions", wrap(project_extensions)),
+        Route(f"{P}/projects/{{pid}}", wrap(project_update), methods=["PATCH"]),
         Route(f"{P}/projects/{{pid}}/memory", wrap(memory_list)),
         Route(f"{P}/projects/{{pid}}/memory", wrap(memory_add), methods=["POST"]),
         Route(f"{P}/projects/{{pid}}/memory/{{mid}}", wrap(memory_edit), methods=["PATCH"]),

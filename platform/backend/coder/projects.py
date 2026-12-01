@@ -119,6 +119,18 @@ def create(name: str, path: str | None = None, allowed_roots: list[str] | None =
     return rec
 
 
+def set_flag(pid: str, key: str, value) -> dict:
+    if key not in ("trusted_hooks",):
+        raise PathError(f"unknown project setting {key!r}")
+    with _lock:
+        data = _load()
+        if pid not in data:
+            raise KeyError(pid)
+        data[pid][key] = value
+        _save(data)
+        return data[pid]
+
+
 def delete(pid: str) -> bool:
     with _lock:
         data = _load()
