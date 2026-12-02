@@ -1,0 +1,85 @@
+[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_ad_51ph8gz1/moe-q4.vzm: 0.5 MB, weights=q4g64 (0.1s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0825 max=0.0844 (blk.0.exp.5.w_down)
+...[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_head_k5lyt4g8/moe-q8.vzm: 0.8 MB, weights=q8g64 (0.0s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0059 max=0.0061 (blk.1.exp.3.w_up)
+..[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_kv_iwftwle0/moe-f32.vzm: 2.5 MB, weights=f32 (0.0s)
+...[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_safe_yiy4as6f/moe-q4.vzm: 0.5 MB, weights=q4g64 (0.1s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0825 max=0.0844 (blk.0.exp.5.w_down)
+vz_llm: checksum mismatch in layer 0 (attempt 1)
+vz_llm: checksum mismatch in layer 0 (attempt 1)
+vz_llm: checksum mismatch in layer 0 (attempt 2)
+...vz_llm: read of 4096 bytes at offset 65536 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 65536 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 77824 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 65536 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 65536 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 81920 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 65536 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 69632 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 86016 failed after 3 attempts
+vz_llm: read of 16384 bytes at offset 159744 failed after 3 attempts
+vz_llm: read of 20480 bytes at offset 139264 failed after 3 attempts
+...........[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_pf_zytw5nlm/moe-q4.vzm: 0.5 MB, weights=q4g64 (0.1s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0825 max=0.0844 (blk.0.exp.5.w_down)
+.[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_res_z0h5kihz/moe-q4.vzm: 0.5 MB, weights=q4g64 (0.1s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0825 max=0.0844 (blk.0.exp.5.w_down)
+[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_res_z0h5kihz/moe-f32.vzm: 2.5 MB, weights=f32 (0.0s)
+......[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_moe_gg2r1q3g/moe-f32.vzm: 2.5 MB, weights=f32 (0.0s)
+[verify] 69 tensors: checksums + bit-exact reconstruction, 0 failures; quantisation error vs source (rel RMS, informative) worst=0.0000  (0.0s)
+[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_moe_gg2r1q3g/moe-q4.vzm: 0.5 MB, weights=q4g64 (0.1s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0825 max=0.0844 (blk.0.exp.5.w_down)
+[verify] 69 tensors: checksums + bit-exact reconstruction, 0 failures; quantisation error vs source (rel RMS, informative) worst=0.0844 blk.0.exp.5.w_down (0.1s)
+Loading weights:   0%|          | 0/25 [00:00<?, ?it/s]Loading weights: 100%|██████████| 25/25 [00:00<00:00, 1732.10it/s]
+....[import] qwen2: 26 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_tiny_gmifuase/tiny-f32.vzm: 1.5 MB, weights=f32 (0.0s)
+[verify] 26 tensors: checksums + bit-exact reconstruction, 0 failures; quantisation error vs source (rel RMS, informative) worst=0.0000  (0.0s)
+[import] qwen2: 26 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_tiny_gmifuase/tiny-q8.vzm: 0.4 MB, weights=q8g64 (0.0s)
+[import] quantisation error (rel RMS) over 15 matrices: mean=0.0059 max=0.0061 (blk.0.wk)
+[verify] 26 tensors: checksums + bit-exact reconstruction, 0 failures; quantisation error vs source (rel RMS, informative) worst=0.0061 blk.0.wk (0.0s)
+Loading weights:   0%|          | 0/26 [00:00<?, ?it/s]Loading weights: 100%|██████████| 26/26 [00:00<00:00, 3051.09it/s]
+......[import] olmo: 16 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vz_olmo_ah9dp91l/olmo-f32.vzm: 1.7 MB, weights=f32 (0.0s)
+[verify] 16 tensors: checksums + bit-exact reconstruction, 0 failures; quantisation error vs source (rel RMS, informative) worst=0.0000  (0.0s)
+Loading weights:   0%|          | 0/16 [00:00<?, ?it/s]Loading weights: 100%|██████████| 16/16 [00:00<00:00, 4535.61it/s]
+.
+----------------------------------------------------------------------
+Ran 40 tests in 5.601s
+
+OK

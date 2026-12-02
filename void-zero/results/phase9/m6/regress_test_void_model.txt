@@ -1,0 +1,10 @@
+test_failure_recovery (__main__.TestVoidModel.test_failure_recovery) ... ok
+test_greedy_generation_identical (__main__.TestVoidModel.test_greedy_generation_identical) ... ok
+test_logits_every_step_three_domains (__main__.TestVoidModel.test_logits_every_step_three_domains) ... ok
+test_memory_accounting (__main__.TestVoidModel.test_memory_accounting) ... ok
+test_perplexity_identical (__main__.TestVoidModel.test_perplexity_identical) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 58.431s
+
+OK

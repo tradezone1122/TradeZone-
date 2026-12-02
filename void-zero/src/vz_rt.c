@@ -173,6 +173,34 @@ static double imm_double(const vzx_inst *in, int k) { double d; memcpy(&d, &in->
 
 static int exec(rt_ctx *c, uint32_t first, uint32_t count);
 
+typedef struct {
+    rt_ctx *c;
+    const vzx_inst *in;
+    float *arena;
+    size_t per_row;
+    const int *st0, *tok, *needed;
+    const float *xn;
+    int d, nregs;
+    uint32_t r0, rn;
+} region_job;
+
+/* run the dispatch region for the ci-th needed expert on its gathered rows, in private register storage */
+static int region_one(const region_job *j, int ci) {
+    vz_rt *rt = j->c->rt;
+    void **b = malloc(sizeof(void *) * j->nregs);
+    memcpy(b, j->c->buf, sizeof(void *) * j->nregs);
+    const int n = j->st0[ci + 1] - j->st0[ci];
+    size_t off = 0;
+    for (int r = 0; r < j->nregs; r++)
+        if (is_region_reg(&rt->regs[r])) { b[r] = j->arena + j->per_row * (size_t)j->st0[ci] + off * n; off += rt->regs[r].cols; }
+    float *X = b[j->in->o[4]];
+    for (int k = 0; k < n; k++) memcpy(X + (size_t)k * j->d, j->xn + (size_t)j->tok[j->st0[ci] + k] * j->d, sizeof(float) * j->d);
+    rt_ctx cc = {rt, b, n, j->needed[ci]};
+    const int r = exec(&cc, j->r0, j->rn);
+    free(b);
+    return r;
+}
+
 static int op_dsp(rt_ctx *c, const vzx_inst *in) {
     vz_rt *rt = c->rt;
     const int T = rt->T, K = rt->topk;
@@ -223,21 +251,16 @@ static int op_dsp(rt_ctx *c, const vzx_inst *in) {
     float *arena = malloc(sizeof(float) * (per_row * (size_t)(na ? na : 1)));
     int rc = 0;
     const int par = rt->par && T <= 16 && nneed > 1;
-    #pragma omp parallel for schedule(dynamic, 1) if (par)
-    for (int ci = 0; ci < nneed; ci++) {
-        if (rc) continue;
-        void **b = malloc(sizeof(void *) * nregs);
-        memcpy(b, c->buf, sizeof(void *) * nregs);
-        const int n = st0[ci + 1] - st0[ci];
-        size_t off = 0;
-        for (int r = 0; r < nregs; r++)
-            if (is_region_reg(&rt->regs[r])) { b[r] = arena + per_row * (size_t)st0[ci] + off * n; off += rt->regs[r].cols; }
-        float *X = b[in->o[4]];
-        for (int j = 0; j < n; j++) memcpy(X + (size_t)j * d, xn + (size_t)tok[st0[ci] + j] * d, sizeof(float) * d);
-        rt_ctx cc = {rt, b, n, needed[ci]};
-        const int r = exec(&cc, r0, rn);
-        if (r) rc = r;
-        free(b);
+    /* serial: each region's kernels use all threads (row-parallel), as vz_llm with expert-parallel off.
+     * parallel: one expert per thread with single-threaded kernels (nested regions are serialised). Note that an
+     * OpenMP "parallel if(0)" region would still make the kernels nested -> single-threaded, so the serial path
+     * must not open a parallel region at all. */
+    region_job job = {c, in, arena, per_row, st0, tok, needed, xn, d, nregs, r0, rn};
+    if (par) {
+        #pragma omp parallel for schedule(dynamic, 1)
+        for (int ci = 0; ci < nneed; ci++) { const int r = region_one(&job, ci); if (r) rc = r; }
+    } else {
+        for (int ci = 0; ci < nneed && !rc; ci++) rc = region_one(&job, ci);
     }
     if (!rc)                                               /* ordered reduction: expert by expert */
         for (int ci = 0; ci < nneed; ci++) {

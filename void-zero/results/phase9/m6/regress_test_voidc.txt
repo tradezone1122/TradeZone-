@@ -1,0 +1,14 @@
+test_bank_region_must_be_executable_by_bank (__main__.TestCompiler.test_bank_region_must_be_executable_by_bank) ... ok
+test_compiled_equals_hand_assembled_and_kernels (__main__.TestCompiler.test_compiled_equals_hand_assembled_and_kernels) ... ok
+test_fusion_dce_regalloc (__main__.TestCompiler.test_fusion_dce_regalloc) ... ok
+test_moe_program_compiles_with_bank_placement (__main__.TestCompiler.test_moe_program_compiles_with_bank_placement) ... ok
+test_type_errors (__main__.TestCompiler.test_type_errors) ... ok
+test_unroll_and_inline (__main__.TestCompiler.test_unroll_and_inline) ... ok
+test_lexer (__main__.TestFrontEnd.test_lexer) ... ok
+test_parser_structure (__main__.TestFrontEnd.test_parser_structure) ... ok
+test_syntax_errors_have_positions (__main__.TestFrontEnd.test_syntax_errors_have_positions) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 4.467s
+
+OK
