@@ -5,14 +5,14 @@
 // collect RESULT packets -> compare. Also sends one unknown-type packet and one illegal CMD (must answer DONE err=1).
 // Prints "RESULT pass= fail= cycles=<total> compute=<first CMD .. last DONE>".
 `timescale 1ns/1ps
-module tb_cluster;
+module tb_cluster #(parameter int EPI = 0);   // EPI != 0: on-tile epilogue, fp32 RESULT per row (H1.2)
     localparam int FW = 556, MAXNT = 8;
     logic clk = 0, rst_n = 0;
     always #1 clk = ~clk;
     logic hv = 0, hr, ev, er; logic [FW-1:0] hf = '0, ef; logic [MAXNT*16-1:0] perr;
     int nt;
 
-    vz_cluster #(.NT(4), .FW(FW)) dut (.clk(clk), .rst_n(rst_n), .host_inj_valid(hv), .host_inj_flit(hf),
+    vz_cluster #(.NT(4), .FW(FW), .EPI(EPI)) dut (.clk(clk), .rst_n(rst_n), .host_inj_valid(hv), .host_inj_flit(hf),
         .host_inj_ready(hr), .host_ej_valid(ev), .host_ej_flit(ef), .host_ej_ready(er), .proto_err(perr[4*16-1:0]));
 
     logic [551:0] pk  [0:65535];
@@ -52,13 +52,16 @@ module tb_cluster;
         $readmemh({dir, "/rdbk.hex"}, rdn);
         #5 rst_n = 1;
         for (int i = 0; i < np; i++) begin
-            if (pk[i][547:544] == 4'd3 && t_first_cmd < 0) t_first_cmd = cyc;
+            if (pk[i][547:544] == 4'd3 && t_first_cmd < 0) t_first_cmd = cyc;   // note: EPI metadata precedes the CMDs
             send(pk[i][551:548], pk[i][547:544], pk[i][543:512], pk[i][511:0]);
         end
         while (n_done < nt) @(negedge clk);
         // robustness: unknown packet type (consumed, counted) and an illegal opcode (DONE with err 1)
         send(4'd1, 4'd15, 0, '0);
         send(4'd2, 4'd3, 0, 512'(44'h9_0000_0001_01));
+        // H1.2: an epilogue-metadata packet that must be dropped and counted at tile 2: with EPI = 0 the type is
+        // unknown; with EPI != 0 its address is >= 2^16
+        if (EPI == 0) send(4'd2, 4'd8, 0, '0); else send(4'd2, 4'd7, 32'h0001_0000, '0);
         while (n_done < nt + 1) @(negedge clk);
         // read back
         n_rd = 0;
@@ -71,8 +74,9 @@ module tb_cluster;
         end
         if (bad_done != 1) $display("PROTO FAIL: %0d DONE packets with error (expected exactly 1)", bad_done);
         if (perr[15:0] != 1) $display("PROTO FAIL: tile 1 protocol error count %0d (expected 1)", perr[15:0]);
+        if (perr[31:16] != 1) $display("PROTO FAIL: tile 2 protocol error count %0d (expected 1)", perr[31:16]);
         $display("RESULT pass=%0d fail=%0d cycles=%0d compute=%0d proto=%0d", pass_n,
-                 fail_n + (bad_done != 1) + (perr[15:0] != 1), cyc, t_last_done - t_first_cmd, perr[15:0]);
+                 fail_n + (bad_done != 1) + (perr[15:0] != 1) + (perr[31:16] != 1), cyc, t_last_done - t_first_cmd, perr[15:0]);
         $finish;
     end
     initial begin #400000000 $display("RESULT TIMEOUT"); $finish; end

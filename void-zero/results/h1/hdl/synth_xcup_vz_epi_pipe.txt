@@ -1,0 +1,107 @@
+
+6. Printing statistics.
+
+=== vz_epi_pipe ===
+
+   Number of wires:                132
+   Number of wire bits:            628
+   Number of public wires:          26
+   Number of public wire bits:     356
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                325
+     BUFG                            1
+     FDCE                           27
+     IBUF                          145
+     INV                            27
+     LUT2                            3
+     LUT3                           64
+     OBUF                           44
+     SRL16E                         10
+     vz_epi_prod                     1
+     vz_fadd_pipe                    3
+
+=== vz_epi_prod ===
+
+   Number of wires:                489
+   Number of wire bits:           4599
+   Number of public wires:          15
+   Number of public wire bits:     450
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1356
+     CARRY4                        129
+     DSP48E2                         6
+     FDRE                          277
+     FDSE                           43
+     INV                            64
+     LUT1                           28
+     LUT2                          206
+     LUT3                          292
+     LUT4                           72
+     LUT5                           65
+     LUT6                          118
+     MUXF7                          40
+     MUXF8                          11
+     MUXF9                           5
+
+=== vz_fadd_pipe ===
+
+   Number of wires:                795
+   Number of wire bits:           2733
+   Number of public wires:          13
+   Number of public wire bits:     334
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1468
+     CARRY4                         42
+     FDRE                          231
+     FDSE                            1
+     INV                            43
+     LUT1                           18
+     LUT2                          278
+     LUT3                          182
+     LUT4                          164
+     LUT5                           59
+     LUT6                          126
+     MUXF7                         219
+     MUXF8                          95
+     MUXF9                          10
+
+=== design hierarchy ===
+
+   vz_epi_pipe                       1
+     vz_epi_prod                     1
+     vz_fadd_pipe                    3
+
+   Number of wires:               3006
+   Number of wire bits:          13426
+   Number of public wires:          80
+   Number of public wire bits:    1808
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               6081
+     BUFG                            1
+     CARRY4                        255
+     DSP48E2                         6
+     FDCE                           27
+     FDRE                          970
+     FDSE                           46
+     IBUF                          145
+     INV                           220
+     LUT1                           82
+     LUT2                         1043
+     LUT3                          902
+     LUT4                          564
+     LUT5                          242
+     LUT6                          496
+     MUXF7                         697
+     MUXF8                         296
+     MUXF9                          35
+     OBUF                           44
+     SRL16E                         10
+

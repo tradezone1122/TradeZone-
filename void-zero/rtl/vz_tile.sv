@@ -25,6 +25,17 @@
 //   acc = sum_g dot_g * (s_g * sx_g),  off = sum_g m_g * xs_g  (sequential, group 0 first),  y = acc + off
 // The result of row r is at {lane = r % LANES, word = r / LANES} (rows/LANES words instead of rows*groups/LANES).
 // EPI = 0 keeps the integer-dot behaviour above unchanged (wr_meta writes are then ignored).
+//
+// EPI = 2 (H1.1): same memory map, commands, errors, results and bit-identical values as EPI = 1, with the pipelined
+// epilogue rtl/vz_epi_pipe.sv (at most one fp32 multiply or one adder stage per register-to-register path). Its
+// accumulator loop has a latency of IL = 3, so the issue order interleaves IL row blocks per group:
+//   for each chunk of IL row blocks: for g in 0..groups-1: for k in 0..IL-1: (row block chunk*IL + k, group g)
+// Row blocks beyond ceil(rows / LANES) in the last chunk are issued as bubbles (no memory effect, no result).
+// Cycles: ceil(ceil(rows / LANES) / IL) * IL * groups + pipeline latency.
+//
+// stall (H1.1, all EPI modes): 1 freezes the compute pipeline (issue, memory reads, lanes, epilogue, completion
+// tracking); cmd_ready is 0 while stalled. The write port, its error checks, the read port and perf_cycles (which
+// counts every busy cycle, stalled or not) are not affected. stall = 0 gives exactly the previous behaviour.
 module vz_tile #(
     parameter int EPI     = 0,
     parameter int LANES   = 4,
@@ -34,6 +45,7 @@ module vz_tile #(
 ) (
     input  logic               clk,
     input  logic               rst_n,
+    input  logic               stall,
     // write port (DMA target)
     input  logic               wr_valid,
     input  logic               wr_sel,
@@ -58,6 +70,9 @@ module vz_tile #(
 );
     localparam int LB = (LANES > 1) ? $clog2(LANES) : 1;
     localparam logic [3:0] OP_NOP = 4'd0, OP_QMV = 4'd1, OP_CLRERR = 4'd2;
+    localparam int IL = 3;                         // EPI = 2 row interleave (= vz_epi_pipe accumulator latency)
+    logic en;
+    assign en = !stall;
 
     // ---------------------------------------------------------------- memories
     logic [255:0]        bank   [LANES][2**BANK_AW];
@@ -90,9 +105,19 @@ module vz_tile #(
     logic [7:0]         g, groups_r;
     logic [16:0]        rb;
     logic [15:0]        rows_r, wbase_r;
-    logic [3:0]         inflight;              // issued but not yet written (pipeline depth 3)
+    logic [4:0]         inflight;              // issued but not yet completed (pipeline depth <= 12)
+    // EPI = 2 issue state: chunk base row block / address, k = row block within the chunk, koff = k * groups
+    logic [16:0]        crb, rb_count_r;
+    logic [15:0]        cbase, koff;
+    logic [1:0]         ik;
+    logic [16:0]        irb;                   // row block of the slot being issued
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic [15:0]        iaddr;                 // bank word of the slot being issued (low BANK_AW bits used)
+    /* verilator lint_on UNUSEDSIGNAL */
+    logic               islot;                 // slot carries a real row block (EPI = 2 bubbles: 0)
+    logic               last_slot;
 
-    assign cmd_ready = !busy;
+    assign cmd_ready = !busy && en;
     assign busy      = issuing || (inflight != 0);
 
     // pipeline stage 0 -> 1: memory read (registered), stage 1 -> 3: lanes
@@ -107,47 +132,85 @@ module vz_tile #(
     logic [LANES-1:0]         s2_mask, s3_mask;
     logic                     s1_first, s2_first, s3_first, s1_last, s2_last, s3_last;   // group 0 / last group
     logic [OUT_AW-1:0]        s1_rb, s2_rb, s3_rb;                                        // row block (EPI result word)
+    logic                     s1_slot, s2_slot, s3_slot;                                  // EPI = 2: not a bubble
+
+    generate
+        if (EPI == 2) begin : g_iss2
+            assign irb       = crb + 17'(ik);
+            assign iaddr     = cbase + koff + 16'(g);
+            assign islot     = irb < rb_count_r;
+            assign last_slot = (g + 1 == groups_r) && (32'(ik) == IL - 1) && (crb + 17'(IL) >= rb_count_r);
+            /* verilator lint_off UNUSEDSIGNAL */
+            logic unused_iss;
+            assign unused_iss = (^total) ^ (^wbase_r);
+            /* verilator lint_on UNUSEDSIGNAL */
+        end else begin : g_iss
+            assign irb       = rb;
+            assign iaddr     = wbase_r + idx[15:0];
+            assign islot     = 1'b1;
+            assign last_slot = (idx + 1 == total);
+            /* verilator lint_off UNUSEDSIGNAL */
+            logic unused_iss;
+            assign unused_iss = (^rb_count_r) ^ (^crb) ^ (^cbase) ^ (^koff) ^ (^ik);
+            /* verilator lint_on UNUSEDSIGNAL */
+        end
+    endgenerate
 
     logic [LANES-1:0] mask_now;
     always_comb
-        for (int l = 0; l < LANES; l++) mask_now[l] = (32'(rb) * LANES + l) < 32'(rows_r);
+        for (int l = 0; l < LANES; l++) mask_now[l] = (32'(irb) * LANES + l) < 32'(rows_r);
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             issuing <= 1'b0; idx <= '0; total <= '0; g <= '0; rb <= '0; groups_r <= '0; rows_r <= '0; wbase_r <= '0;
             err_code <= 4'd0; s1_valid <= 1'b0; s1_idx <= '0; s1_mask <= '0;
-            s1_first <= 1'b0; s1_last <= 1'b0; s1_rb <= '0;
+            s1_first <= 1'b0; s1_last <= 1'b0; s1_rb <= '0; s1_slot <= 1'b0;
+            crb <= '0; rb_count_r <= '0; cbase <= '0; koff <= '0; ik <= '0;
         end else begin
-            s1_valid <= 1'b0;
+            if (en) s1_valid <= 1'b0;
             if (cmd_valid && cmd_ready) begin
                 if (cmd_err != 0)               err_code <= cmd_err;
                 else if (cmd_op == OP_CLRERR)   err_code <= 4'd0;
                 else if (cmd_op == OP_QMV) begin
                     issuing <= 1'b1; idx <= '0; total <= n_issue; g <= '0; rb <= '0;
                     groups_r <= cmd_groups; rows_r <= cmd_rows; wbase_r <= cmd_wbase;
+                    crb <= '0; rb_count_r <= rb_count; cbase <= cmd_wbase; koff <= '0; ik <= '0;
                 end
             end
             if (wr_valid && busy)             err_code <= 4'd6;
             else if (wr_valid && !wr_in_range) err_code <= 4'd7;
-            if (issuing) begin
+            if (issuing && en) begin
                 s1_valid <= 1'b1;
                 s1_idx   <= idx[OUT_AW-1:0];
                 s1_mask  <= mask_now;
                 s1_first <= (g == 0);
                 s1_last  <= (g + 1 == groups_r);
-                s1_rb    <= rb[OUT_AW-1:0];
-                if (idx + 1 == total) issuing <= 1'b0;
+                s1_rb    <= irb[OUT_AW-1:0];
+                s1_slot  <= islot;
+                if (last_slot) issuing <= 1'b0;
                 idx <= idx + 1;
-                if (g + 1 == groups_r) begin g <= '0; rb <= rb + 1; end else g <= g + 1;
+                if (EPI == 2) begin
+                    if (32'(ik) == IL - 1) begin
+                        ik <= '0; koff <= '0;
+                        if (g + 1 == groups_r) begin
+                            g <= '0; crb <= crb + 17'(IL); cbase <= cbase + 16'(IL) * 16'(groups_r);
+                        end else g <= g + 1;
+                    end else begin
+                        ik <= ik + 2'd1; koff <= koff + 16'(groups_r);
+                    end
+                end else begin
+                    if (g + 1 == groups_r) begin g <= '0; rb <= rb + 1; end else g <= g + 1;
+                end
             end
         end
     end
 
     // synchronous memory reads for the issue (one word per lane bank + one activation word)
-    always_ff @(posedge clk) begin
-        for (int l = 0; l < LANES; l++) s1_codes[l] <= bank[l][BANK_AW'(wbase_r + idx[15:0])];
-        s1_act <= actbuf[ACT_AW'(g)];
-    end
+    always_ff @(posedge clk)
+        if (en) begin
+            for (int l = 0; l < LANES; l++) s1_codes[l] <= bank[l][BANK_AW'(iaddr)];
+            s1_act <= actbuf[ACT_AW'(g)];
+        end
 
     // host / DMA writes (ignored while busy: hazard, error 6; or out of range: error 7)
     always_ff @(posedge clk) begin
@@ -161,16 +224,17 @@ module vz_tile #(
     genvar gl;
     generate
         for (gl = 0; gl < LANES; gl++) begin : lanes
-            vz_qmv_lane u_lane (.clk(clk), .rst_n(rst_n), .in_valid(s1_valid), .codes(s1_codes[gl]), .act(s1_act),
+            vz_qmv_lane u_lane (.clk(clk), .rst_n(rst_n), .en(en), .in_valid(s1_valid), .codes(s1_codes[gl]), .act(s1_act),
                                 .out_valid(lane_ov[gl]), .dot(lane_dot[gl]));
         end
     endgenerate
 
     // index / mask follow the lane pipeline (2 stages)
-    always_ff @(posedge clk) begin
-        s2_idx <= s1_idx; s2_mask <= s1_mask; s2_first <= s1_first; s2_last <= s1_last; s2_rb <= s1_rb;
-        s3_idx <= s2_idx; s3_mask <= s2_mask; s3_first <= s2_first; s3_last <= s2_last; s3_rb <= s2_rb;
-    end
+    always_ff @(posedge clk)
+        if (en) begin
+            s2_idx <= s1_idx; s2_mask <= s1_mask; s2_first <= s1_first; s2_last <= s1_last; s2_rb <= s1_rb; s2_slot <= s1_slot;
+            s3_idx <= s2_idx; s3_mask <= s2_mask; s3_first <= s2_first; s3_last <= s2_last; s3_rb <= s2_rb; s3_slot <= s2_slot;
+        end
 
     // result write-back + in-flight tracking + done pulse + cycle counter
     logic wb, cpl;                                // cpl: one completion per issued (row block, group)
@@ -185,10 +249,10 @@ module vz_tile #(
             inflight <= '0; done <= 1'b0; perf_cycles <= '0;
         end else begin
             done <= 1'b0;
-            inflight <= inflight + 4'(issuing) - 4'(cpl);
+            if (en) inflight <= inflight + 5'(issuing) - 5'(cpl);
             if (cmd_valid && cmd_ready && cmd_op == OP_QMV && cmd_err == 0) perf_cycles <= '0;
             else if (busy) perf_cycles <= perf_cycles + 1;
-            if (cpl && !issuing && inflight == 1) done <= 1'b1;
+            if (en && cpl && !issuing && inflight == 1) done <= 1'b1;
         end
     end
 
@@ -203,15 +267,15 @@ module vz_tile #(
             for (go = 0; go < LANES; go++) begin : obuf
                 logic signed [31:0] mem [2**OUT_AW];
                 always_ff @(posedge clk) begin
-                    if (wb && s3_mask[go]) mem[s3_idx] <= lane_dot[go];
+                    if (en && wb && s3_mask[go]) mem[s3_idx] <= lane_dot[go];
                     rd_lane[go] <= mem[rd_addr[OUT_AW-1:0]];
                 end
             end
             /* verilator lint_off UNUSEDSIGNAL */
             logic unused_epi;
-            assign unused_epi = wr_meta ^ s3_first ^ s3_last ^ (^s3_rb);
+            assign unused_epi = wr_meta ^ s3_first ^ s3_last ^ (^s3_rb) ^ s3_slot;
             /* verilator lint_on UNUSEDSIGNAL */
-        end else begin : g_epi
+        end else if (EPI == 1) begin : g_epi
             // scale/min per bank word, sx/xs per activation group, read in the same cycle as codes / activations
             logic [63:0] s1_am, s2_am, s3_am;
             logic [31:0] s1_wm [LANES];
@@ -220,9 +284,11 @@ module vz_tile #(
             logic [63:0] ameta [2**ACT_AW];
             always_ff @(posedge clk) begin
                 if (wr_valid && wr_meta && wr_sel && !busy && wr_in_range) ameta[wr_addr[ACT_AW-1:0]] <= wr_data[63:0];
-                s1_am <= ameta[ACT_AW'(g)];
-                s2_am <= s1_am; s3_am <= s2_am;
-                for (int l = 0; l < LANES; l++) begin s2_wm[l] <= s1_wm[l]; s3_wm[l] <= s2_wm[l]; end
+                if (en) begin
+                    s1_am <= ameta[ACT_AW'(g)];
+                    s2_am <= s1_am; s3_am <= s2_am;
+                    for (int l = 0; l < LANES; l++) begin s2_wm[l] <= s1_wm[l]; s3_wm[l] <= s2_wm[l]; end
+                end
             end
             logic e1_valid;
             logic e1_first, e1_last;
@@ -230,7 +296,7 @@ module vz_tile #(
             logic [LANES-1:0]  e1_mask;
             always_ff @(posedge clk or negedge rst_n) begin
                 if (!rst_n) begin e1_valid <= 1'b0; e1_first <= 1'b0; e1_last <= 1'b0; e1_rb <= '0; e1_mask <= '0; end
-                else begin e1_valid <= wb; e1_first <= s3_first; e1_last <= s3_last; e1_rb <= s3_rb; e1_mask <= s3_mask; end
+                else if (en) begin e1_valid <= wb; e1_first <= s3_first; e1_last <= s3_last; e1_rb <= s3_rb; e1_mask <= s3_mask; end
             end
             assign cpl = e1_valid;
             for (go = 0; go < LANES; go++) begin : obuf
@@ -238,21 +304,62 @@ module vz_tile #(
                 always_ff @(posedge clk) begin
                     if (wr_valid && wr_meta && !wr_sel && !busy && wr_in_range && 32'(wr_addr[BANK_AW +: LB]) == go)
                         wmeta[wr_addr[BANK_AW-1:0]] <= wr_data[31:0];
-                    s1_wm[go] <= wmeta[BANK_AW'(wbase_r + idx[15:0])];
+                    if (en) s1_wm[go] <= wmeta[BANK_AW'(iaddr)];
                 end
                 // epilogue datapath of this lane (rtl/vz_epi_lane.sv)
                 logic [31:0] y_n;
-                vz_epi_lane u_epi (.clk(clk), .in_valid(wb), .dot(lane_dot[go]), .wmeta(s3_wm[go]), .ameta(s3_am),
+                vz_epi_lane u_epi (.clk(clk), .en(en), .in_valid(wb), .dot(lane_dot[go]), .wmeta(s3_wm[go]), .ameta(s3_am),
                                    .acc_valid(e1_valid), .first(e1_first), .y(y_n));
                 logic [31:0] mem [2**OUT_AW];
                 always_ff @(posedge clk) begin
-                    if (e1_valid && e1_last && e1_mask[go]) mem[e1_rb] <= y_n;
+                    if (en && e1_valid && e1_last && e1_mask[go]) mem[e1_rb] <= y_n;
                     rd_lane[go] <= mem[rd_addr[OUT_AW-1:0]];
                 end
             end
             /* verilator lint_off UNUSEDSIGNAL */
             logic unused_idx;
-            assign unused_idx = ^s3_idx;
+            assign unused_idx = ^s3_idx ^ s3_slot;
+            /* verilator lint_on UNUSEDSIGNAL */
+        end else begin : g_epi2
+            // EPI = 2: pipelined epilogue (rtl/vz_epi_pipe.sv), row-interleaved issue order (see header)
+            logic [63:0] s1_am, s2_am, s3_am;
+            logic [31:0] s1_wm [LANES];
+            logic [31:0] s2_wm [LANES];
+            logic [31:0] s3_wm [LANES];
+            logic [63:0] ameta [2**ACT_AW];
+            always_ff @(posedge clk) begin
+                if (wr_valid && wr_meta && wr_sel && !busy && wr_in_range) ameta[wr_addr[ACT_AW-1:0]] <= wr_data[63:0];
+                if (en) begin
+                    s1_am <= ameta[ACT_AW'(g)];
+                    s2_am <= s1_am; s3_am <= s2_am;
+                    for (int l = 0; l < LANES; l++) begin s2_wm[l] <= s1_wm[l]; s3_wm[l] <= s2_wm[l]; end
+                end
+            end
+            logic [LANES-1:0] tok_o;
+            assign cpl = tok_o[0];                       // all lanes run in lock-step
+            for (go = 0; go < LANES; go++) begin : obuf
+                logic [31:0] wmeta [2**BANK_AW];
+                always_ff @(posedge clk) begin
+                    if (wr_valid && wr_meta && !wr_sel && !busy && wr_in_range && 32'(wr_addr[BANK_AW +: LB]) == go)
+                        wmeta[wr_addr[BANK_AW-1:0]] <= wr_data[31:0];
+                    if (en) s1_wm[go] <= wmeta[BANK_AW'(iaddr)];
+                end
+                logic [31:0]       y_o;
+                logic              v_o;
+                logic [OUT_AW:0]   tag_o;                // {row of this lane valid, row block}
+                vz_epi_pipe #(.TW(OUT_AW + 1)) u_epi (
+                    .clk(clk), .rst_n(rst_n), .en(en), .tok_in(wb), .in_valid(s3_slot & s3_mask[go]),
+                    .first(s3_first), .last(s3_last), .tag({s3_mask[go], s3_rb}), .dot(lane_dot[go]),
+                    .wmeta(s3_wm[go]), .ameta(s3_am), .tok_out(tok_o[go]), .out_valid(v_o), .out_tag(tag_o), .y(y_o));
+                logic [31:0] mem [2**OUT_AW];
+                always_ff @(posedge clk) begin
+                    if (en && v_o && tag_o[OUT_AW]) mem[tag_o[OUT_AW-1:0]] <= y_o;
+                    rd_lane[go] <= mem[rd_addr[OUT_AW-1:0]];
+                end
+            end
+            /* verilator lint_off UNUSEDSIGNAL */
+            logic unused_idx;
+            assign unused_idx = ^s3_idx ^ (^tok_o[LANES-1:1]);
             /* verilator lint_on UNUSEDSIGNAL */
         end
     endgenerate

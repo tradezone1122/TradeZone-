@@ -1,0 +1,31 @@
+
+6. Printing statistics.
+
+=== vz_epi_lane ===
+
+   Number of wires:               2868
+   Number of wire bits:          12915
+   Number of public wires:          66
+   Number of public wire bits:    1335
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               5046
+     BUFG                            1
+     CARRY4                        255
+     DSP48E2                         6
+     FDRE                          110
+     FDSE                           18
+     IBUF                          133
+     INV                           171
+     LUT1                          157
+     LUT2                          999
+     LUT3                          935
+     LUT4                          290
+     LUT5                          331
+     LUT6                          582
+     MUXF7                         634
+     MUXF8                         280
+     MUXF9                         112
+     OBUF                           32
+

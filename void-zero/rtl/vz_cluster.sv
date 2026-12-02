@@ -2,7 +2,7 @@
 // Node 0 = host port (exposed), nodes 1..NT = vz_tile_node. Research prototype: no clocking/reset/power domains,
 // no external memory controller (the host port stands in for DMA from external memory).
 module vz_cluster #(
-    parameter int NT = 4, parameter int FW = 556,
+    parameter int NT = 4, parameter int FW = 556, parameter int EPI = 0,   // EPI: tile epilogue mode (vz_tile)
     parameter int LANES = 4, parameter int BANK_AW = 11, parameter int ACT_AW = 6, parameter int OUT_AW = 10
 ) (
     input  logic          clk,
@@ -31,7 +31,7 @@ module vz_cluster #(
     genvar t;
     generate
         for (t = 1; t <= NT; t++) begin : tiles
-            vz_tile_node #(.ID(t), .FW(FW), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW)) u_node (
+            vz_tile_node #(.ID(t), .FW(FW), .EPI(EPI), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW)) u_node (
                 .clk(clk), .rst_n(rst_n), .ej_valid(ej_valid[t]), .ej_flit(ej_flit[t*FW +: FW]), .ej_ready(ej_ready[t]),
                 .inj_valid(inj_valid[t]), .inj_flit(inj_flit[t*FW +: FW]), .inj_ready(inj_ready[t]),
                 .proto_err(proto_err[(t-1)*16 +: 16]));

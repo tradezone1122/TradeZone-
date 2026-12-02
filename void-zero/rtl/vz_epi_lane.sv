@@ -5,6 +5,7 @@
 // Arithmetic: rtl/vz_fp32.svh (IEEE binary32, round to nearest even, flush-to-zero). Reference: tools/vz_hdl.py epilogue_ref.
 module vz_epi_lane (
     input  logic               clk,
+    input  logic               en,         // 0 = stall
     input  logic               in_valid,
     input  logic signed [31:0] dot,
     input  logic [31:0]        wmeta,      // {min f16, scale f16}
@@ -16,13 +17,13 @@ module vz_epi_lane (
     `include "vz_fp32.svh"
     logic [31:0] t_r, q_r, acc, off, acc_n, off_n;
     always_ff @(posedge clk)
-        if (in_valid) begin
+        if (en && in_valid) begin
             t_r <= fp_mul(i2f(dot), fp_mul(f16_to_f32(wmeta[15:0]), ameta[31:0]));
             q_r <= fp_mul(f16_to_f32(wmeta[31:16]), ameta[63:32]);
         end
     assign acc_n = first ? t_r : fp_add(acc, t_r);
     assign off_n = first ? q_r : fp_add(off, q_r);
     always_ff @(posedge clk)
-        if (acc_valid) begin acc <= acc_n; off <= off_n; end
+        if (en && acc_valid) begin acc <= acc_n; off <= off_n; end
     assign y = fp_add(acc_n, off_n);
 endmodule

@@ -1,0 +1,18 @@
+# VOID ZERO — Quartus flow skeleton TEMPLATE (H1.5). NEVER RUN in this repository (no tools, no board).
+# usage: quartus_sh -t build.tcl.template <family> <device> <top> <sdc>
+load_package flow
+set family [lindex $argv 0]; set device [lindex $argv 1]; set top [lindex $argv 2]; set sdc [lindex $argv 3]
+set here [file dirname [info script]]
+set rtl  [file normalize $here/../../rtl]
+project_new vz_board -overwrite
+set_global_assignment -name FAMILY $family
+set_global_assignment -name DEVICE $device
+set_global_assignment -name TOP_LEVEL_ENTITY $top
+set_global_assignment -name SEARCH_PATH $rtl
+foreach f [split [string trim [read [open $here/../sources.f]]] "\n"] {
+    set_global_assignment -name SYSTEMVERILOG_FILE $rtl/$f
+}
+# board top + vendor IP — board specific: @@BOARD_TOP_SOURCES@@
+set_parameter -name EPI 2
+set_global_assignment -name SDC_FILE $sdc
+execute_flow -compile

@@ -9,6 +9,7 @@
 module vz_qmv_lane (
     input  logic                clk,
     input  logic                rst_n,
+    input  logic                en,            // 0 = stall (all registers hold), H1.1
     input  logic                in_valid,
     input  logic [255:0]        codes,
     input  logic [511:0]        act,
@@ -28,7 +29,7 @@ module vz_qmv_lane (
         if (!rst_n) begin
             v1 <= 1'b0;
             for (p = 0; p < 32; p = p + 1) part[p] <= '0;
-        end else begin
+        end else if (en) begin
             v1 <= in_valid;
             for (b = 0; b < 4; b = b + 1)
                 for (p = 0; p < 8; p = p + 1) begin
@@ -51,7 +52,7 @@ module vz_qmv_lane (
         if (!rst_n) begin
             out_valid <= 1'b0;
             dot <= '0;
-        end else begin
+        end else if (en) begin
             out_valid <= v1;
             dot <= 32'(plane[0]) + (32'(plane[1]) <<< 1) + (32'(plane[2]) <<< 2) + (32'(plane[3]) <<< 3);
         end

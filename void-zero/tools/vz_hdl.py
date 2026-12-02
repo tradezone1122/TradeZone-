@@ -157,7 +157,7 @@ def run_fp(a):
     h = h[(h & 0x7C00) != 0x7C00]                                     # finite f16 (subnormals included)
     ints = np.concatenate([rng.integers(-121920, 121921, 2000), [0, 1, -1, 121920, -121920, (1 << 23) + 1]])
     lines, ref = [], []
-    for op, fn in ((0, fp_mul), (1, fp_add)):
+    for op, fn in ((0, fp_mul), (1, fp_add), (4, fp_add)):          # op 4: the 3-stage pipelined adder (H1.1)
         r = f32_bits(fn(A, B))
         for x, y, z in zip(f32_bits(A), f32_bits(B), r):
             lines.append(f"{op} {x:08x} {y:08x}"); ref.append(int(z))
@@ -173,7 +173,7 @@ def run_fp(a):
                    capture_output=True, text=True)
     out = subprocess.run(["vvp", "-n", exe, f"+IN={fin}"], capture_output=True, text=True, timeout=3600).stdout
     got = [int(ln.split()[1], 16) for ln in out.splitlines() if ln.startswith("R ")]
-    names = ["mul", "add", "f16", "i2f"]
+    names = ["mul", "add", "f16", "i2f", "add3"]
     bad = [(names[int(lines[i][0])], lines[i], f"{got[i]:08x}", f"{ref[i]:08x}") for i in range(min(len(got), len(ref)))
            if got[i] != ref[i]]
     shutil.rmtree(d, ignore_errors=True)
@@ -223,9 +223,10 @@ def write_tile_files(d, writes, cmd, exp):
             f.write(hexw(a, 16) + hexw(v, 32) + "\n")
 
 
-def sim(tb, srcs, d, plus):
+def sim(tb, srcs, d, plus, params=None):
     exe = os.path.join(d, "sim.vvp")
-    subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe] + [os.path.join(RTL, s) for s in srcs] + [os.path.join(RTL, "tb", tb)],
+    P = [f"-P{k}={v}" for k, v in (params or {}).items()]
+    subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe] + P + [os.path.join(RTL, s) for s in srcs] + [os.path.join(RTL, "tb", tb)],
                    check=True, capture_output=True, text=True)
     p = subprocess.run(["vvp", "-n", exe] + [f"+{k}={v}" for k, v in plus.items()], capture_output=True, text=True,
                        timeout=3600)
@@ -258,7 +259,7 @@ def run_tile(a, packed, codes, s, m, x, K, blob, M):
     writes = tile_vectors(packed, xq, rows, groups, a.wbase)
     dots, exp = expected_dots(codes, xq, rows, groups)
     write_tile_files(d, writes, (1, a.wbase, rows, groups), exp)
-    vals, out = sim("tb_tile.sv", ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_tile.sv"], d, dict(DIR=d, NW=len(writes), NE=len(exp)))
+    vals, out = sim("tb_tile.sv", ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv"], d, dict(DIR=d, NW=len(writes), NE=len(exp)))
     res = dict(label="HDL SIMULATION (Icarus Verilog), not hardware", testbench="tb_tile", rows=rows, groups=groups,
                lanes=LANES, results=len(exp), pass_=int(vals.get("pass", 0)), fail=int(vals.get("fail", -1)),
                sim_cycles=int(vals.get("cycles", 0)), errtests=vals.get("errtests", "0/0"))
@@ -297,14 +298,31 @@ def run_tile_epi(a, packed, codes, s, m, x, K, blob, M):
     y = epilogue_ref(dots, s, m, sx, xs)
     exp = [(((r % LANES) << OUT_AW) | (r // LANES), int(f32_bits(y[r]))) for r in range(rows)]
     write_tile_files(d, writes, (1, a.wbase, rows, groups), exp)
-    vals, out = sim("tb_tile_epi.sv", ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_tile.sv"], d, dict(DIR=d, NW=len(writes), NE=len(exp)))
-    res = dict(label="HDL SIMULATION (Icarus Verilog), not hardware", testbench="tb_tile_epi", epilogue="on-tile fp32",
+    epi = getattr(a, "epi_mode", 1)
+    plus = dict(DIR=d, NW=len(writes), NE=len(exp), STALL=getattr(a, "stall", 0), SEED=a.seed + 1,
+                RSTTEST=int(getattr(a, "rsttest", False)))
+    srcs = ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv"]
+    tb = "tb_tile_epi"
+    if getattr(a, "axi", False):                 # H1.3: through the AXI board wrapper only
+        tb = "tb_axi_tile"
+        srcs.append("vz_axi_tile.sv")
+        plus.update(GAP=a.gap, BP=a.bp, HOLD=int(a.hold))
+    vals, out = sim(tb + ".sv", srcs, d, plus, params={tb + ".EPI": epi})
+    if tb == "tb_axi_tile":
+        vals["errtests"] = vals.get("checks", "0/0")
+    res = dict(label="HDL SIMULATION (Icarus Verilog), not hardware", testbench=tb, epilogue="on-tile fp32",
+               epi_mode=epi, epilogue_unit="vz_epi_pipe (pipelined, row-interleaved)" if epi == 2 else "vz_epi_lane",
+               stall_pct=plus["STALL"], reset_test=bool(plus["RSTTEST"]),
                rows=rows, groups=groups, lanes=LANES, results=len(exp), pass_=int(vals.get("pass", 0)),
                fail=int(vals.get("fail", -1)), sim_cycles=int(vals.get("cycles", 0)), errtests=vals.get("errtests", "0/0"))
-    res["cycles_ideal"] = -(-rows // LANES) * groups
+    rbc = -(-rows // LANES)
+    res["cycles_ideal"] = rbc * groups if epi != 2 else -(-rbc // 3) * 3 * groups
+    res["stalled_cycles"] = int((re.findall(r"STALLED cycles=(\d+)", out) or ["0"])[0])
     res["result_words"] = rows
     res["result_words_without_epilogue"] = rows * groups
-    res["errtest_failures"] = [ln for ln in out.splitlines() if ln.startswith("ERRTEST FAIL")]
+    res["errtest_failures"] = [ln for ln in out.splitlines() if ln.startswith(("ERRTEST FAIL", "CHECK FAIL"))]
+    if tb == "tb_axi_tile":
+        res.update(load_gap_pct=a.gap, result_backpressure_pct=a.bp, hold=bool(a.hold))
     y64 = (dots.astype(np.float64) * (s[:rows, :groups].astype(np.float64) * sx[None, :groups])
            + m[:rows, :groups].astype(np.float64) * xs[None, :groups]).sum(axis=1)
     res["rel_l2_vs_float64_same_terms"] = float(np.linalg.norm(y - y64) / max(np.linalg.norm(y64), 1e-30))
@@ -320,10 +338,18 @@ def run_tile_epi(a, packed, codes, s, m, x, K, blob, M):
 
 
 def run_cluster(a, packed, codes, s, m, x, K, blob, M):
-    """Rows striped over the tiles (row r -> tile r % tiles), activations broadcast, everything through the NoC."""
+    """Rows striped over the tiles (row r -> tile r % tiles), activations broadcast, everything through the NoC.
+    --epi (H1.2): the tiles run the on-tile epilogue (EPI = --epi-mode); scale/min (type 7) and sx/xs (type 8) travel as
+    packets, each tile returns ONE fp32 value per row, compared bit-exactly with epilogue_ref."""
     groups = K // GROUP
     xq, sx, xs = quant_act(x)
     rows, nt = a.rows, a.tiles
+    epi = getattr(a, "epi_mode", 1) if getattr(a, "epi", False) else 0
+    if epi:
+        dots_e, _ = expected_dots(codes, xq, rows, groups)
+        y_e = epilogue_ref(dots_e, s, m, sx, xs)
+        sb = s.astype(np.float16).view(np.uint16).astype(np.int64)
+        mb = m.astype(np.float16).view(np.uint16).astype(np.int64)
     d = tempfile.mkdtemp(prefix="vzhdl_")
     pk = []                                    # packets: dest, type, addr, data
     exp = []
@@ -332,9 +358,19 @@ def run_cluster(a, packed, codes, s, m, x, K, blob, M):
         sub = packed[trows]
         for sel, addr, data in tile_vectors(sub, xq, len(trows), groups, 0):
             pk.append((t + 1, 1 if sel == 0 else 2, addr, data))
+        if epi:
+            for j, r in enumerate(trows):
+                for g in range(groups):
+                    pk.append((t + 1, 7, ((j % LANES) << BANK_AW) | ((j // LANES) * groups + g),
+                               int(sb[r, g]) | (int(mb[r, g]) << 16)))
+            for g in range(groups):
+                pk.append((t + 1, 8, g, int(f32_bits(sx[g])) | (int(f32_bits(xs[g])) << 32)))
         pk.append((t + 1, 3, 0, (1 << 40) | (0 << 24) | (len(trows) << 8) | groups))     # CMD QMV wbase 0
-        _, e = expected_dots(codes[trows], xq, len(trows), groups)
-        exp += [(t + 1, ad, v) for ad, v in e]
+        if epi:
+            exp += [(t + 1, ((j % LANES) << OUT_AW) | (j // LANES), int(f32_bits(y_e[r]))) for j, r in enumerate(trows)]
+        else:
+            _, e = expected_dots(codes[trows], xq, len(trows), groups)
+            exp += [(t + 1, ad, v) for ad, v in e]
     dots_all, _ = expected_dots(codes, xq, rows, groups)
     with open(os.path.join(d, "packets.hex"), "w") as f:
         for dest, typ, addr, data in pk:
@@ -345,14 +381,20 @@ def run_cluster(a, packed, codes, s, m, x, K, blob, M):
     per_tile = [sum(1 for r in range(rows) if r % nt == t) for t in range(nt)]
     with open(os.path.join(d, "rdbk.hex"), "w") as f:
         for t in range(nt):
-            f.write(hexw(-(-per_tile[t] // LANES) * groups, 16) + "\n")
-    vals, out = sim("tb_cluster.sv", ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_tile.sv", "vz_noc_ring.sv", "vz_tile_node.sv", "vz_cluster.sv"],
-                    d, dict(DIR=d, NP=len(pk), NE=len(exp), NT=nt))
+            f.write(hexw(-(-per_tile[t] // LANES) * (1 if epi else groups), 16) + "\n")
+    vals, out = sim("tb_cluster.sv", ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv", "vz_noc_ring.sv", "vz_tile_node.sv", "vz_cluster.sv"],
+                    d, dict(DIR=d, NP=len(pk), NE=len(exp), NT=nt), params={"tb_cluster.EPI": epi})
     res = dict(label="HDL SIMULATION (Icarus Verilog), not hardware", testbench="tb_cluster", tiles=nt, rows=rows,
                groups=groups, lanes_per_tile=LANES, packets=len(pk), results=len(exp), pass_=int(vals.get("pass", 0)),
                fail=int(vals.get("fail", -1)), sim_cycles_total=int(vals.get("cycles", 0)),
-               sim_cycles_compute=int(vals.get("compute", 0)))
-    if blob is not None:
+               sim_cycles_compute=int(vals.get("compute", 0)), epi_mode=epi,
+               result_packets=sum(-(-n // LANES) * LANES * (1 if epi else groups) for n in per_tile))
+    if epi:
+        res["result_packets_without_epilogue"] = sum(-(-n // LANES) * LANES * groups for n in per_tile)
+    if blob is not None and epi:
+        y_ref = engine_ref(blob, M, K, x, rows)
+        res["float_rel_l2_vs_engine"] = float(np.linalg.norm(y_e - y_ref) / max(np.linalg.norm(y_ref), 1e-30))
+    elif blob is not None:
         y_hw = epilogue(dots_all, s, m, sx, xs, rows, groups)
         y_ref = engine_ref(blob, M, K, x, rows)
         res["float_rel_l2_vs_engine"] = float(np.linalg.norm(y_hw - y_ref) / max(np.linalg.norm(y_ref), 1e-30))
@@ -374,6 +416,14 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--cluster", action="store_true", help="random: run through the cluster")
     ap.add_argument("--epi", action="store_true", help="tile with the on-tile fp32 epilogue (EPI = 1)")
+    ap.add_argument("--epi-mode", type=int, default=1, choices=[1, 2],
+                    help="with --epi: 1 = vz_epi_lane, 2 = pipelined row-interleaved vz_epi_pipe (H1.1)")
+    ap.add_argument("--stall", type=int, default=0, help="with --epi: random stall on this %% of cycles")
+    ap.add_argument("--rsttest", action="store_true", help="with --epi: reset during a running QMV, then re-run")
+    ap.add_argument("--axi", action="store_true", help="with --epi: drive the tile through the AXI wrapper (H1.3)")
+    ap.add_argument("--gap", type=int, default=0, help="--axi: idle cycles on the load stream (%%)")
+    ap.add_argument("--bp", type=int, default=0, help="--axi: result-stream backpressure (%% of cycles tready = 0)")
+    ap.add_argument("--hold", action="store_true", help="--axi: HOLD register set for 40 cycles during the QMV")
     ap.add_argument("--json")
     a = ap.parse_args()
     if a.what == "fp":
@@ -396,7 +446,7 @@ def main():
             m = (-rng.uniform(0, 8, (M, a.groups)) * s.astype(np.float32)).astype(np.float16)
             s, m = s.astype(np.float32), m.astype(np.float32)
             x[GROUP:2 * GROUP] = 0                           # group 1 all zero: sx = 0
-        runner = run_tile_epi if a.epi else (run_cluster if a.cluster else run_tile)
+        runner = run_cluster if a.cluster else (run_tile_epi if a.epi else run_tile)
         res = runner(a, packed, codes, s, m, x, K, blob, M)
         res["source"] = f"random codes (seed {a.seed}) incl. extreme values"
     else:

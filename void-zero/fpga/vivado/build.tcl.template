@@ -1,0 +1,23 @@
+# VOID ZERO — Vivado non-project build TEMPLATE (H1.5). NEVER RUN in this repository (no tools, no board).
+# usage: vivado -mode batch -source build.tcl.template -tclargs <part> <top> <xdc> <outdir>
+set part   [lindex $argv 0]
+set top    [lindex $argv 1]
+set xdc    [lindex $argv 2]
+set outdir [lindex $argv 3]
+set here   [file dirname [info script]]
+set rtl    [file normalize $here/../../rtl]
+file mkdir $outdir
+set_part $part
+foreach f [split [string trim [read [open $here/../sources.f]]] "\n"] { read_verilog -sv $rtl/$f }
+# board top + vendor IP (PCIe DMA, clocking) — board specific: @@BOARD_TOP_SOURCES@@
+read_xdc $xdc
+synth_design -top $top -include_dirs $rtl -generic EPI=2
+report_utilization -file $outdir/post_synth_util.rpt
+opt_design
+place_design
+report_utilization -file $outdir/post_place_util.rpt
+route_design
+report_timing_summary -file $outdir/timing_summary.rpt
+report_power -file $outdir/power.rpt
+# only if timing is met (WNS >= 0) is the bitstream meaningful
+write_bitstream -force $outdir/$top.bit

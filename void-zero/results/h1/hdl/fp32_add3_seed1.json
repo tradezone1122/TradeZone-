@@ -1,0 +1,9 @@
+{
+ "label": "HDL SIMULATION (Icarus Verilog), not hardware",
+ "testbench": "tb_fp",
+ "results": 19124,
+ "fail": 0,
+ "mismatches": [],
+ "source": "random fp32 / f16 / int vectors (seed 1) incl. ties, cancellation, signed zeros",
+ "pass": 19124
+}

@@ -1,0 +1,100 @@
+Warning: Replacing memory \c_tag with list of registers. See vz_epi_pipe.sv:48
+Warning: Detected loop at \off [0] in vz_epi_pipe
+Warning: Detected loop at \off [1] in vz_epi_pipe
+Warning: Detected loop at \off [2] in vz_epi_pipe
+Warning: Detected loop at \off [3] in vz_epi_pipe
+Warning: Detected loop at \off [4] in vz_epi_pipe
+Warning: Detected loop at \off [5] in vz_epi_pipe
+Warning: Detected loop at \off [6] in vz_epi_pipe
+Warning: Detected loop at \off [7] in vz_epi_pipe
+Warning: Detected loop at \off [8] in vz_epi_pipe
+Warning: Detected loop at \off [9] in vz_epi_pipe
+Warning: Detected loop at \off [10] in vz_epi_pipe
+Warning: Detected loop at \off [11] in vz_epi_pipe
+Warning: Detected loop at \off [12] in vz_epi_pipe
+Warning: Detected loop at \off [13] in vz_epi_pipe
+Warning: Detected loop at \off [14] in vz_epi_pipe
+Warning: Detected loop at \off [15] in vz_epi_pipe
+Warning: Detected loop at \off [16] in vz_epi_pipe
+Warning: Detected loop at \off [17] in vz_epi_pipe
+Warning: Detected loop at \off [18] in vz_epi_pipe
+Warning: Detected loop at \off [19] in vz_epi_pipe
+Warning: Detected loop at \off [20] in vz_epi_pipe
+Warning: Detected loop at \off [21] in vz_epi_pipe
+Warning: Detected loop at \off [22] in vz_epi_pipe
+Warning: Detected loop at \off [23] in vz_epi_pipe
+Warning: Detected loop at \off [24] in vz_epi_pipe
+Warning: Detected loop at \off [25] in vz_epi_pipe
+Warning: Detected loop at \off [26] in vz_epi_pipe
+Warning: Detected loop at \off [27] in vz_epi_pipe
+Warning: Detected loop at \off [28] in vz_epi_pipe
+Warning: Detected loop at \off [29] in vz_epi_pipe
+Warning: Detected loop at \off [30] in vz_epi_pipe
+Warning: Detected loop at \off [31] in vz_epi_pipe
+Warning: Detected loop at \acc [0] in vz_epi_pipe
+Warning: Detected loop at \acc [1] in vz_epi_pipe
+Warning: Detected loop at \acc [2] in vz_epi_pipe
+Warning: Detected loop at \acc [3] in vz_epi_pipe
+Warning: Detected loop at \acc [4] in vz_epi_pipe
+Warning: Detected loop at \acc [5] in vz_epi_pipe
+Warning: Detected loop at \acc [6] in vz_epi_pipe
+Warning: Detected loop at \acc [7] in vz_epi_pipe
+Warning: Detected loop at \acc [8] in vz_epi_pipe
+Warning: Detected loop at \acc [9] in vz_epi_pipe
+Warning: Detected loop at \acc [10] in vz_epi_pipe
+Warning: Detected loop at \acc [11] in vz_epi_pipe
+Warning: Detected loop at \acc [12] in vz_epi_pipe
+Warning: Detected loop at \acc [13] in vz_epi_pipe
+Warning: Detected loop at \acc [14] in vz_epi_pipe
+Warning: Detected loop at \acc [15] in vz_epi_pipe
+Warning: Detected loop at \acc [16] in vz_epi_pipe
+Warning: Detected loop at \acc [17] in vz_epi_pipe
+Warning: Detected loop at \acc [18] in vz_epi_pipe
+Warning: Detected loop at \acc [19] in vz_epi_pipe
+Warning: Detected loop at \acc [20] in vz_epi_pipe
+Warning: Detected loop at \acc [21] in vz_epi_pipe
+Warning: Detected loop at \acc [22] in vz_epi_pipe
+Warning: Detected loop at \acc [23] in vz_epi_pipe
+Warning: Detected loop at \acc [24] in vz_epi_pipe
+Warning: Detected loop at \acc [25] in vz_epi_pipe
+Warning: Detected loop at \acc [26] in vz_epi_pipe
+Warning: Detected loop at \acc [27] in vz_epi_pipe
+Warning: Detected loop at \acc [28] in vz_epi_pipe
+Warning: Detected loop at \acc [29] in vz_epi_pipe
+Warning: Detected loop at \acc [30] in vz_epi_pipe
+Warning: Detected loop at \acc [31] in vz_epi_pipe
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20564 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20586 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20584 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20582 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20580 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20528 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20530 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20562 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20576 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20574 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20572 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20570 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20568 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20534 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20526 in vz_epi_prod
+Warning: Detected loop at \s1 [6] in vz_epi_prod
+Warning: Detected loop at \m1 [6] in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20560 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20558 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20556 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20554 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20552 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20550 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20548 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20546 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20544 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20542 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20540 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20538 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20536 in vz_epi_prod
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20532 in vz_epi_prod
+Warning: Detected loop at \p1 [58] in vz_fadd_pipe
+Warning: Detected loop at \p1 [36] in vz_fadd_pipe
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20588 in vz_fadd_pipe
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$20590 in vz_fadd_pipe

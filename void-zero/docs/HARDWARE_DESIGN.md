@@ -130,6 +130,17 @@ inverters that vendor tools would absorb; they are kept in the totals above.
 | Formal verification, coverage closure | NOT DONE |
 | Power / energy | NOT AVAILABLE (no power model, no hardware) |
 
+## 6a. Milestone H1 work (master directive) — HDL SIMULATION and ESTIMATES only
+| Step | Files | Result |
+|---|---|---|
+| H1.1 pipelined epilogue | `rtl/vz_fadd_pipe.sv` (3-stage adder: `fpa_s1/s2/s3` in `vz_fp32.svh`), `rtl/vz_epi_prod.sv` (one fp32 multiply per stage), `rtl/vz_epi_pipe.sv`; tile `EPI = 2` (row-interleaved issue: 3 row blocks per group, bubbles for a ragged last chunk); `stall` input (all EPI modes) | 3-stage adder bit-identical to `fp_add` (19 124 / 19 124 vectors); EPI = 2 bit-exact on OLMoE `blk.3.wq` / `wo` rows 0–127 (128 / 128, rel. L2 vs engine 1.8e-7 / 4.3e-7, same as EPI = 1); 1068 cycles (1056 issue slots + 12 latency) vs 1028 for EPI = 1; with 25 % random stall + a reset during a QMV: 128 / 128, errtests 12 / 12 |
+| H1.1 logic depth | `results/h1/hdl/ltp_regcut_*.txt` | longest register-to-register path **32 cells** (pipelined) vs **124** (single-cycle EPI = 1 lane), flattened `synth_xilinx`, flip-flops cut: a depth ESTIMATE, not timing |
+| H1.1 resources | `results/h1/hdl/synth_xcup_*.txt` | epilogue unit 3 329 LUT / 1 043 FF / 6 DSP (was 3 294 / 128 / 6); tile EPI = 2 **45 275 LUT / 6 807 FF / 124 RAMB36 / 26 DSP** (EPI = 1: 44 519 / 2 985 / 124 / 25) |
+| H1.2 epilogue through the NoC | `vz_tile_node` packet types 7 (WR_WMETA) and 8 (WR_AMETA), `EPI` parameter on node and cluster | 4-tile cluster EPI = 2 on OLMoE `blk.3.exp.12.w_down` rows 0–95: **96 / 96 bit-exact**, 96 result packets instead of 1536, rel. L2 vs engine 3.0e-7; random 37×6, 61×12 (EPI = 2), 21×9 (EPI = 1) bit-exact; metadata packet with a bad address (or to an EPI = 0 tile) dropped and counted. Finding: one metadata flit per (row, group) doubles the load traffic through the host port (compute window 2414 vs 1228 cycles for 61×12) — packing 16 metadata words per flit is the next NoC step |
+| H1.3 board wrapper | `rtl/vz_axi_tile.sv`, `rtl/tb/tb_axi_tile.sv` | AXI4-Lite registers (ID, CAPS, CTRL, STATUS, command, PERF, IRQ_EN, IRQ_STAT W1C, readback, HOLD), AXI4-Stream load (tready = 0 while busy) and result stream (tlast, backpressure), level interrupt; 23–24 / 23–24 protocol checks incl. SLVERR, wrapper/tile errors, reset during a QMV; bit-exact with 30–50 % load gaps and 40–70 % result backpressure; wrapper + tile 45 454 LUT / 7 002 FF / 128 RAMB36 (ESTIMATE) |
+| H1.4 board requirements | `docs/H1_BOARD_REQUIREMENTS.md` | derived from measured / estimated numbers; no board chosen |
+| H1.5 flow templates | `fpga/` | constraints + Vivado / Quartus templates, `sources.f`, static check; **never run** (B1) |
+
 ## 7. Reproduce
 ```
 python3 tests/test_rtl.py                           # lint + simulation regression (9 tests)

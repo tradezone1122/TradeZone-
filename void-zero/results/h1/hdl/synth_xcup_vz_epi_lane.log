@@ -1,0 +1,840 @@
+Warning: Replacing memory \c_tag with list of registers. See vz_epi_pipe.sv:48
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25557 in vz_epi_lane
+Warning: Detected loop at $techmap23382$abc$18399$auto$blifparse.cc:525:parse_blif$19182.A [4] in vz_epi_lane
+Warning: Detected loop at \off_n [31] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19188.A [8] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.CO [23] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.CO [23] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18598.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap22724$abc$18399$auto$blifparse.cc:525:parse_blif$19632.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18615.A [4] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [20] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20639.A [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [21] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19163.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19154.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.BB [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20668.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.CO [19] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [16] in vz_epi_lane
+Warning: Detected loop at $techmap22907$abc$18399$auto$blifparse.cc:525:parse_blif$19641.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.CO [3] in vz_epi_lane
+Warning: Detected loop at $techmap23380$abc$18399$auto$blifparse.cc:525:parse_blif$20837.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.CO [15] in vz_epi_lane
+Warning: Detected loop at $techmap23371$abc$18399$auto$blifparse.cc:525:parse_blif$20783.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18616.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.X [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.CO [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.BB [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.BB [1] in vz_epi_lane
+Warning: Detected loop at $techmap23380$abc$18399$auto$blifparse.cc:525:parse_blif$20837.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.A in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [23] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [22] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [21] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [17] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20662.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $techmap23352$abc$18399$auto$blifparse.cc:525:parse_blif$20659.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.CO [11] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.CO [11] in vz_epi_lane
+Warning: Detected loop at $techmap23349$abc$18399$auto$blifparse.cc:525:parse_blif$20785.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.CO [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.CO [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.CO [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20664.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20660.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap22849$abc$18399$auto$blifparse.cc:525:parse_blif$19596.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22867$abc$18399$auto$blifparse.cc:525:parse_blif$19518.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.CO [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [16] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [12] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20667.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $techmap22933$abc$18399$auto$blifparse.cc:525:parse_blif$19665.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [8] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [8] in vz_epi_lane
+Warning: Detected loop at $techmap22913$abc$18399$auto$blifparse.cc:525:parse_blif$19635.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [4] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [4] in vz_epi_lane
+Warning: Detected loop at $techmap22914$abc$18399$auto$blifparse.cc:525:parse_blif$19634.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22795$abc$18399$auto$blifparse.cc:525:parse_blif$19615.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [5] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [5] in vz_epi_lane
+Warning: Detected loop at $techmap22794$abc$18399$auto$blifparse.cc:525:parse_blif$19616.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20640.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [6] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [6] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20667.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap22848$abc$18399$auto$blifparse.cc:525:parse_blif$19597.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22867$abc$18399$auto$blifparse.cc:525:parse_blif$19518.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.CO [11] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [12] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [8] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [19] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [13] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20667.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20662.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.CO [15] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [9] in vz_epi_lane
+Warning: Detected loop at $techmap22929$abc$18399$auto$blifparse.cc:525:parse_blif$19661.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [13] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [5] in vz_epi_lane
+Warning: Detected loop at $techmap22924$abc$18399$auto$blifparse.cc:525:parse_blif$19656.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [9] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [10] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20667.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22839$abc$18399$auto$blifparse.cc:525:parse_blif$19603.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22919$abc$18399$auto$blifparse.cc:525:parse_blif$19652.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [10] in vz_epi_lane
+Warning: Detected loop at $techmap24125$abc$18399$auto$blifparse.cc:525:parse_blif$19756.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap24127$abc$18399$auto$blifparse.cc:525:parse_blif$19751.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18615.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19808.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [18] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20668.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [14] in vz_epi_lane
+Warning: Detected loop at $techmap22933$abc$18399$auto$blifparse.cc:525:parse_blif$19665.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.CO [19] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [15] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [17] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [19] in vz_epi_lane
+Warning: Detected loop at $techmap24094$abc$18399$auto$blifparse.cc:525:parse_blif$19797.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18615.A [5] in vz_epi_lane
+Warning: Detected loop at $techmap24063$abc$18399$auto$blifparse.cc:525:parse_blif$19813.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap24069$abc$18399$auto$blifparse.cc:525:parse_blif$19810.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19163.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19154.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19145.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19136.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19127.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19118.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19109.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20668.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20662.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [12] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [13] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.Y [14] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19100.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19091.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18617.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap24078$abc$18399$auto$blifparse.cc:525:parse_blif$19806.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap24111$abc$18399$auto$blifparse.cc:525:parse_blif$19776.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6571.CO [7] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18624.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18624.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18960.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19091.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19082.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19073.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19064.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19055.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19046.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19037.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19028.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19019.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19010.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19001.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18992.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18983.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18974.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18960.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6580.Y [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20639.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.CO [23] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.Y [24] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6571.CO [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6481.CO [7] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18942.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $techmap21642$abc$18399$auto$blifparse.cc:525:parse_blif$18958.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6580.Y [5] in vz_epi_lane
+Warning: Detected loop at $techmap22255$abc$18399$auto$blifparse.cc:525:parse_blif$18723.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20668.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20668.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [25] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [17] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [9] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.Y [22] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19808.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19768.A [6] in vz_epi_lane
+Warning: Detected loop at $techmap23270$abc$18399$auto$blifparse.cc:525:parse_blif$20932.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18598.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6481.CO [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18937.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18937.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6580.Y [0] in vz_epi_lane
+Warning: Detected loop at $techmap22907$abc$18399$auto$blifparse.cc:525:parse_blif$19641.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20662.A [7] in vz_epi_lane
+Warning: Detected loop at $techmap22744$abc$18399$auto$blifparse.cc:525:parse_blif$19670.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20662.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20662.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20660.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [16] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.Y [25] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19793.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18607.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18605.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6580.Y [1] in vz_epi_lane
+Warning: Detected loop at $techmap23349$abc$18399$auto$blifparse.cc:525:parse_blif$20785.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22929$abc$18399$auto$blifparse.cc:525:parse_blif$19661.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22748$abc$18399$auto$blifparse.cc:525:parse_blif$19659.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap22924$abc$18399$auto$blifparse.cc:525:parse_blif$19656.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.Y [23] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.CO [15] in vz_epi_lane
+Warning: Detected loop at $techmap24108$abc$18399$auto$blifparse.cc:525:parse_blif$19780.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [11] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [10] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19768.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap23245$abc$18399$auto$blifparse.cc:525:parse_blif$19720.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap23262$abc$18399$auto$blifparse.cc:525:parse_blif$19690.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap23384$abc$18399$auto$blifparse.cc:525:parse_blif$19180.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap21642$abc$18399$auto$blifparse.cc:525:parse_blif$18958.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap21642$abc$18399$auto$blifparse.cc:525:parse_blif$18958.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18959.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18959.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22252$abc$18399$auto$blifparse.cc:525:parse_blif$21068.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap22274$abc$18399$auto$blifparse.cc:525:parse_blif$21069.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22111$abc$18399$auto$blifparse.cc:525:parse_blif$21067.A [5] in vz_epi_lane
+Warning: Detected loop at $techmap22111$abc$18399$auto$blifparse.cc:525:parse_blif$21067.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap22252$abc$18399$auto$blifparse.cc:525:parse_blif$21068.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22111$abc$18399$auto$blifparse.cc:525:parse_blif$21067.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22240$abc$18399$auto$blifparse.cc:525:parse_blif$21066.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap22240$abc$18399$auto$blifparse.cc:525:parse_blif$21066.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22240$abc$18399$auto$blifparse.cc:525:parse_blif$21066.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap22104$abc$18399$auto$blifparse.cc:525:parse_blif$21065.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap22104$abc$18399$auto$blifparse.cc:525:parse_blif$21065.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22104$abc$18399$auto$blifparse.cc:525:parse_blif$21065.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap22781$abc$18399$auto$blifparse.cc:525:parse_blif$19550.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22784$abc$18399$auto$blifparse.cc:525:parse_blif$19547.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22791$abc$18399$auto$blifparse.cc:525:parse_blif$19539.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22767$abc$18399$auto$blifparse.cc:525:parse_blif$19536.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22770$abc$18399$auto$blifparse.cc:525:parse_blif$19533.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22777$abc$18399$auto$blifparse.cc:525:parse_blif$19526.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22843$abc$18399$auto$blifparse.cc:525:parse_blif$19523.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22865$abc$18399$auto$blifparse.cc:525:parse_blif$19520.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18615.A [6] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18610.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.A [8] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.X [22] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.X [24] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19145.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.X [22] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.X [21] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.X [20] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18617.A [5] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18610.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18617.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $techmap23245$abc$18399$auto$blifparse.cc:525:parse_blif$19720.A [4] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.X [18] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.X [16] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18617.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap24117$abc$18399$auto$blifparse.cc:525:parse_blif$19767.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18617.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.X [12] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18615.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap24091$abc$18399$auto$blifparse.cc:525:parse_blif$19798.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19768.A [5] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.X [8] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19028.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [7] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18616.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap24103$abc$18399$auto$blifparse.cc:525:parse_blif$19787.A [4] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [9] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [5] in vz_epi_lane
+Warning: Detected loop at $techmap24085$abc$18399$auto$blifparse.cc:525:parse_blif$19730.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [6] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18992.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6535.Y [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18616.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap23374$abc$18399$auto$blifparse.cc:525:parse_blif$20781.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19768.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18601.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18932.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18927.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18829.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18959.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18603.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18600.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21628$abc$18399$auto$blifparse.cc:525:parse_blif$18786.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18932.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18829.A [6] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18605.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18605.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18605.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18812.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18811.A [6] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6481.Y [10] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18601.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18600.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18788.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18811.A [2] in vz_epi_lane
+Warning: Detected loop at \off_n [28] in vz_epi_lane
+Warning: Detected loop at \off_n [22] in vz_epi_lane
+Warning: Detected loop at \off_n [21] in vz_epi_lane
+Warning: Detected loop at \off_n [20] in vz_epi_lane
+Warning: Detected loop at \off_n [19] in vz_epi_lane
+Warning: Detected loop at \off_n [18] in vz_epi_lane
+Warning: Detected loop at \off_n [17] in vz_epi_lane
+Warning: Detected loop at \off_n [16] in vz_epi_lane
+Warning: Detected loop at \off_n [15] in vz_epi_lane
+Warning: Detected loop at \off_n [14] in vz_epi_lane
+Warning: Detected loop at \off_n [13] in vz_epi_lane
+Warning: Detected loop at \off_n [12] in vz_epi_lane
+Warning: Detected loop at \off_n [11] in vz_epi_lane
+Warning: Detected loop at \off_n [10] in vz_epi_lane
+Warning: Detected loop at \off_n [9] in vz_epi_lane
+Warning: Detected loop at \off_n [8] in vz_epi_lane
+Warning: Detected loop at \off_n [7] in vz_epi_lane
+Warning: Detected loop at \off_n [6] in vz_epi_lane
+Warning: Detected loop at \off_n [5] in vz_epi_lane
+Warning: Detected loop at \off_n [4] in vz_epi_lane
+Warning: Detected loop at \off_n [3] in vz_epi_lane
+Warning: Detected loop at \off_n [2] in vz_epi_lane
+Warning: Detected loop at \off_n [1] in vz_epi_lane
+Warning: Detected loop at \off_n [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18937.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18932.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18927.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18829.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6580.Y [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20640.A [8] in vz_epi_lane
+Warning: Detected loop at $gt$vz_fp32.svh:78$483.genblk1.S [8] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18618.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18618.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18606.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18605.A [4] in vz_epi_lane
+Warning: Detected loop at \off_n [23] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18607.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18605.A [5] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18608.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18605.A [6] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18605.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18810.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18810.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18810.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18608.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6571.X [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [7] in vz_epi_lane
+Warning: Detected loop at $techmap22914$abc$18399$auto$blifparse.cc:525:parse_blif$19634.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22914$abc$18399$auto$blifparse.cc:525:parse_blif$19634.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap22795$abc$18399$auto$blifparse.cc:525:parse_blif$19615.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [12] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [4] in vz_epi_lane
+Warning: Detected loop at $techmap22849$abc$18399$auto$blifparse.cc:525:parse_blif$19596.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [11] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [3] in vz_epi_lane
+Warning: Detected loop at $techmap22868$abc$18399$auto$blifparse.cc:525:parse_blif$19517.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22868$abc$18399$auto$blifparse.cc:525:parse_blif$19517.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap23368$abc$18399$auto$blifparse.cc:525:parse_blif$20643.A [5] in vz_epi_lane
+Warning: Detected loop at $techmap22947$abc$18399$auto$blifparse.cc:525:parse_blif$21316.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [10] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6571.X [1] in vz_epi_lane
+Warning: Detected loop at $techmap23383$abc$18399$auto$blifparse.cc:525:parse_blif$19181.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19768.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap24121$abc$18399$auto$blifparse.cc:525:parse_blif$19761.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6472.B [4] in vz_epi_lane
+Warning: Detected loop at $techmap24049$abc$18399$auto$blifparse.cc:525:parse_blif$19818.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap23263$abc$18399$auto$blifparse.cc:525:parse_blif$20933.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [8] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20642.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap22839$abc$18399$auto$blifparse.cc:525:parse_blif$19603.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20640.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20640.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap22861$abc$18399$auto$blifparse.cc:525:parse_blif$19545.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6571.X [2] in vz_epi_lane
+Warning: Detected loop at $techmap24055$abc$18399$auto$blifparse.cc:525:parse_blif$19815.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6502.B [6] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6571.X [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19127.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19055.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19046.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19082.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19019.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19010.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19001.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19037.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19073.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18983.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap24142$abc$18399$auto$blifparse.cc:525:parse_blif$19721.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18974.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18960.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19118.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19109.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19145.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6580.X [7] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18604.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18811.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18811.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18808.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18811.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap24136$abc$18399$auto$blifparse.cc:525:parse_blif$19739.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6481.B [10] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18806.A [7] in vz_epi_lane
+Warning: Detected loop at \q_r [21] in vz_epi_lane
+Warning: Detected loop at \q_r [20] in vz_epi_lane
+Warning: Detected loop at \q_r [19] in vz_epi_lane
+Warning: Detected loop at \q_r [18] in vz_epi_lane
+Warning: Detected loop at \q_r [17] in vz_epi_lane
+Warning: Detected loop at \q_r [16] in vz_epi_lane
+Warning: Detected loop at \q_r [15] in vz_epi_lane
+Warning: Detected loop at \q_r [14] in vz_epi_lane
+Warning: Detected loop at \q_r [13] in vz_epi_lane
+Warning: Detected loop at \q_r [12] in vz_epi_lane
+Warning: Detected loop at \q_r [11] in vz_epi_lane
+Warning: Detected loop at \q_r [10] in vz_epi_lane
+Warning: Detected loop at \q_r [9] in vz_epi_lane
+Warning: Detected loop at \q_r [8] in vz_epi_lane
+Warning: Detected loop at \q_r [7] in vz_epi_lane
+Warning: Detected loop at \q_r [6] in vz_epi_lane
+Warning: Detected loop at \q_r [5] in vz_epi_lane
+Warning: Detected loop at \q_r [4] in vz_epi_lane
+Warning: Detected loop at \q_r [3] in vz_epi_lane
+Warning: Detected loop at \q_r [2] in vz_epi_lane
+Warning: Detected loop at \q_r [1] in vz_epi_lane
+Warning: Detected loop at \q_r [0] in vz_epi_lane
+Warning: Detected loop at \q_r [31] in vz_epi_lane
+Warning: Detected loop at $techmap23386$abc$18399$auto$blifparse.cc:525:parse_blif$19178.A [4] in vz_epi_lane
+Warning: Detected loop at \acc_n [31] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19159.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18569.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20669.A [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.CO [23] in vz_epi_lane
+Warning: Detected loop at $techmap21858$abc$18399$auto$blifparse.cc:525:parse_blif$20218.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.CO [23] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [20] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19150.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19141.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.CO [19] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.BB [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20698.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.CO [19] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [16] in vz_epi_lane
+Warning: Detected loop at $techmap22753$abc$18399$auto$blifparse.cc:525:parse_blif$20235.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.CO [3] in vz_epi_lane
+Warning: Detected loop at $techmap22006$abc$18399$auto$blifparse.cc:525:parse_blif$21017.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.CO [15] in vz_epi_lane
+Warning: Detected loop at $techmap22000$abc$18399$auto$blifparse.cc:525:parse_blif$20775.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.X [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.CO [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20772.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18585.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.A in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [16] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.CO [11] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20772.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20771.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [23] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [17] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20692.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $techmap21967$abc$18399$auto$blifparse.cc:525:parse_blif$20689.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.CO [11] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [8] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.CO [7] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20694.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.CO [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [4] in vz_epi_lane
+Warning: Detected loop at $techmap22994$abc$18399$auto$blifparse.cc:525:parse_blif$20202.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.BB [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.CO [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [1] in vz_epi_lane
+Warning: Detected loop at $techmap22989$abc$18399$auto$blifparse.cc:525:parse_blif$20183.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20670.A [4] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20694.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22980$abc$18399$auto$blifparse.cc:525:parse_blif$20164.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22971$abc$18399$auto$blifparse.cc:525:parse_blif$20086.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.CO [7] in vz_epi_lane
+Warning: Detected loop at $techmap23908$abc$18399$auto$blifparse.cc:525:parse_blif$20007.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [12] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20697.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $techmap22757$abc$18399$auto$blifparse.cc:525:parse_blif$20233.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [8] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [8] in vz_epi_lane
+Warning: Detected loop at $techmap22756$abc$18399$auto$blifparse.cc:525:parse_blif$20234.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [4] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [5] in vz_epi_lane
+Warning: Detected loop at $techmap22988$abc$18399$auto$blifparse.cc:525:parse_blif$20184.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [5] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [6] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20697.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap22979$abc$18399$auto$blifparse.cc:525:parse_blif$20165.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [6] in vz_epi_lane
+Warning: Detected loop at $techmap23912$abc$18399$auto$blifparse.cc:525:parse_blif$20002.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [6] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18585.A [4] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [18] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20698.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [11] in vz_epi_lane
+Warning: Detected loop at $techmap22757$abc$18399$auto$blifparse.cc:525:parse_blif$20233.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.CO [19] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [13] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20697.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20692.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.CO [15] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [12] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [9] in vz_epi_lane
+Warning: Detected loop at $techmap23017$abc$18399$auto$blifparse.cc:525:parse_blif$20229.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [10] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap23009$abc$18399$auto$blifparse.cc:525:parse_blif$20224.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [9] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [10] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20697.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22977$abc$18399$auto$blifparse.cc:525:parse_blif$20171.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22999$abc$18399$auto$blifparse.cc:525:parse_blif$20220.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [10] in vz_epi_lane
+Warning: Detected loop at $techmap23901$abc$18399$auto$blifparse.cc:525:parse_blif$20019.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap23903$abc$18399$auto$blifparse.cc:525:parse_blif$20014.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.CO [11] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20024.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [19] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [15] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [11] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.Y [14] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20698.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20692.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [12] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [13] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [14] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18584.A [6] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [17] in vz_epi_lane
+Warning: Detected loop at $techmap23856$abc$18399$auto$blifparse.cc:525:parse_blif$20068.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20055.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap23892$abc$18399$auto$blifparse.cc:525:parse_blif$20033.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18795.A [5] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18952.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19150.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19141.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19132.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19123.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19114.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19105.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19096.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19087.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19078.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19069.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19060.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19051.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19042.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19033.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19024.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19015.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19006.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18997.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18988.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18979.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18970.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18952.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18586.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap23831$abc$18399$auto$blifparse.cc:525:parse_blif$20079.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20055.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6496.CO [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6478.Y [10] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18950.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6577.Y [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20669.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20772.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.CO [23] in vz_epi_lane
+Warning: Detected loop at $techmap23871$abc$18399$auto$blifparse.cc:525:parse_blif$20059.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18586.A [6] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6496.CO [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18570.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6577.Y [5] in vz_epi_lane
+Warning: Detected loop at $techmap21849$abc$18399$auto$blifparse.cc:525:parse_blif$18544.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21843$abc$18399$auto$blifparse.cc:525:parse_blif$20158.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21846$abc$18399$auto$blifparse.cc:525:parse_blif$20155.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21868$abc$18399$auto$blifparse.cc:525:parse_blif$20151.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21861$abc$18399$auto$blifparse.cc:525:parse_blif$20148.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21857$abc$18399$auto$blifparse.cc:525:parse_blif$20145.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21864$abc$18399$auto$blifparse.cc:525:parse_blif$20142.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21871$abc$18399$auto$blifparse.cc:525:parse_blif$20137.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21880$abc$18399$auto$blifparse.cc:525:parse_blif$20134.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21883$abc$18399$auto$blifparse.cc:525:parse_blif$20131.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21566$abc$18399$auto$blifparse.cc:525:parse_blif$21054.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap21566$abc$18399$auto$blifparse.cc:525:parse_blif$21054.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap21566$abc$18399$auto$blifparse.cc:525:parse_blif$21054.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21891$abc$18399$auto$blifparse.cc:525:parse_blif$20118.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21895$abc$18399$auto$blifparse.cc:525:parse_blif$20115.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21898$abc$18399$auto$blifparse.cc:525:parse_blif$20110.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21914$abc$18399$auto$blifparse.cc:525:parse_blif$20107.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21917$abc$18399$auto$blifparse.cc:525:parse_blif$20104.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21921$abc$18399$auto$blifparse.cc:525:parse_blif$20101.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21907$abc$18399$auto$blifparse.cc:525:parse_blif$20094.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21910$abc$18399$auto$blifparse.cc:525:parse_blif$20091.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21902$abc$18399$auto$blifparse.cc:525:parse_blif$20088.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18586.A [7] in vz_epi_lane
+Warning: Detected loop at $techmap21954$abc$18399$auto$blifparse.cc:525:parse_blif$20776.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap23825$abc$18399$auto$blifparse.cc:525:parse_blif$20082.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap21938$abc$18399$auto$blifparse.cc:525:parse_blif$19977.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18569.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6478.CO [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18906.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $techmap21561$abc$18399$auto$blifparse.cc:525:parse_blif$20129.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18571.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18570.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18795.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18795.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18951.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18906.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18795.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut0.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18573.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18575.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap21668$abc$18399$auto$blifparse.cc:525:parse_blif$18821.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18593.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f0 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18571.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18570.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18573.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18570.A [6] in vz_epi_lane
+Warning: Detected loop at $techmap23387$abc$18399$auto$blifparse.cc:525:parse_blif$19177.A [1] in vz_epi_lane
+Warning: Detected loop at \acc_n [30] in vz_epi_lane
+Warning: Detected loop at \acc_n [24] in vz_epi_lane
+Warning: Detected loop at \acc_n [22] in vz_epi_lane
+Warning: Detected loop at \acc_n [21] in vz_epi_lane
+Warning: Detected loop at \acc_n [20] in vz_epi_lane
+Warning: Detected loop at \acc_n [19] in vz_epi_lane
+Warning: Detected loop at \acc_n [18] in vz_epi_lane
+Warning: Detected loop at \acc_n [17] in vz_epi_lane
+Warning: Detected loop at \acc_n [16] in vz_epi_lane
+Warning: Detected loop at \acc_n [15] in vz_epi_lane
+Warning: Detected loop at \acc_n [14] in vz_epi_lane
+Warning: Detected loop at \acc_n [13] in vz_epi_lane
+Warning: Detected loop at \acc_n [12] in vz_epi_lane
+Warning: Detected loop at \acc_n [11] in vz_epi_lane
+Warning: Detected loop at \acc_n [10] in vz_epi_lane
+Warning: Detected loop at \acc_n [9] in vz_epi_lane
+Warning: Detected loop at \acc_n [8] in vz_epi_lane
+Warning: Detected loop at \acc_n [7] in vz_epi_lane
+Warning: Detected loop at \acc_n [6] in vz_epi_lane
+Warning: Detected loop at \acc_n [5] in vz_epi_lane
+Warning: Detected loop at \acc_n [4] in vz_epi_lane
+Warning: Detected loop at \acc_n [3] in vz_epi_lane
+Warning: Detected loop at \acc_n [2] in vz_epi_lane
+Warning: Detected loop at \acc_n [1] in vz_epi_lane
+Warning: Detected loop at \acc_n [0] in vz_epi_lane
+Warning: Detected loop at \acc_n [27] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6577.CO [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20698.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20698.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [22] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [14] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [6] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [16] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [18] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18586.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20024.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18576.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18575.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18906.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18951.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18797.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18797.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.lut1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18797.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6577.Y [0] in vz_epi_lane
+Warning: Detected loop at $techmap22756$abc$18399$auto$blifparse.cc:525:parse_blif$20234.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20692.A [7] in vz_epi_lane
+Warning: Detected loop at $techmap22983$abc$18399$auto$blifparse.cc:525:parse_blif$20197.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20692.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20692.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20690.A [5] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20690.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [13] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.Y [26] in vz_epi_lane
+Warning: Detected loop at $techmap23388$abc$18399$auto$blifparse.cc:525:parse_blif$19176.A [3] in vz_epi_lane
+Warning: Detected loop at \acc_n [26] in vz_epi_lane
+Warning: Detected loop at $techmap23098$abc$18399$auto$blifparse.cc:525:parse_blif$18910.A [1] in vz_epi_lane
+Warning: Detected loop at \acc_n [28] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6577.Y [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20772.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap23017$abc$18399$auto$blifparse.cc:525:parse_blif$20229.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap23006$abc$18399$auto$blifparse.cc:525:parse_blif$20227.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap23009$abc$18399$auto$blifparse.cc:525:parse_blif$20224.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18586.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap21933$abc$18399$auto$blifparse.cc:525:parse_blif$19978.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap21953$abc$18399$auto$blifparse.cc:525:parse_blif$19952.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18579.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18795.A [8] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.CO [15] in vz_epi_lane
+Warning: Detected loop at $techmap23885$abc$18399$auto$blifparse.cc:525:parse_blif$20042.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20055.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [10] in vz_epi_lane
+Warning: Detected loop at $techmap23880$abc$18399$auto$blifparse.cc:525:parse_blif$20049.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20030.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [9] in vz_epi_lane
+Warning: Detected loop at $techmap21938$abc$18399$auto$blifparse.cc:525:parse_blif$19977.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap23894$abc$18399$auto$blifparse.cc:525:parse_blif$20029.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap22994$abc$18399$auto$blifparse.cc:525:parse_blif$20202.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22994$abc$18399$auto$blifparse.cc:525:parse_blif$20202.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap22989$abc$18399$auto$blifparse.cc:525:parse_blif$20183.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.X [20] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [9] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22980$abc$18399$auto$blifparse.cc:525:parse_blif$20164.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18584.A [7] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [8] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap22972$abc$18399$auto$blifparse.cc:525:parse_blif$20085.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22972$abc$18399$auto$blifparse.cc:525:parse_blif$20085.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap23039$abc$18399$auto$blifparse.cc:525:parse_blif$21339.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.Y [27] in vz_epi_lane
+Warning: Detected loop at $techmap21983$abc$18399$auto$blifparse.cc:525:parse_blif$20673.A [5] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [7] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20670.A [8] in vz_epi_lane
+Warning: Detected loop at $gt$vz_fp32.svh:78$376.genblk1.S [8] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18591.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18949.A [8] in vz_epi_lane
+Warning: Detected loop at \acc_n [29] in vz_epi_lane
+Warning: Detected loop at \acc_n [23] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18569.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18575.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18576.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18575.A [5] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18577.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18575.A [6] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18575.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18795.A [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18577.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6496.X [0] in vz_epi_lane
+Warning: Detected loop at \acc_n [25] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [5] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20672.A [3] in vz_epi_lane
+Warning: Detected loop at $techmap22977$abc$18399$auto$blifparse.cc:525:parse_blif$20171.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20670.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20670.A [2] in vz_epi_lane
+Warning: Detected loop at $techmap22968$abc$18399$auto$blifparse.cc:525:parse_blif$20113.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap22971$abc$18399$auto$blifparse.cc:525:parse_blif$20086.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20694.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6496.X [2] in vz_epi_lane
+Warning: Detected loop at $techmap21614$abc$18399$auto$blifparse.cc:525:parse_blif$18820.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20771.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.genblk1.f1 in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20030.A [4] in vz_epi_lane
+Warning: Detected loop at $techmap23838$abc$18399$auto$blifparse.cc:525:parse_blif$20077.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20030.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [5] in vz_epi_lane
+Warning: Detected loop at $techmap22003$abc$18399$auto$blifparse.cc:525:parse_blif$20773.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap23854$abc$18399$auto$blifparse.cc:525:parse_blif$20069.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6496.X [3] in vz_epi_lane
+Warning: Detected loop at $techmap21655$abc$18399$auto$blifparse.cc:525:parse_blif$18781.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20024.A [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.X [22] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19141.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.X [18] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.X [16] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18584.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$20024.A [5] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.X [8] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18585.A [5] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.X [4] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18988.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.Y [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18585.A [1] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [3] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6550.B [4] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6595.BB [2] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6532.A [19] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6496.X [4] in vz_epi_lane
+Warning: Detected loop at $techmap22006$abc$18399$auto$blifparse.cc:525:parse_blif$21017.A [1] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19087.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19051.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19042.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19078.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19123.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19015.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19006.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap23917$abc$18399$auto$blifparse.cc:525:parse_blif$19991.A [3] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19033.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19069.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18979.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap23920$abc$18399$auto$blifparse.cc:525:parse_blif$19983.A [2] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18970.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18952.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18997.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19114.A [0] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$19105.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25603 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25601 in vz_epi_lane
+Warning: Detected loop at $techmap21851$abc$18399$auto$blifparse.cc:525:parse_blif$20219.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21872$abc$18399$auto$blifparse.cc:525:parse_blif$20214.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21865$abc$18399$auto$blifparse.cc:525:parse_blif$20215.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21858$abc$18399$auto$blifparse.cc:525:parse_blif$20218.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21865$abc$18399$auto$blifparse.cc:525:parse_blif$20215.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21872$abc$18399$auto$blifparse.cc:525:parse_blif$20214.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21884$abc$18399$auto$blifparse.cc:525:parse_blif$20212.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21884$abc$18399$auto$blifparse.cc:525:parse_blif$20212.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21887$abc$18399$auto$blifparse.cc:525:parse_blif$20211.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21887$abc$18399$auto$blifparse.cc:525:parse_blif$20211.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21892$abc$18399$auto$blifparse.cc:525:parse_blif$20206.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21892$abc$18399$auto$blifparse.cc:525:parse_blif$20206.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21899$abc$18399$auto$blifparse.cc:525:parse_blif$20205.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21899$abc$18399$auto$blifparse.cc:525:parse_blif$20205.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21918$abc$18399$auto$blifparse.cc:525:parse_blif$20208.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21918$abc$18399$auto$blifparse.cc:525:parse_blif$20208.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21925$abc$18399$auto$blifparse.cc:525:parse_blif$20207.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21911$abc$18399$auto$blifparse.cc:525:parse_blif$20695.A [0] in vz_epi_lane
+Warning: Detected loop at $techmap21911$abc$18399$auto$blifparse.cc:525:parse_blif$20695.A [1] in vz_epi_lane
+Warning: Detected loop at $techmap21904$abc$18399$auto$blifparse.cc:525:parse_blif$20696.A [0] in vz_epi_lane
+Warning: Detected loop at $auto$alumacc.cc:485:replace_alu$6478.B [10] in vz_epi_lane
+Warning: Detected loop at $abc$18399$auto$blifparse.cc:525:parse_blif$18795.A [7] in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25599 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25597 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25595 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25593 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25591 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25589 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25587 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25585 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25583 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25581 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25579 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25577 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25575 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25573 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25571 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25569 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25567 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25565 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25563 in vz_epi_lane
+Warning: Detected loop at $auto$xilinx_dffopt.cc:347:execute$25561 in vz_epi_lane
+Warning: Detected loop at \t_r [21] in vz_epi_lane
+Warning: Detected loop at \t_r [20] in vz_epi_lane
+Warning: Detected loop at \t_r [19] in vz_epi_lane
+Warning: Detected loop at \t_r [18] in vz_epi_lane
+Warning: Detected loop at \t_r [17] in vz_epi_lane
+Warning: Detected loop at \t_r [16] in vz_epi_lane
+Warning: Detected loop at \t_r [15] in vz_epi_lane
+Warning: Detected loop at \t_r [14] in vz_epi_lane
+Warning: Detected loop at \t_r [13] in vz_epi_lane
+Warning: Detected loop at \t_r [12] in vz_epi_lane
+Warning: Detected loop at \t_r [11] in vz_epi_lane
+Warning: Detected loop at \t_r [10] in vz_epi_lane
+Warning: Detected loop at \t_r [9] in vz_epi_lane
+Warning: Detected loop at \t_r [8] in vz_epi_lane
+Warning: Detected loop at \t_r [7] in vz_epi_lane
+Warning: Detected loop at \t_r [6] in vz_epi_lane
+Warning: Detected loop at \t_r [5] in vz_epi_lane
+Warning: Detected loop at \t_r [4] in vz_epi_lane
+Warning: Detected loop at \t_r [3] in vz_epi_lane
+Warning: Detected loop at \t_r [2] in vz_epi_lane
+Warning: Detected loop at \t_r [1] in vz_epi_lane
+Warning: Detected loop at \t_r [0] in vz_epi_lane

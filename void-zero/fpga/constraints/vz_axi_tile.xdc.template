@@ -1,0 +1,11 @@
+# VOID ZERO — AMD/Xilinx constraints TEMPLATE for a board top that instantiates vz_axi_tile (H1.5).
+# NOT VALIDATED: no board was chosen; fill every @@...@@ field from the board's own documentation.
+# aclk: from a PLL/MMCM in the board top (the wrapper has no clock generation).
+create_clock -name aclk -period @@ACLK_PERIOD_NS@@ [get_ports @@ACLK_PORT@@]
+# Reset: asynchronous assertion inside the design; the board top releases it through a synchroniser.
+set_false_path -from [get_ports @@RESET_PORT@@]
+set_property PACKAGE_PIN @@RESET_PIN@@ [get_ports @@RESET_PORT@@]
+set_property IOSTANDARD @@RESET_IOSTANDARD@@ [get_ports @@RESET_PORT@@]
+set_property PACKAGE_PIN @@REFCLK_PIN@@ [get_ports @@ACLK_PORT@@]
+set_property IOSTANDARD @@REFCLK_IOSTANDARD@@ [get_ports @@ACLK_PORT@@]
+# Host link (PCIe DMA IP) pins and clocks come from the vendor IP example design: @@PCIE_CONSTRAINTS_FILE@@
