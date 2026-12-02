@@ -811,6 +811,14 @@ void vz_llm_set_expert_parallel(vz_llm *m, int on) { m->expert_par = on; }
 
 void vz_llm_offload_stats(const vz_llm *m, double out[4]) { memcpy(out, m->off_st, sizeof m->off_st); }
 
+int vz_llm_tensor(const vz_llm *m, const char *name, vz_tensor *out) {
+    const int i = find(m, name);
+    if (i < 0) return -1;
+    if (m->mode != VZ_MODE_RAM) return -2;          /* v0: weights are bound from a RAM-resident model */
+    *out = resolve(m, i, m->all);
+    return 0;
+}
+
 int vz_llm_expert_extent(const vz_llm *m, int l, int e, uint64_t *off, uint64_t *len) {
     if (!m->E || l < 0 || l >= (int)m->h.n_layers || e < 0 || e >= m->E) return -1;
     *off = m->ex_off[(size_t)l * m->E + e]; *len = m->ex_len[(size_t)l * m->E + e];

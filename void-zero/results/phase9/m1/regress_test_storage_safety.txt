@@ -1,0 +1,23 @@
+test_default_is_dry_run (__main__.TestHwSuiteSafety.test_default_is_dry_run) ... ok
+test_execute_requires_matching_confirmation (__main__.TestHwSuiteSafety.test_execute_requires_matching_confirmation) ... ok
+test_execute_storage_only (__main__.TestHwSuiteSafety.test_execute_storage_only) ... ok
+test_copy_in_verified_and_source_untouched (__main__.TestSafeWorkspace.test_copy_in_verified_and_source_untouched) ... ok
+test_create_never_overwrites (__main__.TestSafeWorkspace.test_create_never_overwrites) ... ok
+test_drop_caches_needs_explicit_permission (__main__.TestSafeWorkspace.test_drop_caches_needs_explicit_permission) ... ok
+test_dry_run_workspace (__main__.TestSafeWorkspace.test_dry_run_workspace) ... ok
+test_replaced_file_not_deleted (__main__.TestSafeWorkspace.test_replaced_file_not_deleted) ... ok
+test_symlink_planted_in_workspace_not_followed (__main__.TestSafeWorkspace.test_symlink_planted_in_workspace_not_followed) ... ok
+test_tampered_manifest_cannot_delete_outside (__main__.TestSafeWorkspace.test_tampered_manifest_cannot_delete_outside) ... ok
+test_unsafe_targets_refused (__main__.TestSafeWorkspace.test_unsafe_targets_refused) ... ok
+test_dry_run_writes_nothing (__main__.TestStorageBenchSafety.test_dry_run_writes_nothing) ... ok
+test_full_run_leaves_user_files_and_no_residue (__main__.TestStorageBenchSafety.test_full_run_leaves_user_files_and_no_residue) ... ok
+test_insufficient_space_refused_before_writing (__main__.TestStorageBenchSafety.test_insufficient_space_refused_before_writing) ... ok
+test_old_path_option_refused (__main__.TestStorageBenchSafety.test_old_path_option_refused) ... ok
+test_results_never_overwritten (__main__.TestStorageBenchSafety.test_results_never_overwritten) ... ok
+test_sigkill_then_cleanup_stale (__main__.TestStorageBenchSafety.test_sigkill_then_cleanup_stale) ... ok
+test_sigterm_cleans_up (__main__.TestStorageBenchSafety.test_sigterm_cleans_up) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.829s
+
+OK

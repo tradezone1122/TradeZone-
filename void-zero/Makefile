@@ -15,8 +15,8 @@ build/vz_bench: src/vz_bench.c src/vz_kernels.c src/vz_kernels.h | build
 build/vz_stream: src/vz_stream.c src/vz_kernels.c src/vz_kernels.h | build
 	$(CC) $(CFLAGS) -o $@ src/vz_stream.c src/vz_kernels.c $(LDLIBS)
 
-build/libvoidzero.so: src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_llm.h src/vz_ndp.h | build
-	$(CC) $(CFLAGS) -fPIC -shared -o $@ src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c $(LDLIBS)
+build/libvoidzero.so: src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_rt.c src/vz_llm.h src/vz_ndp.h src/vz_rt.h | build
+	$(CC) $(CFLAGS) -fPIC -shared -o $@ src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_rt.c $(LDLIBS)
 
 build/vz_ndp_device: src/vz_ndp_device.c src/vz_ndp.h build/libvoidzero.so | build
 	$(CC) $(CFLAGS) -o $@ src/vz_ndp_device.c -Lbuild -lvoidzero -Wl,-rpath,'$$ORIGIN' $(LDLIBS)

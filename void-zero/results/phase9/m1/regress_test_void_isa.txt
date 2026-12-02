@@ -1,0 +1,12 @@
+test_disasm_roundtrip (__main__.TestVoidISA.test_disasm_roundtrip) ... ok
+test_malformed_programs_rejected (__main__.TestVoidISA.test_malformed_programs_rejected) ... ok
+test_map_ops (__main__.TestVoidISA.test_map_ops) ... ok
+test_norm_rope_bit_exact (__main__.TestVoidISA.test_norm_rope_bit_exact) ... ok
+test_qmv_bit_exact_all_dtypes (__main__.TestVoidISA.test_qmv_bit_exact_all_dtypes) ... ok
+test_qmv_last_row_q8_head (__main__.TestVoidISA.test_qmv_last_row_q8_head) ... ok
+test_reproducible (__main__.TestVoidISA.test_reproducible) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.576s
+
+OK

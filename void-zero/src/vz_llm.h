@@ -149,6 +149,8 @@ void vz_llm_set_expert_parallel(vz_llm *m, int on);
 /* file extent [off, off+len) holding expert e of layer l (gate, up, down), and its three tensors resolved
  * inside a buffer holding exactly those bytes (verify != 0: check the tensors' checksums, -3 on mismatch) */
 int vz_llm_expert_extent(const vz_llm *m, int l, int e, uint64_t *off, uint64_t *len);
+/* Phase 9: resolve a tensor by its VZM name (RAM mode only in v0). 0 ok, -1 unknown name, -2 not resident */
+int vz_llm_tensor(const vz_llm *m, const char *name, vz_tensor *out);
 int vz_llm_expert_tensors(const vz_llm *m, int l, int e, const uint8_t *buf, int verify, vz_tensor out[3]);
 
 /* sampling: temperature <= 0 -> greedy argmax. top_p in (0,1]. rng: SplitMix64 state (updated). */

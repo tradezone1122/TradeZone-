@@ -88,6 +88,18 @@ def lib():
             L.vz_llm_set_expert_offload.argtypes = [C.c_void_p, C.c_void_p, C.c_void_p]
             L.vz_llm_offload_stats.argtypes = [C.c_void_p, C.POINTER(C.c_double)]
             L.vz_llm_set_expert_parallel.argtypes = [C.c_void_p, C.c_int]
+        if hasattr(L, "vz_rt_load"):
+            L.vz_rt_load.restype = C.c_void_p
+            L.vz_rt_load.argtypes = [C.c_char_p, C.c_void_p, C.c_int, C.c_int]
+            L.vz_rt_error.restype = C.c_char_p
+            L.vz_rt_error.argtypes = [C.c_void_p]
+            L.vz_rt_close.argtypes = [C.c_void_p]
+            L.vz_rt_set_backend.argtypes = [C.c_void_p, C.c_int, C.c_void_p, C.c_int]
+            L.vz_rt_set_input.argtypes = [C.c_void_p, C.c_int, C.c_void_p, C.c_int]
+            L.vz_rt_run.argtypes = [C.c_void_p, C.POINTER(C.c_int32), C.c_int, C.c_int, C.c_int, C.c_void_p]
+            L.vz_rt_get.argtypes = [C.c_void_p, C.c_int, C.c_void_p, C.POINTER(C.c_int), C.POINTER(C.c_int)]
+            L.vz_rt_stats.argtypes = [C.c_void_p, C.POINTER(C.c_double)]
+            L.vz_rt_reset_stats.argtypes = [C.c_void_p]
         L.vz_llm_verify_resident.argtypes = [C.c_void_p]
         L.vz_llm_layer_stats.argtypes = [C.c_void_p] + [C.POINTER(C.c_double)] * 4
         L.vz_llm_layer_bytes.restype = C.c_uint64
@@ -299,6 +311,69 @@ class Model:
 
     def verify(self):
         return self.L.vz_llm_verify(self.ptr)
+
+
+class Runtime:
+    """VOID ISA v0 runtime (phase 9): executes a .vzx program; weights are bound from `model` (RAM mode)."""
+    OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS"]
+
+    def __init__(self, vzx, model, max_t=256, max_seq=512):
+        self.L, self.model = lib(), model
+        self.ptr = self.L.vz_rt_load(vzx.encode(), C.c_void_p(model.ptr), int(max_t), int(max_seq))
+        if not self.ptr:
+            raise RuntimeError("vz_rt_load: " + self.L.vz_rt_error(None).decode())
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vzx", os.path.join(_HERE, "voidc", "vzx.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.prog = mod.read(vzx)
+
+    def set_backend(self, backend="cpu", ndp=None, par=True):
+        rc = self.L.vz_rt_set_backend(self.ptr, 0 if backend == "cpu" else 1, ndp.ptr if ndp else None, int(par))
+        if rc:
+            raise RuntimeError("vz_rt_set_backend failed")
+
+    def set_input(self, reg, arr):
+        arr = np.ascontiguousarray(arr)
+        if self.L.vz_rt_set_input(self.ptr, int(reg), arr.ctypes.data, int(arr.shape[0])):
+            raise RuntimeError("vz_rt_set_input failed")
+
+    def run(self, tokens=None, T=None, pos=0, out_all=False):
+        tk = None
+        if tokens is not None:
+            tokens = np.ascontiguousarray(tokens, dtype=np.int32)
+            T = len(tokens)
+            tk = tokens.ctypes.data_as(C.POINTER(C.c_int32))
+        r = self.prog["regs"][self.prog["out_reg"]]
+        rows = {0: r["rows_fixed"], 1: T, 2: T * self.prog["topk"], 4: T if out_all else 1}.get(r["rows"], T)
+        out = np.empty((rows, r["cols"]), dtype=np.float32 if r["dtype"] == 0 else np.int32)
+        rc = self.L.vz_rt_run(self.ptr, tk, int(T), int(pos), int(out_all), out.ctypes.data)
+        if rc:
+            raise RuntimeError(f"vz_rt_run failed ({rc}): " + self.L.vz_rt_error(self.ptr).decode())
+        return out
+
+    def get(self, reg):
+        rows, cols = C.c_int(), C.c_int()
+        self.L.vz_rt_get(self.ptr, int(reg), None, C.byref(rows), C.byref(cols))
+        r = self.prog["regs"][reg]
+        out = np.empty((rows.value, cols.value), dtype=np.float32 if r["dtype"] == 0 else np.int32)
+        self.L.vz_rt_get(self.ptr, int(reg), out.ctypes.data, None, None)
+        return out
+
+    def stats(self):
+        a = (C.c_double * 32)()
+        self.L.vz_rt_stats(self.ptr, a)
+        return dict(runs=a[0], insts=a[1], op_seconds={self.OPS[i]: a[2 + i] for i in range(12) if a[2 + i]},
+                    register_bytes=a[16], kv_bytes=a[17], ndp_bytes_to=a[18], ndp_bytes_from=a[19], run_s=a[20],
+                    dispatched_experts=a[21], ndp_fallbacks=a[22])
+
+    def reset_stats(self):
+        self.L.vz_rt_reset_stats(self.ptr)
+
+    def close(self):
+        if self.ptr:
+            self.L.vz_rt_close(self.ptr)
+            self.ptr = None
 
 
 class NDP:

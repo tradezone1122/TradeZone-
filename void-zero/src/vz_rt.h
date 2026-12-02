@@ -1,0 +1,110 @@
+/* VOID ZERO — VOID ISA v0 runtime (phase 9, milestone M1).
+ *
+ * VOID ISA is a VIRTUAL, hardware-independent instruction set whose operands are whole tensors (registers holding
+ * [rows][cols] arrays), not scalar registers: one instruction moves/computes kilobytes to megabytes, so decoding
+ * cost is negligible and the same program can later be executed by other backends (FPGA, PIM, custom silicon).
+ * This file defines the binary program format (.vzx) and the reference interpreter. Backends in v0:
+ *   VZ_BK_CPU : the existing VOID ZERO kernels (vz_matmul, vz_rmsnorm, vz_rope, ...) — the REFERENCE backend
+ *   VZ_BK_NDP : VDSP regions marked as SwiGLU experts are sent to the near-data device of phase 8.1
+ *               (an EMULATION: a separate process on the same CPU — not physical near-data hardware)
+ * Every instruction replicates the arithmetic of vz_llm exactly, so programs compiled from VOID LANG reproduce the
+ * existing engine bit for bit (Exact Mode). Specification: docs/09-void-lang-isa-compute-plan.md and docs/09_1.
+ *
+ * .vzx layout (little endian):
+ *   vzx_header
+ *   string table   (n_str_bytes: NUL-terminated names)
+ *   vzx_reg[n_regs]
+ *   vzx_weight[n_weights]
+ *   vzx_inst[n_insts]
+ */
+#ifndef VZ_RT_H
+#define VZ_RT_H
+#include <stdint.h>
+#include "vz_llm.h"
+
+#define VZX_MAGIC 0x3058585AU          /* "ZXX0" */
+#define VZX_VERSION 0
+
+enum vzx_dtype { VZX_F32 = 0, VZX_I32 = 1 };
+enum vzx_rows {                        /* how many rows a register has at run time */
+    VZX_ROWS_FIXED = 0,                /* rows_fixed */
+    VZX_ROWS_T = 1,                    /* number of tokens of this run */
+    VZX_ROWS_TK = 2,                   /* T * k (routing results) */
+    VZX_ROWS_N = 3,                    /* rows routed to the current expert inside a VDSP region */
+    VZX_ROWS_OUT = 4                   /* T (all positions) or 1 (last position), chosen per run */
+};
+enum vzx_place { VZX_HOST = 0, VZX_BANK = 1 };
+
+enum vzx_op {
+    VOP_END = 0,
+    VOP_EMB = 1,    /* a[t] = row ids[t] of weight W           ops: a, b=ids(i32)        imm0=W            */
+    VOP_NORM = 2,   /* a[t] = norm(b[t]) (w or none)           ops: a, b                 imm0=W|-1 imm1=kind imm2..3=eps(double) */
+    VOP_QMV = 3,    /* a = b W^T  (Q4G64/Q8G64/F32 kernels)    ops: a, b                 imm0=W (bit15: expert-relative) flags: LAST */
+    VOP_MAP = 4,    /* elementwise                             ops: a, b, c              imm0=fn            */
+    VOP_CLIP = 5,   /* a = clamp(a, -c, c)                     ops: a                    imm0=c (f32 bits)  */
+    VOP_ROPE = 6,   /* rotary, position = pos + row            ops: a                    imm0=heads imm1=dim imm2..3=theta(double) */
+    VOP_KVW = 7,    /* KV[layer][pos+t] = (b[t], c[t])         ops: b=k, c=v             imm0=layer         */
+    VOP_ATT = 8,    /* causal attention over KV                ops: a, b=q               imm0=layer imm1=heads imm2=kv_heads imm3=dim */
+    VOP_ROUTE = 9,  /* softmax + top-k (MoE router)            ops: a=ids(i32) b=w c=logits  imm0=k imm1=norm_topk */
+    VOP_DSP = 10,   /* dispatch tokens to experts, run region, ordered reduction
+                       ops: a=out b=x c=ids d=w e=region_in f=region_out
+                       imm0=expert-set weight imm1=region first inst imm2=region length imm3=bit0 swiglu-expert */
+    VOP_BIAS = 11,  /* a[t] += W                               ops: a                    imm0=W             */
+    VOP_N
+};
+enum vzx_map { VMAP_ADD = 0, VMAP_SILU_MUL = 1, VMAP_COPY = 2, VMAP_MUL = 3 };
+enum vzx_norm { VNORM_RMS = 0, VNORM_LAYER_NOAFFINE = 1 };
+#define VZX_FLAG_LAST 1                 /* QMV: only the last row of b */
+#define VZX_W_EXPERT 0x8000u            /* weight operand relative to the current expert (index into suffix list) */
+
+#pragma pack(push, 1)
+typedef struct {
+    uint32_t magic, version;
+    uint32_t n_regs, n_weights, n_insts, n_str_bytes;
+    uint32_t in_reg, out_reg;          /* input token ids (i32 [T]) and output register */
+    uint32_t topk;                     /* k used by VZX_ROWS_TK */
+    uint32_t reserved[7];
+} vzx_header;
+typedef struct {
+    uint8_t dtype, rows, place, pad;
+    uint32_t rows_fixed, cols;
+    uint32_t name;                     /* offset into the string table (debug name) */
+} vzx_reg;
+typedef struct {
+    uint32_t kind;                     /* 0 tensor, 1 expert set */
+    uint32_t name;                     /* tensor name, or expert prefix format with %d (e.g. "blk.3.exp.%d.") */
+    uint32_t n_suffix;                 /* expert set: number of suffixes */
+    uint32_t suffix[4];                /* expert set: string offsets ("w_gate", "w_up", "w_down") */
+    int32_t layer;                     /* expert set: layer (for the NDP backend) */
+} vzx_weight;
+typedef struct {
+    uint8_t op, flags;
+    uint16_t pad;
+    uint16_t o[6];
+    uint32_t imm[4];
+} vzx_inst;
+#pragma pack(pop)
+
+enum { VZ_BK_CPU = 0, VZ_BK_NDP = 1 };
+
+typedef struct vz_rt vz_rt;
+/* load a program; weights are bound from `model` (must be open in RAM mode in v0). max_t: largest T per run,
+ * max_seq: KV capacity. Returns NULL on error (vz_rt_error(NULL) holds the reason). */
+vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq);
+const char *vz_rt_error(const vz_rt *rt);
+void vz_rt_close(vz_rt *rt);
+/* backend for VDSP: VZ_BK_CPU (default) or VZ_BK_NDP with a vz_ndp* device; par: experts in parallel when T <= 16 */
+int vz_rt_set_backend(vz_rt *rt, int backend, void *ndp, int par);
+/* set an input register (f32 or i32 data, `rows` rows) before vz_rt_run, e.g. for kernel-level programs */
+int vz_rt_set_input(vz_rt *rt, int reg, const void *data, int rows);
+/* run with T tokens at position pos (token ids go to in_reg if tokens != NULL). out_all: VZX_ROWS_OUT = T if 1
+ * else 1. out receives the output register. Returns 0 or a negative error. */
+int vz_rt_run(vz_rt *rt, const int32_t *tokens, int T, int pos, int out_all, void *out);
+/* register read-back (rows of the last run) */
+int vz_rt_get(vz_rt *rt, int reg, void *out, int *rows, int *cols);
+/* stats[32]: [0] runs, [1] instructions executed, [2 + op] seconds spent in each opcode (op < 12),
+ * [16] register bytes allocated, [17] KV bytes allocated, [18] bytes sent to the NDP device, [19] bytes received,
+ * [20] total run seconds, [21] VDSP expert invocations, [22] VDSP fallbacks to CPU */
+void vz_rt_stats(const vz_rt *rt, double out[32]);
+void vz_rt_reset_stats(vz_rt *rt);
+#endif
