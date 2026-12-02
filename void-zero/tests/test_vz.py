@@ -351,7 +351,9 @@ class TestResidency(unittest.TestCase):
         m.close()
 
     def run_plan(self, dense, slots, embd, path=None, ref=None):
-        m = V.Model(path or self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2)
+        # lazy open: a non-lazy open starts streaming immediately and may read layer 0 once before the plan
+        # arrives (a real, documented behaviour), which made the exact read-count assertions racy
+        m = V.Model(path or self.q4, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2, lazy=True)
         m.set_plan(dense, slots, embd)
         outs = [m.forward(self.ids, 0, True) for _ in range(3)]
         ls, st, rv = m.layer_stats(), m.stats(), m.verify_resident()

@@ -1,0 +1,21 @@
+{
+ "engine": "llamacpp",
+ "budget_mb": 1024,
+ "outcome": "killed by the kernel OOM killer (exit 137) in every attempt",
+ "quantisation": "llama.cpp q4_0 (symmetric, group 32), official allenai GGUF",
+ "configuration": "llama-cpp-python 0.3.38 defaults: use_mmap=True; CPU weight repacking cannot be disabled from this binding",
+ "kernel_log": [
+  "[ 3234.435521] Memory cgroup stats for /vz_compare:",
+  "[ 3234.435599] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0,oom_memcg=/vz_compare,task_memcg=/vz_compare,task=python3,pid=22923,uid=0",
+  "[ 3234.435653] Memory cgroup out of memory: Killed process 22923 (python3) total-vm:7909176kB, anon-rss:2090368kB, file-rss:3858692kB, shmem-rss:0kB, UID:0 pgtables:11812kB oom_score_adj:0",
+  "[ 3368.847237] Memory cgroup stats for /vz_compare:",
+  "[ 3368.847304] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0,oom_memcg=/vz_compare,task_memcg=/vz_compare,task=python3,pid=28515,uid=0",
+  "[ 3368.847363] Memory cgroup out of memory: Killed process 28515 (python3) total-vm:7909176kB, anon-rss:1043816kB, file-rss:3858624kB, shmem-rss:0kB, UID:0 pgtables:9772kB oom_score_adj:0",
+  "[ 3412.927010] Memory cgroup stats for /vz_compare:",
+  "[ 3412.927054] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0,oom_memcg=/vz_compare,task_memcg=/vz_compare,task=python3,pid=30744,uid=0",
+  "[ 3412.927095] Memory cgroup out of memory: Killed process 30744 (python3) total-vm:7909176kB, anon-rss:2090352kB, file-rss:3858776kB, shmem-rss:0kB, UID:0 pgtables:11824kB oom_score_adj:0",
+  "[ 3467.499274] Memory cgroup stats for /vz_compare:",
+  "[ 3467.499319] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0,oom_memcg=/vz_compare,task_memcg=/vz_compare,task=python3,pid=30904,uid=0",
+  "[ 3467.499360] Memory cgroup out of memory: Killed process 30904 (python3) total-vm:7909316kB, anon-rss:2090296kB, file-rss:3858588kB, shmem-rss:0kB, UID:0 pgtables:11824kB oom_score_adj:0"
+ ]
+}
