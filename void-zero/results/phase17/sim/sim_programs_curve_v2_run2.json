@@ -1,0 +1,1399 @@
+{
+ "label": "Timing fields per preset are SIMULATED. measured_cpu_* are MEASURED wall times of the same runs.",
+ "programs": {
+  "olmoe": {
+   "correct_vs_engine": true,
+   "measured_cpu_prefill_s": 0.9706288380002661,
+   "measured_cpu_decode_ms_per_token": 41.75838637496554,
+   "trace_records": {
+    "prefill": 3955,
+    "decode": 12592
+   },
+   "simulated": {
+    "cpu4_calibration": {
+     "prefill": {
+      "cycles": 4824998295.07604,
+      "macs": 69225152512.0,
+      "weight_bytes_bank": 3524673536.0,
+      "weight_bytes_dma": 139264.0,
+      "noc_bytes": 130095744.0,
+      "kv_bytes": 33554432.0,
+      "vec_ops": 97337344.0,
+      "busy_tile_cycles": 19195940887.953285,
+      "by_op": {
+       "EMB": 32528.280701754386,
+       "NORM": 792480.0,
+       "QMV": 1215716435.4269004,
+       "ROPE": 521216.0,
+       "KVW": 799842.8070165068,
+       "ATT": 8452608.0,
+       "MAP": 324608.0,
+       "ROUTE": 65280.0,
+       "DSP": 3598293296.561422
+      },
+      "limiter": {
+       "vector+issue": 1736112.2807017544,
+       "compute": 4752195592.233933,
+       "kv": 799842.807017544,
+       "attention-compute": 8452608.0,
+       "bank": 47569707.754386045,
+       "dispatch+reduce+sync": 2236992.0
+      },
+      "instructions": 275,
+      "dispatches": 16,
+      "expert_invocations": 1840,
+      "idle_tile_cycles": 104052292.35087585,
+      "mac_utilization": 0.2988997278621017,
+      "seconds": 2.2976182357504955,
+      "bank_bw_utilization": 0.03203958532361869,
+      "required_weight_GBps": 1.5341159576271612,
+      "resident_weight_MB": 3361.390625,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_calibration",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "this VM's CPU as 4 'tiles' sharing DRAM; used to check the model against measured times",
+       "kernel_curve": null
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 64,
+      "simulated_ms_per_token": 35.90028493360149,
+      "simulated_tokens_per_s": 27.85493212239195
+     },
+     "decode": {
+      "cycles": 1750993577.7312348,
+      "macs": 18937806848.0,
+      "weight_bytes_bank": 11549278208.0,
+      "weight_bytes_dma": 34816.0,
+      "noc_bytes": 35727360.0,
+      "kv_bytes": 308281344.0,
+      "vec_ops": 24334336.0,
+      "busy_tile_cycles": 6753963864.328375,
+      "by_op": {
+       "EMB": 71132.07017523234,
+       "NORM": 4293120.0,
+       "QMV": 634455787.9766016,
+       "ROPE": 2146304.0,
+       "KVW": 1207960.7017633973,
+       "ATT": 14361150.877190506,
+       "MAP": 2097152.0,
+       "ROUTE": 1024320.0,
+       "DSP": 1091336650.105504
+      },
+      "limiter": {
+       "vector+issue": 9632028.07017544,
+       "bank": 1694069430.0820954,
+       "kv": 1207960.7017543898,
+       "kv-bandwidth": 14361150.877192987,
+       "dispatch+reduce+sync": 6632448.0
+      },
+      "instructions": 4400,
+      "dispatches": 256,
+      "expert_invocations": 4096,
+      "idle_tile_cycles": 250010446.5965643,
+      "mac_utilization": 0.22532215291038915,
+      "seconds": 0.8338064655863022,
+      "bank_bw_utilization": 0.2892913465056198,
+      "required_weight_GBps": 13.851311426182027,
+      "resident_weight_MB": 2527.765625,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_calibration",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "this VM's CPU as 4 'tiles' sharing DRAM; used to check the model against measured times",
+       "kernel_curve": null
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 16,
+      "simulated_ms_per_token": 52.11290409914389,
+      "simulated_tokens_per_s": 19.189105218498618
+     }
+    },
+    "cpu4_kernel_curve": {
+     "prefill": {
+      "cycles": 2013279692.849702,
+      "macs": 69225152512.0,
+      "weight_bytes_bank": 3524673536.0,
+      "weight_bytes_dma": 139264.0,
+      "noc_bytes": 130095744.0,
+      "kv_bytes": 33554432.0,
+      "vec_ops": 97337344.0,
+      "busy_tile_cycles": 7949066479.047924,
+      "by_op": {
+       "EMB": 32528.280701754386,
+       "NORM": 792480.0,
+       "QMV": 311463026.35087544,
+       "ROPE": 521216.0,
+       "KVW": 799842.807017995,
+       "ATT": 8452608.0,
+       "MAP": 324608.0,
+       "ROUTE": 65280.0,
+       "DSP": 1690828103.4111068
+      },
+      "limiter": {
+       "vector+issue": 1736112.2807017544,
+       "compute": 1988046697.761981,
+       "kv": 799842.807017544,
+       "attention-compute": 8452608.0,
+       "dispatch+reduce+sync": 2236992.0
+      },
+      "instructions": 275,
+      "dispatches": 16,
+      "expert_invocations": 1840,
+      "idle_tile_cycles": 104052292.35088348,
+      "mac_utilization": 0.716338957997426,
+      "seconds": 0.9587046156427151,
+      "bank_bw_utilization": 0.0767856275064233,
+      "required_weight_GBps": 3.6766411076856733,
+      "resident_weight_MB": 3361.390625,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_kernel_curve",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "cpu4_calibration with QMV cost from results/phase8_1/step5/kernel_bench.jsonl",
+       "kernel_curve": {
+        "shape_elems": 2097152,
+        "size_us": {
+         "2": [
+          [
+           1.0,
+           99.4
+          ],
+          [
+           2.0,
+           164.1
+          ],
+          [
+           4.0,
+           234.6
+          ],
+          [
+           8.0,
+           650.6
+          ],
+          [
+           16.0,
+           1030.4
+          ],
+          [
+           49.125,
+           2807.1
+          ]
+         ],
+         "1": [
+          [
+           1.0,
+           103.5
+          ],
+          [
+           4.0,
+           390.5
+          ],
+          [
+           8.0,
+           772.4
+          ],
+          [
+           16.0,
+           1478.4
+          ],
+          [
+           49.125,
+           4357.0
+          ]
+         ],
+         "0": [
+          [
+           1.0,
+           209.9
+          ],
+          [
+           4.0,
+           870.4
+          ],
+          [
+           8.0,
+           1759.8
+          ],
+          [
+           16.0,
+           3708.7
+          ],
+          [
+           49.125,
+           10628.6
+          ]
+         ]
+        },
+        "us": {
+         "2": {
+          "1": 100.4,
+          "4": 202.8,
+          "16": 363.2,
+          "64": 1356.3
+         },
+         "1": {
+          "1": 97.4,
+          "4": 231.1,
+          "16": 417.2,
+          "64": 1359.6
+         },
+         "0": {
+          "1": 196.9,
+          "4": 211.4,
+          "16": 373.1,
+          "64": 842.1
+         }
+        },
+        "floor_us": 25.0
+       }
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 64,
+      "simulated_ms_per_token": 14.979759619417424,
+      "simulated_tokens_per_s": 66.75674546230742
+     },
+     "decode": {
+      "cycles": 1857717011.6491303,
+      "macs": 18937806848.0,
+      "weight_bytes_bank": 11549278208.0,
+      "weight_bytes_dma": 34816.0,
+      "noc_bytes": 35727360.0,
+      "kv_bytes": 308281344.0,
+      "vec_ops": 24334336.0,
+      "busy_tile_cycles": 7180857600.0,
+      "by_op": {
+       "EMB": 71132.07017523234,
+       "NORM": 4293120.0,
+       "QMV": 518294304.0,
+       "ROPE": 2146304.0,
+       "KVW": 1207960.70176469,
+       "ATT": 14361150.877190521,
+       "MAP": 2097152.0,
+       "ROUTE": 1024320.0,
+       "DSP": 1314221568.0
+      },
+      "limiter": {
+       "vector+issue": 9632028.07017544,
+       "compute": 1800792864.0,
+       "kv": 1207960.7017543898,
+       "kv-bandwidth": 14361150.877192987,
+       "dispatch+reduce+sync": 6632448.0
+      },
+      "instructions": 4400,
+      "dispatches": 256,
+      "expert_invocations": 4096,
+      "idle_tile_cycles": 250010446.59652138,
+      "mac_utilization": 0.21237768734024143,
+      "seconds": 0.8846271484043478,
+      "bank_bw_utilization": 0.2726719336950518,
+      "required_weight_GBps": 13.055571542013098,
+      "resident_weight_MB": 2527.765625,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_kernel_curve",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "cpu4_calibration with QMV cost from results/phase8_1/step5/kernel_bench.jsonl",
+       "kernel_curve": {
+        "shape_elems": 2097152,
+        "size_us": {
+         "2": [
+          [
+           1.0,
+           99.4
+          ],
+          [
+           2.0,
+           164.1
+          ],
+          [
+           4.0,
+           234.6
+          ],
+          [
+           8.0,
+           650.6
+          ],
+          [
+           16.0,
+           1030.4
+          ],
+          [
+           49.125,
+           2807.1
+          ]
+         ],
+         "1": [
+          [
+           1.0,
+           103.5
+          ],
+          [
+           4.0,
+           390.5
+          ],
+          [
+           8.0,
+           772.4
+          ],
+          [
+           16.0,
+           1478.4
+          ],
+          [
+           49.125,
+           4357.0
+          ]
+         ],
+         "0": [
+          [
+           1.0,
+           209.9
+          ],
+          [
+           4.0,
+           870.4
+          ],
+          [
+           8.0,
+           1759.8
+          ],
+          [
+           16.0,
+           3708.7
+          ],
+          [
+           49.125,
+           10628.6
+          ]
+         ]
+        },
+        "us": {
+         "2": {
+          "1": 100.4,
+          "4": 202.8,
+          "16": 363.2,
+          "64": 1356.3
+         },
+         "1": {
+          "1": 97.4,
+          "4": 231.1,
+          "16": 417.2,
+          "64": 1359.6
+         },
+         "0": {
+          "1": 196.9,
+          "4": 211.4,
+          "16": 373.1,
+          "64": 842.1
+         }
+        },
+        "floor_us": 25.0
+       }
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 16,
+      "simulated_ms_per_token": 55.28919677527173,
+      "simulated_tokens_per_s": 18.086716001040788
+     }
+    }
+   }
+  },
+  "olmo": {
+   "correct_vs_engine": true,
+   "measured_cpu_prefill_s": 0.7384965769997507,
+   "measured_cpu_decode_ms_per_token": 47.58579862499346,
+   "trace_records": {
+    "prefill": 307,
+    "decode": 4912
+   },
+   "simulated": {
+    "cpu4_calibration": {
+     "prefill": {
+      "cycles": 4801146021.391817,
+      "macs": 69090934784.0,
+      "weight_bytes_bank": 1015431168.0,
+      "weight_bytes_dma": 139264.0,
+      "noc_bytes": 131537536.0,
+      "kv_bytes": 33554432.0,
+      "vec_ops": 86769664.0,
+      "busy_tile_cycles": 19152756113.216396,
+      "by_op": {
+       "EMB": 32528.280701754386,
+       "NORM": 402336.0,
+       "QMV": 4789865362.304099,
+       "CLIP": 290304.0,
+       "ROPE": 521216.0,
+       "KVW": 799842.8070165068,
+       "ATT": 8452608.0,
+       "MAP": 781824.0
+      },
+      "limiter": {
+       "vector+issue": 2028208.2807017544,
+       "compute": 4773856412.44445,
+       "kv": 799842.807017544,
+       "attention-compute": 8452608.0,
+       "bank": 16008949.859649124
+      },
+      "instructions": 307,
+      "dispatches": 0,
+      "expert_invocations": 0,
+      "idle_tile_cycles": 51827972.35087204,
+      "mac_utilization": 0.2998022697608761,
+      "seconds": 2.2862600101865795,
+      "bank_bw_utilization": 0.009276213332901571,
+      "required_weight_GBps": 0.444206007835968,
+      "resident_weight_MB": 968.390625,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_calibration",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "this VM's CPU as 4 'tiles' sharing DRAM; used to check the model against measured times",
+       "kernel_curve": null
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 64,
+      "simulated_ms_per_token": 35.72281265916531,
+      "simulated_tokens_per_s": 27.99331647093675
+     },
+     "decode": {
+      "cycles": 2409479077.614068,
+      "macs": 18904252416.0,
+      "weight_bytes_bank": 16246898688.0,
+      "weight_bytes_dma": 34816.0,
+      "noc_bytes": 36087808.0,
+      "kv_bytes": 308281344.0,
+      "vec_ops": 21692416.0,
+      "busy_tile_cycles": 9501110343.859707,
+      "by_op": {
+       "EMB": 71132.07017521744,
+       "NORM": 2179584.0,
+       "QMV": 2383196913.9649315,
+       "CLIP": 3096576.0,
+       "ROPE": 2146304.0,
+       "KVW": 1207960.7017687105,
+       "ATT": 14361150.877192501,
+       "MAP": 3219456.0
+      },
+      "limiter": {
+       "vector+issue": 10713052.07017544,
+       "bank": 2383196913.9649277,
+       "kv": 1207960.7017543898,
+       "kv-bandwidth": 14361150.877192987
+      },
+      "instructions": 4912,
+      "dispatches": 0,
+      "expert_invocations": 0,
+      "idle_tile_cycles": 136805966.59656525,
+      "mac_utilization": 0.16345383351076437,
+      "seconds": 1.1473709893400323,
+      "bank_bw_utilization": 0.29574163245903473,
+      "required_weight_GBps": 14.160139706290844,
+      "resident_weight_MB": 968.390625,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_calibration",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "this VM's CPU as 4 'tiles' sharing DRAM; used to check the model against measured times",
+       "kernel_curve": null
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 16,
+      "simulated_ms_per_token": 71.71068683375202,
+      "simulated_tokens_per_s": 13.944922913907034
+     }
+    },
+    "cpu4_kernel_curve": {
+     "prefill": {
+      "cycles": 1358825829.966079,
+      "macs": 69090934784.0,
+      "weight_bytes_bank": 1015431168.0,
+      "weight_bytes_dma": 139264.0,
+      "noc_bytes": 131537536.0,
+      "kv_bytes": 33554432.0,
+      "vec_ops": 86769664.0,
+      "busy_tile_cycles": 5383475347.513437,
+      "by_op": {
+       "EMB": 32528.280701754386,
+       "NORM": 402336.0,
+       "QMV": 1347545170.8783596,
+       "CLIP": 290304.0,
+       "ROPE": 521216.0,
+       "KVW": 799842.8070178907,
+       "ATT": 8452607.99999997,
+       "MAP": 781824.0
+      },
+      "limiter": {
+       "vector+issue": 2028208.2807017544,
+       "compute": 1347545170.8783593,
+       "kv": 799842.807017544,
+       "attention-compute": 8452608.0
+      },
+      "instructions": 307,
+      "dispatches": 0,
+      "expert_invocations": 0,
+      "idle_tile_cycles": 51827972.350878716,
+      "mac_utilization": 1.0592928416017813,
+      "seconds": 0.6470599190314662,
+      "bank_bw_utilization": 0.03277569041939237,
+      "required_weight_GBps": 1.569515283097937,
+      "resident_weight_MB": 968.390625,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_kernel_curve",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "cpu4_calibration with QMV cost from results/phase8_1/step5/kernel_bench.jsonl",
+       "kernel_curve": {
+        "shape_elems": 2097152,
+        "size_us": {
+         "2": [
+          [
+           1.0,
+           99.4
+          ],
+          [
+           2.0,
+           164.1
+          ],
+          [
+           4.0,
+           234.6
+          ],
+          [
+           8.0,
+           650.6
+          ],
+          [
+           16.0,
+           1030.4
+          ],
+          [
+           49.125,
+           2807.1
+          ]
+         ],
+         "1": [
+          [
+           1.0,
+           103.5
+          ],
+          [
+           4.0,
+           390.5
+          ],
+          [
+           8.0,
+           772.4
+          ],
+          [
+           16.0,
+           1478.4
+          ],
+          [
+           49.125,
+           4357.0
+          ]
+         ],
+         "0": [
+          [
+           1.0,
+           209.9
+          ],
+          [
+           4.0,
+           870.4
+          ],
+          [
+           8.0,
+           1759.8
+          ],
+          [
+           16.0,
+           3708.7
+          ],
+          [
+           49.125,
+           10628.6
+          ]
+         ]
+        },
+        "us": {
+         "2": {
+          "1": 100.4,
+          "4": 202.8,
+          "16": 363.2,
+          "64": 1356.3
+         },
+         "1": {
+          "1": 97.4,
+          "4": 231.1,
+          "16": 417.2,
+          "64": 1359.6
+         },
+         "0": {
+          "1": 196.9,
+          "4": 211.4,
+          "16": 373.1,
+          "64": 842.1
+         }
+        },
+        "floor_us": 25.0
+       }
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 64,
+      "simulated_ms_per_token": 10.110311234866659,
+      "simulated_tokens_per_s": 98.90892345147361
+     },
+     "decode": {
+      "cycles": 1732576211.6491292,
+      "macs": 18904252416.0,
+      "weight_bytes_bank": 16246898688.0,
+      "weight_bytes_dma": 34816.0,
+      "noc_bytes": 36087808.0,
+      "kv_bytes": 308281344.0,
+      "vec_ops": 21692416.0,
+      "busy_tile_cycles": 6793498880.0,
+      "by_op": {
+       "EMB": 71132.07017523234,
+       "NORM": 2179584.0,
+       "QMV": 1706294048.0,
+       "CLIP": 3096576.0,
+       "ROPE": 2146304.0,
+       "KVW": 1207960.7017634048,
+       "ATT": 14361150.877190514,
+       "MAP": 3219456.0
+      },
+      "limiter": {
+       "vector+issue": 10713052.07017544,
+       "compute": 1706294048.0,
+       "kv": 1207960.7017543898,
+       "kv-bandwidth": 14361150.877192987
+      },
+      "instructions": 4912,
+      "dispatches": 0,
+      "expert_invocations": 0,
+      "idle_tile_cycles": 136805966.5965166,
+      "mac_utilization": 0.22731386322401947,
+      "seconds": 0.82503629126149,
+      "bank_bw_utilization": 0.41128538588857283,
+      "required_weight_GBps": 19.692386475700665,
+      "resident_weight_MB": 968.390625,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_kernel_curve",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "cpu4_calibration with QMV cost from results/phase8_1/step5/kernel_bench.jsonl",
+       "kernel_curve": {
+        "shape_elems": 2097152,
+        "size_us": {
+         "2": [
+          [
+           1.0,
+           99.4
+          ],
+          [
+           2.0,
+           164.1
+          ],
+          [
+           4.0,
+           234.6
+          ],
+          [
+           8.0,
+           650.6
+          ],
+          [
+           16.0,
+           1030.4
+          ],
+          [
+           49.125,
+           2807.1
+          ]
+         ],
+         "1": [
+          [
+           1.0,
+           103.5
+          ],
+          [
+           4.0,
+           390.5
+          ],
+          [
+           8.0,
+           772.4
+          ],
+          [
+           16.0,
+           1478.4
+          ],
+          [
+           49.125,
+           4357.0
+          ]
+         ],
+         "0": [
+          [
+           1.0,
+           209.9
+          ],
+          [
+           4.0,
+           870.4
+          ],
+          [
+           8.0,
+           1759.8
+          ],
+          [
+           16.0,
+           3708.7
+          ],
+          [
+           49.125,
+           10628.6
+          ]
+         ]
+        },
+        "us": {
+         "2": {
+          "1": 100.4,
+          "4": 202.8,
+          "16": 363.2,
+          "64": 1356.3
+         },
+         "1": {
+          "1": 97.4,
+          "4": 231.1,
+          "16": 417.2,
+          "64": 1359.6
+         },
+         "0": {
+          "1": 196.9,
+          "4": 211.4,
+          "16": 373.1,
+          "64": 842.1
+         }
+        },
+        "floor_us": 25.0
+       }
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 16,
+      "simulated_ms_per_token": 51.56476820384313,
+      "simulated_tokens_per_s": 19.393086303556192
+     }
+    }
+   }
+  },
+  "qwen2": {
+   "correct_vs_engine": true,
+   "measured_cpu_prefill_s": 0.28219777999947837,
+   "measured_cpu_decode_ms_per_token": 19.82132731245656,
+   "trace_records": {
+    "prefill": 459,
+    "decode": 7344
+   },
+   "simulated": {
+    "cpu4_calibration": {
+     "prefill": {
+      "cycles": 1610690901.9627166,
+      "macs": 23213195264.0,
+      "weight_bytes_bank": 277853184.0,
+      "weight_bytes_dma": 32256.0,
+      "noc_bytes": 95177144.0,
+      "kv_bytes": 3145728.0,
+      "vec_ops": 53231616.0,
+      "busy_tile_cycles": 6406142203.508764,
+      "by_op": {
+       "EMB": 11450.947368421053,
+       "NORM": 371616.0,
+       "QMV": 1603119489.7521908,
+       "BIAS": 315648.0,
+       "ROPE": 339456.0,
+       "KVW": 164985.2631572755,
+       "ATT": 5601024.0,
+       "MAP": 767232.0
+      },
+      "limiter": {
+       "vector+issue": 1805402.9473684211,
+       "compute": 1591915242.6666648,
+       "kv": 164985.26315789466,
+       "attention-compute": 5601024.0,
+       "bank": 11204247.085526315
+      },
+      "instructions": 459,
+      "dispatches": 0,
+      "expert_invocations": 0,
+      "idle_tile_cycles": 36621404.34210205,
+      "mac_utilization": 0.30024893918340456,
+      "seconds": 0.7669956676012936,
+      "bank_bw_utilization": 0.007566034639572842,
+      "required_weight_GBps": 0.36230379353909575,
+      "resident_weight_MB": 264.9814453125,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_calibration",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "this VM's CPU as 4 'tiles' sharing DRAM; used to check the model against measured times",
+       "kernel_curve": null
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 64,
+      "simulated_ms_per_token": 11.984307306270212,
+      "simulated_tokens_per_s": 83.44245307167634
+     },
+     "decode": {
+      "cycles": 681944955.473686,
+      "macs": 7953268736.0,
+      "weight_bytes_bank": 4445650944.0,
+      "weight_bytes_dma": 8064.0,
+      "noc_bytes": 33381248.0,
+      "kv_bytes": 28901376.0,
+      "vec_ops": 13307904.0,
+      "busy_tile_cycles": 2599795873.684227,
+      "by_op": {
+       "EMB": 65862.7368419735,
+       "NORM": 3179904.0,
+       "QMV": 661599318.4210591,
+       "BIAS": 4614912.0,
+       "ROPE": 3108864.0,
+       "KVW": 1553246.315784914,
+       "ATT": 3095040.0,
+       "MAP": 4727808.0
+      },
+      "limiter": {
+       "vector+issue": 15697350.736842103,
+       "bank": 661599318.4210585,
+       "kv": 1553246.3157894837,
+       "attention-compute": 3095040.0
+      },
+      "instructions": 7344,
+      "dispatches": 0,
+      "expert_invocations": 0,
+      "idle_tile_cycles": 127983948.21051693,
+      "mac_utilization": 0.24297136790398946,
+      "seconds": 0.3247356930827076,
+      "bank_bw_utilization": 0.2859243828424208,
+      "required_weight_GBps": 13.690084282997883,
+      "resident_weight_MB": 264.9814453125,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_calibration",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "this VM's CPU as 4 'tiles' sharing DRAM; used to check the model against measured times",
+       "kernel_curve": null
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 16,
+      "simulated_ms_per_token": 20.295980817669225,
+      "simulated_tokens_per_s": 49.270838841620424
+     }
+    },
+    "cpu4_kernel_curve": {
+     "prefill": {
+      "cycles": 490683973.7193854,
+      "macs": 23213195264.0,
+      "weight_bytes_bank": 277853184.0,
+      "weight_bytes_dma": 32256.0,
+      "noc_bytes": 95177144.0,
+      "kv_bytes": 3145728.0,
+      "vec_ops": 53231616.0,
+      "busy_tile_cycles": 1926114490.535436,
+      "by_op": {
+       "EMB": 11450.947368421053,
+       "NORM": 371616.0,
+       "QMV": 483112561.508859,
+       "BIAS": 315648.0,
+       "ROPE": 339456.0,
+       "KVW": 164985.26315800194,
+       "ATT": 5601024.0,
+       "MAP": 767232.0
+      },
+      "limiter": {
+       "vector+issue": 1805402.9473684211,
+       "compute": 483112561.508859,
+       "kv": 164985.26315789466,
+       "attention-compute": 5601024.0
+      },
+      "instructions": 459,
+      "dispatches": 0,
+      "expert_invocations": 0,
+      "idle_tile_cycles": 36621404.34210563,
+      "mac_utilization": 0.9855798448050288,
+      "seconds": 0.23365903510446923,
+      "bank_bw_utilization": 0.024835828783077465,
+      "required_weight_GBps": 1.1892775294383848,
+      "resident_weight_MB": 264.9814453125,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_kernel_curve",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "cpu4_calibration with QMV cost from results/phase8_1/step5/kernel_bench.jsonl",
+       "kernel_curve": {
+        "shape_elems": 2097152,
+        "size_us": {
+         "2": [
+          [
+           1.0,
+           99.4
+          ],
+          [
+           2.0,
+           164.1
+          ],
+          [
+           4.0,
+           234.6
+          ],
+          [
+           8.0,
+           650.6
+          ],
+          [
+           16.0,
+           1030.4
+          ],
+          [
+           49.125,
+           2807.1
+          ]
+         ],
+         "1": [
+          [
+           1.0,
+           103.5
+          ],
+          [
+           4.0,
+           390.5
+          ],
+          [
+           8.0,
+           772.4
+          ],
+          [
+           16.0,
+           1478.4
+          ],
+          [
+           49.125,
+           4357.0
+          ]
+         ],
+         "0": [
+          [
+           1.0,
+           209.9
+          ],
+          [
+           4.0,
+           870.4
+          ],
+          [
+           8.0,
+           1759.8
+          ],
+          [
+           16.0,
+           3708.7
+          ],
+          [
+           49.125,
+           10628.6
+          ]
+         ]
+        },
+        "us": {
+         "2": {
+          "1": 100.4,
+          "4": 202.8,
+          "16": 363.2,
+          "64": 1356.3
+         },
+         "1": {
+          "1": 97.4,
+          "4": 231.1,
+          "16": 417.2,
+          "64": 1359.6
+         },
+         "0": {
+          "1": 196.9,
+          "4": 211.4,
+          "16": 373.1,
+          "64": 842.1
+         }
+        },
+        "floor_us": 25.0
+       }
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 64,
+      "simulated_ms_per_token": 3.650922423507332,
+      "simulated_tokens_per_s": 273.9033822141118
+     },
+     "decode": {
+      "cycles": 716002845.6186645,
+      "macs": 7953268736.0,
+      "weight_bytes_bank": 4445650944.0,
+      "weight_bytes_dma": 8064.0,
+      "noc_bytes": 33381248.0,
+      "kv_bytes": 28901376.0,
+      "vec_ops": 13307904.0,
+      "busy_tile_cycles": 2736027434.2641516,
+      "by_op": {
+       "EMB": 65862.7368419139,
+       "NORM": 3179904.0,
+       "QMV": 695657208.5660379,
+       "BIAS": 4614912.0,
+       "ROPE": 3108864.0,
+       "KVW": 1553246.3157846453,
+       "ATT": 3095040.0,
+       "MAP": 4727808.0
+      },
+      "limiter": {
+       "vector+issue": 15697350.736842103,
+       "compute": 695657208.566038,
+       "kv": 1553246.3157894837,
+       "attention-compute": 3095040.0
+      },
+      "instructions": 7344,
+      "dispatches": 0,
+      "expert_invocations": 0,
+      "idle_tile_cycles": 127983948.21050644,
+      "mac_utilization": 0.2314140225567107,
+      "seconds": 0.34095373600888784,
+      "bank_bw_utilization": 0.27232390446414867,
+      "required_weight_GBps": 13.038892197046088,
+      "resident_weight_MB": 264.9814453125,
+      "weights_not_resident": 0,
+      "arch": {
+       "name": "cpu4_kernel_curve",
+       "clock_ghz": 2.1,
+       "tiles": 4,
+       "lanes_per_tile": 1,
+       "macs_per_lane": 12.0,
+       "f32_macs_per_tile": 19.0,
+       "bank_bytes_per_cycle": 5.7,
+       "bank_capacity_mb": 3750,
+       "vec_ops_per_cycle": 16,
+       "att_units": 4,
+       "att_macs_per_cycle": 8,
+       "kv_bytes_per_cycle": 5.7,
+       "noc_bytes_per_cycle": 64,
+       "noc_hop_cycles": 50,
+       "dma_bytes_per_cycle": 5.7,
+       "issue_cycles": 4000,
+       "sync_cycles": 20000,
+       "kernel_efficiency": 0.3,
+       "top_k": 8,
+       "expert_groups": 0,
+       "notes": "cpu4_calibration with QMV cost from results/phase8_1/step5/kernel_bench.jsonl",
+       "kernel_curve": {
+        "shape_elems": 2097152,
+        "size_us": {
+         "2": [
+          [
+           1.0,
+           99.4
+          ],
+          [
+           2.0,
+           164.1
+          ],
+          [
+           4.0,
+           234.6
+          ],
+          [
+           8.0,
+           650.6
+          ],
+          [
+           16.0,
+           1030.4
+          ],
+          [
+           49.125,
+           2807.1
+          ]
+         ],
+         "1": [
+          [
+           1.0,
+           103.5
+          ],
+          [
+           4.0,
+           390.5
+          ],
+          [
+           8.0,
+           772.4
+          ],
+          [
+           16.0,
+           1478.4
+          ],
+          [
+           49.125,
+           4357.0
+          ]
+         ],
+         "0": [
+          [
+           1.0,
+           209.9
+          ],
+          [
+           4.0,
+           870.4
+          ],
+          [
+           8.0,
+           1759.8
+          ],
+          [
+           16.0,
+           3708.7
+          ],
+          [
+           49.125,
+           10628.6
+          ]
+         ]
+        },
+        "us": {
+         "2": {
+          "1": 100.4,
+          "4": 202.8,
+          "16": 363.2,
+          "64": 1356.3
+         },
+         "1": {
+          "1": 97.4,
+          "4": 231.1,
+          "16": 417.2,
+          "64": 1359.6
+         },
+         "0": {
+          "1": 196.9,
+          "4": 211.4,
+          "16": 373.1,
+          "64": 842.1
+         }
+        },
+        "floor_us": 25.0
+       }
+      },
+      "label": "SIMULATED (architecture model replaying a real execution trace) \u2014 not measured hardware",
+      "tokens": 16,
+      "simulated_ms_per_token": 21.30960850055549,
+      "simulated_tokens_per_s": 46.927187797651584
+     }
+    }
+   }
+  }
+ }
+}

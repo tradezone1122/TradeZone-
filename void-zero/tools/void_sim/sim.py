@@ -27,7 +27,7 @@ Architecture model (docs/PHASE11_ARCHITECTURE_SPEC.md):
 import json
 import math
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS", "PF"]
 VEC_COST = {"NORM": 4, "MAP": 3, "ROPE": 6, "CLIP": 1, "BIAS": 1, "EMB": 2, "ROUTE": 10}   # FP32 ops per element
@@ -56,9 +56,61 @@ class Arch:
     top_k: int = 8
     expert_groups: int = 0          # 0: tiles // top_k (one group per active expert); 1: every expert striped over all tiles
     notes: str = ""
+    kernel_curve: dict = field(default=None)   # optional measured matmul cost (see kernel_curve_us); replaces the
+                                               # peak-rate x efficiency model for matrix instructions
 
     def cycles_to_s(self, c):
         return c / (self.clock_ghz * 1e9)
+
+
+# Phase 17: measured matmul cost on this machine, microseconds per call, weights not in cache ("cold"), 4 threads.
+#   size  : per dtype at T = 1, relative size = M*K / (1024*2048), piecewise linear (end segments extrapolated,
+#           never below 25 us). Q4 points from results/phase8_1/step5/kernel_bench.jsonl and
+#           results/phase17/sim/kernel_bench_sizes.jsonl; Q8 / F32 size points from the latter (curve v2: v1 had Q4 sizes
+#           only and scaled Q8 by the small-shape ratio, which under-predicted large Q8 matrices by ~40%).
+#   T     : shape 1024 x 2048, T = 1 / 4 / 16 / 64 per dtype (phase 8.1 file), as a ratio to that dtype's T = 1 time,
+#           log-linear in T, linear beyond T = 64.
+# Only kernel microbenchmarks enter; nothing is fitted to the model-level times the preset is checked against.
+CPU4_CURVE = {
+    "shape_elems": 1024 * 2048,
+    "size_us": {2: [(1.0, 99.4), (2.0, 164.1), (4.0, 234.6), (8.0, 650.6), (16.0, 1030.4), (49.125, 2807.1)],
+                1: [(1.0, 103.5), (4.0, 390.5), (8.0, 772.4), (16.0, 1478.4), (49.125, 4357.0)],
+                0: [(1.0, 209.9), (4.0, 870.4), (8.0, 1759.8), (16.0, 3708.7), (49.125, 10628.6)]},
+    "us": {2: {1: 100.4, 4: 202.8, 16: 363.2, 64: 1356.3},     # q4g64, shape 1024 x 2048
+           1: {1: 97.4, 4: 231.1, 16: 417.2, 64: 1359.6},      # q8g64
+           0: {1: 196.9, 4: 211.4, 16: 373.1, 64: 842.1}},     # f32
+    "floor_us": 25.0,
+}
+
+
+def _pw(points, x):
+    """piecewise-linear interpolation with linear extrapolation from the end segments"""
+    if x <= points[0][0]:
+        (x0, y0), (x1, y1) = points[0], points[1]
+    elif x >= points[-1][0]:
+        (x0, y0), (x1, y1) = points[-2], points[-1]
+    else:
+        i = next(i for i in range(1, len(points)) if points[i][0] >= x)
+        (x0, y0), (x1, y1) = points[i - 1], points[i]
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+
+
+def kernel_curve_us(curve, dtype, T, M, K):
+    """Time of one matmul call [us] = size curve (dtype, T=1) x measured T ratio of that dtype."""
+    tab = curve["us"][dtype]
+    ts = sorted(tab)
+    T = max(1, T)
+    if T >= ts[-1]:
+        t0, t1 = ts[-2], ts[-1]
+        base = tab[t1] + (tab[t1] - tab[t0]) / (t1 - t0) * (T - t1)
+    else:
+        hi = next(t for t in ts if t >= T)
+        lo = max(t for t in ts if t <= T)
+        f = 0.0 if hi == lo else (math.log(T) - math.log(lo)) / (math.log(hi) - math.log(lo))
+        base = tab[lo] + f * (tab[hi] - tab[lo])
+    ratio = base / tab[1]
+    size = (M * max(1, K)) / curve["shape_elems"]
+    return max(curve["floor_us"], _pw(curve["size_us"][dtype], size)) * ratio
 
 
 # --------------------------------------------------------------------------------------- architecture presets
@@ -68,6 +120,10 @@ PRESETS = {
     "cpu4_calibration": Arch("cpu4_calibration", 2.1, 4, 1, 12.0, 19.0, 5.7, 3750, 16, 4, 8, 5.7, 64, 50, 5.7,
                              4000, 20000, kernel_efficiency=0.3,
                              notes="this VM's CPU as 4 'tiles' sharing DRAM; used to check the model against measured times"),
+    # the same CPU, with matrix instructions costed from the measured kernel curve instead of peak x efficiency
+    "cpu4_kernel_curve": Arch("cpu4_kernel_curve", 2.1, 4, 1, 12.0, 19.0, 5.7, 3750, 16, 4, 8, 5.7, 64, 50, 5.7,
+                              4000, 20000, kernel_efficiency=0.3, kernel_curve=CPU4_CURVE,
+                              notes="cpu4_calibration with QMV cost from results/phase8_1/step5/kernel_bench.jsonl"),
     # an FPGA-class VOID implementation: 32 tiles = 32 HBM pseudo-channels (~460 GB/s total, UNVERIFIED board figure),
     # 300 MHz fabric, 64 lanes x 2 INT8-equivalent MAC/cycle per tile
     "fpga_hbm_32t": Arch("fpga_hbm_32t", 0.3, 32, 64, 2.0, 16.0, 48.0, 512, 32, 4, 128, 64.0, 32, 4, 40.0,
@@ -113,6 +169,10 @@ class Sim:
         hops = math.sqrt(n_tiles)
         noc_in = (r["rows"] * r["in_cols"] * (1 + 4 / 64)) / a.noc_bytes_per_cycle + hops * a.noc_hop_cycles
         noc_out = (r["rows"] * r["out_cols"] * 4) / (a.noc_bytes_per_cycle * max(1.0, hops)) + hops * a.noc_hop_cycles
+        if a.kernel_curve:                  # measured cost of the whole matrix on all tiles, scaled to n_tiles
+            t_us = kernel_curve_us(a.kernel_curve, int(r["w_dtype"]), int(r["rows"]), int(r["w_M"]), int(r["w_K"]))
+            compute = t_us * 1e-6 * a.clock_ghz * 1e9 * a.tiles / n_tiles
+            bank = 0.0
         parts = dict(compute=compute, bank=bank, dma=dma, noc=noc_in + noc_out, issue=a.issue_cycles)
         body = max(compute, bank)
         return parts, macs, resident, body

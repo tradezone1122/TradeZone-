@@ -109,5 +109,28 @@ class TestVoidSim(unittest.TestCase):
         rt.run(self.ids[:4], pos=0)                                   # still on the CPU reference
 
 
+class TestKernelCurve(unittest.TestCase):
+    """phase 17: the measured kernel-cost curve reproduces its own measurement points and is monotonic"""
+
+    def test_curve_matches_measurements(self):
+        import json
+        sys.path.insert(0, os.path.join(ROOT, "tools", "void_sim"))
+        import sim
+        c = sim.CPU4_CURVE
+        dt = {"q4g64": 2, "q8g64": 1, "f32": 0}
+        for line in open(os.path.join(ROOT, "results", "phase17", "sim", "kernel_bench_sizes.jsonl")):
+            r = json.loads(line)
+            if r["mode"] != "cold" or r["T"] != 1:
+                continue
+            est = sim.kernel_curve_us(c, dt[r["dtype"]], 1, r["M"], r["K"])
+            self.assertLess(abs(est - r["us_per_call"]) / r["us_per_call"], 0.15, r)
+        for d in (0, 1, 2):
+            ts = [sim.kernel_curve_us(c, d, T, 2048, 2048) for T in (1, 2, 4, 16, 64, 128)]
+            self.assertEqual(ts, sorted(ts))
+            ms = [sim.kernel_curve_us(c, d, 1, M, 2048) for M in (128, 1024, 4096, 16384, 50304)]
+            self.assertEqual(ms, sorted(ms))
+        self.assertIn("cpu4_kernel_curve", sim.PRESETS)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
