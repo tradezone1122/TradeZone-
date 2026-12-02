@@ -1,0 +1,11 @@
+test_compile_reports_and_mixed_dtypes (__main__.TestVoidDense.test_compile_reports_and_mixed_dtypes) ... ok
+test_failure_recovery (__main__.TestVoidDense.test_failure_recovery) ... ok
+test_greedy_and_sampling_identical (__main__.TestVoidDense.test_greedy_and_sampling_identical) ... ok
+test_logits_prefill_chunks_decode (__main__.TestVoidDense.test_logits_prefill_chunks_decode) ... ok
+test_memory_accounting (__main__.TestVoidDense.test_memory_accounting) ... ok
+test_perplexity_identical (__main__.TestVoidDense.test_perplexity_identical) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 57.125s
+
+OK

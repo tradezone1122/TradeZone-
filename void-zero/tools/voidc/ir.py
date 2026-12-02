@@ -127,7 +127,10 @@ class Builder:
             self.err(f"tensor '{tname}' (weight {name}) is not in model {self.model_path}", line)
         dt = DTYPES_VZM[e["dtype"]]
         shape = tuple(e["shape"])
-        if dt != ty.dtype:
+        if ty.dtype == "auto":
+            if len(shape) == 2 and dt not in ("q4g64", "q8g64", "f32"):
+                self.err(f"weight '{name}': unsupported stored dtype {dt}", line)
+        elif dt != ty.dtype:
             self.err(f"weight '{name}': declared dtype {ty.dtype}, the model stores {dt} for '{tname}'", line)
         want = tuple(self.dim(d, wline) for d in ty.dims)
         if want != shape:

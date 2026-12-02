@@ -1,0 +1,47 @@
+// VOID LANG — OLMo-1B (dense decoder: LayerNorm without affine parameters, MHA, QKV clipping, SwiGLU MLP).
+// Weights are declared `auto`: mixed-precision files (q4mix: some matrices Q8, most Q4) and F32 files share one
+// program; the compiler still checks every name and shape against the model and records the stored dtype.
+model "/home/user/models/vzm/olmo-1b-q4mix.vzm";
+
+const L  = model.n_layers;
+const d  = model.d_model;
+const H  = model.n_heads;
+const hd = model.head_dim;
+const F  = model.d_ff;
+const V  = model.vocab;
+const C  = model.clip_qkv;
+
+weight tok_embd  : tensor<auto, [V, d]> from "tok_embd";
+weight lm_head   : tensor<auto, [V, d]> from "lm_head";
+weight wq[l]     : tensor<auto, [d, d]> from "blk.{l}.wq";
+weight wk[l]     : tensor<auto, [d, d]> from "blk.{l}.wk";
+weight wv[l]     : tensor<auto, [d, d]> from "blk.{l}.wv";
+weight wo[l]     : tensor<auto, [d, d]> from "blk.{l}.wo";
+weight w_gate[l] : tensor<auto, [F, d]> from "blk.{l}.w_gate";
+weight w_up[l]   : tensor<auto, [F, d]> from "blk.{l}.w_up";
+weight w_down[l] : tensor<auto, [d, F]> from "blk.{l}.w_down";
+
+fn attention_block(x: tensor<f32, [T, d]>, l: int) -> tensor<f32, [T, d]> exact {
+    let xn = layernorm(x);
+    let q = clip(matmul(xn, wq[l]), C);
+    let k = clip(matmul(xn, wk[l]), C);
+    let v = clip(matmul(xn, wv[l]), C);
+    q = rope(q, H, hd);
+    k = rope(k, H, hd);
+    kv_append(l, k, v);
+    return matmul(attention(q, l, H, H, hd), wo[l]);
+}
+
+fn mlp(x: tensor<f32, [T, d]>, l: int) -> tensor<f32, [T, d]> exact {
+    let xn = layernorm(x);
+    return matmul(silu(matmul(xn, w_gate[l])) * matmul(xn, w_up[l]), w_down[l]);
+}
+
+entry olmo(tokens: tensor<i32, [T]>) -> tensor<f32, [OUT, V]> exact {
+    let x = embed(tok_embd, tokens);
+    for l in 0 .. L {
+        x = x + attention_block(x, l);
+        x = x + mlp(x, l);
+    }
+    return matmul(output_rows(layernorm(x)), lm_head);
+}

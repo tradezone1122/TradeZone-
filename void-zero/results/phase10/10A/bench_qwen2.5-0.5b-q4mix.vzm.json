@@ -1,0 +1,107 @@
+{
+ "program": "qwen2",
+ "vzm": "qwen2.5-0.5b-q4mix.vzm",
+ "mode": "ram",
+ "slots": 64,
+ "runs": [
+  {
+   "config": "engine",
+   "mode": "ram",
+   "ttft_s": 0.284843402999968,
+   "prefill_tok_s": 224.6848595612628,
+   "decode_tok_s": 42.25475629726567,
+   "peak_rss_mb": 469.16796875,
+   "storage_bytes_per_token": 0.0,
+   "round": 0,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "void",
+   "mode": "ram",
+   "ttft_s": 0.27017883500002426,
+   "prefill_tok_s": 236.88013903825683,
+   "decode_tok_s": 48.292045760404854,
+   "peak_rss_mb": 472.359375,
+   "storage_bytes_per_token": 0.0,
+   "decode_prefill_ms_by_op": {
+    "EMB": 0.1685329992824336,
+    "NORM": 5.31851900007041,
+    "QMV": 1180.1402389902478,
+    "MAP": 51.40318300755098,
+    "ROPE": 8.800962994882866,
+    "KVW": 3.7484080006606746,
+    "ATT": 41.87329199805845,
+    "BIAS": 2.106738001202757
+   },
+   "runtime_mb": 44.687744140625,
+   "round": 0,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "engine",
+   "mode": "ram",
+   "ttft_s": 0.26880877799999325,
+   "prefill_tok_s": 238.0874630515288,
+   "decode_tok_s": 49.095324244577654,
+   "peak_rss_mb": 469.125,
+   "storage_bytes_per_token": 0.0,
+   "round": 1,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "void",
+   "mode": "ram",
+   "ttft_s": 0.29593995900006576,
+   "prefill_tok_s": 216.26008267435685,
+   "decode_tok_s": 50.670184390734256,
+   "peak_rss_mb": 472.40625,
+   "storage_bytes_per_token": 0.0,
+   "decode_prefill_ms_by_op": {
+    "EMB": 0.17940800000815216,
+    "NORM": 4.738084998848535,
+    "QMV": 1171.3372000016307,
+    "MAP": 44.811334002815784,
+    "ROPE": 7.510671000090952,
+    "KVW": 3.759222997928191,
+    "ATT": 41.19964900053219,
+    "BIAS": 1.735835998829316
+   },
+   "runtime_mb": 44.687744140625,
+   "round": 1,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "engine",
+   "mode": "ram",
+   "ttft_s": 0.24484103099996446,
+   "prefill_tok_s": 261.39409615543275,
+   "decode_tok_s": 43.710623933259676,
+   "peak_rss_mb": 469.34765625,
+   "storage_bytes_per_token": 0.0,
+   "round": 2,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "void",
+   "mode": "ram",
+   "ttft_s": 0.2791599550000683,
+   "prefill_tok_s": 229.2592431460463,
+   "decode_tok_s": 41.725856061200695,
+   "peak_rss_mb": 472.36328125,
+   "storage_bytes_per_token": 0.0,
+   "decode_prefill_ms_by_op": {
+    "EMB": 0.17297799968218897,
+    "NORM": 5.601672998068352,
+    "QMV": 1347.701366002184,
+    "MAP": 48.76867999962542,
+    "ROPE": 8.251614998926016,
+    "KVW": 3.7705790002746653,
+    "ATT": 45.672595999576515,
+    "BIAS": 1.9646040018415079
+   },
+   "runtime_mb": 44.687744140625,
+   "round": 2,
+   "greedy_identical_to_engine": true
+  }
+ ]
+}
