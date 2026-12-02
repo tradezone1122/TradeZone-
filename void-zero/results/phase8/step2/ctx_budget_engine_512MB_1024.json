@@ -1,0 +1,28 @@
+{
+ "mode": "budget_engine",
+ "budget_mb": 512,
+ "context": 1024,
+ "outcome": "refused",
+ "max_context": 1016,
+ "engine_log": [
+  {
+   "event": "open",
+   "budget_mb": 512.0,
+   "reserve_mb": 40.959999084472656,
+   "engine_limit_mb": 441.1059799194336,
+   "max_context": 1016,
+   "reserved": 256,
+   "slots": 35,
+   "dense": 16
+  },
+  {
+   "event": "refused",
+   "context": 1024,
+   "reason": "refused: context 1024 exceeds the maximum 1016 that fits in 512 MB (KV 256 KB/position)"
+  }
+ ],
+ "reason": "refused: context 1024 exceeds the maximum 1016 that fits in 512 MB (KV 256 KB/position)",
+ "seconds": 1.2489802619984403,
+ "cgroup_max_mb": 261.7890625,
+ "cgroup_failcnt": 0
+}

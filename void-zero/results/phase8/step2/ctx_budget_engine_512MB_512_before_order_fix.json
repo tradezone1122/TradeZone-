@@ -1,0 +1,34 @@
+{
+ "mode": "budget_engine",
+ "budget_mb": 512,
+ "context": 512,
+ "outcome": "error",
+ "max_context": 1016,
+ "engine_log": [
+  {
+   "event": "open",
+   "budget_mb": 512.0,
+   "reserve_mb": 40.959999084472656,
+   "engine_limit_mb": 441.0591049194336,
+   "max_context": 1016,
+   "reserved": 256,
+   "slots": 35,
+   "dense": 16
+  },
+  {
+   "event": "kv_growth",
+   "from_positions": 256,
+   "to_positions": 512,
+   "slots_before": 35,
+   "slots_after": 16,
+   "seconds": 0.001163437000286649
+  }
+ ],
+ "prefill_s": 14.65119642999889,
+ "prefill_tok_s": 34.94595150957503,
+ "prompt_fingerprint": "add633a8a6a1b06e7959678c",
+ "reason": "vz_llm_set_kv_reserve failed (-3): refused: KV reservation of 1016 positions exceeds the engine limit",
+ "seconds": 15.875155616999109,
+ "cgroup_max_mb": 461.28515625,
+ "cgroup_failcnt": 0
+}

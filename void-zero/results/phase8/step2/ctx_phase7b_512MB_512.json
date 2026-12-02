@@ -1,0 +1,6 @@
+{
+ "mode": "phase7b",
+ "budget_mb": 512,
+ "context": 512,
+ "outcome": "running"
+}

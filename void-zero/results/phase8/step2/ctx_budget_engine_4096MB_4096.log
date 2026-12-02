@@ -1,0 +1,2 @@
+[budget_engine 4096MB ctx=4096] refused refused: context 4097 exceeds the maximum 4096 that fits in 4096 MB (KV 256 KB/position) prefill=26.0 t/s decode=0.00 t/s cg_max=3781MB slots_end=None
+exit=0

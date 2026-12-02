@@ -1,0 +1,2 @@
+[phase7b 1024MB ctx=128] ok  prefill=20.7 t/s decode=6.38 t/s cg_max=963MB slots_end=193
+exit=0

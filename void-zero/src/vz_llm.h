@@ -25,6 +25,7 @@
 #define VZM1_MAGIC 0x4D315A56u /* "VZ1M" */
 enum { VZ_DT_F32 = 0, VZ_DT_Q8 = 1, VZ_DT_Q4 = 2 };
 enum { VZ_MODE_RAM = 0, VZ_MODE_STREAM = 1 };
+enum { VZ_KV_F32 = 0, VZ_KV_Q8 = 1 };
 #define VZ_GROUP 64
 
 #pragma pack(push, 1)
@@ -108,7 +109,18 @@ int vz_llm_resize_experts(vz_llm *m, const int *new_slots);
 void vz_llm_set_mem_limit(vz_llm *m, uint64_t bytes);
 uint64_t vz_llm_engine_mem(const vz_llm *m);
 const char *vz_llm_last_error(const vz_llm *m);
-int vz_llm_set_kv_reserve(vz_llm *m, int positions);   /* forwards beyond it return -5 with a reason */
+int vz_llm_set_kv_reserve(vz_llm *m, int positions);
+/* KV cache: paged (page_positions per page, allocated when first written, freed by kv_release), stored as
+ * float32 (exact) or int8 with one float scale per (position, kv head) ("q8", ~4x smaller, approximate).
+ * set_kv discards the current cache. */
+int vz_llm_set_kv(vz_llm *m, int type, int page_positions);
+int vz_llm_kv_release(vz_llm *m, int keep_positions);
+/* LM head (stream mode, untied heads): 0 resident; 1 streamed every token (exact, bit-identical, head not
+ * resident); 2 exact top-K: hot rows resident, other rows computed only when their Cauchy-Schwarz bound can
+ * reach the K-th best logit -> top-K tokens and logits exact, rows proven lower are -inf. Releases the
+ * resident head. stats: {calls, rows computed, head bytes read}. */
+int vz_llm_set_head_mode(vz_llm *m, int mode, const int *hot_ids, int n_hot, int topk);
+void vz_llm_head_stats(const vz_llm *m, double out[3]);   /* forwards beyond it return -5 with a reason */
 void vz_llm_inject_fault(int kind, int count);   /* tests: 1 = next N reads fail, 2 = next N dense loads corrupted */
 /* MoE only: number of expert blocks kept in RAM (default n_experts). When slots >= n_layers the cache is
  * partitioned evenly per layer (LRU inside each partition); otherwise one global LRU. */

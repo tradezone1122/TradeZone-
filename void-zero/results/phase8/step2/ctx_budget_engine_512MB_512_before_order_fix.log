@@ -1,0 +1,2 @@
+[budget_engine 512MB ctx=512] error vz_llm_set_kv_reserve failed (-3): refused: KV reservation of 1016 positions exceeds the e prefill=34.9 t/s decode=0.00 t/s cg_max=461MB slots_end=None
+exit=0

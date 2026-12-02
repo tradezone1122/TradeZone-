@@ -161,6 +161,27 @@ static void matmul_q(const vz_tensor *W, const float *X, int T, float *Y) {
     free(xq); free(sx); free(xs);
 }
 
+/* Euclidean norm of each 64-element group of the activation AS THE KERNEL SEES IT: for quantised weights the
+ * kernel multiplies by the int8-rounded activation x^ = rint(x/sx)*sx, so bounds must use ||x^_g||. */
+void vz_act_group_norms(int dtype, const float *x, int K, float *out) {
+    const int G = K / VZ_GROUP;
+    for (int g = 0; g < G; g++) {
+        const float *v = x + (size_t)g * VZ_GROUP;
+        double s2 = 0;
+        if (dtype == VZ_DT_F32) {
+            for (int k = 0; k < VZ_GROUP; k++) s2 += (double)v[k] * v[k];
+        } else {
+            float mx = 0.f;
+            for (int k = 0; k < VZ_GROUP; k++) mx = fmaxf(mx, fabsf(v[k]));
+            if (mx > 0) {
+                const float sc = mx / 127.f, inv = 1.f / sc;
+                for (int k = 0; k < VZ_GROUP; k++) { const double q = (double)lrintf(v[k] * inv) * sc; s2 += q * q; }
+            }
+        }
+        out[g] = (float)sqrt(s2);
+    }
+}
+
 void vz_matmul(const vz_tensor *W, const float *X, int T, float *Y) {
     if (W->dtype == VZ_DT_F32) matmul_f32(W, X, T, Y);
     else matmul_q(W, X, T, Y);

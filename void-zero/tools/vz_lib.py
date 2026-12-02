@@ -64,6 +64,12 @@ def lib():
             L.vz_llm_last_error.argtypes = [C.c_void_p]
             L.vz_llm_inject_fault.argtypes = [C.c_int, C.c_int]
             L.vz_llm_set_kv_reserve.argtypes = [C.c_void_p, C.c_int]
+        if hasattr(L, "vz_llm_set_head_mode"):
+            L.vz_llm_set_head_mode.argtypes = [C.c_void_p, C.c_int, C.POINTER(C.c_int), C.c_int, C.c_int]
+            L.vz_llm_head_stats.argtypes = [C.c_void_p, C.POINTER(C.c_double)]
+        if hasattr(L, "vz_llm_set_kv"):
+            L.vz_llm_set_kv.argtypes = [C.c_void_p, C.c_int, C.c_int]
+            L.vz_llm_kv_release.argtypes = [C.c_void_p, C.c_int]
         if hasattr(L, "vz_llm_monitor"):
             L.vz_llm_monitor.argtypes = [C.c_void_p, C.POINTER(C.c_double), C.POINTER(C.c_double)]
             L.vz_llm_monitor_reset.argtypes = [C.c_void_p]
@@ -229,6 +235,28 @@ class Model:
         rc = self.L.vz_llm_set_kv_reserve(self.ptr, int(positions))
         if rc:
             raise RuntimeError(f"vz_llm_set_kv_reserve failed ({rc}): {self.last_error()}")
+
+    def set_head_mode(self, mode, hot_ids=(), topk=1):
+        """LM head: 0 resident, 1 streamed (exact), 2 exact top-K with hot rows + bounds."""
+        ids = (C.c_int * max(1, len(hot_ids)))(*[int(x) for x in hot_ids])
+        rc = self.L.vz_llm_set_head_mode(self.ptr, int(mode), ids, len(hot_ids), int(topk))
+        if rc:
+            raise RuntimeError(f"vz_llm_set_head_mode failed ({rc}): {self.last_error()}")
+
+    def head_stats(self):
+        a = (C.c_double * 3)()
+        self.L.vz_llm_head_stats(self.ptr, a)
+        return dict(calls=a[0], rows_computed=a[1], bytes_read=a[2])
+
+    KV_F32, KV_Q8 = 0, 1
+
+    def set_kv(self, kv_type=0, page=64):
+        """KV cache storage: 0 = float32 (exact), 1 = int8 + per-head scale. Discards the current cache."""
+        if self.L.vz_llm_set_kv(self.ptr, int(kv_type), int(page)):
+            raise RuntimeError("vz_llm_set_kv failed")
+
+    def kv_release(self, keep=0):
+        return self.L.vz_llm_kv_release(self.ptr, int(keep))
 
     @staticmethod
     def inject_fault(kind, count):

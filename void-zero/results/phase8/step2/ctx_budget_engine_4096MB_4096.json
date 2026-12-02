@@ -1,0 +1,39 @@
+{
+ "mode": "budget_engine",
+ "budget_mb": 4096,
+ "context": 4096,
+ "outcome": "refused",
+ "max_context": 4096,
+ "engine_log": [
+  {
+   "event": "open",
+   "budget_mb": 4096.0,
+   "reserve_mb": 327.67999935150146,
+   "engine_limit_mb": 3738.233635902405,
+   "max_context": 4096,
+   "reserved": 256,
+   "slots": 881,
+   "dense": 16
+  },
+  {
+   "event": "kv_growth",
+   "from_positions": 256,
+   "to_positions": 4096,
+   "slots_before": 881,
+   "slots_after": 728,
+   "seconds": 0.026755057000627858
+  },
+  {
+   "event": "refused",
+   "context": 4097,
+   "reason": "refused: context 4097 exceeds the maximum 4096 that fits in 4096 MB (KV 256 KB/position)"
+  }
+ ],
+ "prefill_s": 157.44298343800074,
+ "prefill_tok_s": 26.015767172075716,
+ "prompt_fingerprint": "7ed0089d71f3d8e47af013c5",
+ "reason": "refused: context 4097 exceeds the maximum 4096 that fits in 4096 MB (KV 256 KB/position)",
+ "seconds": 158.97825845599982,
+ "cgroup_max_mb": 3781.30859375,
+ "cgroup_failcnt": 0
+}

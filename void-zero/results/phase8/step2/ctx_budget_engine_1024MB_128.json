@@ -1,0 +1,48 @@
+{
+ "mode": "budget_engine",
+ "budget_mb": 1024,
+ "context": 128,
+ "outcome": "ok",
+ "max_context": 2899,
+ "engine_log": [
+  {
+   "event": "open",
+   "budget_mb": 1024.0,
+   "reserve_mb": 81.91999912261963,
+   "engine_limit_mb": 911.9780111312866,
+   "max_context": 2899,
+   "reserved": 256,
+   "slots": 175,
+   "dense": 16
+  }
+ ],
+ "prefill_s": 3.798978801998601,
+ "prefill_tok_s": 33.69326513026622,
+ "prompt_fingerprint": "8101c8ad9e50acc267875c0b",
+ "decode_tok_s": 7.747987404340115,
+ "greedy": [
+  33293,
+  1157,
+  344,
+  369,
+  253,
+  1132,
+  1214,
+  14,
+  33,
+  407,
+  1214,
+  14,
+  33,
+  1132,
+  4300,
+  1209
+ ],
+ "kv_bytes_used": 37748736,
+ "expert_slots_end": 175,
+ "refusals": 19.0,
+ "recoveries": 18.0,
+ "seconds": 7.123901027998727,
+ "cgroup_max_mb": 902.6796875,
+ "cgroup_failcnt": 0
+}

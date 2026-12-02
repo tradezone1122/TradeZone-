@@ -1,0 +1,2 @@
+[budget_engine 2048MB ctx=128] ok  prefill=29.9 t/s decode=8.24 t/s cg_max=1847MB slots_end=454
+exit=0

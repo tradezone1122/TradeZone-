@@ -110,12 +110,15 @@ class BudgetEngine:
         new = min(max(n, 2 * self.reserved), self.max_ctx)
         t0 = time.perf_counter()
         p = self._plan(new)
-        # shrink first (frees memory), then reserve the KV, then apply dense changes if any
+        # order matters: release memory first (fewer expert slots, evicted dense layers), then reserve the KV,
+        # then load what became resident. The C engine refuses any step that would exceed its limit.
         if self.sz["n_experts"]:
             self.m.resize_experts(p["expert_slots"])
-        self.m.set_kv_reserve(new)
-        if p["dense_resident"] != self.plan["dense_resident"] or p["embd_resident"] != self.plan["embd_resident"]:
+        dense_changed = p["dense_resident"] != self.plan["dense_resident"] or p["embd_resident"] != self.plan["embd_resident"]
+        if dense_changed:
             self.m.set_plan(p["dense_resident"], None, p["embd_resident"])
+        self.m.set_kv_reserve(new)
+        if dense_changed:
             self.m.preload()
         self.log.append(dict(event="kv_growth", from_positions=self.reserved, to_positions=new,
                              slots_before=sum(self.plan["expert_slots"]), slots_after=sum(p["expert_slots"]),

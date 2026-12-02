@@ -565,6 +565,97 @@ class TestMemorySafety(unittest.TestCase):
         m.close()
 
 
+class TestHeadModes(unittest.TestCase):
+    """Phase 8 part E: streamed LM head is bit-identical; exact top-K gives the exact top-K tokens/logits."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix="vz_head_")
+        write_tiny_olmoe(cls.dir)
+        cls.q8 = os.path.join(cls.dir, "moe-q8.vzm")
+        I.build(cls.dir, cls.q8, "q8", verify=False)
+        cls.ids = [3, 17, 200, 45, 9, 311, 0, 77]
+
+    def decode(self, mode, hot=(), topk=1, n=12):
+        m = V.Model(self.q8, mode=V.MODE_STREAM, max_seq=64, io_threads=2, ring=2, lazy=True)
+        m.set_plan([1, 1], [8, 8], False)
+        if mode:
+            m.set_head_mode(mode, hot, topk)
+        lg = m.forward(self.ids, 0)
+        outs, pos = [lg], len(self.ids)
+        for _ in range(n):
+            t = int(np.argmax(lg))
+            lg = m.forward([t], pos)
+            pos += 1
+            outs.append(lg)
+        hs = m.head_stats()
+        m.close()
+        return np.array(outs), hs
+
+    def test_streamed_head_bit_identical(self):
+        ref, _ = self.decode(0)
+        out, hs = self.decode(1)
+        np.testing.assert_array_equal(out, ref)
+        self.assertGreater(hs["bytes_read"], 0)
+
+    def test_exact_topk(self):
+        ref, _ = self.decode(0)
+        hot = list(range(0, 320, 5))                          # 64 "hot" rows
+        for k in (1, 5):
+            out, hs = self.decode(2, hot, k)
+            for r, o in zip(ref, out):
+                top_r = np.argsort(-r, kind="stable")[:k]
+                top_o = np.argsort(-o, kind="stable")[:k]
+                np.testing.assert_array_equal(top_r, top_o)
+                np.testing.assert_array_equal(r[top_r], o[top_o])
+            self.assertGreater(hs["rows_computed"], 0)
+
+
+class TestKVCache(unittest.TestCase):
+    """Phase 8 part F: paged KV cache (any page size bit-identical), int8 KV (bounded error), page release."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix="vz_kv_")
+        write_tiny_olmoe(cls.dir)
+        cls.f32 = os.path.join(cls.dir, "moe-f32.vzm")
+        I.build(cls.dir, cls.f32, "f32", verify=False)
+        cls.ids = list(np.random.default_rng(3).integers(0, 320, 40))
+
+    def run_kv(self, kv_type, page, mode=V.MODE_RAM):
+        m = V.Model(self.f32, mode=mode, max_seq=64)
+        m.set_kv(kv_type, page)
+        full = m.forward(self.ids[:30], 0, True)
+        inc = [m.forward([t], 30 + i) for i, t in enumerate(self.ids[30:])]
+        st = m.stats()
+        m.close()
+        return np.concatenate([full, np.array(inc)]), st["kv_cache_bytes"]
+
+    def test_page_size_invariant(self):
+        ref, _ = self.run_kv(0, 64)
+        for page in (1, 7, 16, 63):
+            out, _ = self.run_kv(0, page)
+            np.testing.assert_array_equal(out, ref)
+
+    def test_q8_kv_error_and_size(self):
+        ref, b32 = self.run_kv(0, 16)
+        out, b8 = self.run_kv(1, 16)
+        self.assertLess(rel(out, ref), 0.02)
+        self.assertTrue(np.mean(out.argmax(1) == ref.argmax(1)) > 0.9)
+        self.assertLess(b8, b32 * 0.4)                      # int8 + scales vs float32
+
+    def test_release_and_reuse(self):
+        m = V.Model(self.f32, max_seq=64)
+        m.set_kv(0, 8)
+        a = m.forward(self.ids[:20], 0, True)
+        before = m.stats()["kv_cache_bytes"]
+        self.assertGreater(m.kv_release(8), 0)               # keep the first 8 positions (a shared prefix)
+        self.assertLess(m.stats()["kv_cache_bytes"], before)
+        b = m.forward(self.ids[8:20], 8, True)               # recompute the rest on top of the kept prefix
+        np.testing.assert_array_equal(b, a[8:])
+        m.close()
+
+
 class TestTinyModel(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -1,0 +1,64 @@
+{
+ "mode": "budget_engine",
+ "budget_mb": 1024,
+ "context": 512,
+ "outcome": "ok",
+ "max_context": 2899,
+ "engine_log": [
+  {
+   "event": "open",
+   "budget_mb": 1024.0,
+   "reserve_mb": 81.91999912261963,
+   "engine_limit_mb": 911.9623861312866,
+   "max_context": 2899,
+   "reserved": 256,
+   "slots": 175,
+   "dense": 16
+  },
+  {
+   "event": "kv_growth",
+   "from_positions": 256,
+   "to_positions": 512,
+   "slots_before": 175,
+   "slots_after": 156,
+   "seconds": 0.00954918000024918
+  },
+  {
+   "event": "kv_growth",
+   "from_positions": 512,
+   "to_positions": 1024,
+   "slots_before": 156,
+   "slots_after": 118,
+   "seconds": 0.011534272000062629
+  }
+ ],
+ "prefill_s": 17.78127127100015,
+ "prefill_tok_s": 28.794341652895852,
+ "prompt_fingerprint": "add633a8a6a1b06e7959678c",
+ "decode_tok_s": 7.215854944553799,
+ "greedy": [
+  247,
+  3438,
+  28299,
+  47491,
+  4760,
+  285,
+  310,
+  1024,
+  247,
+  28299,
+  47491,
+  5553,
+  3862,
+  33293,
+  964,
+  209
+ ],
+ "kv_bytes_used": 138412032,
+ "expert_slots_end": 118,
+ "refusals": 25.0,
+ "recoveries": 24.0,
+ "seconds": 21.23286575199927,
+ "cgroup_max_mb": 935.43359375,
+ "cgroup_failcnt": 0
+}

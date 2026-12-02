@@ -14,6 +14,7 @@
 #include <sys/mman.h>
 
 int vz_tensor_from_blob(vz_tensor *t, int dtype, const uint8_t *blob, int M, int K);
+void vz_act_group_norms(int dtype, const float *x, int K, float *out);
 
 #define ALIGN 4096
 enum { T_ATTN_NORM, T_WQ, T_BQ, T_WK, T_BK, T_WV, T_BV, T_WO, T_QNORM, T_KNORM, T_FFN_NORM,
@@ -71,7 +72,10 @@ struct vz_llm {
     uint64_t *ex_off, *ex_len, max_ex;             /* [L][E] expert block region */
     int t_embd, t_norm, t_head;
     vz_tensor embd, norm, head;
-    float *kc, *vc;
+    /* KV cache (phase 8): paged, allocated on demand; f32 or int8 with one scale per (position, kv head) */
+    int kv_type, kv_page, kv_npages;               /* VZ_KV_F32 / VZ_KV_Q8, positions per page, pages per layer */
+    uint8_t **kpg, **vpg;                          /* [L][kv_npages] page pointers (NULL until written) */
+    double kv_alloc;                               /* bytes of allocated KV pages */
     /* dense-part streaming ring */
     int R, nio, stop;
     uint8_t **slot;
@@ -109,6 +113,12 @@ struct vz_llm {
     /* expert prefetch (decode only): predictions are hints; correctness never depends on them */
     int pf_look, pf_topn, pf_mode, pf_nth, pf_stop;
     float *pf_table;                               /* mode 2: [L][E][E] score of expert e at l+look given j at l */
+    /* LM head modes (phase 8 part E) */
+    int head_mode, head_topk, n_hot;
+    int *hot_ids; uint8_t *hot_buf; vz_tensor hot;   /* resident copy of the hot rows */
+    float *row_gnorm;                                /* [V][G] group norms of every dequantised head row */
+    uint8_t *hblk;                                   /* block read buffer */
+    double head_rows_computed, head_bytes_read, head_calls;
     int *eslot_loading, *eslot_pref;               /* slot being filled by a prefetch / prefetched-and-unused */
     int *pf_job_slot, pf_jh, pf_jt, pf_jcap;       /* job ring buffer */
     pthread_t pf_th[8];
@@ -465,9 +475,12 @@ vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, 
         m->st[S_RESIDENT] = m->st[S_MEM_GLOBAL] + m->st[S_MEM_RING] + m->st[S_MEM_DENSE] + m->st[S_MEM_EXPERT];
     }
     const size_t kv = (size_t)L * max_seq * m->h.n_kv * m->h.head_dim;
-    m->kc = calloc(kv, sizeof(float));
-    m->vc = calloc(kv, sizeof(float));
-    m->st[S_KV] = 2.0 * kv * sizeof(float);
+    (void)kv;
+    m->kv_type = VZ_KV_F32; m->kv_page = 64;
+    m->kv_npages = (max_seq + m->kv_page - 1) / m->kv_page;
+    m->kpg = calloc((size_t)L * m->kv_npages, sizeof(uint8_t *));
+    m->vpg = calloc((size_t)L * m->kv_npages, sizeof(uint8_t *));
+    m->st[S_KV] = 0;
     return m;
 }
 
@@ -516,9 +529,11 @@ void vz_llm_set_expert_cache(vz_llm *m, int slots) {
 
 /* ---- phase 8: memory budget guard ---- */
 
+static size_t kv_pos_bytes(const vz_llm *m);
 static double kv_reserved_bytes(const vz_llm *m) {
     const int pos = m->kv_reserve > 0 ? m->kv_reserve : m->max_seq;
-    return 2.0 * m->h.n_layers * (double)pos * m->h.n_kv * m->h.head_dim * sizeof(float);
+    const double reserved = 2.0 * m->h.n_layers * (double)pos * kv_pos_bytes(m);
+    return reserved > m->kv_alloc ? reserved : m->kv_alloc;
 }
 
 /* engine-managed memory: globals + ring + resident dense + expert cache + bounce + KV reservation */
@@ -638,7 +653,7 @@ int vz_llm_monitor(const vz_llm *m, double *layer /* [L][8] */, double *global /
     }
     if (global) {
         global[0] = m->rd_lat_sum; global[1] = m->rd_n; global[2] = m->rd_lat_max;
-        global[3] = m->kv_used; global[4] = 2.0 * m->h.n_layers * m->h.n_kv * m->h.head_dim * sizeof(float);
+        global[3] = m->kv_used; global[4] = 2.0 * m->h.n_layers * (double)kv_pos_bytes(m);
         global[5] = m->max_seq; global[6] = m->dres_want ? 0 : 0; global[7] = m->tr_n;
         if (m->dres_want) for (int l = 0; l < L; l++) global[6] += m->dres_want[l];
     }
@@ -775,7 +790,9 @@ void vz_llm_close(vz_llm *m) {
     if (m->fd >= 0) close(m->fd);
     big_free(m->all); free(m->glob); free(m->ents); free(m->lt); free(m->lay_off); free(m->lay_len);
     free(m->ex); free(m->ex_off); free(m->ex_len);
-    free(m->kc); free(m->vc); free(m);
+    if (m->kpg) for (int i = 0; i < (int)m->h.n_layers * m->kv_npages; i++) { big_free(m->kpg[i]); big_free(m->vpg[i]); }
+    big_free(m->hot_buf); free(m->hot_ids); free(m->row_gnorm); big_free(m->hblk);
+    free(m->kpg); free(m->vpg); free(m);
 }
 
 const vzm_header *vz_llm_header(const vz_llm *m) { return &m->h; }
@@ -1205,6 +1222,231 @@ static void pf_issue(vz_llm *m, int l, const float *x) {
     pthread_mutex_unlock(&m->pfmu);
 }
 
+/* ------------------------------------------------------------------ LM head modes */
+
+#define HEAD_BLOCK 64                                /* rows per streamed block */
+
+static size_t head_rowb(const vzm_entry *e) {
+    const size_t K = e->shape[1];
+    return e->dtype == VZ_DT_F32 ? K * 4 : e->dtype == VZ_DT_Q8 ? K : K / 2;
+}
+
+/* read rows [r0, r1) of the head (codes + scales + mins) into m->hblk and return a tensor view of them */
+static int head_read_rows(vz_llm *m, int r0, int r1, vz_tensor *view) {
+    const vzm_entry *e = &m->ents[m->t_head];
+    const int K = (int)e->shape[1], M = (int)e->shape[0], G = K / VZ_GROUP, n = r1 - r0;
+    const size_t rowb = head_rowb(e);
+    const uint64_t nw = (uint64_t)M * rowb, off_s = (nw + 63) & ~63ull, off_m = off_s + (((uint64_t)M * G * 2 + 63) & ~63ull);
+    uint64_t want[3][2] = {{e->offset + (uint64_t)r0 * rowb, (uint64_t)n * rowb},
+                           {e->offset + off_s + (uint64_t)r0 * G * 2, (uint64_t)n * G * 2},
+                           {e->offset + off_m + (uint64_t)r0 * G * 2, (uint64_t)n * G * 2}};
+    const int parts = e->dtype == VZ_DT_F32 ? 1 : 3;
+    uint8_t *dst = m->hblk, *ptr[3];
+    for (int i = 0; i < parts; i++) {
+        const uint64_t a = want[i][0] / ALIGN * ALIGN, b = up4k(want[i][0] + want[i][1]);
+        if (read_full(m->fd_direct, dst, b - a, (off_t)a)) { snprintf(m->last_err, sizeof m->last_err, "I/O error reading LM head rows"); return -1; }
+        ptr[i] = dst + (want[i][0] - a);
+        dst += b - a;
+        m->head_bytes_read += (double)(b - a); m->st[S_BYTES] += (double)(b - a);
+    }
+    view->dtype = (int)e->dtype; view->M = n; view->K = K; view->w = ptr[0];
+    view->scale = parts == 3 ? (const uint16_t *)ptr[1] : NULL; view->mins = parts == 3 ? (const uint16_t *)ptr[2] : NULL;
+    return 0;
+}
+
+/* mode 0: resident (default). mode 1: STREAM the whole head every token in blocks (exact, bit-identical,
+ * head not resident). mode 2: EXACT TOP-K: hot rows resident; every other row v is computed only if its
+ * Cauchy-Schwarz bound sum_g ||W_vg|| * ||x^_g|| can reach the K-th best logit found so far, so the top-K
+ * tokens and their logits are exact; rows proven below the K-th best are reported as -inf. */
+int vz_llm_set_head_mode(vz_llm *m, int mode, const int *hot_ids, int n_hot, int topk) {
+    if (m->mode != VZ_MODE_STREAM || m->h.tie) return -1;      /* tied head doubles as the embedding table */
+    const vzm_entry *e = &m->ents[m->t_head];
+    const int V = (int)e->shape[0], K = (int)e->shape[1], G = K / VZ_GROUP;
+    big_free(m->hot_buf); m->hot_buf = NULL; free(m->hot_ids); m->hot_ids = NULL; free(m->row_gnorm); m->row_gnorm = NULL;
+    big_free(m->hblk); m->hblk = NULL;
+    m->head_mode = mode; m->head_topk = topk < 1 ? 1 : topk; m->n_hot = 0;
+    m->hblk = big_alloc(3 * up4k((size_t)HEAD_BLOCK * head_rowb(e) + 2 * ALIGN) + 8 * ALIGN);
+    if (mode == 0) { big_free(m->hblk); m->hblk = NULL; return 0; }
+    /* the resident head is released (that is the point); norms + hot rows replace it */
+    if (m->gbuf_head) {
+        const double sz = (double)up4k(e->offset + e->nbytes) - (double)(e->offset / ALIGN * ALIGN);
+        big_free(m->gbuf_head); m->gbuf_head = NULL;
+        m->st[S_MEM_GLOBAL] -= sz;
+    }
+    if (mode == 1) return 0;
+    if (G > 64 || n_hot < m->head_topk) return -2;
+    m->row_gnorm = malloc(sizeof(float) * (size_t)V * G);
+    float *row = malloc(sizeof(float) * K);
+    for (int r0 = 0; r0 < V; r0 += HEAD_BLOCK) {               /* one streaming pass: group norms of every row */
+        const int r1 = r0 + HEAD_BLOCK < V ? r0 + HEAD_BLOCK : V;
+        vz_tensor bv;
+        if (head_read_rows(m, r0, r1, &bv)) { free(row); return -3; }
+        for (int r = r0; r < r1; r++) {
+            vz_dequant_row(&bv, r - r0, row);
+            for (int g = 0; g < G; g++) {
+                double s2 = 0;
+                for (int k = 0; k < VZ_GROUP; k++) s2 += (double)row[g * VZ_GROUP + k] * row[g * VZ_GROUP + k];
+                m->row_gnorm[(size_t)r * G + g] = (float)sqrt(s2);
+            }
+        }
+    }
+    free(row);
+    /* hot rows: gather codes/scales/mins into one resident tensor */
+    const size_t rowb = head_rowb(e);
+    m->n_hot = n_hot;
+    m->hot_ids = malloc(sizeof(int) * n_hot);
+    memcpy(m->hot_ids, hot_ids, sizeof(int) * n_hot);
+    const size_t nw = (size_t)n_hot * rowb, ss = (size_t)n_hot * G * 2;
+    const size_t total = ((nw + 63) & ~(size_t)63) + 2 * ((ss + 63) & ~(size_t)63);
+    m->hot_buf = big_alloc(total);
+    uint8_t *cw = m->hot_buf, *cs = m->hot_buf + ((nw + 63) & ~(size_t)63), *cm = cs + ((ss + 63) & ~(size_t)63);
+    for (int i = 0; i < n_hot; i++) {
+        vz_tensor bv;
+        if (head_read_rows(m, hot_ids[i], hot_ids[i] + 1, &bv)) return -3;
+        memcpy(cw + (size_t)i * rowb, bv.w, rowb);
+        if (bv.scale) { memcpy(cs + (size_t)i * G * 2, bv.scale, G * 2); memcpy(cm + (size_t)i * G * 2, bv.mins, G * 2); }
+    }
+    m->hot.dtype = (int)e->dtype; m->hot.M = n_hot; m->hot.K = K; m->hot.w = cw;
+    m->hot.scale = e->dtype == VZ_DT_F32 ? NULL : (const uint16_t *)cs; m->hot.mins = e->dtype == VZ_DT_F32 ? NULL : (const uint16_t *)cm;
+    m->st[S_MEM_GLOBAL] += (double)total + (double)V * G * 4;
+    m->head_bytes_read = 0;
+    return 0;
+}
+
+/* logits of one position under the current head mode */
+static int head_logits(vz_llm *m, const float *x, float *out) {
+    const vzm_entry *e = &m->ents[m->t_head];
+    const int V = (int)e->shape[0], K = (int)e->shape[1], G = K / VZ_GROUP;
+    m->head_calls += 1;
+    if (m->head_mode == 1) {
+        for (int r0 = 0; r0 < V; r0 += HEAD_BLOCK * 32) {        /* 2048-row blocks */
+            const int r1 = r0 + HEAD_BLOCK * 32 < V ? r0 + HEAD_BLOCK * 32 : V;
+            for (int b0 = r0; b0 < r1; b0 += HEAD_BLOCK) {
+                const int b1 = b0 + HEAD_BLOCK < r1 ? b0 + HEAD_BLOCK : r1;
+                vz_tensor bv;
+                if (head_read_rows(m, b0, b1, &bv)) return -1;
+                vz_matmul(&bv, x, 1, out + b0);
+            }
+        }
+        m->head_rows_computed += V;
+        return 0;
+    }
+    /* mode 2: exact top-K */
+    const int Kt = m->head_topk;
+    float *hl = malloc(sizeof(float) * m->n_hot), xg[64];
+    vz_matmul(&m->hot, x, 1, hl);
+    for (int v = 0; v < V; v++) out[v] = -INFINITY;
+    for (int i = 0; i < m->n_hot; i++) out[m->hot_ids[i]] = hl[i];
+    /* K-th largest computed logit */
+    float *tmp = malloc(sizeof(float) * m->n_hot);
+    memcpy(tmp, hl, sizeof(float) * m->n_hot);
+    for (int a = 0; a < Kt; a++) {                               /* partial selection */
+        int b = a;
+        for (int i = a + 1; i < m->n_hot; i++) if (tmp[i] > tmp[b]) b = i;
+        float t = tmp[a]; tmp[a] = tmp[b]; tmp[b] = t;
+    }
+    float tau = tmp[Kt - 1];
+    free(tmp); free(hl);
+    vz_act_group_norms((int)e->dtype, x, K, xg);
+    uint8_t *need = calloc((V + HEAD_BLOCK - 1) / HEAD_BLOCK, 1);
+    for (int v = 0; v < V; v++) {
+        if (out[v] != -INFINITY) continue;                       /* hot row: already exact */
+        const float *n = m->row_gnorm + (size_t)v * G;
+        double b = 0;
+        for (int g = 0; g < G; g++) b += (double)n[g] * xg[g];
+        if (b * (1.0 + 1e-4) + 1e-5 >= tau) need[v / HEAD_BLOCK] = 1;   /* slack covers float rounding */
+    }
+    float blk[HEAD_BLOCK];
+    for (int bi = 0; bi < (V + HEAD_BLOCK - 1) / HEAD_BLOCK; bi++) {
+        if (!need[bi]) continue;
+        const int b0 = bi * HEAD_BLOCK, b1 = b0 + HEAD_BLOCK < V ? b0 + HEAD_BLOCK : V;
+        vz_tensor bv;
+        if (head_read_rows(m, b0, b1, &bv)) { free(need); return -1; }
+        vz_matmul(&bv, x, 1, blk);
+        for (int r = b0; r < b1; r++) out[r] = blk[r - b0];
+        m->head_rows_computed += b1 - b0;
+    }
+    free(need);
+    m->head_rows_computed += m->n_hot;
+    return 0;
+}
+
+void vz_llm_head_stats(const vz_llm *m, double out[3]) {
+    out[0] = m->head_calls; out[1] = m->head_rows_computed; out[2] = m->head_bytes_read;
+}
+
+/* ------------------------------------------------------------------ KV cache */
+
+static size_t kv_pos_bytes(const vz_llm *m) {      /* one position, K or V, one layer */
+    const size_t kvd = (size_t)m->h.n_kv * m->h.head_dim;
+    return m->kv_type == VZ_KV_Q8 ? kvd + (size_t)m->h.n_kv * sizeof(float) : kvd * sizeof(float);
+}
+
+static size_t kv_page_bytes(const vz_llm *m) { return (size_t)m->kv_page * kv_pos_bytes(m); }
+
+/* store k/v of one position (rope already applied) */
+static int kv_store(vz_llm *m, int l, int p, const float *k, const float *v) {
+    const int pg = p / m->kv_page, off = p % m->kv_page, nkv = m->h.n_kv, hd = m->h.head_dim, kvd = nkv * hd;
+    uint8_t **kp = &m->kpg[(size_t)l * m->kv_npages + pg], **vp = &m->vpg[(size_t)l * m->kv_npages + pg];
+    if (!*kp) {
+        /* pages inside the reservation are already counted by engine_mem(); beyond it they need room */
+        const double after = m->kv_alloc + 2.0 * kv_page_bytes(m);
+        const double reserved = 2.0 * m->h.n_layers * (double)(m->kv_reserve > 0 ? m->kv_reserve : m->max_seq) * kv_pos_bytes(m);
+        if (after > reserved && mem_check(m, after - (reserved > m->kv_alloc ? reserved : m->kv_alloc), "KV cache page")) return -1;
+        *kp = big_alloc(kv_page_bytes(m)); *vp = big_alloc(kv_page_bytes(m));
+        if (!*kp || !*vp) { snprintf(m->last_err, sizeof m->last_err, "mmap failed for a KV page"); return -1; }
+        m->kv_alloc += 2.0 * kv_page_bytes(m);
+        m->st[S_KV] = m->kv_alloc;
+    }
+    if (m->kv_type == VZ_KV_F32) {
+        memcpy(*kp + (size_t)off * kvd * 4, k, sizeof(float) * kvd);
+        memcpy(*vp + (size_t)off * kvd * 4, v, sizeof(float) * kvd);
+    } else {                                         /* int8 codes [page][kvd] then scales [page][nkv] */
+        for (int w = 0; w < 2; w++) {
+            const float *src = w ? v : k;
+            int8_t *codes = (int8_t *)(w ? *vp : *kp) + (size_t)off * kvd;
+            float *scl = (float *)((w ? *vp : *kp) + (size_t)m->kv_page * kvd) + (size_t)off * nkv;
+            for (int hh = 0; hh < nkv; hh++) {
+                float mx = 0.f;
+                for (int i = 0; i < hd; i++) mx = fmaxf(mx, fabsf(src[hh * hd + i]));
+                const float sc = mx > 0 ? mx / 127.f : 1.f, inv = 1.f / sc;
+                scl[hh] = mx > 0 ? sc : 0.f;
+                for (int i = 0; i < hd; i++) codes[hh * hd + i] = (int8_t)lrintf(src[hh * hd + i] * inv);
+            }
+        }
+    }
+    return 0;
+}
+
+int vz_llm_set_kv(vz_llm *m, int type, int page_positions) {
+    if (type != VZ_KV_F32 && type != VZ_KV_Q8) return -1;
+    if (page_positions < 1) page_positions = 64;
+    const int L = (int)m->h.n_layers;
+    for (int i = 0; i < L * m->kv_npages; i++) { big_free(m->kpg[i]); big_free(m->vpg[i]); }
+    free(m->kpg); free(m->vpg);
+    m->kv_type = type; m->kv_page = page_positions;
+    m->kv_npages = (m->max_seq + page_positions - 1) / page_positions;
+    m->kpg = calloc((size_t)L * m->kv_npages, sizeof(uint8_t *));
+    m->vpg = calloc((size_t)L * m->kv_npages, sizeof(uint8_t *));
+    m->kv_alloc = 0; m->st[S_KV] = 0; m->kv_used = 0;
+    return 0;
+}
+
+/* free KV pages entirely beyond `keep` positions (context reset / reuse of a shorter prefix) */
+int vz_llm_kv_release(vz_llm *m, int keep) {
+    const int L = (int)m->h.n_layers, first = (keep + m->kv_page - 1) / m->kv_page;
+    int freed = 0;
+    for (int l = 0; l < L; l++)
+        for (int pg = first; pg < m->kv_npages; pg++) {
+            const size_t i = (size_t)l * m->kv_npages + pg;
+            if (m->kpg[i]) { big_free(m->kpg[i]); big_free(m->vpg[i]); m->kpg[i] = m->vpg[i] = NULL; freed++; }
+        }
+    m->kv_alloc -= 2.0 * freed * kv_page_bytes(m);
+    m->st[S_KV] = m->kv_alloc;
+    if (m->kv_used > keep) m->kv_used = keep;
+    return freed;
+}
+
 /* ------------------------------------------------------------------ forward */
 
 int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits, int all_logits) {
@@ -1237,7 +1479,8 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         if (!base) { err = -4; break; }
         vz_tensor W[T_NLAYER];
         for (int i = 0; i < T_NLAYER; i++) if (m->lt[l][i] >= 0) W[i] = resolve(m, m->lt[l][i], base);
-        float *kc = m->kc + (size_t)l * m->max_seq * kvd, *vc = m->vc + (size_t)l * m->max_seq * kvd;
+        uint8_t **kpl = m->kpg + (size_t)l * m->kv_npages, **vpl = m->vpg + (size_t)l * m->kv_npages;
+        const int PG = m->kv_page, q8 = m->kv_type == VZ_KV_Q8, nkvh = nkv;
 
         /* --- attention block --- */
         for (int t = 0; t < T; t++) norm_apply(m, x + (size_t)t * d, m->lt[l][T_ATTN_NORM] >= 0 ? (const float *)W[T_ATTN_NORM].w : NULL, d, xn + (size_t)t * d);
@@ -1259,10 +1502,10 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         for (int t = 0; t < T; t++) {
             vz_rope(q + (size_t)t * qd, nh, hd, pos + t, h->rope_theta);
             vz_rope(k + (size_t)t * kvd, nkv, hd, pos + t, h->rope_theta);
-            memcpy(kc + (size_t)(pos + t) * kvd, k + (size_t)t * kvd, sizeof(float) * kvd);
+            if (kv_store(m, l, pos + t, k + (size_t)t * kvd, v + (size_t)t * kvd)) { err = -6; break; }
             if (pos + t + 1 > m->kv_used) m->kv_used = pos + t + 1;
-            memcpy(vc + (size_t)(pos + t) * kvd, v + (size_t)t * kvd, sizeof(float) * kvd);
         }
+        if (err) { release_layer(m, l); break; }
         double ta = now();
         const float scale = 1.0f / sqrtf((float)hd);
         #pragma omp parallel
@@ -1275,9 +1518,17 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
                     const float *qq = q + (size_t)t * qd + (size_t)hh * hd;
                     float mx = -INFINITY;
                     for (int j = 0; j <= p; j++) {
-                        const float *kk = kc + (size_t)j * kvd + (size_t)kh * hd;
+                        const int pg = j / PG, of = j % PG;
                         float s = 0.f;
-                        for (int i = 0; i < hd; i++) s += qq[i] * kk[i];
+                        if (!q8) {
+                            const float *kk = (const float *)kpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
+                            for (int i = 0; i < hd; i++) s += qq[i] * kk[i];
+                        } else {
+                            const int8_t *kk = (const int8_t *)kpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
+                            const float ks = ((const float *)(kpl[pg] + (size_t)PG * kvd))[(size_t)of * nkvh + kh];
+                            for (int i = 0; i < hd; i++) s += qq[i] * (float)kk[i];
+                            s *= ks;
+                        }
                         sc[j] = s * scale;
                         if (sc[j] > mx) mx = sc[j];
                     }
@@ -1287,9 +1538,16 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
                     float *out = att + (size_t)t * qd + (size_t)hh * hd;
                     for (int i = 0; i < hd; i++) out[i] = 0.f;
                     for (int j = 0; j <= p; j++) {
-                        const float *vv = vc + (size_t)j * kvd + (size_t)kh * hd;
+                        const int pg = j / PG, of = j % PG;
                         const float pj = sc[j] * inv;
-                        for (int i = 0; i < hd; i++) out[i] += pj * vv[i];
+                        if (!q8) {
+                            const float *vv = (const float *)vpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
+                            for (int i = 0; i < hd; i++) out[i] += pj * vv[i];
+                        } else {
+                            const int8_t *vv = (const int8_t *)vpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
+                            const float w = pj * ((const float *)(vpl[pg] + (size_t)PG * kvd))[(size_t)of * nkvh + kh];
+                            for (int i = 0; i < hd; i++) out[i] += w * (float)vv[i];
+                        }
                     }
                 }
             free(sc);
@@ -1326,7 +1584,15 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
     const int t_first = all_logits ? 0 : T - 1, nt = T - t_first;
     for (int t = t_first; t < T; t++) norm_apply(m, x + (size_t)t * d, m->t_norm >= 0 ? (const float *)m->norm.w : NULL, d, xn + (size_t)t * d);
     dump(m, "final_norm", -1, xn + (size_t)t_first * d, (int64_t)nt * d);
-    mm(m, &m->head, xn + (size_t)t_first * d, nt, logits);
+    if (m->head_mode == 0) {
+        mm(m, &m->head, xn + (size_t)t_first * d, nt, logits);
+    } else {
+        double th = now();
+        for (int t = 0; t < nt; t++)
+            if (head_logits(m, xn + (size_t)(t_first + t) * d, logits + (size_t)t * V)) { err = -4; break; }
+        m->st[S_MATMUL] += now() - th;
+        if (err) { free(x); free(xn); free(q); free(k); free(v); free(att); free(o); free(g); free(u); return err; }
+    }
 
     free(x); free(xn); free(q); free(k); free(v); free(att); free(o); free(g); free(u);
     if (m->tr) {

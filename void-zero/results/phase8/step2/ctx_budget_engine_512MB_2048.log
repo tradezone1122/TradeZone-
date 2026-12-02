@@ -1,0 +1,2 @@
+[budget_engine 512MB ctx=2048] refused refused: context 2048 exceeds the maximum 1016 that fits in 512 MB (KV 256 KB/position) prefill=0.0 t/s decode=0.00 t/s cg_max=263MB slots_end=None
+exit=0
