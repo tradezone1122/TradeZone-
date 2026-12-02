@@ -43,6 +43,11 @@ struct vz_rt {
 };
 
 static char g_err[256];
+/* phase 10D: element-wise / row-wise instructions run on all threads above these sizes. Every element or row is
+ * computed by exactly one thread with the same arithmetic as before, so results do not depend on the thread count
+ * (deterministic, bit-identical); below the thresholds the OpenMP fork/join would cost more than the work. */
+#define PAR_ROWS 4
+#define PAR_ELEMS 32768
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
 const char *vz_rt_error(const vz_rt *rt) { return rt ? rt->err : g_err; }
 
@@ -329,7 +334,10 @@ static int op_dsp(rt_ctx *c, const vzx_inst *in) {
     for (int r = 0; r < nregs; r++) if (is_region_reg(&rt->regs[r])) per_row += rt->regs[r].cols;
     float *arena = malloc(sizeof(float) * (per_row * (size_t)(na ? na : 1)));
     int rc = 0;
-    const int par = rt->par && T <= 16 && nneed > 1;
+    /* expert-parallel up to par_t tokens (VZ_RT_PAR_T; default 128 since phase 10D — vz_llm uses 16); results identical either way */
+    static int par_t = -1;
+    if (par_t < 0) par_t = getenv("VZ_RT_PAR_T") ? atoi(getenv("VZ_RT_PAR_T")) : 128;
+    const int par = rt->par && T <= par_t && nneed > 1;
     /* serial: each region's kernels use all threads (row-parallel), as vz_llm with expert-parallel off.
      * parallel: one expert per thread with single-threaded kernels (nested regions are serialised). Note that an
      * OpenMP "parallel if(0)" region would still make the kernels nested -> single-threaded, so the serial path
@@ -402,10 +410,10 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             const int32_t *ids = B[in->o[1]];
             const int n = nrows(c, &rt->regs[in->o[1]]), K = W->K;
             float *y = B[in->o[0]];
-            for (int t = 0; t < n; t++) {
-                if (ids[t] < 0 || ids[t] >= W->M) { err = 2; break; }
-                vz_dequant_row(W, ids[t], y + (size_t)t * K);
-            }
+            for (int t = 0; t < n; t++) if (ids[t] < 0 || ids[t] >= W->M) err = 2;
+            if (err) break;
+            #pragma omp parallel for schedule(static) if (n >= 8)
+            for (int t = 0; t < n; t++) vz_dequant_row(W, ids[t], y + (size_t)t * K);
             break;
         }
         case VOP_NORM: {
@@ -415,6 +423,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             const vz_tensor *W = in->imm[0] == 0xFFFFFFFFu ? NULL : weight_of(c, in->imm[0], &err);
             if (err) break;
             const double eps = imm_double(in, 2);
+            #pragma omp parallel for schedule(static) if (n >= PAR_ROWS)
             for (int t = 0; t < n; t++) {
                 if (in->imm[1] == VNORM_LAYER_NOAFFINE) vz_layernorm_noaffine(x + (size_t)t * cols, cols, eps, y + (size_t)t * cols);
                 else vz_rmsnorm(x + (size_t)t * cols, (const float *)W->w, cols, eps, y + (size_t)t * cols);
@@ -437,12 +446,25 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             const size_t n = (size_t)nrows(c, ra) * ra->cols;
             float *y = B[in->o[0]];
             const float *a = B[in->o[1]], *b = in->o[2] != 0xFFFF ? B[in->o[2]] : NULL;
+            const int pe = n >= PAR_ELEMS;
             switch (in->imm[0]) {
-            case VMAP_ADD: for (size_t i = 0; i < n; i++) y[i] = a[i] + b[i]; break;
-            case VMAP_MUL: for (size_t i = 0; i < n; i++) y[i] = a[i] * b[i]; break;
+            case VMAP_ADD:
+                #pragma omp parallel for schedule(static) if (pe)
+                for (size_t i = 0; i < n; i++) y[i] = a[i] + b[i];
+                break;
+            case VMAP_MUL:
+                #pragma omp parallel for schedule(static) if (pe)
+                for (size_t i = 0; i < n; i++) y[i] = a[i] * b[i];
+                break;
             case VMAP_COPY: if (y != a) memcpy(y, a, n * 4); break;
-            case VMAP_SILU_MUL: for (size_t i = 0; i < n; i++) { float v = a[i]; y[i] = v / (1.f + expf(-v)) * b[i]; } break;
-            case VMAP_SILU: for (size_t i = 0; i < n; i++) { float v = a[i]; y[i] = v / (1.f + expf(-v)); } break;
+            case VMAP_SILU_MUL:
+                #pragma omp parallel for schedule(static) if (pe)
+                for (size_t i = 0; i < n; i++) { float v = a[i]; y[i] = v / (1.f + expf(-v)) * b[i]; }
+                break;
+            case VMAP_SILU:
+                #pragma omp parallel for schedule(static) if (pe)
+                for (size_t i = 0; i < n; i++) { float v = a[i]; y[i] = v / (1.f + expf(-v)); }
+                break;
             default: err = 4;
             }
             break;
@@ -452,6 +474,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             const size_t n = (size_t)nrows(c, ra) * ra->cols;
             float cc; memcpy(&cc, &in->imm[0], 4);
             float *y = B[in->o[0]];
+            #pragma omp parallel for schedule(static) if (n >= PAR_ELEMS)
             for (size_t i = 0; i < n; i++) y[i] = y[i] < -cc ? -cc : y[i] > cc ? cc : y[i];
             break;
         }
@@ -459,7 +482,9 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             const vzx_reg *ra = &rt->regs[in->o[0]];
             const int n = nrows(c, ra), cols = (int)ra->cols;
             float *y = B[in->o[0]];
-            for (int t = 0; t < n; t++) vz_rope(y + (size_t)t * cols, (int)in->imm[0], (int)in->imm[1], rt->pos + t, imm_double(in, 2));
+            const double theta = imm_double(in, 2);
+            #pragma omp parallel for schedule(static) if (n >= PAR_ROWS)
+            for (int t = 0; t < n; t++) vz_rope(y + (size_t)t * cols, (int)in->imm[0], (int)in->imm[1], rt->pos + t, theta);
             break;
         }
         case VOP_KVW: {
@@ -517,6 +542,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             int32_t *sel = B[in->o[0]];
             float *wsel = B[in->o[1]];
             const float *rl = B[in->o[2]];
+            #pragma omp parallel for schedule(static) if (T >= 8)
             for (int t = 0; t < T; t++) {                  /* softmax over experts, then top-k (vz_llm moe_block) */
                 const float *r = rl + (size_t)t * E;
                 float mx = r[0], p[256];
@@ -549,6 +575,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             const int n = nrows(c, ra), M = (int)ra->cols;
             const float *bb = (const float *)W->w;
             float *y = B[in->o[0]];
+            #pragma omp parallel for schedule(static) if (n >= PAR_ROWS)
             for (int t = 0; t < n; t++)
                 for (int i = 0; i < M; i++) y[(size_t)t * M + i] += bb[i];
             break;

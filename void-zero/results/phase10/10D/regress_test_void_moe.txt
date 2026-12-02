@@ -1,0 +1,11 @@
+test_cpu_expert_parallel_bit_exact (__main__.TestVoidMoE.test_cpu_expert_parallel_bit_exact) ... ok
+test_cpu_serial_bit_exact (__main__.TestVoidMoE.test_cpu_serial_bit_exact) ... ok
+test_ndp_backend_bit_exact_and_movement (__main__.TestVoidMoE.test_ndp_backend_bit_exact_and_movement) ... ok
+test_ndp_device_killed_falls_back (__main__.TestVoidMoE.test_ndp_device_killed_falls_back) ... ok
+test_ndp_faults_fall_back_bit_exact (__main__.TestVoidMoE.test_ndp_faults_fall_back_bit_exact) ... ok
+test_reproducible (__main__.TestVoidMoE.test_reproducible) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 21.909s
+
+OK
