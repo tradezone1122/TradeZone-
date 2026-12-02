@@ -103,6 +103,7 @@ def main():
     ap.add_argument("--config")
     ap.add_argument("--vzx")
     ap.add_argument("--out")
+    ap.add_argument("--warmup", type=int, default=0, help="unrecorded warm-up rounds before the measured rounds")
     a = ap.parse_args()
     if a.config:
         print(json.dumps(one(a)))
@@ -112,7 +113,7 @@ def main():
     os.makedirs(os.path.dirname(vzx_path), exist_ok=True)
     compile_source(open(os.path.join(ROOT, "lang", a.program + ".void")).read(), vzx_path, entry=a.entry, model_override=MD + a.vzm)
     runs = []
-    for r in range(a.rounds):
+    for r in range(-a.warmup, a.rounds):
         for c in a.configs:
             cmd = [sys.executable, __file__, "--config", c, "--vzm", a.vzm, "--tokens", a.tokens, "--vzx", vzx_path,
                    "--mode", a.mode, "--slots", str(a.slots), "--dense-resident", str(a.dense_resident), "--prefetch", str(a.prefetch)]
@@ -123,6 +124,8 @@ def main():
                 continue
             x = json.loads(p.stdout.strip().splitlines()[-1])
             x["round"] = r
+            if r < 0:
+                continue                                          # warm-up round: not recorded
             runs.append(x)
             print(f"[{r}] {a.vzm} {a.mode} {c:6s} prefill {x['prefill_tok_s']:6.1f}  decode {x['decode_tok_s']:6.2f} tok/s  "
                   f"rss {x['peak_rss_mb']:.0f} MB  read {x['storage_bytes_per_token'] / 1e6:.1f} MB/tok", file=sys.stderr)
@@ -132,8 +135,19 @@ def main():
         if "greedy" in x:
             x["greedy_identical_to_engine"] = ref is not None and x["greedy"] == ref
             del x["greedy"]
-    json.dump(dict(program=a.program, entry=a.entry, vzm=a.vzm, mode=a.mode, slots=a.slots, prefetch=a.prefetch, runs=runs),
-              open(a.out, "w"), indent=1)
+    import vz_repro
+    summary = {}
+    for c in a.configs:
+        xs = [x for x in runs if x.get("config") == c and "decode_tok_s" in x]
+        summary[c] = {k: vz_repro.stats([x[k] for x in xs]) for k in ("prefill_tok_s", "decode_tok_s", "ttft_s", "peak_rss_mb")}
+    if {"engine", "void"} <= set(summary):
+        ev = lambda c, k: [x[k] for x in runs if x.get("config") == c and k in x]
+        summary["void_vs_engine"] = {k: vz_repro.compare(ev("engine", k), ev("void", k)) for k in ("prefill_tok_s", "decode_tok_s")}
+    man = vz_repro.manifest(models=[MD + a.vzm], datasets=[DD + a.tokens],
+                            extra=dict(rounds=a.rounds, warmup=a.warmup, configs=a.configs, prompt_tokens=64, decode_steps=48,
+                                       mode=a.mode, threads="all (4)", process_per_run=True))
+    json.dump(dict(program=a.program, entry=a.entry, vzm=a.vzm, mode=a.mode, slots=a.slots, prefetch=a.prefetch,
+                   manifest=man, summary=summary, runs=runs), open(a.out, "w"), indent=1)
 
 
 if __name__ == "__main__":
