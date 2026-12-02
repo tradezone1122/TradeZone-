@@ -52,6 +52,9 @@ def lib():
         L.vz_llm_header.argtypes = [C.c_void_p]
         L.vz_llm_forward.argtypes = [C.c_void_p, C.POINTER(C.c_int32), C.c_int, C.c_int, C.POINTER(C.c_float), C.c_int]
         L.vz_llm_set_expert_cache.argtypes = [C.c_void_p, C.c_int]
+        if hasattr(L, "vz_llm_forward_batch"):
+            L.vz_llm_forward_batch.argtypes = [C.c_void_p, C.POINTER(C.c_int32), C.POINTER(C.c_int), C.c_int,
+                                               C.POINTER(C.c_float)]
         if hasattr(L, "vz_llm_set_prefetch"):
             L.vz_llm_set_prefetch.argtypes = [C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_int, C.POINTER(C.c_float)]
         L.vz_llm_set_plan.argtypes = [C.c_void_p, C.POINTER(C.c_int), C.POINTER(C.c_int), C.c_int]
@@ -176,6 +179,20 @@ class Model:
         if rc:
             raise RuntimeError(f"vz_llm_forward failed ({rc}): {self.last_error()}")
         return out if all_logits else out[0]
+
+    def forward_batch(self, sessions, tokens):
+        """S1: one decode token per KV session (distinct sessions), all matrix multiplies batched; returns logits
+        [n, vocab]. Each session's KV advances by one position; the current session is unchanged."""
+        t = np.ascontiguousarray(tokens, dtype=np.int32)
+        s = np.ascontiguousarray(sessions, dtype=np.int32)
+        if len(t) != len(s) or len(t) == 0:
+            raise ValueError("forward_batch: sessions and tokens must have the same non-zero length")
+        out = np.empty((len(t), self.vocab), dtype=np.float32)
+        rc = self.L.vz_llm_forward_batch(self.ptr, t.ctypes.data_as(C.POINTER(C.c_int32)),
+                                         s.ctypes.data_as(C.POINTER(C.c_int)), len(t), fptr(out))
+        if rc:
+            raise RuntimeError(f"vz_llm_forward_batch failed ({rc}): {self.last_error()}")
+        return out
 
     def capture(self, store):
         """Record intermediate tensors into `store[(name, layer)] = np.ndarray` (None disables)."""

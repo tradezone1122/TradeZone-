@@ -141,6 +141,10 @@ const vzm_header *vz_llm_header(const vz_llm *m);
 /* run T tokens at positions [pos, pos+T). logits: [T][vocab] if all_logits else [vocab] (last token).
  * Returns 0 on success. KV cache entries at positions >= pos are overwritten. */
 int vz_llm_forward(vz_llm *m, const int32_t *tokens, int T, int pos, float *logits, int all_logits);
+/* S1: batched decoding across KV sessions. Row t = one token of session sess[t] (distinct sessions) at that
+ * session's next position; logits [n][vocab]. Matrix multiplies run once over all n rows; results per row are
+ * identical to a single forward of that session alone. The current session is unchanged afterwards. */
+int vz_llm_forward_batch(vz_llm *m, const int32_t *tok, const int *sess, int n, float *logits);
 void vz_llm_set_dump(vz_llm *m, vz_dump_fn fn, void *user);
 
 /* Phase 8.1 — near-data expert execution hook. When set, every MoE layer hands the expert computation to fn

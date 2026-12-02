@@ -7,10 +7,14 @@ time-sliced and single-threaded: each scheduling step runs one unit of work of o
 one decode token) and then moves to the next request (round robin). Admission control refuses a request whose
 prompt + new tokens exceeds the model context, and queues requests beyond `max_active` KV sessions.
 
-What this is NOT: no batching of different requests into one matrix multiply (each decode step multiplies one
-token), no multi-threaded or multi-device serving, no network front end. Throughput is therefore the same as
-running the requests one after another; what it gives is concurrency (interleaving, fair latency, bounded KV
-memory) with results bit-identical to running each request alone (tests/test_serve.py).
+Two modes:
+  * time-sliced (batched=False): one decode token of one request per step. Throughput = sequential; gives
+    concurrency (interleaving, fair latency, bounded KV memory).
+  * batched (batched=True, S1): a prompt still prefills on its own, but all requests in the decode phase advance
+    together in ONE vz_llm_forward_batch call per step (every matrix multiply runs once over all of them, attention
+    per request in its own KV session). Results stay bit-identical to running each request alone
+    (tests/test_serve.py); the throughput gain is measured by `main` (results/s1/).
+Not provided: multi-threaded or multi-device serving, a network front end.
 
     python3 tools/vz_serve.py --vzm /home/user/models/vzm/qwen2.5-0.5b-q4.vzm --requests 4 --new 16 --out r.json
 """
@@ -37,13 +41,14 @@ class Request:
 
 
 class Scheduler:
-    def __init__(self, model, max_active=8, prefill_chunk=64):
+    def __init__(self, model, max_active=8, prefill_chunk=64, batched=False):
         if max_active < 1 or max_active > 63:
             raise ValueError("max_active must be 1..63")
         self.m, self.max_active, self.chunk = model, max_active, max(1, prefill_chunk)
         self.queue, self.active, self.done = collections.deque(), [], []
         self.next_id, self.steps = 0, 0
         self.free_sids = []
+        self.batched, self.batch_steps, self.batch_rows = batched, 0, 0
 
     def submit(self, prompt, n_new):
         r = Request(self.next_id, prompt, n_new)
@@ -79,7 +84,15 @@ class Scheduler:
         self._admit()
         if not self.active:
             return False
-        r = self.active[self.steps % len(self.active)]
+        if self.batched:
+            dec = [r for r in self.active if r.state == "decode"]
+            pre = [r for r in self.active if r.state == "prefill"]
+            if dec and (not pre or self.steps % 2 == 0):
+                self.steps += 1
+                return self._decode_batch(dec)
+            r = pre[0] if pre else dec[0]
+        else:
+            r = self.active[self.steps % len(self.active)]
         self.steps += 1
         self.m.session_switch(r.sid)
         if r.state == "prefill":
@@ -97,6 +110,17 @@ class Scheduler:
             r.t_first = time.perf_counter()
         if len(r.out) >= r.n_new:
             self._finish(r)
+        return True
+
+    def _decode_batch(self, dec):
+        logits = self.m.forward_batch([r.sid for r in dec], [r.out[-1] for r in dec])
+        self.batch_steps += 1
+        self.batch_rows += len(dec)
+        for r, lg in zip(dec, logits):
+            r.pos += 1
+            r.out.append(int(np.argmax(lg)))
+            if len(r.out) >= r.n_new:
+                self._finish(r)
         return True
 
     def run(self):
@@ -150,11 +174,27 @@ def main():
     t0 = time.perf_counter()
     done = sorted(s.run(), key=lambda r: r.rid)
     t_int = time.perf_counter() - t0
+    b = Scheduler(m, max_active=a.max_active, batched=True)
+    for p in prompts:
+        b.submit(p, a.new)
+    t0 = time.perf_counter()
+    bdone = sorted(b.run(), key=lambda r: r.rid)
+    t_bat = time.perf_counter() - t0
+    gen = a.requests * a.new
     res = dict(model=os.path.basename(a.vzm), requests=a.requests, prompt_len=a.prompt_len, new=a.new,
-               max_active=a.max_active, sequential_s=t_seq, interleaved_s=t_int,
+               max_active=a.max_active,
+               sequential_s=t_seq, interleaved_s=t_int, batched_s=t_bat,
+               generated_tokens=gen, tok_per_s=dict(sequential=gen / t_seq, interleaved=gen / t_int,
+                                                    batched=gen / t_bat),
+               speedup_batched_vs_sequential=t_seq / t_bat,
+               batch_steps=b.batch_steps, mean_batch=b.batch_rows / max(1, b.batch_steps),
                identical_to_alone=all(r.out == ref[r.rid] for r in done),
+               batched_identical_to_alone=all(r.out == ref[r.rid] for r in bdone),
                ttft_s=[r.t_first - r.t_submit for r in done], total_s=[r.t_done - r.t_submit for r in done],
-               note="time-sliced on one model; no cross-request batching (same throughput as sequential)")
+               batched_ttft_s=[r.t_first - r.t_submit for r in bdone],
+               batched_total_s=[r.t_done - r.t_submit for r in bdone],
+               note="wall-clock on this CPU host (software engine, not VOID hardware); prefill time is included "
+                    "in every mode, so the decode-only gain is larger than the end-to-end speedup")
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     json.dump(res, open(a.out, "w"), indent=1)
     print(json.dumps({k: v for k, v in res.items() if k not in ("ttft_s", "total_s")}, indent=1))

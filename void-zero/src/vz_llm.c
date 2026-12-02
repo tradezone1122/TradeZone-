@@ -1875,17 +1875,43 @@ static void attn_core(vz_llm *m, int l, const float *q, float *att, int T, int p
     }
 }
 
-int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits, int all_logits) {
+/* sess == NULL: T consecutive positions pos.. of the current KV session (vz_llm_forward).
+ * sess != NULL (S1, vz_llm_forward_batch): row t is ONE token of KV session sess[t] at that session's next position;
+ * every matrix multiply runs over all T rows at once (one pass over the weights), while RoPE, the KV write and
+ * attention run per row inside its own session (session switch = pointer swap). Per row the arithmetic is the same
+ * as a T = 1 forward of that session alone. */
+static int forward_impl(vz_llm *m, const int32_t *tok, int T, int pos, const int *sess, float *logits, int all_logits) {
     const vzm_header *h = &m->h;
     const int d = h->d_model, nh = h->n_heads, nkv = h->n_kv, hd = h->head_dim, V = h->vocab;
     const int L = h->n_layers, qd = nh * hd, kvd = nkv * hd;
     const int ff = m->E ? (int)h->exp_ff : (int)h->d_ff;
-    if (pos + T > m->max_seq || T <= 0) return -1;
-    if (m->kv_reserve > 0 && pos + T > m->kv_reserve) {
-        snprintf(m->last_err, sizeof m->last_err, "refused: context %d exceeds the KV reservation of %d positions",
-                 pos + T, m->kv_reserve);
-        m->st[S_REFUSALS] += 1;
-        return -5;
+    if (T <= 0) return -1;
+    int bpos[VZ_MAX_SESSIONS];
+    const int sess0 = m->cur_sess;
+    if (sess) {
+        if (T > VZ_MAX_SESSIONS) return -1;
+        for (int t = 0; t < T; t++) {
+            if (!sess_valid(m, sess[t])) { snprintf(m->last_err, sizeof m->last_err, "batch: no KV session %d", sess[t]); return -1; }
+            for (int u = 0; u < t; u++)
+                if (sess[u] == sess[t]) { snprintf(m->last_err, sizeof m->last_err, "batch: session %d twice", sess[t]); return -1; }
+            bpos[t] = vz_llm_kv_session_used(m, sess[t]);
+            if (bpos[t] + 1 > m->max_seq) return -1;
+            if (m->kv_reserve > 0 && bpos[t] + 1 > m->kv_reserve) {
+                snprintf(m->last_err, sizeof m->last_err, "refused: context %d exceeds the KV reservation of %d positions",
+                         bpos[t] + 1, m->kv_reserve);
+                m->st[S_REFUSALS] += 1;
+                return -5;
+            }
+        }
+        all_logits = 1;
+    } else {
+        if (pos + T > m->max_seq) return -1;
+        if (m->kv_reserve > 0 && pos + T > m->kv_reserve) {
+            snprintf(m->last_err, sizeof m->last_err, "refused: context %d exceeds the KV reservation of %d positions",
+                     pos + T, m->kv_reserve);
+            m->st[S_REFUSALS] += 1;
+            return -5;
+        }
     }
     for (int t = 0; t < T; t++) if (tok[t] < 0 || tok[t] >= V) { fprintf(stderr, "vz_llm: token %d out of range\n", tok[t]); return -2; }
     double t_start = now();
@@ -1923,15 +1949,28 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
                 vz_rmsnorm(q + (size_t)t * qd, (const float *)W[T_QNORM].w, qd, h->rms_eps, q + (size_t)t * qd);
                 vz_rmsnorm(k + (size_t)t * kvd, (const float *)W[T_KNORM].w, kvd, h->rms_eps, k + (size_t)t * kvd);
             }
-        for (int t = 0; t < T; t++) {
-            vz_rope(q + (size_t)t * qd, nh, hd, pos + t, h->rope_theta);
-            vz_rope(k + (size_t)t * kvd, nkv, hd, pos + t, h->rope_theta);
-            if (kv_store(m, l, pos + t, k + (size_t)t * kvd, v + (size_t)t * kvd)) { err = -6; break; }
-            if (pos + t + 1 > m->kv_used) m->kv_used = pos + t + 1;
-        }
-        if (err) { release_layer(m, l); break; }
         double ta = now();
-        attn_core(m, l, q, att, T, pos);
+        if (!sess) {
+            for (int t = 0; t < T; t++) {
+                vz_rope(q + (size_t)t * qd, nh, hd, pos + t, h->rope_theta);
+                vz_rope(k + (size_t)t * kvd, nkv, hd, pos + t, h->rope_theta);
+                if (kv_store(m, l, pos + t, k + (size_t)t * kvd, v + (size_t)t * kvd)) { err = -6; break; }
+                if (pos + t + 1 > m->kv_used) m->kv_used = pos + t + 1;
+            }
+            if (err) { release_layer(m, l); break; }
+            attn_core(m, l, q, att, T, pos);
+        } else {
+            for (int t = 0; t < T && !err; t++) {          /* per row, inside its own KV session */
+                const int p = bpos[t];
+                vz_llm_kv_session_switch(m, sess[t]);
+                vz_rope(q + (size_t)t * qd, nh, hd, p, h->rope_theta);
+                vz_rope(k + (size_t)t * kvd, nkv, hd, p, h->rope_theta);
+                if (kv_store(m, l, p, k + (size_t)t * kvd, v + (size_t)t * kvd)) { err = -6; break; }
+                if (p + 1 > m->kv_used) m->kv_used = p + 1;
+                attn_core(m, l, q + (size_t)t * qd, att + (size_t)t * qd, 1, p);
+            }
+            if (err) { release_layer(m, l); break; }
+        }
         m->st[S_ATTN] += now() - ta;
         dump(m, "attn_ctx", l, att, (int64_t)T * qd);       /* input of wo (calibration, phase 17) */
         mm(m, &W[T_WO], att, T, o);
@@ -1953,9 +1992,10 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         dump(m, "mlp_out", l, o, (int64_t)T * d);
         for (size_t i = 0; i < (size_t)T * d; i++) x[i] += o[i];
         dump(m, "layer_out", l, x, (int64_t)T * d);
-        if (m->pf_nth && T == 1) pf_issue(m, l, x);
+        if (m->pf_nth && T == 1 && !sess) pf_issue(m, l, x);
         release_layer(m, l);
     }
+    if (sess) vz_llm_kv_session_switch(m, sess0);
 
     if (err) {                       /* failed step: resynchronise the stream, report, caller may retry */
         free(x); free(xn); free(q); free(k); free(v); free(att); free(o); free(g); free(u);
@@ -1986,6 +2026,15 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
     m->st[S_NFWD] += 1;
     m->st[S_NTOK] += T;
     return 0;
+}
+
+int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits, int all_logits) {
+    return forward_impl(m, tok, T, pos, NULL, logits, all_logits);
+}
+
+int vz_llm_forward_batch(vz_llm *m, const int32_t *tok, const int *sess, int n, float *logits) {
+    if (!sess || n <= 0) return -1;
+    return forward_impl(m, tok, n, 0, sess, logits, 1);
 }
 
 /* ------------------------------------------------------------------ sampling */

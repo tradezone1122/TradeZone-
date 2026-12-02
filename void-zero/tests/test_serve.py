@@ -45,6 +45,50 @@ class TestServe(unittest.TestCase):
             self.assertEqual(r.out, ref[r.rid], f"request {r.rid}")
         self.assertLessEqual(len(set(r.sid for r in done)), 2)
 
+    def test_batched_equals_alone(self):
+        """S1: batched decode (one vz_llm_forward_batch per step over all decoding requests) == each request alone"""
+        ref = [vz_serve.run_alone(self.m, p, 7, chunk=8) for p in self.prompts]
+        s = vz_serve.Scheduler(self.m, max_active=3, prefill_chunk=8, batched=True)
+        for p in self.prompts:
+            s.submit(p, 7)
+        done = sorted(s.run(), key=lambda r: r.rid)
+        self.assertEqual([r.state for r in done], ["done"] * 3)
+        for r in done:
+            self.assertEqual(r.out, ref[r.rid], f"request {r.rid}")
+        self.assertGreater(s.batch_steps, 0)
+        self.assertGreater(s.batch_rows / s.batch_steps, 1.0)                # really batched
+
+    def test_forward_batch_logits_bit_identical(self):
+        m = self.m
+        m.session_switch(0)
+        sids, refs, toks = [], [], []
+        for p in self.prompts:
+            m.kv_release(0)
+            lg = m.forward(p, 0)
+            t = int(np.argmax(lg))
+            refs.append(m.forward([t], len(p)))
+            toks.append(t)
+        for p in self.prompts:
+            sid = m.session_new()
+            m.session_switch(sid)
+            m.kv_release(0)
+            m.forward(p, 0)
+            sids.append(sid)
+        m.session_switch(0)
+        m.kv_release(0)
+        out = m.forward_batch(sids, toks)
+        self.assertEqual(m.session_current(), 0)                              # current session restored
+        for i, sid in enumerate(sids):
+            self.assertTrue(np.array_equal(out[i], refs[i]), f"row {i}")
+            self.assertEqual(m.session_used(sid), len(self.prompts[i]) + 1)
+        self.assertEqual(m.session_used(0), 0)
+        with self.assertRaises(RuntimeError):
+            m.forward_batch([sids[0], sids[0]], [1, 2])                       # same session twice
+        with self.assertRaises(RuntimeError):
+            m.forward_batch([sids[0], 62], [1, 2])                            # no such session
+        for sid in sids:
+            m.session_free(sid)
+
     def test_isolation_and_free(self):
         m = self.m
         m.session_switch(0)
