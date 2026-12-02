@@ -12,9 +12,13 @@ Design rules:
   * the SSD is storage, not memory: execution uses the existing residency planner / streaming engine with a RAM
     budget; only the bytes the plan needs are read (partial loading, random access to expert blocks, sequential
     streaming of dense layers);
-  * every model file gets a fingerprint (device id, inode, size, mtime, BLAKE2b of the VZM header + tensor table);
-    on reconnection the fingerprint must match before anything is executed (a changed or corrupted file is refused;
-    `verify` re-checks every tensor checksum);
+  * three DIFFERENT identity/integrity levels (never confused):
+      meta     : size + mtime + BLAKE2b of the VZM header/tensor table/JSON (or first 1 MiB) — catches replaced files,
+                 truncation, rewritten headers; does NOT read the weights;
+      sampled  : meta + BLAKE2b of 64 blocks of 4 KiB at fixed positions spread over the whole file — catches many
+                 weight edits cheaply, but a change outside the sampled blocks (with size and mtime restored) is missed;
+      full     : `verify` — every tensor's checksum (reads the whole file): the only complete content check;
+    on reconnection the fingerprint (default: sampled) must match before anything is executed;
   * disconnection: an I/O error during a step is reported by the engine (retries first); ResilientSession then
     checks whether the file is still reachable, waits for the volume to come back (same fingerprint), reopens the
     model and replays the token history to rebuild the KV cache, so generation resumes with identical results.
@@ -82,8 +86,20 @@ def volume_id(mountpoint):
     return uuid or f"fsid-{st.f_fsid:x}"
 
 
-def fingerprint(path):
-    """cheap identity + content check: stat + BLAKE2b of the VZM header, tensor table and JSON (or first 1 MiB)"""
+SAMPLE_BLOCKS, SAMPLE_SIZE = 64, 4096
+
+
+def sample_offsets(size):
+    """64 fixed positions spread uniformly over the file (first and last block included)"""
+    if size <= SAMPLE_SIZE:
+        return [0]
+    n = SAMPLE_BLOCKS
+    return sorted({int(i * (size - SAMPLE_SIZE) / (n - 1)) for i in range(n)})
+
+
+def fingerprint(path, level="sampled"):
+    """identity of a model file. level 'meta': stat + BLAKE2b of the VZM header/table/JSON (or first 1 MiB);
+    'sampled': meta + BLAKE2b of 64 fixed 4 KiB blocks across the file. Neither is a full content check (see verify)."""
     st = os.stat(path)
     h = hashlib.blake2b(digest_size=16)
     with open(path, "rb") as f:
@@ -97,13 +113,24 @@ def fingerprint(path):
         else:
             f.seek(0)
             h.update(f.read(1 << 20))
-    return dict(path=os.path.realpath(path), dev=st.st_dev, ino=st.st_ino, size=st.st_size, mtime_ns=st.st_mtime_ns,
-                head_hash=h.hexdigest())
+        fp = dict(path=os.path.realpath(path), dev=st.st_dev, ino=st.st_ino, size=st.st_size, mtime_ns=st.st_mtime_ns,
+                  head_hash=h.hexdigest(), level=level)
+        if level == "sampled":
+            hs = hashlib.blake2b(digest_size=16)
+            for off in sample_offsets(st.st_size):
+                f.seek(off)
+                hs.update(f.read(SAMPLE_SIZE))
+            fp["sample_hash"] = hs.hexdigest()
+    return fp
 
 
 def same_file(fp_a, fp_b):
-    """same content identity (device numbers may change when a USB disk is re-plugged: not compared)"""
-    return all(fp_a[k] == fp_b[k] for k in ("size", "mtime_ns", "head_hash"))
+    """same identity at the weaker of the two levels (device numbers may change when a USB disk is re-plugged and
+    are not compared). A metadata change alone (mtime) is treated as a different file: conservative."""
+    keys = ["size", "mtime_ns", "head_hash"]
+    if fp_a.get("sample_hash") and fp_b.get("sample_hash"):
+        keys.append("sample_hash")
+    return all(fp_a[k] == fp_b[k] for k in keys)
 
 
 def describe_model(path, kind):
@@ -122,29 +149,35 @@ def describe_model(path, kind):
     return info
 
 
-def index(root, save=True, max_files=200000):
+def index(root, save=True, max_files=200000, fingerprint_level="meta"):
     """walk the volume READ-ONLY; record projects (dirs with model files or config/tokenizer) and model files"""
     root = os.path.realpath(root)
     t0 = time.time()
-    files, projects, seen = [], {}, 0
+    files, projects, seen, dirs, truncated = [], {}, 0, 0, False
     for dirpath, dirnames, filenames in os.walk(root, onerror=lambda e: None):
+        dirs += 1
         dirnames[:] = [d for d in dirnames if not d.startswith((".", "$", "System Volume Information"))]
+        if seen >= max_files:                       # limit reached: stop the whole traversal, not one directory
+            truncated = True
+            dirnames[:] = []
+            break
         for fn in filenames:
-            seen += 1
-            if seen > max_files:
+            if seen >= max_files:
+                truncated = True
                 break
+            seen += 1
             ext = os.path.splitext(fn)[1].lower()
             if ext in MODEL_EXT:
                 p = os.path.join(dirpath, fn)
                 kind = MODEL_EXT[ext]
-                ent = dict(kind=kind, fingerprint=fingerprint(p), **describe_model(p, kind))
+                ent = dict(kind=kind, fingerprint=fingerprint(p, fingerprint_level), **describe_model(p, kind))
                 files.append(ent)
                 projects.setdefault(dirpath, []).append(fn)
         if any(m in filenames for m in PROJECT_MARKERS):
             projects.setdefault(dirpath, [])
     vol = volume_id(root) if os.path.ismount(root) else f"dir-{hashlib.blake2b(root.encode(), digest_size=6).hexdigest()}"
     idx = dict(volume=vol, root=root, indexed_at=time.strftime("%Y-%m-%dT%H:%M:%S"), seconds=time.time() - t0,
-               files_seen=seen, models=files, projects=[dict(path=k, model_files=v) for k, v in sorted(projects.items())])
+               files_seen=seen, dirs_visited=dirs, truncated=truncated, max_files=max_files, models=files, projects=[dict(path=k, model_files=v) for k, v in sorted(projects.items())])
     if save:
         os.makedirs(INDEX_DIR, exist_ok=True)
         idx["index_file"] = os.path.join(INDEX_DIR, vol + ".json")
@@ -210,11 +243,32 @@ class ResilientSession:
         try:
             out = self._fwd(tokens, pos)
         except RuntimeError as e:
-            reachable = os.path.exists(self.path)
-            self.events.append(dict(t=time.time(), event="io_error", reachable=reachable, error=str(e)[:200]))
-            raise Disconnected(str(e)) if not reachable or "unavailable" in str(e) or "I/O" in str(e) else e
+            reachable, readable = self.probe()
+            self.events.append(dict(t=time.time(), event="io_error", reachable=reachable, readable=readable, error=str(e)[:200]))
+            # classification by probing the file itself, not by parsing the message: gone or unreadable = disconnected
+            if not reachable or not readable:
+                raise Disconnected(str(e))
+            raise
         self.history += list(tokens)
         return out
+
+    def probe(self):
+        """(path exists, its first and last 4 KiB can be read with O_DIRECT, i.e. from the device, not the cache)"""
+        if not os.path.exists(self.path):
+            return False, False
+        try:
+            fd = os.open(self.path, os.O_RDONLY | getattr(os, "O_DIRECT", 0))
+            try:
+                import mmap
+                buf = mmap.mmap(-1, 4096)
+                size = os.fstat(fd).st_size
+                for off in (0, max(0, (size - 4096) // 4096 * 4096)):
+                    os.preadv(fd, [buf], off)
+                return True, True
+            finally:
+                os.close(fd)
+        except OSError:
+            return True, False
 
     def resume(self, timeout_s=60.0, poll_s=0.2):
         t0 = time.time()

@@ -175,6 +175,97 @@ class TestExternalStorage(unittest.TestCase):
         os.remove(p)
         self.assertEqual(X.verify(self.model)["bad_tensors"], 0)      # the original is untouched
 
+    # ------------------------------------------------------------------ phase 10E hardening
+    def test_max_files_stops_whole_traversal(self):
+        big = os.path.join(self.mnt, "many")
+        for d in range(30):
+            os.makedirs(os.path.join(big, f"d{d:02d}"), exist_ok=True)
+            for f in range(100):
+                open(os.path.join(big, f"d{d:02d}", f"f{f}.txt"), "w").close()
+        try:
+            before = tree_state(self.mnt)
+            idx = X.index(self.mnt, save=False, max_files=250)
+            self.assertTrue(idx["truncated"])
+            self.assertEqual(idx["files_seen"], 250)
+            self.assertLess(idx["dirs_visited"], 12)                # stopped, did not walk the other directories
+            full = X.index(self.mnt, save=False)
+            self.assertFalse(full["truncated"])
+            self.assertGreater(full["files_seen"], 3000)
+            self.assertEqual(tree_state(self.mnt), before)          # still read-only
+        finally:
+            shutil.rmtree(big)
+
+    def copy_model(self, name):
+        p = os.path.join(self.mnt, "projects", "qwen-demo", name)
+        shutil.copyfile(self.model, p)
+        self.addCleanup(lambda: os.path.exists(p) and os.remove(p))
+        return p
+
+    def test_fingerprint_levels_size_metadata_weights(self):
+        p = self.copy_model("fp.vzm")
+        base_meta, base_s = X.fingerprint(p, "meta"), X.fingerprint(p, "sampled")
+        st = os.stat(p)
+        # 1) metadata change only (mtime): treated as a different file (conservative)
+        os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+        self.assertFalse(X.same_file(base_s, X.fingerprint(p)))
+        os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+        self.assertTrue(X.same_file(base_s, X.fingerprint(p)))
+        # 2) weight bytes changed INSIDE a sampled block, size and mtime restored: meta misses it, sampled catches it
+        off = X.sample_offsets(st.st_size)[30] + 100
+        with open(p, "r+b") as f:
+            f.seek(off); b = f.read(1); f.seek(off); f.write(bytes([b[0] ^ 1]))
+        os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+        self.assertTrue(X.same_file(base_meta, X.fingerprint(p, "meta")))
+        self.assertFalse(X.same_file(base_s, X.fingerprint(p, "sampled")))
+        with open(p, "r+b") as f:
+            f.seek(off); f.write(b)
+        # 3) weight bytes changed OUTSIDE every sampled block: sampled misses it, only the full verify catches it
+        offs = X.sample_offsets(st.st_size)
+        off2 = (offs[40] + offs[41]) // 2
+        with open(p, "r+b") as f:
+            f.seek(off2); b2 = f.read(1); f.seek(off2); f.write(bytes([b2[0] ^ 1]))
+        os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+        self.assertTrue(X.same_file(base_s, X.fingerprint(p, "sampled")))
+        self.assertGreater(X.verify(p)["bad_tensors"], 0)
+        # 4) size change
+        with open(p, "ab") as f:
+            f.write(b"x")
+        self.assertFalse(X.same_file(base_meta, X.fingerprint(p, "meta")))
+
+    def test_interrupted_reads_are_retried(self):
+        s = X.ResilientSession(self.model, plan=(0, 0), vzx=self.vzx, max_seq=128)
+        try:
+            vz_lib.Model.inject_fault(1, 2)                         # two failed reads in the middle of a step
+            out = [s.step(self.ids[:32])] + [s.step([t]) for t in self.ids[32:40]]
+            for a, b in zip(self.ref, out):
+                self.assertTrue(np.array_equal(a, b))
+            self.assertEqual(s.events, [])
+        finally:
+            vz_lib.Model.inject_fault(1, 0)
+            s.close()
+
+    def test_io_error_on_reachable_file_is_not_a_disconnection(self):
+        s = X.ResilientSession(self.model, plan=(0, 0), vzx=self.vzx, max_seq=128)
+        try:
+            s.step(self.ids[:16])
+            vz_lib.Model.inject_fault(1, 10 ** 6)
+            with self.assertRaises(RuntimeError) as cm:
+                s.step([self.ids[16]])
+            self.assertNotIsInstance(cm.exception, X.Disconnected)  # the device answers: probe says readable
+            self.assertTrue(s.events[-1]["reachable"] and s.events[-1]["readable"])
+        finally:
+            vz_lib.Model.inject_fault(1, 0)
+            s.close()
+
+    def test_unmount_and_remount_detected(self):
+        self.assertIn(self.mnt, [v["mountpoint"] for v in X.detect(include_internal=True)])
+        uuid = X.volume_id(self.mnt)
+        self.assertEqual(sh("umount", self.mnt).returncode, 0)
+        self.assertNotIn(self.mnt, [v["mountpoint"] for v in X.detect(include_internal=True)])
+        self.mount()
+        self.assertIn(self.mnt, [v["mountpoint"] for v in X.detect(include_internal=True)])
+        self.assertEqual(X.volume_id(self.mnt), uuid)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
