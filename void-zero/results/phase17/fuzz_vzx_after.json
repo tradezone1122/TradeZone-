@@ -1,0 +1,10 @@
+{
+ "target": "vzx",
+ "cases": 300,
+ "seed": 1,
+ "outcomes": {
+  "REJECTED": 234,
+  "RAN": 66
+ },
+ "defects": []
+}

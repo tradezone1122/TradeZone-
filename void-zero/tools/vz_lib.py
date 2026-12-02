@@ -10,7 +10,7 @@ import os
 import numpy as np
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-LIB_PATH = os.path.join(_HERE, "..", "build", "libvoidzero.so")
+LIB_PATH = os.environ.get("VZ_LIB_PATH") or os.path.join(_HERE, "..", "build", "libvoidzero.so")
 MODE_RAM, MODE_STREAM = 0, 1
 STAT_NAMES_PF = ["prefetch_issued", "prefetch_bytes", "prefetch_hits", "prefetch_wasted_bytes", "prefetch_wait_s",
                  "pred_hits", "pred_true", "pred_n"]

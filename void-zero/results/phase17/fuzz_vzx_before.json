@@ -1,0 +1,55 @@
+{
+ "target": "vzx",
+ "cases": 300,
+ "seed": 1,
+ "outcomes": {
+  "REJECTED": 214,
+  "RAN": 79,
+  "CRASH(signal 11)": 5,
+  "CRASH(signal 6)": 2
+ },
+ "defects": [
+  {
+   "case": 11,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzx_1_11.bin",
+   "stderr": ""
+  },
+  {
+   "case": 61,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzx_1_61.bin",
+   "stderr": ""
+  },
+  {
+   "case": 100,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzx_1_100.bin",
+   "stderr": ""
+  },
+  {
+   "case": 121,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzx_1_121.bin",
+   "stderr": ""
+  },
+  {
+   "case": 126,
+   "kind": "CRASH(signal 6)",
+   "file": "results/phase17/fuzz_cases/vzx_1_126.bin",
+   "stderr": "double free or corruption (!prev)\n"
+  },
+  {
+   "case": 140,
+   "kind": "CRASH(signal 6)",
+   "file": "results/phase17/fuzz_cases/vzx_1_140.bin",
+   "stderr": "double free or corruption (out)\n"
+  },
+  {
+   "case": 198,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzx_1_198.bin",
+   "stderr": ""
+  }
+ ]
+}

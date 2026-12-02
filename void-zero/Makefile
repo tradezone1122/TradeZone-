@@ -29,3 +29,10 @@ clean:
 	rm -rf build
 
 .PHONY: all clean
+
+# phase 17: AddressSanitizer + UBSan build of the library for the security tests (scripts/asan_check.sh)
+build/asan/libvoidzero.so: src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_rt.c src/vz_llm.h src/vz_ndp.h src/vz_rt.h
+	mkdir -p build/asan
+	$(CC) -O1 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer -fPIC -shared -o $@ src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_rt.c $(LDLIBS)
+
+asan: build/asan/libvoidzero.so

@@ -63,6 +63,135 @@ static size_t rows_cap(const vz_rt *rt, const vzx_reg *r) {
 
 static int is_region_reg(const vzx_reg *r) { return r->rows == VZX_ROWS_N; }
 
+
+/* ----------------------------------------------------------------------------------------------- validation
+ * Phase 17: a VZX file is untrusted input. Everything the interpreter later relies on is checked once here, so a
+ * malformed or malicious program is rejected with a reason instead of reaching out-of-bounds memory. */
+#define VZX_MAX_COLS (1u << 24)
+#define VZX_MAX_LAYERS 4096
+
+static const char *validate_tables(const vz_rt *rt, const vzx_weight *ws) {
+    const vzx_header *h = &rt->h;
+    for (uint32_t r = 0; r < h->n_regs; r++) {
+        const vzx_reg *g = &rt->regs[r];
+        if (g->dtype > VZX_I32) return "register dtype";
+        if (g->rows > VZX_ROWS_OUT) return "register rows kind";
+        if (g->cols == 0 || g->cols > VZX_MAX_COLS) return "register column count";
+        if (g->rows == VZX_ROWS_FIXED && (g->rows_fixed == 0 || g->rows_fixed > (1u << 20))) return "fixed row count";
+        if ((double)rows_cap(rt, g) * g->cols > 2147483647.0) return "register size overflow";
+        if (g->name >= h->n_str_bytes && h->n_str_bytes) return "register name offset";
+    }
+    for (uint32_t i = 0; i < h->n_weights; i++) {
+        const vzx_weight *w = &ws[i];
+        if (w->kind > 1) return "weight kind";
+        if (w->name >= h->n_str_bytes) return "weight name offset";
+        if (w->kind == 1) {
+            if (w->n_suffix < 1 || w->n_suffix > 4) return "expert suffix count";
+            for (uint32_t k = 0; k < w->n_suffix; k++) if (w->suffix[k] >= h->n_str_bytes) return "expert suffix offset";
+            /* the expert prefix is used as a printf format: exactly one %d and no other conversion */
+            const char *fmt = rt->str + w->name;
+            int pct = 0;
+            for (const char *c = fmt; *c; c++) if (*c == '%') { if (c[1] != 'd') return "expert prefix format"; pct++; c++; }
+            if (pct != 1 || strlen(fmt) > 120) return "expert prefix format";
+            for (uint32_t k = 0; k < w->n_suffix; k++) if (strchr(rt->str + w->suffix[k], '%') || strlen(rt->str + w->suffix[k]) > 30) return "expert suffix";
+            if (w->layer < 0 || w->layer >= VZX_MAX_LAYERS) return "expert set layer";
+        }
+    }
+    return NULL;
+}
+
+static int rok(const vz_rt *rt, uint16_t r) { return r != 0xFFFF && r < rt->h.n_regs; }
+
+static const char *check_weight(const vz_rt *rt, const vzx_weight *unused, uint32_t imm, int in_region) {
+    (void)unused;
+    if (imm & VZX_W_EXPERT) {
+        const uint32_t set = (imm >> 4) & 0x7FF, sfx = imm & 0xF;
+        if (!in_region) return "expert-relative weight outside a dispatch region";
+        if (set >= rt->h.n_weights || rt->w[set].kind != 1 || (int)sfx >= rt->w[set].n_suffix) return "expert weight reference";
+        return NULL;
+    }
+    if (imm >= rt->h.n_weights || rt->w[imm].kind != 0) return "weight reference";
+    return NULL;
+}
+
+static const char *check_inst(const vz_rt *rt, const vzx_inst *in, int in_region) {
+    const vzx_reg *R = rt->regs;
+#define REQ(k) do { if (!rok(rt, in->o[k])) return "missing or invalid register operand"; } while (0)
+#define F32(k) do { if (R[in->o[k]].dtype != VZX_F32) return "operand must be f32"; } while (0)
+#define SAME(a, b) do { if (R[in->o[a]].cols != R[in->o[b]].cols || R[in->o[a]].rows != R[in->o[b]].rows || R[in->o[a]].rows_fixed != R[in->o[b]].rows_fixed) return "operand shapes differ"; } while (0)
+    for (int k = 0; k < 6; k++) if (in->o[k] != 0xFFFF && in->o[k] >= rt->h.n_regs) return "register out of range";
+    for (int k = 0; k < 6; k++) {                          /* region code touches only region registers, and vice versa */
+        if (in->o[k] == 0xFFFF) continue;
+        const int reg_is_region = is_region_reg(&R[in->o[k]]);
+        if (in_region && !reg_is_region) return "region instruction uses a non-region register";
+        if (!in_region && reg_is_region && !(in->op == VOP_DSP && k >= 4)) return "region register used outside its region";
+    }
+    switch (in->op) {
+    case VOP_END: return in_region ? "END inside a region" : NULL;
+    case VOP_EMB: if (in_region) return "EMB in a region"; REQ(0); REQ(1); F32(0); if (R[in->o[1]].dtype != VZX_I32) return "EMB ids must be i32";
+                  return check_weight(rt, NULL, in->imm[0], 0);
+    case VOP_NORM: REQ(0); REQ(1); F32(0); F32(1); SAME(0, 1); if (in->imm[1] > VNORM_LAYER_NOAFFINE) return "norm kind";
+                   if (in->imm[1] == VNORM_RMS && in->imm[0] == 0xFFFFFFFFu) return "RMS norm needs a weight";
+                   return in->imm[0] == 0xFFFFFFFFu ? NULL : check_weight(rt, NULL, in->imm[0], in_region);
+    case VOP_QMV: REQ(0); REQ(1); F32(0); F32(1); if (in->flags & ~VZX_FLAG_LAST) return "QMV flags";
+                  return check_weight(rt, NULL, in->imm[0], in_region);
+    case VOP_MAP: REQ(0); REQ(1); F32(0); F32(1); SAME(0, 1);
+                  if (in->imm[0] > VMAP_SILU) return "MAP function";
+                  if (in->imm[0] != VMAP_COPY && in->imm[0] != VMAP_SILU) { REQ(2); F32(2); SAME(0, 2); }
+                  return NULL;
+    case VOP_CLIP: REQ(0); F32(0); return NULL;
+    case VOP_ROPE: REQ(0); F32(0);
+                   if (!in->imm[0] || !in->imm[1] || (in->imm[1] & 1) || (uint64_t)in->imm[0] * in->imm[1] != R[in->o[0]].cols) return "RoPE heads x dim must equal the columns";
+                   return NULL;
+    case VOP_KVW: if (in_region) return "KVW in a region"; REQ(1); REQ(2); F32(1); F32(2); SAME(1, 2);
+                  if (in->imm[0] >= VZX_MAX_LAYERS) return "KV layer";
+                  return NULL;
+    case VOP_ATT: if (in_region) return "ATT in a region"; REQ(0); REQ(1); F32(0); F32(1); SAME(0, 1);
+                  if (in->imm[0] >= VZX_MAX_LAYERS || !in->imm[1] || !in->imm[2] || !in->imm[3] || in->imm[1] % in->imm[2] ||
+                      (uint64_t)in->imm[1] * in->imm[3] != R[in->o[1]].cols) return "attention geometry";
+                  return NULL;
+    case VOP_ROUTE: if (in_region) return "ROUTE in a region"; REQ(0); REQ(1); REQ(2); F32(1); F32(2);
+                    if (R[in->o[0]].dtype != VZX_I32) return "ROUTE ids must be i32";
+                    if (in->imm[0] == 0 || (int)in->imm[0] != rt->topk || R[in->o[2]].cols > 256 || in->imm[0] > R[in->o[2]].cols ||
+                        R[in->o[0]].cols != in->imm[0] || R[in->o[1]].cols != in->imm[0]) return "routing geometry";
+                    return NULL;
+    case VOP_DSP: if (in_region) return "nested dispatch";
+                  for (int k = 0; k < 6; k++) REQ(k);
+                  F32(0); F32(1); F32(3); F32(4); F32(5);
+                  if (R[in->o[2]].dtype != VZX_I32) return "dispatch ids must be i32";
+                  if (!is_region_reg(&R[in->o[4]]) || !is_region_reg(&R[in->o[5]])) return "dispatch region registers";
+                  if ((int)R[in->o[2]].cols != rt->topk || (int)R[in->o[3]].cols != rt->topk) return "dispatch routing columns";
+                  if (R[in->o[4]].cols != R[in->o[1]].cols || R[in->o[5]].cols != R[in->o[0]].cols) return "dispatch region shapes";
+                  if (in->imm[0] >= rt->h.n_weights || rt->w[in->imm[0]].kind != 1) return "dispatch expert set";
+                  if ((uint64_t)in->imm[1] + in->imm[2] > rt->h.n_insts) return "dispatch region outside the program";
+                  return NULL;
+    case VOP_BIAS: REQ(0); F32(0); return check_weight(rt, NULL, in->imm[0], in_region);
+    case VOP_PF: if (in_region) return "PF in a region"; REQ(0); F32(0); return NULL;
+    default: return "unknown opcode";
+    }
+#undef REQ
+#undef F32
+#undef SAME
+}
+
+static const char *validate_insts(const vz_rt *rt, uint32_t *bad) {
+    const vzx_header *h = &rt->h;
+    uint32_t end = h->n_insts;
+    for (uint32_t i = 0; i < h->n_insts; i++) if (rt->ins[i].op == VOP_END) { end = i; break; }
+    if (end == h->n_insts) { *bad = 0; return "the main program has no END"; }
+    for (uint32_t i = 0; i < h->n_insts; i++) {
+        const vzx_inst *in = &rt->ins[i];
+        *bad = i;
+        if (in->op >= VOP_N) return "unknown opcode";
+        if (in->op == VOP_PF && h->version < 1) return "v1 opcode in a v0 program";
+        const int in_region = i > end;
+        const char *e = check_inst(rt, in, in_region);
+        if (e) return e;
+        if (in->op == VOP_DSP && (in->imm[1] <= end || in->imm[2] == 0)) return "dispatch region must follow END and be non-empty";
+    }
+    return NULL;
+}
+
 /* ----------------------------------------------------------------------------------------------- load */
 vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
     FILE *f = fopen(path, "rb");
@@ -73,6 +202,19 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
         snprintf(g_err, sizeof g_err, "%s: not a VZX program of version 0..%d", path, VZX_VERSION_MAX); fclose(f); free(rt); return NULL;
     }
     const vzx_header *h = &rt->h;
+    /* phase 17 hardening: bound every count before allocating, and check the file holds exactly what they announce */
+    {
+        fseek(f, 0, SEEK_END);
+        const long fsz = ftell(f);
+        fseek(f, sizeof rt->h, SEEK_SET);
+        const double need = (double)sizeof(vzx_header) + h->n_str_bytes + (double)h->n_regs * sizeof(vzx_reg) +
+                            (double)h->n_weights * sizeof(vzx_weight) + (double)h->n_insts * sizeof(vzx_inst);
+        const char *why = h->n_regs == 0 || h->n_regs > 65534 ? "register count" : h->n_insts == 0 || h->n_insts > (1u << 22) ? "instruction count" :
+                          h->n_weights > (1u << 20) ? "weight count" : h->n_str_bytes > (1u << 26) ? "string table size" :
+                          h->topk > 256 ? "top-k" : h->in_reg >= h->n_regs || h->out_reg >= h->n_regs ? "input/output register" :
+                          need != (double)fsz ? "file size does not match the header" : NULL;
+        if (why) { snprintf(g_err, sizeof g_err, "%s: invalid VZX header (%s)", path, why); fclose(f); free(rt); return NULL; }
+    }
     rt->topk = h->topk ? (int)h->topk : 1;
     rt->str = malloc(h->n_str_bytes + 1);
     rt->regs = malloc(sizeof(vzx_reg) * (h->n_regs + 1));
@@ -85,6 +227,10 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
     fclose(f);
     rt->str[h->n_str_bytes] = 0;
     if (!ok) { snprintf(g_err, sizeof g_err, "%s: truncated program", path); free(ws); vz_rt_close(rt); return NULL; }
+    {
+        const char *why = validate_tables(rt, ws);
+        if (why) { snprintf(g_err, sizeof g_err, "%s: invalid program: %s", path, why); free(ws); vz_rt_close(rt); return NULL; }
+    }
     /* bind weights by name from the VZM model: RAM model -> pointers now; streaming model -> tensor index + layer,
      * resolved at execution time inside the layer the engine's streaming machinery provides */
     const vzm_header *mh = vz_llm_header(model);
@@ -142,16 +288,14 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
     }
     free(ws);
     if (!ok) { vz_rt_close(rt); return NULL; }
-    /* validate instructions (operands in range) */
-    for (uint32_t i = 0; i < h->n_insts && ok; i++) {
-        const vzx_inst *in = &rt->ins[i];
-        if (in->op >= VOP_N) ok = 0;
-        if (in->op == VOP_PF && h->version < 1) ok = 0;        /* v1 opcode inside a v0 program */
-        for (int k = 0; k < 6; k++) if (in->o[k] != 0xFFFF && in->o[k] >= h->n_regs) ok = 0;
-        if (!ok) snprintf(g_err, sizeof g_err, "instruction %u: bad opcode or register (or v1 opcode in a v0 program)", i);
-        if (in->op == VOP_KVW && (int)in->imm[0] + 1 > rt->n_layers) rt->n_layers = (int)in->imm[0] + 1;
+    /* validate every instruction (operands, dtypes, shapes, weights, regions) */
+    {
+        uint32_t bad_pc = 0;
+        const char *why = validate_insts(rt, &bad_pc);
+        if (why) { snprintf(g_err, sizeof g_err, "instruction %u: %s", bad_pc, why); vz_rt_close(rt); return NULL; }
+        for (uint32_t i = 0; i < h->n_insts; i++)
+            if (rt->ins[i].op == VOP_KVW && (int)rt->ins[i].imm[0] + 1 > rt->n_layers) rt->n_layers = (int)rt->ins[i].imm[0] + 1;
     }
-    if (!ok) { vz_rt_close(rt); return NULL; }
     /* streaming: which layer's weights each main-program instruction needs; layers must be visited in order */
     rt->inst_layer = malloc(sizeof(int) * (h->n_insts + 1));
     int last = -1;
@@ -459,6 +603,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             if (err) break;
             const int32_t *ids = B[in->o[1]];
             const int n = nrows(c, &rt->regs[in->o[1]]), K = W->K;
+            if (K <= 0 || (int)rt->regs[in->o[0]].cols != K) { err = 3; break; }
             float *y = B[in->o[0]];
             for (int t = 0; t < n; t++) if (ids[t] < 0 || ids[t] >= W->M) err = 2;
             if (err) break;
@@ -472,6 +617,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             float *y = B[in->o[0]];
             const vz_tensor *W = in->imm[0] == 0xFFFFFFFFu ? NULL : weight_of(c, in->imm[0], &err);
             if (err) break;
+            if (W && (W->dtype != VZ_DT_F32 || W->K != 0 || W->M != cols)) { err = 3; break; }
             const double eps = imm_double(in, 2);
             #pragma omp parallel for schedule(static) if (n >= PAR_ROWS)
             for (int t = 0; t < n; t++) {
@@ -636,6 +782,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             if (err) break;
             const vzx_reg *ra = &rt->regs[in->o[0]];
             const int n = nrows(c, ra), M = (int)ra->cols;
+            if (W->dtype != VZ_DT_F32 || W->K != 0 || W->M != M) { err = 3; break; }
             const float *bb = (const float *)W->w;
             float *y = B[in->o[0]];
             #pragma omp parallel for schedule(static) if (n >= PAR_ROWS)

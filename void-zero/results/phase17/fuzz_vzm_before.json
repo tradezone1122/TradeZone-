@@ -1,0 +1,55 @@
+{
+ "target": "vzm",
+ "cases": 300,
+ "seed": 1,
+ "outcomes": {
+  "REJECTED": 54,
+  "RAN": 239,
+  "CRASH(signal 11)": 6,
+  "CRASH(signal 6)": 1
+ },
+ "defects": [
+  {
+   "case": 78,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzm_1_78.bin",
+   "stderr": ""
+  },
+  {
+   "case": 119,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzm_1_119.bin",
+   "stderr": ""
+  },
+  {
+   "case": 171,
+   "kind": "CRASH(signal 6)",
+   "file": "results/phase17/fuzz_cases/vzm_1_171.bin",
+   "stderr": "free(): invalid next size (fast)\n"
+  },
+  {
+   "case": 183,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzm_1_183.bin",
+   "stderr": ""
+  },
+  {
+   "case": 202,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzm_1_202.bin",
+   "stderr": ""
+  },
+  {
+   "case": 283,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzm_1_283.bin",
+   "stderr": ""
+  },
+  {
+   "case": 295,
+   "kind": "CRASH(signal 11)",
+   "file": "results/phase17/fuzz_cases/vzm_1_295.bin",
+   "stderr": ""
+  }
+ ]
+}

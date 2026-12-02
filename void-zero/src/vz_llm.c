@@ -364,6 +364,78 @@ static vz_tensor resolve(const vz_llm *m, int idx, const uint8_t *base) {
     return t;
 }
 
+
+/* Phase 17: a VZM file is untrusted input. The header's geometry and every tensor table entry are checked before any
+ * pointer is formed: names terminated, dtypes known, sizes consistent with the shape, data inside the file, and each
+ * tensor the engine uses shaped exactly as the architecture requires. */
+static uint64_t pad64u(uint64_t n) { return (n + 63) / 64 * 64; }
+static uint64_t ent_need(const vzm_entry *e) {
+    const uint64_t M = e->shape[0], K = e->ndim > 1 ? e->shape[1] : 0;
+    if (e->dtype == VZ_DT_F32) return 4 * M * (K ? K : 1);
+    const uint64_t nw = e->dtype == VZ_DT_Q4 ? M * K / 2 : M * K, G = K / VZ_GROUP;
+    return pad64u(nw) + pad64u(M * G * 2) + M * G * 2;   /* last array need not be padded */
+}
+
+static const char *validate_header(const vzm_header *h, uint64_t fsize) {
+    if (h->n_tensors == 0 || h->n_tensors > (1u << 20)) return "tensor count";
+    if (h->n_layers == 0 || h->n_layers > 4096) return "layer count";
+    if (h->d_model == 0 || h->d_model > 65536 || h->d_model % VZ_GROUP) return "d_model";
+    if (h->n_heads == 0 || h->n_heads > 1024 || h->n_kv == 0 || h->n_heads % h->n_kv) return "head counts";
+    if (h->head_dim == 0 || h->head_dim > 1024 || h->head_dim % 2) return "head_dim";
+    if ((uint64_t)h->n_heads * h->head_dim > 262144) return "attention width";
+    if (h->vocab == 0 || h->vocab > (1u << 22)) return "vocabulary size";
+    if (h->n_experts) {
+        if (h->top_k == 0 || h->top_k > h->n_experts || h->exp_ff == 0 || h->exp_ff > (1u << 20) || h->exp_ff % VZ_GROUP) return "MoE geometry";
+    } else if (h->d_ff == 0 || h->d_ff > (1u << 20) || h->d_ff % VZ_GROUP) return "d_ff";
+    if (h->norm_type > 1 || !(h->rms_eps > 0 && h->rms_eps < 1) || !(h->rope_theta > 0 && h->rope_theta < 1e12)) return "norm / rope parameters";
+    if (h->clip_qkv < 0 || h->clip_qkv != h->clip_qkv) return "clip_qkv";
+    if (h->bos >= h->vocab && h->bos != 0xFFFFFFFFu) return "bos";
+    if ((uint64_t)ALIGN + (uint64_t)h->n_tensors * sizeof(vzm_entry) > h->data_offset || h->data_offset > fsize) return "data offset";
+    return NULL;
+}
+
+static const char *validate_entries(const vz_llm *m, uint64_t fsize) {
+    for (uint32_t i = 0; i < m->h.n_tensors; i++) {
+        const vzm_entry *e = &m->ents[i];
+        if (!memchr(e->name, 0, sizeof e->name)) return "tensor name not terminated";
+        if (e->dtype > VZ_DT_Q4 || e->ndim < 1 || e->ndim > 2) return "tensor dtype / rank";
+        if (e->shape[0] == 0 || e->shape[0] > (1u << 24) || (e->ndim > 1 && (e->shape[1] == 0 || e->shape[1] > (1u << 24)))) return "tensor shape";
+        if (e->dtype != VZ_DT_F32 && (e->ndim != 2 || e->shape[1] % VZ_GROUP)) return "quantised tensor shape";
+        if (e->offset < m->h.data_offset || e->offset % 64 || e->nbytes > fsize || e->offset > fsize - e->nbytes) return "tensor data outside the file";
+        if (e->nbytes < ent_need(e)) return "tensor size smaller than its shape";
+    }
+    return NULL;
+}
+
+/* tensor idx must be [M] (K == 0) or [M][K]; f32_only: norms, biases, router vectors */
+static int shape_is(const vz_llm *m, int idx, uint64_t M, uint64_t K, int f32_only) {
+    if (idx < 0) return 1;
+    const vzm_entry *e = &m->ents[idx];
+    if (e->shape[0] != M || (K ? (e->ndim != 2 || e->shape[1] != K) : e->ndim != 1)) return 0;
+    return !f32_only || e->dtype == VZ_DT_F32;
+}
+
+static const char *validate_roles(const vz_llm *m) {
+    const vzm_header *h = &m->h;
+    const uint64_t d = h->d_model, qd = (uint64_t)h->n_heads * h->head_dim, kvd = (uint64_t)h->n_kv * h->head_dim;
+    const uint64_t ff = h->d_ff, eff = h->exp_ff;
+    for (int l = 0; l < (int)h->n_layers; l++) {
+        const int *t = m->lt[l];
+        if (!shape_is(m, t[T_ATTN_NORM], d, 0, 1) || !shape_is(m, t[T_FFN_NORM], d, 0, 1)) return "norm shape";
+        if (!shape_is(m, t[T_WQ], qd, d, 0) || !shape_is(m, t[T_WK], kvd, d, 0) || !shape_is(m, t[T_WV], kvd, d, 0) || !shape_is(m, t[T_WO], d, qd, 0)) return "attention matrix shape";
+        if (!shape_is(m, t[T_BQ], qd, 0, 1) || !shape_is(m, t[T_BK], kvd, 0, 1) || !shape_is(m, t[T_BV], kvd, 0, 1)) return "bias shape";
+        if (!shape_is(m, t[T_QNORM], qd, 0, 1) || !shape_is(m, t[T_KNORM], kvd, 0, 1)) return "q/k norm shape";
+        if (m->E) { if (!shape_is(m, t[T_ROUTER], m->E, d, 0)) return "router shape"; }
+        else if (!shape_is(m, t[T_GATE], ff, d, 0) || !shape_is(m, t[T_UP], ff, d, 0) || !shape_is(m, t[T_DOWN], d, ff, 0)) return "MLP shape";
+        for (int e = 0; e < m->E; e++) {
+            const int *x = &m->ex[((size_t)l * m->E + e) * E_N];
+            if (!shape_is(m, x[E_GATE], eff, d, 0) || !shape_is(m, x[E_UP], eff, d, 0) || !shape_is(m, x[E_DOWN], d, eff, 0)) return "expert shape";
+        }
+    }
+    if (!shape_is(m, m->t_embd, h->vocab, d, 0) || !shape_is(m, m->t_head, h->vocab, d, 0) || !shape_is(m, m->t_norm, d, 0, 1)) return "embedding / head shape";
+    return NULL;
+}
+
 static void fail(vz_llm *m, const char *msg) { fprintf(stderr, "vz_llm: %s\n", msg); vz_llm_close(m); }
 
 vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, int ring, int lazy) {
@@ -378,11 +450,20 @@ vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, 
         fprintf(stderr, "vz_llm: unsupported arch %u / group %u\n", m->h.arch, m->h.group);
         close(m->fd); free(m); return NULL;
     }
+    const uint64_t fsz0 = (uint64_t)lseek(m->fd, 0, SEEK_END);
+    {
+        const char *why = validate_header(&m->h, fsz0);
+        if (why) { fprintf(stderr, "vz_llm: invalid VZM header (%s)\n", why); close(m->fd); free(m); return NULL; }
+    }
     const int L = (int)m->h.n_layers, E = (int)m->h.n_experts;
     m->E = E;
     m->ents = malloc(sizeof(vzm_entry) * m->h.n_tensors);
     if (pread(m->fd, m->ents, sizeof(vzm_entry) * m->h.n_tensors, ALIGN) != (ssize_t)(sizeof(vzm_entry) * m->h.n_tensors)) {
         fail(m, "short tensor table"); return NULL;
+    }
+    {
+        const char *why = validate_entries(m, fsz0);
+        if (why) { char e[160]; snprintf(e, sizeof e, "invalid VZM tensor table (%s)", why); fail(m, e); return NULL; }
     }
     /* required tensors per architecture */
     int req[T_NLAYER] = {0};
@@ -431,6 +512,10 @@ vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, 
     m->t_embd = find(m, "tok_embd"); m->t_norm = find(m, "out_norm");
     m->t_head = m->h.tie ? m->t_embd : find(m, "lm_head");
     if (m->t_embd < 0 || (m->t_norm < 0 && m->h.norm_type == 0) || m->t_head < 0) { fail(m, "missing global tensors"); return NULL; }
+    {
+        const char *why = validate_roles(m);
+        if (why) { char e[160]; snprintf(e, sizeof e, "invalid VZM tensor (%s)", why); fail(m, e); return NULL; }
+    }
     m->glob_off = m->h.data_offset;
     m->glob_len = m->lay_off[0] - m->glob_off;
 
@@ -1228,9 +1313,11 @@ static int moe_block(vz_llm *m, int l, const uint8_t *lbase, const float *xn, in
                         memcpy(X + (size_t)n * d, xn + (size_t)t * d, sizeof(float) * d);
                         n++;
                     }
+            dump(m, "exp_x", l * 1024 + e, X, (int64_t)n * d);   /* input of expert e's w_gate / w_up (calibration) */
             mm(m, &Wg, X, n, g);
             mm(m, &Wu, X, n, u);
             for (size_t i = 0; i < (size_t)n * ff; i++) { float a = g[i]; g[i] = a / (1.f + expf(-a)) * u[i]; }
+            dump(m, "exp_h", l * 1024 + e, g, (int64_t)n * ff);   /* input of expert e's w_down; layer field = l*1024+e */
             mm(m, &Wd, g, n, y);
             for (int j = 0; j < n; j++)
                 for (int i = 0; i < d; i++) out[(size_t)tok[j] * d + i] += tw[j] * y[(size_t)j * d + i];
@@ -1773,18 +1860,21 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         double ta = now();
         attn_core(m, l, q, att, T, pos);
         m->st[S_ATTN] += now() - ta;
+        dump(m, "attn_ctx", l, att, (int64_t)T * qd);       /* input of wo (calibration, phase 17) */
         mm(m, &W[T_WO], att, T, o);
         dump(m, "attn_out", l, o, (int64_t)T * d);
         for (size_t i = 0; i < (size_t)T * d; i++) x[i] += o[i];
 
         /* --- MLP block: dense SwiGLU or sparse MoE --- */
         for (int t = 0; t < T; t++) norm_apply(m, x + (size_t)t * d, m->lt[l][T_FFN_NORM] >= 0 ? (const float *)W[T_FFN_NORM].w : NULL, d, xn + (size_t)t * d);
+        dump(m, "ffn_in", l, xn, (int64_t)T * d);            /* input of router / gate / up (calibration) */
         if (m->E) {
             if (moe_block(m, l, base, xn, T, o)) { err = -4; release_layer(m, l); break; }
         } else {
             mm(m, &W[T_GATE], xn, T, g);
             mm(m, &W[T_UP], xn, T, u);
             for (size_t i = 0; i < (size_t)T * ff; i++) { float a = g[i]; g[i] = a / (1.f + expf(-a)) * u[i]; }
+            dump(m, "mlp_h", l, g, (int64_t)T * ff);         /* input of w_down (calibration) */
             mm(m, &W[T_DOWN], g, T, o);
         }
         dump(m, "mlp_out", l, o, (int64_t)T * d);
