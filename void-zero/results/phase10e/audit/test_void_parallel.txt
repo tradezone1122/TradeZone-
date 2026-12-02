@@ -1,0 +1,6 @@
+test_thread_counts_and_thresholds (__main__.TestDeterministicParallel.test_thread_counts_and_thresholds) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 71.734s
+
+OK

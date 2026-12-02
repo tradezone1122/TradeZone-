@@ -1,0 +1,17 @@
+test_changed_file_refused_after_reconnection (__main__.TestExternalStorage.test_changed_file_refused_after_reconnection) ... ok
+test_detect_reports_filesystem_and_capacity (__main__.TestExternalStorage.test_detect_reports_filesystem_and_capacity) ... ok
+test_disconnect_and_resume_identical (__main__.TestExternalStorage.test_disconnect_and_resume_identical) ... vz_llm: read of 2097152 bytes at offset 99885056 failed after 3 attempts
+vz_llm: read of 2101248 bytes at offset 101982208 failed after 3 attempts
+vz_llm: read of 2101248 bytes at offset 104083456 failed after 3 attempts
+vz_llm: read of 2101248 bytes at offset 106184704 failed after 3 attempts
+vz_llm: read of 2097152 bytes at offset 108285952 failed after 3 attempts
+ok
+test_execute_in_place_partial_loading (__main__.TestExternalStorage.test_execute_in_place_partial_loading) ... ok
+test_index_is_read_only_and_finds_projects (__main__.TestExternalStorage.test_index_is_read_only_and_finds_projects) ... ok
+test_verify_detects_corruption (__main__.TestExternalStorage.test_verify_detects_corruption) ... vz_llm: checksum mismatch blk.7.w_up
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 8.514s
+
+OK
