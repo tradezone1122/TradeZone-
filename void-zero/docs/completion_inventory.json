@@ -1,0 +1,401 @@
+{
+ "generated": "phase 17",
+ "legend": {
+  "COMPLETE": "implemented and tested on this machine",
+  "PARTIAL": "works with a stated limitation",
+  "SIMULATED": "cycle model only",
+  "RTL PROTOTYPE": "RTL verified in HDL simulation, not hardware",
+  "DESIGN": "specified, not built",
+  "NOT IMPLEMENTED": "absent",
+  "BLOCKED": "cannot be done here; dependency named"
+ },
+ "rule": "no completion percentage is computed; BLOCKED is never counted as COMPLETE",
+ "items": [
+  {
+   "id": "lang",
+   "area": "software",
+   "component": "VOID LANG v0 (+prefetch_hint)",
+   "status": "COMPLETE",
+   "evidence": "lang/*.void; OLMoE/OLMo/Qwen programs bit-exact vs engine",
+   "tests": [
+    "test_voidc",
+    "test_void_model",
+    "test_void_dense",
+    "test_void_tiny"
+   ],
+   "remaining": "new constructs for new architectures (sparse attention, shared experts)",
+   "external_dependency": null
+  },
+  {
+   "id": "compiler",
+   "area": "software",
+   "component": "voidc compiler, VOID IR, passes, register allocation, VZX writer",
+   "status": "COMPLETE",
+   "evidence": "tools/voidc",
+   "tests": [
+    "test_voidc",
+    "test_void_tiny"
+   ],
+   "remaining": "placement directives for multi-tile hardware (spec)",
+   "external_dependency": null
+  },
+  {
+   "id": "isa",
+   "area": "software",
+   "component": "VOID ISA v0 + v1 (VPF), load-time validation, semantics spec",
+   "status": "COMPLETE",
+   "evidence": "docs/ISA_SPEC.md; validator in src/vz_rt.c",
+   "tests": [
+    "test_void_isa",
+    "test_security"
+   ],
+   "remaining": "v1 opcodes VDMA/VQMVG/VSYNC are spec only",
+   "external_dependency": null
+  },
+  {
+   "id": "vzx",
+   "area": "software",
+   "component": "VZX format: versioning, validation, malformed/corrupt rejection, v0 compatibility",
+   "status": "COMPLETE",
+   "evidence": "0 crashes in 600 fuzzed programs (14 before fix incl. VZM)",
+   "tests": [
+    "test_security",
+    "test_void_prefetch"
+   ],
+   "remaining": "per-file checksum (integrity of the program itself) not in the format",
+   "external_dependency": null
+  },
+  {
+   "id": "runtime_cpu",
+   "area": "software",
+   "component": "Runtime CPU reference backend",
+   "status": "COMPLETE",
+   "evidence": "bit-exact programs, trace, stats",
+   "tests": [
+    "test_void_model",
+    "test_void_moe",
+    "test_void_dense"
+   ],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "runtime_ndp",
+   "area": "software",
+   "component": "Runtime NDP backend",
+   "status": "PARTIAL",
+   "evidence": "emulated device process on the same CPU",
+   "tests": [
+    "test_ndp"
+   ],
+   "remaining": "physical near-data hardware",
+   "external_dependency": "hardware"
+  },
+  {
+   "id": "runtime_fpga",
+   "area": "hardware",
+   "component": "Runtime FPGA backend",
+   "status": "BLOCKED",
+   "evidence": "declared, set_backend returns -2 with reason",
+   "tests": [
+    "test_void_sim"
+   ],
+   "remaining": "device + driver",
+   "external_dependency": "FPGA board, vendor tools"
+  },
+  {
+   "id": "backend_iface",
+   "area": "software",
+   "component": "Hardware-neutral backend registry (capabilities, fallback, no false hardware claims)",
+   "status": "COMPLETE",
+   "evidence": "vz_rt_backend_info",
+   "tests": [
+    "test_void_sim"
+   ],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "kernels_exact",
+   "area": "software",
+   "component": "Q4G64/Q8G64/F32 VNNI kernels, Exact Mode",
+   "status": "COMPLETE",
+   "evidence": "bit-exact, thread-count independent",
+   "tests": [
+    "test_vz",
+    "test_amx"
+   ],
+   "remaining": "non-AVX-512 fallback",
+   "external_dependency": null
+  },
+  {
+   "id": "kernels_amx",
+   "area": "software",
+   "component": "AMX-INT8 prefill (opt-in, approximate)",
+   "status": "COMPLETE",
+   "evidence": "prefill x2.1-2.4 Qwen; ppl -0.44..+0.07%",
+   "tests": [
+    "test_amx"
+   ],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "quant_awq",
+   "area": "software",
+   "component": "Activation-aware Q4G64 (all matrices incl. wo and experts)",
+   "status": "COMPLETE",
+   "evidence": "held-out ppl gap to Q8 +1.3..3.6% (was +5.1..10.6%), better than GGUF q4_0",
+   "tests": [
+    "test_quant_awq"
+   ],
+   "remaining": "error feedback (GPTQ-like); OLMo/Qwen re-quantisation",
+   "external_dependency": null
+  },
+  {
+   "id": "mem_planner",
+   "area": "software",
+   "component": "Memory planner, adaptive allocation, residency",
+   "status": "COMPLETE",
+   "evidence": "docs/07, docs/08",
+   "tests": [
+    "test_vz",
+    "test_storage_safety"
+   ],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "mem_stream",
+   "area": "software",
+   "component": "Streaming, expert cache, eviction, prefetch",
+   "status": "COMPLETE",
+   "evidence": "+28% decode with prefetch (distinct)",
+   "tests": [
+    "test_void_stream",
+    "test_void_prefetch"
+   ],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "mem_kv",
+   "area": "software",
+   "component": "Paged KV F32/INT8",
+   "status": "COMPLETE",
+   "evidence": "OLMoE INT8 ppl +0.28%",
+   "tests": [
+    "test_void_kv"
+   ],
+   "remaining": "compressed/latent KV",
+   "external_dependency": null
+  },
+  {
+   "id": "mem_limits",
+   "area": "software",
+   "component": "Memory limits, pressure handling, integrity, recovery",
+   "status": "COMPLETE",
+   "evidence": "0 OOM kills vs 10/14",
+   "tests": [
+    "test_vz",
+    "test_storage_safety"
+   ],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "mem_dma",
+   "area": "architecture",
+   "component": "DMA abstraction (VDMA)",
+   "status": "DESIGN",
+   "evidence": "spec; software streaming does the transfers",
+   "tests": [],
+   "remaining": "ISA opcode + hardware DMA engine",
+   "external_dependency": null
+  },
+  {
+   "id": "ssd_software",
+   "area": "software",
+   "component": "External SSD support (detect, index, fingerprint, disconnect)",
+   "status": "COMPLETE",
+   "evidence": "simulated loop-device volume",
+   "tests": [
+    "test_external"
+   ],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "ssd_physical",
+   "area": "hardware",
+   "component": "5 TB physical external SSD acceptance",
+   "status": "BLOCKED",
+   "evidence": "acceptance procedure prepared (docs/10C, vz_hw_suite.sh)",
+   "tests": [],
+   "remaining": "run on the device",
+   "external_dependency": "physical SSD + path approval"
+  },
+  {
+   "id": "models_validated",
+   "area": "software",
+   "component": "Qwen2.5-0.5B, OLMo-1B, OLMoE-1B-7B",
+   "status": "COMPLETE",
+   "evidence": "vs PyTorch + bit-exact VOID LANG",
+   "tests": [
+    "test_vz",
+    "test_void_model",
+    "test_void_dense"
+   ],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "model_kimi",
+   "area": "software",
+   "component": "Kimi K3.1 Pro (requested)",
+   "status": "BLOCKED",
+   "evidence": "no checkpoint/config/tokenizer available; gap analysis in docs/MODEL_SUPPORT.md",
+   "tests": [],
+   "remaining": "adapter, MXFP4, attention variant, multimodal",
+   "external_dependency": "checkpoint"
+  },
+  {
+   "id": "simulator",
+   "area": "architecture",
+   "component": "Cycle-aware simulator",
+   "status": "SIMULATED",
+   "evidence": "errors vs CPU: OLMo -7%, Qwen +4%, OLMoE +26% (cpu4_kernel_curve)",
+   "tests": [
+    "test_void_sim"
+   ],
+   "remaining": "expert-parallel CPU modelling; calibration against real VOID/FPGA hardware",
+   "external_dependency": "hardware for calibration"
+  },
+  {
+   "id": "rtl_lane_tile",
+   "area": "hardware",
+   "component": "RTL: QMV lane, compute tile (decoder/control, banks, errors, counters)",
+   "status": "RTL PROTOTYPE",
+   "evidence": "bit-exact on real OLMoE weights in HDL simulation; lint clean; ~32k LUT/120 BRAM36 per tile (estimate)",
+   "tests": [
+    "test_rtl"
+   ],
+   "remaining": "on-tile epilogue, Q8/F32 lanes, vector unit, attention unit",
+   "external_dependency": null
+  },
+  {
+   "id": "rtl_noc_cluster",
+   "area": "hardware",
+   "component": "RTL: ring NoC, network interface, 4-tile cluster",
+   "status": "RTL PROTOTYPE",
+   "evidence": "bit-exact through the NoC (HDL simulation)",
+   "tests": [
+    "test_rtl"
+   ],
+   "remaining": "2-D mesh, multiple DMA ports, external memory controller",
+   "external_dependency": null
+  },
+  {
+   "id": "fpga",
+   "area": "hardware",
+   "component": "FPGA implementation (P&R, timing, board run)",
+   "status": "BLOCKED",
+   "evidence": "board specs UNVERIFIED (vendor sites unreachable)",
+   "tests": [],
+   "remaining": "everything",
+   "external_dependency": "FPGA board + vendor tools"
+  },
+  {
+   "id": "processor",
+   "area": "hardware",
+   "component": "Physical VOID processor",
+   "status": "DESIGN",
+   "evidence": "architecture docs/15, PHASE11 spec, RTL prototype",
+   "tests": [],
+   "remaining": "design team, PDK, tape-out",
+   "external_dependency": "silicon process"
+  },
+  {
+   "id": "nvidia",
+   "area": "evaluation",
+   "component": "Comparison with NVIDIA GPUs",
+   "status": "BLOCKED",
+   "evidence": "harness with preflight; refuses to produce numbers without a GPU",
+   "tests": [
+    "test_nvidia_harness"
+   ],
+   "remaining": "measurements",
+   "external_dependency": "NVIDIA GPU machine"
+  },
+  {
+   "id": "energy",
+   "area": "evaluation",
+   "component": "Energy per token",
+   "status": "BLOCKED",
+   "evidence": "no energy counters in this VM",
+   "tests": [],
+   "remaining": "measurements",
+   "external_dependency": "RAPL/board sensors"
+  },
+  {
+   "id": "security",
+   "area": "software",
+   "component": "Security audit: malformed files, invalid instructions, API bounds, ASan/UBSan",
+   "status": "COMPLETE",
+   "evidence": "docs/SECURITY_AUDIT.md",
+   "tests": [
+    "test_security"
+   ],
+   "remaining": "TSan, coverage-guided fuzzing",
+   "external_dependency": null
+  },
+  {
+   "id": "repro",
+   "area": "software",
+   "component": "Benchmark reproducibility (manifests, >=5 runs, statistics)",
+   "status": "COMPLETE",
+   "evidence": "tools/vz_repro.py",
+   "tests": [],
+   "remaining": "older results have no manifest",
+   "external_dependency": null
+  },
+  {
+   "id": "docs",
+   "area": "project",
+   "component": "Documentation set",
+   "status": "COMPLETE",
+   "evidence": "docs/*.md",
+   "tests": [],
+   "remaining": null,
+   "external_dependency": null
+  },
+  {
+   "id": "objective_A",
+   "area": "objective",
+   "component": "GPU independence on VOID hardware",
+   "status": "BLOCKED",
+   "evidence": "complete models run on the VOID software stack on a CPU only",
+   "tests": [],
+   "remaining": "VOID hardware",
+   "external_dependency": "hardware"
+  },
+  {
+   "id": "objective_B",
+   "area": "objective",
+   "component": "Compete with / outperform NVIDIA",
+   "status": "BLOCKED",
+   "evidence": "no GPU, no VOID hardware",
+   "tests": [],
+   "remaining": "hardware + GPU measurements",
+   "external_dependency": "hardware"
+  }
+ ],
+ "status_counts": {
+  "COMPLETE": 18,
+  "PARTIAL": 1,
+  "BLOCKED": 8,
+  "DESIGN": 2,
+  "SIMULATED": 1,
+  "RTL PROTOTYPE": 2
+ }
+}

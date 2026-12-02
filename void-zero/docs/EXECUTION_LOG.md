@@ -20,3 +20,20 @@ Notable events:
   the phase 10C bench evicts only its own file.
 - Vendor sites (`www.amd.com`, `docs.amd.com`, …) refused by the environment network policy (403 on CONNECT) → FPGA
   specifications marked UNVERIFIED.
+
+## Phase 17 — final completion directive
+
+| Step | Commit | What | Tests after |
+|---|---|---|---|
+| Security | `89b7ab4` | VZX/VZM loader validation, calibration dump points, fuzzer (14 crashes → 0), ASan/UBSan build | + test_security 9 |
+| RTL | `745f36b` | QMV lane, tile, ring NoC, network interface, 4-tile cluster; HDL-simulation backend path; synthesis estimates | + test_rtl 6 |
+| Quantisation | `940a7ba` | activation-aware Q4G64 for all matrices; Q8 reference; GGUF comparison | + test_quant_awq 5 |
+| Simulator | `a85ce7b` | measured kernel-cost curve preset; new size microbenchmarks | + 1 test in test_void_sim |
+| Docs / scripts | (this commit) | ISA_SPEC, API_REFERENCE, BUILD/INSTALLATION guides, TROUBLESHOOTING, MODEL_SUPPORT, MEMORY_ARCHITECTURE, ARCHITECTURE_SPEC, BENCHMARK_REPORT, QUANTIZATION_REPORT, FEATURE_STATUS, ROADMAP, completion_inventory.json, scripts/ | full regression |
+
+Notable events:
+- Yosys was killed (out of memory, 15 GB) synthesising the flat 4-tile cluster → blocks synthesised separately, cluster
+  reported as a labelled sum.
+- A background regression run hit the 30-minute background limit and was stopped; the full regression was re-run.
+- Found that `olmoe_ppl1024.npy` equals `olmoe_en_wiki_eval.npy`; disclosed in the quantisation report.
+- Models built (not in the repository): `olmoe-1b-7b-q4aw.vzm` (4.0 GB), `olmoe-1b-7b-q8.vzm` (7.4 GB).

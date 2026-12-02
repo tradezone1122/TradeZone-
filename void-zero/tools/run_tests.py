@@ -37,6 +37,8 @@ BLOCKED = [
     ("NVIDIA GPU benchmark (llama.cpp CUDA)", "no NVIDIA GPU/driver/CUDA", "docs/PHASE13"),
     ("VOID hardware vs NVIDIA comparison", "no VOID hardware", "docs/14"),
     ("Energy per token (RAPL / board sensors)", "no energy counters exposed in this VM", "docs/PHASE14"),
+    ("RTL on an FPGA: place & route, timing closure, on-board run", "no FPGA board, no vendor tools", "docs/HARDWARE_DESIGN.md"),
+    ("Kimi K3.1 Pro model support acceptance", "no checkpoint / config / tokenizer available", "docs/MODEL_SUPPORT.md"),
 ]
 
 
