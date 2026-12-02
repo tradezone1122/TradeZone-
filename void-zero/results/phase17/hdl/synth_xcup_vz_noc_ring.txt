@@ -1,0 +1,25 @@
+
+7. Printing statistics.
+
+=== vz_noc_ring ===
+
+   Number of wires:              22208
+   Number of wire bits:          52810
+   Number of public wires:          15
+   Number of public wire bits:    8372
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              30553
+     BUFG                            1
+     FDCE                         2785
+     IBUF                         2792
+     INV                          2785
+     LUT1                         5520
+     LUT2                           20
+     LUT5                            5
+     LUT6                         5550
+     MUXF7                        5545
+     MUXF8                        2760
+     OBUF                         2790
+

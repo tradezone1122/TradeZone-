@@ -1,0 +1,16 @@
+{
+ "label": "HDL SIMULATION (Icarus Verilog), not hardware",
+ "testbench": "tb_cluster",
+ "tiles": 4,
+ "rows": 96,
+ "groups": 16,
+ "lanes_per_tile": 4,
+ "packets": 1604,
+ "results": 1536,
+ "fail": 0,
+ "sim_cycles_total": 5639,
+ "sim_cycles_compute": 2524,
+ "float_rel_l2_vs_engine": 2.450991141155185e-07,
+ "source": "olmoe-1b-7b-q4.vzm:blk.3.exp.12.w_down rows 0..95, engine activation",
+ "pass": 1536
+}

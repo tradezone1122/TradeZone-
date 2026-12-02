@@ -1,0 +1,89 @@
+
+7. Printing statistics.
+
+=== vz_qmv_lane ===
+
+   Number of wires:              10227
+   Number of wire bits:          26525
+   Number of public wires:          43
+   Number of public wire bits:    1199
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              13304
+     CARRY4                        689
+     FDCE                          372
+     INV                           372
+     LUT1                         3168
+     LUT2                          715
+     LUT3                         1125
+     LUT4                          367
+     LUT5                         1149
+     LUT6                         1372
+     MUXF7                        2382
+     MUXF8                        1183
+     MUXF9                         410
+
+=== vz_tile ===
+
+   Number of wires:               1125
+   Number of wire bits:          27804
+   Number of public wires:          54
+   Number of public wire bits:    2661
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2113
+     BUFG                            1
+     CARRY4                         50
+     DSP48E2                         1
+     FDCE                          163
+     FDRE                          543
+     IBUF                          593
+     INV                           179
+     LUT1                            2
+     LUT2                           98
+     LUT3                           24
+     LUT4                           14
+     LUT5                           11
+     LUT6                          146
+     MUXF7                          14
+     MUXF8                           5
+     OBUF                           71
+     RAM64M8                        74
+     RAMB36E2                      120
+     vz_qmv_lane                     4
+
+=== design hierarchy ===
+
+   vz_tile                           1
+     vz_qmv_lane                     4
+
+   Number of wires:              42033
+   Number of wire bits:         133904
+   Number of public wires:         226
+   Number of public wire bits:    7457
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              55325
+     BUFG                            1
+     CARRY4                       2806
+     DSP48E2                         1
+     FDCE                         1651
+     FDRE                          543
+     IBUF                          593
+     INV                          1667
+     LUT1                        12674
+     LUT2                         2958
+     LUT3                         4524
+     LUT4                         1482
+     LUT5                         4607
+     LUT6                         5634
+     MUXF7                        9542
+     MUXF8                        4737
+     MUXF9                        1640
+     OBUF                           71
+     RAM64M8                        74
+     RAMB36E2                      120
+

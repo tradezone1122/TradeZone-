@@ -1,0 +1,113 @@
+
+7. Printing statistics.
+
+=== $paramod$4e306525444473434072fd8d33214b1a727e8324\vz_tile ===
+
+   Number of wires:               1040
+   Number of wire bits:          26903
+   Number of public wires:          54
+   Number of public wire bits:    2662
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1461
+     CARRY4                         50
+     DSP48E2                         1
+     FDCE                          164
+     FDRE                          543
+     INV                           180
+     LUT1                            2
+     LUT2                          121
+     LUT3                           18
+     LUT4                           62
+     LUT5                           18
+     LUT6                           74
+     MUXF7                          20
+     MUXF8                           8
+     MUXF9                           2
+     RAM64M8                        74
+     RAMB36E2                      120
+     vz_qmv_lane                     4
+
+=== vz_qmv_lane ===
+
+   Number of wires:              10227
+   Number of wire bits:          26371
+   Number of public wires:          43
+   Number of public wire bits:    1199
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              13304
+     CARRY4                        689
+     FDCE                          372
+     INV                           372
+     LUT1                         3168
+     LUT2                          715
+     LUT3                         1125
+     LUT4                          367
+     LUT5                         1148
+     LUT6                         1373
+     MUXF7                        2382
+     MUXF8                        1183
+     MUXF9                         410
+
+=== vz_tile_node ===
+
+   Number of wires:                240
+   Number of wire bits:           2273
+   Number of public wires:          29
+   Number of public wire bits:    1848
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1471
+     $paramod$4e306525444473434072fd8d33214b1a727e8324\vz_tile      1
+     BUFG                            1
+     CARRY4                          9
+     FDCE                           89
+     IBUF                          560
+     INV                            91
+     LUT2                           84
+     LUT3                            9
+     LUT4                           27
+     LUT5                            6
+     LUT6                           16
+     MUXF7                           3
+     MUXF8                           1
+     OBUF                          574
+
+=== design hierarchy ===
+
+   vz_tile_node                      1
+     $paramod$4e306525444473434072fd8d33214b1a727e8324\vz_tile      1
+       vz_qmv_lane                   4
+
+   Number of wires:              42188
+   Number of wire bits:         134660
+   Number of public wires:         255
+   Number of public wire bits:    9306
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              56143
+     BUFG                            1
+     CARRY4                       2815
+     DSP48E2                         1
+     FDCE                         1741
+     FDRE                          543
+     IBUF                          560
+     INV                          1759
+     LUT1                        12674
+     LUT2                         3065
+     LUT3                         4527
+     LUT4                         1557
+     LUT5                         4616
+     LUT6                         5582
+     MUXF7                        9551
+     MUXF8                        4741
+     MUXF9                        1642
+     OBUF                          574
+     RAM64M8                        74
+     RAMB36E2                      120
+

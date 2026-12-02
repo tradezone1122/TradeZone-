@@ -1,0 +1,15 @@
+{
+ "label": "HDL SIMULATION (Icarus Verilog), not hardware",
+ "testbench": "tb_cluster",
+ "tiles": 4,
+ "rows": 200,
+ "groups": 21,
+ "lanes_per_tile": 4,
+ "packets": 4288,
+ "results": 4200,
+ "fail": 0,
+ "sim_cycles_total": 15432,
+ "sim_cycles_compute": 6727,
+ "source": "random codes (seed 4) incl. extreme values",
+ "pass": 4200
+}
