@@ -1,0 +1,15 @@
+[0] engine_phase8 prefill   61.8 tok/s  decode  17.91 tok/s  ppl 19.8301  rss 4083 MB
+[0] engine_81    prefill   59.6 tok/s  decode  20.36 tok/s  ppl 19.8301  rss 4083 MB
+[0] void_serial  prefill   53.6 tok/s  decode  17.89 tok/s  ppl 19.8301  rss 4116 MB
+[0] void_par     prefill   48.4 tok/s  decode  22.86 tok/s  ppl 19.8301  rss 4116 MB
+[0] void_ndp     prefill   63.8 tok/s  decode  16.32 tok/s  ppl 19.8301  rss 4105 MB
+[1] engine_phase8 prefill   56.4 tok/s  decode  15.93 tok/s  ppl 19.8301  rss 4083 MB
+[1] engine_81    prefill   56.3 tok/s  decode  24.27 tok/s  ppl 19.8301  rss 4083 MB
+[1] void_serial  prefill   55.4 tok/s  decode  19.82 tok/s  ppl 19.8301  rss 4116 MB
+[1] void_par     prefill   50.5 tok/s  decode  22.57 tok/s  ppl 19.8301  rss 4116 MB
+[1] void_ndp     prefill   67.0 tok/s  decode  17.48 tok/s  ppl 19.8301  rss 4105 MB
+[2] engine_phase8 prefill   48.2 tok/s  decode  16.03 tok/s  ppl 19.8301  rss 4083 MB
+[2] engine_81    prefill   66.9 tok/s  decode  24.33 tok/s  ppl 19.8301  rss 4083 MB
+[2] void_serial  prefill   60.8 tok/s  decode  18.69 tok/s  ppl 19.8301  rss 4116 MB
+[2] void_par     prefill   52.2 tok/s  decode  22.94 tok/s  ppl 19.8301  rss 4116 MB
+[2] void_ndp     prefill   54.2 tok/s  decode  16.07 tok/s  ppl 19.8301  rss 4104 MB

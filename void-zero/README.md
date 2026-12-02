@@ -53,6 +53,12 @@
 - نموذج أولي **محاكى** لحساب الخبراء قرب البيانات: مطابق بت-ببت، المضيف 421 MB بدل 3877 MB، حركة الواجهة ~264 KB/رمز بدل 453 MB.
 - **لا عتاد حقيقي** (تخزين، FPGA، UPMEM، GPU) في هذه البيئة؛ الأدوات والتصميم جاهزان.
 
+## المرحلة 9 — VOID LANG و VOID ISA و VOID RUNTIME (انظر [09](docs/09-void-lang-isa-compute-plan.md) و [09_1](docs/09_1-void-lang-compute-report.md))
+
+- لغة برمجة قابلة للتنفيذ (`lang/*.void`) ومترجم `tools/voidc/voidc.py` ← VOID IR ← تعليمات VOID ISA v0 (`.vzx`) ← وقت تشغيل `src/vz_rt.c`.
+- نموذج OLMoE-1B-7B كاملاً بـ VOID LANG: logits مطابقة بت-ببت للمحرك في كل خطوة، نفس perplexity والتوليد؛ خلفيات CPU و NDP (محاكاة).
+- لا عتاد جديد ولا مقارنة GPU (PENDING)؛ الطريق إلى FPGA محدد بمعايير قبول.
+
 ## المستندات (حسب مراحل المشروع)
 
 | المرحلة | المستند |
@@ -66,6 +72,8 @@
 | 7B — إقامة الطبقات، مخطِّط الذاكرة، الجلب المسبق، Sweep-Verify | [docs/07-memory-residency.md](docs/07-memory-residency.md) |
 | 8 (بحث) — الإقامة التكيفية، أمان الذاكرة، KV، رأس اللغة، التخزين، المقارنة، VOID COMPUTE ENGINE | [docs/08-adaptive-memory-computing.md](docs/08-adaptive-memory-computing.md) |
 | 8.1 — سلامة أدوات العتاد، الحساب مقابل الحركة، النموذج الأولي قرب البيانات، FPGA/UPMEM | [docs/08_1-hardware-compute-prototype.md](docs/08_1-hardware-compute-prototype.md) |
+| 9 — دراسة GPU، تصميم VOID LANG/IR/ISA/COMPUTE ENGINE وخطته | [docs/09-void-lang-isa-compute-plan.md](docs/09-void-lang-isa-compute-plan.md) |
+| 9 — التقرير: اللغة والمترجم والتعليمات ووقت التشغيل منفّذة ومقاسة | [docs/09_1-void-lang-compute-report.md](docs/09_1-void-lang-compute-report.md) |
 | المراجع | [docs/references.md](docs/references.md) |
 
 ## الكود
@@ -85,7 +93,7 @@ tools/vz_lib.py       ربط Python (ctypes) + المرمِّز
 tools/vz_validate*.py المقارنة مع PyTorch طبقة-بطبقة
 tools/vz_eval.py      perplexity + الأداء؛  tools/vz_moe_bench.py  قياس MoE تحت حد cgroup
 tools/vz_generate.py  التوليد من البداية للنهاية
-tests/test_vz.py      64 اختباراً آلياً (make && python3 tests/test_vz.py && python3 tests/test_storage_safety.py && python3 tests/test_ndp.py)
+tests/test_vz.py      91 اختباراً آلياً (make ثم كل ملفات tests/test_*.py)
 tools/vz_planner.py   VOID MEMORY RESIDENCY PLANNER؛ vz_profile.py المعايرة؛ vz_budget.py التشغيل تحت cgroup
 tools/vz_prefetch_study.py, vz_sweep_verify.py   الجلب المسبق و A4
 results/phase6b/, results/phase7/   المخرجات الخام

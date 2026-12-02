@@ -1,0 +1,26 @@
+[0] engine_phase8 prefill   71.8 tok/s  decode  19.04 tok/s  ppl 19.8301  rss 4083 MB
+[0] engine_81    prefill   54.0 tok/s  decode  20.43 tok/s  ppl 19.8301  rss 4083 MB
+[0] void_serial  prefill   60.8 tok/s  decode  19.42 tok/s  ppl 19.8301  rss 4116 MB
+[0] void_par     prefill   57.5 tok/s  decode  19.73 tok/s  ppl 19.8301  rss 4117 MB
+[0] void_ndp     prefill   66.3 tok/s  decode  17.05 tok/s  ppl 19.8301  rss 4104 MB
+[1] engine_phase8 prefill   46.8 tok/s  decode  14.84 tok/s  ppl 19.8301  rss 4083 MB
+[1] engine_81    prefill   56.0 tok/s  decode  17.95 tok/s  ppl 19.8301  rss 4083 MB
+[1] void_serial  prefill   52.1 tok/s  decode  18.47 tok/s  ppl 19.8301  rss 4116 MB
+[1] void_par     prefill   49.6 tok/s  decode  23.21 tok/s  ppl 19.8301  rss 4116 MB
+[1] void_ndp     prefill   67.7 tok/s  decode  17.89 tok/s  ppl 19.8301  rss 4105 MB
+[2] engine_phase8 prefill   56.1 tok/s  decode  15.27 tok/s  ppl 19.8301  rss 4083 MB
+[2] engine_81    prefill   65.1 tok/s  decode  23.58 tok/s  ppl 19.8301  rss 4083 MB
+[2] void_serial  prefill   61.1 tok/s  decode  19.89 tok/s  ppl 19.8301  rss 4116 MB
+[2] void_par     prefill   58.8 tok/s  decode  22.71 tok/s  ppl 19.8301  rss 4116 MB
+[2] void_ndp     prefill   59.5 tok/s  decode  15.09 tok/s  ppl 19.8301  rss 4105 MB
+Traceback (most recent call last):
+  File "/home/user/TradeZone-/void-zero/tools/vz_phase9_bench.py", line 291, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/TradeZone-/void-zero/tools/vz_phase9_bench.py", line 287, in main
+    (model_bench if a.what == "model" else ops_bench)(a)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/user/TradeZone-/void-zero/tools/vz_phase9_bench.py", line 128, in model_bench
+    x["greedy_identical_to_engine"] = x["greedy"] == ref["greedy"]
+                                                     ~~~^^^^^^^^^^
+KeyError: 'greedy'

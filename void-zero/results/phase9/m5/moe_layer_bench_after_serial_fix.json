@@ -1,0 +1,101 @@
+{
+ "note": "NDP = emulated device (separate process on the same 4 cores); not physical near-data hardware",
+ "runs": [
+  {
+   "config": "cpu_serial",
+   "T": 1,
+   "ms_per_layer_median": 3.8653770000109944,
+   "ms_per_layer_min": 2.707120000195573,
+   "experts_per_layer": 8.0,
+   "expert_weight_MB_touched_per_layer": 28.311552,
+   "interface_KB_per_layer": 0.0,
+   "op_ms": {
+    "NORM": 0.0035039166353575033,
+    "QMV": 0.07897620836653611,
+    "ROUTE": 0.0043660000793958416,
+    "DSP": 4.49494716663897
+   },
+   "fallbacks": 0.0
+  },
+  {
+   "config": "cpu_serial",
+   "T": 32,
+   "ms_per_layer_median": 43.779401999699985,
+   "ms_per_layer_min": 36.89734799991129,
+   "experts_per_layer": 43.0,
+   "expert_weight_MB_touched_per_layer": 152.174592,
+   "interface_KB_per_layer": 0.0,
+   "op_ms": {
+    "NORM": 0.07660262497211079,
+    "QMV": 0.2009760000305505,
+    "ROUTE": 0.09674812497451057,
+    "DSP": 42.75122674994236
+   },
+   "fallbacks": 0.0
+  },
+  {
+   "config": "cpu_parallel",
+   "T": 1,
+   "ms_per_layer_median": 1.6946064999956434,
+   "ms_per_layer_min": 1.4040119999663148,
+   "experts_per_layer": 8.0,
+   "expert_weight_MB_touched_per_layer": 28.311552,
+   "interface_KB_per_layer": 0.0,
+   "op_ms": {
+    "NORM": 0.003511708333311011,
+    "QMV": 0.09594391669528098,
+    "ROUTE": 0.005635291680998004,
+    "DSP": 1.5397826666306476
+   },
+   "fallbacks": 0.0
+  },
+  {
+   "config": "cpu_parallel",
+   "T": 32,
+   "ms_per_layer_median": 36.60734150003009,
+   "ms_per_layer_min": 32.884112000374444,
+   "experts_per_layer": 43.0,
+   "expert_weight_MB_touched_per_layer": 152.174592,
+   "interface_KB_per_layer": 0.0,
+   "op_ms": {
+    "NORM": 0.08633724996798264,
+    "QMV": 0.16660625004760732,
+    "ROUTE": 0.08000225005844186,
+    "DSP": 36.66211812503661
+   },
+   "fallbacks": 0.0
+  },
+  {
+   "config": "ndp_emulated",
+   "T": 1,
+   "ms_per_layer_median": 2.141541500350286,
+   "ms_per_layer_min": 1.6791439998087299,
+   "experts_per_layer": 8.0,
+   "expert_weight_MB_touched_per_layer": 28.311552,
+   "interface_KB_per_layer": 16.528,
+   "op_ms": {
+    "NORM": 0.00699745832359137,
+    "QMV": 0.14122104160681678,
+    "ROUTE": 0.004527625037553662,
+    "DSP": 1.9596741249756633
+   },
+   "fallbacks": 0.0
+  },
+  {
+   "config": "ndp_emulated",
+   "T": 32,
+   "ms_per_layer_median": 27.14333850008188,
+   "ms_per_layer_min": 24.50638299978891,
+   "experts_per_layer": 43.0,
+   "expert_weight_MB_touched_per_layer": 152.174592,
+   "interface_KB_per_layer": 526.696,
+   "op_ms": {
+    "NORM": 0.08356750004168134,
+    "QMV": 0.24448175003044526,
+    "ROUTE": 0.10197774997777742,
+    "DSP": 27.446336375021474
+   },
+   "fallbacks": 0.0
+  }
+ ]
+}
