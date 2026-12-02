@@ -77,7 +77,12 @@ M = [
     ("Quantisation", "Activation-aware Q4G64 (all matrices incl. wo and experts)", "COMPLETE",
      "OLMoE held-out ppl gap to Q8 +1.3…3.6% (was +5.1…10.6%), better than llama.cpp q4_0", "test_quant_awq",
      "measured on OLMoE only"),
-    ("Quantisation", "MXFP4 / FP8 / NF4 formats", "NOT IMPLEMENTED", "—", "—", "needed for Kimi K3.1 Pro (MXFP4)"),
+    ("Quantisation", "MXFP4 (OCP MX: FP4 E2M1 + E8M0 per 32) weights (S3)", "PARTIAL",
+     "VZ_DT_MXFP4 in loader / kernel / runtime / VOID LANG; dequantisation bit-exact vs numpy for all 16 codes × 256 "
+     "scales; tiny model == F32 model of the same weights (rel 2.8e-7); kernel 1.25–1.4× slower than Q4G64 on this CPU "
+     "(results/s3/kernel_speed.json); rel RMS error 0.109 vs Q4G64 0.083 on random weights", "test_mxfp4",
+     "not verified on a real MXFP4 checkpoint (none available); no MXFP4 RTL lane; embedding / head stay Q8"),
+    ("Quantisation", "FP8 / NF4 formats", "NOT IMPLEMENTED", "—", "—", "—"),
     # ---------------------------------------------------------------- NDP architecture & hardware
     ("Architecture", "NDP architecture (near-data expert execution)", "PARTIAL",
      "software emulation (device process, banks); architecture spec docs/15, PHASE11", "test_ndp", "real hardware"),
@@ -143,7 +148,15 @@ M = [
     ("Engineering", "Build system (Makefile, scripts/build.sh, clean clone, 0 warnings, bit-identical rebuilds)", "COMPLETE",
      "two clean builds give identical SHA-256", "scripts/build.sh", "-march=native: binaries are machine-specific"),
     ("Engineering", "Security audit (malformed files, invalid instructions, API bounds, ASan/UBSan)", "COMPLETE",
-     "docs/SECURITY_AUDIT.md; ASan run of test_serve clean", "test_security", "coverage-guided fuzzing, TSan"),
+     "docs/SECURITY_AUDIT.md; ASan/UBSan of the synthetic, security, serve, FPGA, MXFP4, threads suites clean",
+     "test_security", "—"),
+    ("Engineering", "ThreadSanitizer audit of explicit threads (S8)", "PARTIAL",
+     "found and fixed a data race on statistics shared by I/O / prefetch workers; 0 races on 5 suites (results/s8/)",
+     "test_threads_tiny", "real-model stream/prefetch suites killed by memory under TSan; OpenMP regions not "
+     "covered (libgomp not instrumented)"),
+    ("Engineering", "Coverage-guided fuzzing of the VZM / VZX loaders (libFuzzer + ASan/UBSan) (S8)", "PARTIAL",
+     "fuzz/vz_fuzz_loader.c, scripts/fuzz_check.sh; result of the 10⁶-run pass: results/s8/", "—",
+     "see results/s8/fuzz_summary.txt"),
     ("Engineering", "Benchmark reproducibility protocol", "COMPLETE", "tools/vz_repro.py, docs/PHASE14", "test_void_sim", "—"),
     ("Engineering", "Regression suite (tools/run_tests.py)", "COMPLETE", "docs/FINAL_TEST_RESULTS.md", "all", "—"),
     ("Engineering", "Documentation set", "COMPLETE", "docs/", "—", "—"),

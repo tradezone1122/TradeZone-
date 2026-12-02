@@ -1,0 +1,15 @@
+/home/user/TradeZone-/void-zero/tests/test_vz.py:186: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/vzthr_5cztopf8/config.json' mode='w' encoding='utf-8'>
+  json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_import.py:558: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/vzthr_5cztopf8/config.json' mode='r' encoding='utf-8'>
+  cfg = json.load(open(os.path.join(model_dir, "config.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vzthr_5cztopf8/olmoe-q4.vzm: 0.5 MB, weights=q4g64 (0.3s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0825 max=0.0844 (blk.0.exp.5.w_down)
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.508s
+
+OK

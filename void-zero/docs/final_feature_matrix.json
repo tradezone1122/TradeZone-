@@ -227,11 +227,19 @@
   },
   {
    "area": "Quantisation",
-   "feature": "MXFP4 / FP8 / NF4 formats",
+   "feature": "MXFP4 (OCP MX: FP4 E2M1 + E8M0 per 32) weights (S3)",
+   "status": "PARTIAL",
+   "evidence": "VZ_DT_MXFP4 in loader / kernel / runtime / VOID LANG; dequantisation bit-exact vs numpy for all 16 codes × 256 scales; tiny model == F32 model of the same weights (rel 2.8e-7); kernel 1.25–1.4× slower than Q4G64 on this CPU (results/s3/kernel_speed.json); rel RMS error 0.109 vs Q4G64 0.083 on random weights",
+   "tests": "test_mxfp4",
+   "remaining": "not verified on a real MXFP4 checkpoint (none available); no MXFP4 RTL lane; embedding / head stay Q8"
+  },
+  {
+   "area": "Quantisation",
+   "feature": "FP8 / NF4 formats",
    "status": "NOT IMPLEMENTED",
    "evidence": "—",
    "tests": "—",
-   "remaining": "needed for Kimi K3.1 Pro (MXFP4)"
+   "remaining": "—"
   },
   {
    "area": "Architecture",
@@ -461,9 +469,25 @@
    "area": "Engineering",
    "feature": "Security audit (malformed files, invalid instructions, API bounds, ASan/UBSan)",
    "status": "COMPLETE",
-   "evidence": "docs/SECURITY_AUDIT.md; ASan run of test_serve clean",
+   "evidence": "docs/SECURITY_AUDIT.md; ASan/UBSan of the synthetic, security, serve, FPGA, MXFP4, threads suites clean",
    "tests": "test_security",
-   "remaining": "coverage-guided fuzzing, TSan"
+   "remaining": "—"
+  },
+  {
+   "area": "Engineering",
+   "feature": "ThreadSanitizer audit of explicit threads (S8)",
+   "status": "PARTIAL",
+   "evidence": "found and fixed a data race on statistics shared by I/O / prefetch workers; 0 races on 5 suites (results/s8/)",
+   "tests": "test_threads_tiny",
+   "remaining": "real-model stream/prefetch suites killed by memory under TSan; OpenMP regions not covered (libgomp not instrumented)"
+  },
+  {
+   "area": "Engineering",
+   "feature": "Coverage-guided fuzzing of the VZM / VZX loaders (libFuzzer + ASan/UBSan) (S8)",
+   "status": "PARTIAL",
+   "evidence": "fuzz/vz_fuzz_loader.c, scripts/fuzz_check.sh; result of the 10⁶-run pass: results/s8/",
+   "tests": "—",
+   "remaining": "see results/s8/fuzz_summary.txt"
   },
   {
    "area": "Engineering",
@@ -524,7 +548,7 @@
  ],
  "status_counts": {
   "COMPLETE": 38,
-  "PARTIAL": 8,
+  "PARTIAL": 11,
   "NOT IMPLEMENTED": 12,
   "BLOCKED": 6,
   "FAILED": 0

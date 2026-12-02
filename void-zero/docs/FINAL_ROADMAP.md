@@ -39,9 +39,9 @@ Supersedes docs/ROADMAP.md (kept for history). Every step has a measurable gate 
 |---|---|---|
 | S1 | Batched decoding across KV sessions (several requests per `VQMV`) | throughput > sequential with identical outputs — **PASS**: bit-identical logits; 2.2× / 1.8× / 1.3× tok/s on Qwen / OLMo / OLMoE (CPU, results/s1/) |
 | S2 | Expert-parallel execution in the simulator (fixes OLMoE +26%) | OLMoE error ≤ 15% without fitting to model results |
-| S3 | MXFP4 import + kernel + `VQMV` dtype | bit-exact dequantisation vs reference; kernel speed |
+| S3 | MXFP4 import + kernel + `VQMV` dtype | bit-exact dequantisation vs reference; kernel speed — **dequant PASS** (all 16 codes × 256 scales); kernel measured 1.25–1.4× slower than Q4G64 (results/s3/); real MXFP4 checkpoint not available |
 | S4 | Linear attention (state update / scan), MLA + latent KV, sparse attention instruction, sigmoid/shared-expert routing | unit tests vs numpy references |
 | S5 | Kimi K3.1 Pro adapter + VOID LANG program | acceptance test docs/MODEL_SUPPORT.md §3 (needs B3 for the weights) |
 | S6 | Multi-device runtime (expert / layer placement over devices), network serving front end | 2-process test bit-exact vs single process |
 | S7 | Further 4-bit quality (clipping search, error feedback) | ppl gap to Q8 halved at the same kernel cost |
-| S8 | Coverage-guided fuzzing, ThreadSanitizer | 0 crashes in 10⁶ executions; 0 TSan reports |
+| S8 | Coverage-guided fuzzing, ThreadSanitizer | 0 crashes in 10⁶ executions; 0 TSan reports — see results/s8/ (TSan: 1 race found and fixed, then 0 on 5 suites; 2 real-model suites killed by memory) |

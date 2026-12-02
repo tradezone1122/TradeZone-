@@ -318,8 +318,9 @@ void vz_act_group_norms(int dtype, const float *x, int K, float *out) {
 
 /* S3: MXFP4 x fp32 activations (no activation quantisation). Per 32-element block: even / odd elements are looked up
  * with one vpermps each from the E2M1 table, multiplied with the de-interleaved activations, the 16-lane block sum is
- * scaled by 2^(e-127) (exact) and accumulated in 16 float lanes; one horizontal reduction per output. The same
- * operations in the same order for every (row, token), so results do not depend on the batch size T. */
+ * scaled by 2^(e-127) (exact, table) and accumulated in 4 x 16 float lanes (block index mod 4), then reduced. Each
+ * weight block is decoded once for up to 4 tokens. The same operations in the same order for every (row, token), so
+ * results do not depend on the batch size T. */
 static void matmul_mxfp4(const vz_tensor *W, const float *X, int T, float *Y) {
     const int M = W->M, K = W->K, B = K / VZ_MX_BLOCK;
     float *xd = aligned_alloc(64, sizeof(float) * ((size_t)T * K + 16));   /* per block: 16 even, then 16 odd */
@@ -329,22 +330,31 @@ static void matmul_mxfp4(const vz_tensor *W, const float *X, int T, float *Y) {
                 xd[(size_t)t * K + 32 * b + i] = X[(size_t)t * K + 32 * b + 2 * i];
                 xd[(size_t)t * K + 32 * b + 16 + i] = X[(size_t)t * K + 32 * b + 2 * i + 1];
             }
+    float sct[256];                                            /* E8M0 -> 2^(e-127), exact (sct[0] subnormal) */
+    for (int e = 0; e < 256; e++) sct[e] = mx_scale((uint8_t)e);
     const __m512 lut = _mm512_loadu_ps(vz_e2m1);
     const __m512i m15 = _mm512_set1_epi32(15);
     #pragma omp parallel for schedule(static)
     for (int r = 0; r < M; r++) {
         const uint8_t *wr = W->w + (size_t)r * K / 2, *er = W->e8 + (size_t)r * B;
-        for (int t = 0; t < T; t++) {
-            const float *xt = xd + (size_t)t * K;
-            __m512 acc = _mm512_setzero_ps();
+        for (int t0 = 0; t0 < T; t0 += 4) {                   /* decode each weight block once for up to 4 tokens */
+            const int tb = T - t0 < 4 ? T - t0 : 4;
+            __m512 acc[4][4];                                  /* [token][block mod 4]: 4 independent chains */
+            for (int j = 0; j < 4; j++) for (int q = 0; q < 4; q++) acc[j][q] = _mm512_setzero_ps();
             for (int b = 0; b < B; b++) {
                 const __m512i c = _mm512_cvtepu8_epi32(_mm_loadu_si128((const __m128i *)(wr + 16 * b)));
                 const __m512 we = _mm512_permutexvar_ps(_mm512_and_si512(c, m15), lut);
                 const __m512 wo = _mm512_permutexvar_ps(_mm512_srli_epi32(c, 4), lut);
-                const __m512 s = _mm512_fmadd_ps(wo, _mm512_loadu_ps(xt + 32 * b + 16), _mm512_mul_ps(we, _mm512_loadu_ps(xt + 32 * b)));
-                acc = _mm512_fmadd_ps(s, _mm512_set1_ps(mx_scale(er[b])), acc);
+                const __m512 sc = _mm512_set1_ps(sct[er[b]]);
+                for (int j = 0; j < tb; j++) {
+                    const float *xt = xd + (size_t)(t0 + j) * K + 32 * b;
+                    const __m512 s = _mm512_fmadd_ps(wo, _mm512_loadu_ps(xt + 16), _mm512_mul_ps(we, _mm512_loadu_ps(xt)));
+                    acc[j][b & 3] = _mm512_fmadd_ps(s, sc, acc[j][b & 3]);
+                }
             }
-            Y[(size_t)t * M + r] = _mm512_reduce_add_ps(acc);
+            for (int j = 0; j < tb; j++)
+                Y[(size_t)(t0 + j) * M + r] = _mm512_reduce_add_ps(_mm512_add_ps(_mm512_add_ps(acc[j][0], acc[j][1]),
+                                                                                 _mm512_add_ps(acc[j][2], acc[j][3])));
         }
     }
     free(xd);
