@@ -1,0 +1,79 @@
+{
+ "policy": "static",
+ "budget_mb": 1024,
+ "segments": [
+  "olmoe_en_wiki_eval.npy"
+ ],
+ "initial_plan": {
+  "slots": [
+   9,
+   9,
+   9,
+   9,
+   9,
+   9,
+   16,
+   9,
+   9,
+   17,
+   17,
+   9,
+   17,
+   17,
+   9,
+   16
+  ],
+  "dense": 16,
+  "embd": 0
+ },
+ "runs": [
+  {
+   "segment": "olmoe_en_wiki_eval.npy",
+   "pressure_event": null,
+   "steps": 128,
+   "tok_s": 4.841572233941765,
+   "tok_s_excl_planning": 4.841572233941765,
+   "planning_s": 0,
+   "disk_bytes_per_token": 256613376.0,
+   "expert_hit_rate": 0.43353271484375,
+   "io_wait_share": 0.3840363498593039,
+   "mean_read_latency_ms": 4.913172759616584,
+   "max_read_latency_ms": 70.96268199995848,
+   "ppl": 8.910794813328433,
+   "logits_identical_steps": 128,
+   "slots_end": [
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    16,
+    9,
+    9,
+    17,
+    17,
+    9,
+    17,
+    17,
+    9,
+    16
+   ],
+   "mem_expert_mb": 641.25,
+   "mem_dense_mb": 152.5,
+   "cgroup_max_mb": 960.41015625,
+   "cgroup_usage_mb": 960.390625,
+   "cgroup_limit_mb": 1024.0,
+   "replans": 0,
+   "applied": 0
+  }
+ ],
+ "log": [],
+ "summary": {
+  "replans": 0,
+  "applied": 0,
+  "budget_events": 0,
+  "planning_s_total": 0,
+  "planning_s_mean": 0.0
+ }
+}

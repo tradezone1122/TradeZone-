@@ -50,7 +50,7 @@ def safety_reserve(budget):
 
 class BudgetEngine:
     def __init__(self, vzm, budget_bytes, calib_trace, t_batch, used_bytes, *, max_seq=4096, chunk=64,
-                 initial_context=256, all_logits=False, safe_mode=False, io_threads=4):
+                 initial_context=256, all_logits=False, safe_mode=False, io_threads=4, kv_type=0):
         self.budget, self.used, self.chunk = budget_bytes, used_bytes, chunk
         self.all_logits = all_logits
         self.trace, self.t_batch = calib_trace, {int(k): float(v) for k, v in t_batch.items()}
@@ -60,7 +60,11 @@ class BudgetEngine:
         self.max_seq = max_seq
         h = self.m.h
         self.vocab = h.vocab
-        self.kv_per_pos = 2 * h.n_layers * h.n_kv * h.head_dim * 4
+        if kv_type:
+            self.m.set_kv(kv_type)                    # int8 KV + one scale per (position, kv head)
+            self.kv_per_pos = 2 * h.n_layers * (h.n_kv * h.head_dim + h.n_kv * 4)
+        else:
+            self.kv_per_pos = 2 * h.n_layers * h.n_kv * h.head_dim * 4
         self.sz = sizes_from_vzm(vzm, ctx=1)
         self.curves, _ = vz_planner.expert_time_curve(calib_trace, self.t_batch, self.sz["n_experts"]) \
             if self.sz["n_experts"] else (None, None)

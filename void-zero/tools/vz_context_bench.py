@@ -22,6 +22,7 @@ def main():
     ap.add_argument("--mode", choices=["budget_engine", "phase7b"], required=True)
     ap.add_argument("--tokens", default="/home/user/models/data/olmoe_long_eval.npy")
     ap.add_argument("--gen", type=int, default=16); ap.add_argument("--out", required=True)
+    ap.add_argument("--kv", choices=["f32", "q8"], default="f32")
     a = ap.parse_args()
     import vz_budget
     vz_budget.CG = "/sys/fs/cgroup/memory/vz_ctx"
@@ -29,7 +30,7 @@ def main():
     import numpy as np
     import vz_budget_engine as BE, vz_lib, vz_planner
     from vz_planner import sizes_from_vzm
-    res = dict(mode=a.mode, budget_mb=a.budget_mb, context=a.context, outcome="running")
+    res = dict(mode=a.mode, budget_mb=a.budget_mb, context=a.context, kv=a.kv, outcome="running")
     save = lambda: json.dump(res, open(a.out, "w"), indent=1)
     save()                                         # if the kernel kills us, the file says "running"
     cal = json.load(open(a.calib)); trace = np.load(a.calib.replace(".json", ".trace.npz"))["trace"]
@@ -38,7 +39,8 @@ def main():
     t0 = time.perf_counter()
     try:
         if a.mode == "budget_engine":
-            eng = BE.BudgetEngine(a.vzm, a.budget_mb << 20, trace, cal["t_batch"], used, max_seq=4096)
+            eng = BE.BudgetEngine(a.vzm, a.budget_mb << 20, trace, cal["t_batch"], used, max_seq=4096,
+                                  kv_type=1 if a.kv == "q8" else 0)
             res["max_context"] = eng.max_ctx
             res["engine_log"] = eng.log
             fwd, m = eng.forward, eng.m

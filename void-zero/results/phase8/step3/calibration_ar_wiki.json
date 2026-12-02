@@ -1,0 +1,21 @@
+{
+ "file": "olmoe-1b-7b-q4.vzm",
+ "reference_greedy_text": " the Royal Court Theatre . He also appeared in the television series The Bill , The Bill , The Bill , The Bill , The Bill , The Bill , The Bill",
+ "trace_tokens": 256,
+ "t_batch": {
+  "1": 0.002832972500073083,
+  "2": 0.0055206145002557605,
+  "3": 0.0074958939999305585,
+  "4": 0.008963419999872713,
+  "5": 0.011130184000194276,
+  "6": 0.013964745000521361,
+  "7": 0.01518188399995779,
+  "8": 0.016856558000199584
+ },
+ "expert_block_bytes": 3538944,
+ "dense_stream_s": 1.3254054702353338e-05,
+ "decode_compute_s_per_token": 0.04354896124956061,
+ "embd_row_bytes": 12288.0,
+ "embd_row_s": 3.2789033565660687e-06,
+ "source": "domain ar_wiki: 256 teacher-forced steps"
+}

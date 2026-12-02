@@ -1,0 +1,12 @@
+{
+ "en_wiki|wikitext_phase7b": 0.314605712890625,
+ "ar_wiki|en_wiki": 0.532196044921875,
+ "ar_wiki|code": 0.571502685546875,
+ "ar_wiki|chat": 0.6414794921875,
+ "ar_wiki|wikitext_phase7b": 0.543701171875,
+ "code|en_wiki": 0.5860595703125,
+ "code|wikitext_phase7b": 0.57489013671875,
+ "chat|en_wiki": 0.3546142578125,
+ "chat|code": 0.561004638671875,
+ "chat|wikitext_phase7b": 0.477813720703125
+}
