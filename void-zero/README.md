@@ -67,6 +67,16 @@
 - 10D: توازي العمليات العنصرية: prefill أعلى من المحرك بـ ~20–35% على CPU، حتمي.
 - **الاستقلال عن GPU والتفوق على NVIDIA: BLOCKED** (لا عتاد VOID، لا GPU) — [13](docs/13-gpu-independence-report.md)، [14](docs/14-nvidia-benchmark-report.md).
 
+## المرحلة 10E–15 — إكمال البرمجيات، المحاكي، والتحضير للعتاد (انظر [PROJECT_STATUS](docs/PROJECT_STATUS.md))
+
+- الجلب المسبق التنبؤي للخبراء في وقت التشغيل (VZX v1، تعليمة `VPF`): decode أسرع 28% (5 تشغيلات، مقاس) بنتائج مطابقة.
+- KV بالصفحات F32 (مطابق) و INT8 (تقريبي، جودته تعتمد على النموذج) في وقت التشغيل.
+- تقوية دعم SSD الخارجي (إصلاح حد الفهرسة، مستويات تحقق منفصلة، كشف الانقطاع بالفحص المباشر).
+- محاكي دورات ينفذ برامج VOID LANG الحقيقية (أزمنة **محاكاة** فقط)، سجل الخلفيات، ومواصفة المعمارية وتحليل الاختناقات.
+- منهجية قابلة لإعادة الإنتاج (manifest، 5 تشغيلات): فرق prefill بين VOID والمحرك ضمن الضجيج (تصحيح لادعاء 10D).
+- **139 اختباراً ناجحاً، 0 فاشل، 0 متخطى**؛ 5 اختبارات قبول عتادية BLOCKED ([TEST_RESULTS](docs/TEST_RESULTS.md)).
+- **الاستقلال عن GPU والتفوق على NVIDIA: BLOCKED** حتى توفر العتاد.
+
 ## المستندات (حسب مراحل المشروع)
 
 | المرحلة | المستند |
@@ -83,6 +93,7 @@
 | 9 — دراسة GPU، تصميم VOID LANG/IR/ISA/COMPUTE ENGINE وخطته | [docs/09-void-lang-isa-compute-plan.md](docs/09-void-lang-isa-compute-plan.md) |
 | 9 — التقرير: اللغة والمترجم والتعليمات ووقت التشغيل منفّذة ومقاسة | [docs/09_1-void-lang-compute-report.md](docs/09_1-void-lang-compute-report.md) |
 | 10 — الخطة والحالة؛ 10A نماذج كثيفة؛ 10B دمج البث؛ 10C SSD خارجي؛ 10D التوازي | [10](docs/10-phase10-plan.md)، [10A](docs/10A-dense-model-report.md)، [10B](docs/10B-storage-integration-report.md)، [10C](docs/10C-external-ssd-report.md)، [10D](docs/10D-parallel-compute-report.md) |
+| 10E–15 — التدقيق، الإكمال، المحاكي، المواصفة، FPGA، أداة NVIDIA، إعادة الإنتاج، النتائج، الحالة، السجل | [AUDIT](docs/PHASE10E_AUDIT.md)، [10E](docs/PHASE10E_COMPLETION_REPORT.md)، [SIM](docs/PHASE11_EXECUTABLE_SIMULATOR_REPORT.md)، [SPEC](docs/PHASE11_ARCHITECTURE_SPEC.md)، [FPGA](docs/PHASE12_VERIFIED_FPGA_COMPARISON.md)، [GPU harness](docs/PHASE13_GPU_BENCHMARK_HARNESS_REPORT.md)، [REPRO](docs/PHASE14_BENCHMARK_REPRODUCIBILITY_REPORT.md)، [ROADMAP](docs/PHASE15_ROADMAP_UPDATE.md)، [TESTS](docs/TEST_RESULTS.md)، [STATUS](docs/PROJECT_STATUS.md)، [LOG](docs/EXECUTION_LOG.md) |
 | 11–15 — محرك الحوسبة، FPGA، الاستقلال عن GPU، منهجية NVIDIA، المعالج المخصص | [11](docs/11-void-compute-engine-report.md)، [12](docs/12-fpga-hardware-report.md)، [13](docs/13-gpu-independence-report.md)، [14](docs/14-nvidia-benchmark-report.md)، [15](docs/15-custom-processor-architecture.md) |
 | المراجع | [docs/references.md](docs/references.md) |
 
@@ -103,7 +114,7 @@ tools/vz_lib.py       ربط Python (ctypes) + المرمِّز
 tools/vz_validate*.py المقارنة مع PyTorch طبقة-بطبقة
 tools/vz_eval.py      perplexity + الأداء؛  tools/vz_moe_bench.py  قياس MoE تحت حد cgroup
 tools/vz_generate.py  التوليد من البداية للنهاية
-tests/test_vz.py      113 اختباراً آلياً (make ثم كل ملفات tests/test_*.py؛ test_external يحتاج root)
+tests/test_vz.py      139 اختباراً آلياً (`python3 tools/run_tests.py --json r.json --md TEST_RESULTS.md`؛ test_external يحتاج root)
 tools/vz_planner.py   VOID MEMORY RESIDENCY PLANNER؛ vz_profile.py المعايرة؛ vz_budget.py التشغيل تحت cgroup
 tools/vz_prefetch_study.py, vz_sweep_verify.py   الجلب المسبق و A4
 results/phase6b/, results/phase7/   المخرجات الخام

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Run every tests/test_*.py and classify each test: PASS / FAIL / SKIPPED (errors count as FAIL).
+Hardware acceptance tests that cannot exist on this machine are listed as BLOCKED (they are not unit tests).
+SKIPPED is never counted as PASS.
+
+    python3 tools/run_tests.py --json results/phase15/test_results.json --md docs/TEST_RESULTS.md
+"""
+import argparse
+import glob
+import json
+import os
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DRIVER = r'''
+import json, sys, unittest, os
+sys.path.insert(0, os.path.join(sys.argv[2], "tests")); sys.path.insert(0, os.path.join(sys.argv[2], "tools"))
+os.chdir(sys.argv[2])
+res = []
+class R(unittest.TextTestResult):
+    def addSuccess(self, t): super().addSuccess(t); res.append((t.id(), "PASS", ""))
+    def addFailure(self, t, e): super().addFailure(t, e); res.append((t.id(), "FAIL", self._exc_info_to_string(e, t)[-600:]))
+    def addError(self, t, e): super().addError(t, e); res.append((str(t), "FAIL", self._exc_info_to_string(e, t)[-600:]))
+    def addSkip(self, t, r): super().addSkip(t, r); res.append((t.id(), "SKIPPED", str(r)))
+    def addSubTest(self, t, s, e):
+        super().addSubTest(t, s, e)
+        if e is not None: res.append((s.id(), "FAIL", self._exc_info_to_string(e, t)[-600:]))
+suite = unittest.defaultTestLoader.loadTestsFromName(sys.argv[1])
+unittest.TextTestRunner(resultclass=R, verbosity=0, stream=open(os.devnull, "w")).run(suite)
+print("@@RESULTS@@" + json.dumps(res))
+'''
+BLOCKED = [
+    ("Real external SSD (~5 TB) acceptance test", "no physical external SSD attached", "docs/10C"),
+    ("FPGA backend (VZ_BK_FPGA) executing VQMV/VDSP", "no FPGA board; vendor specs UNVERIFIED", "docs/PHASE12"),
+    ("NVIDIA GPU benchmark (llama.cpp CUDA)", "no NVIDIA GPU/driver/CUDA", "docs/PHASE13"),
+    ("VOID hardware vs NVIDIA comparison", "no VOID hardware", "docs/14"),
+    ("Energy per token (RAPL / board sensors)", "no energy counters exposed in this VM", "docs/PHASE14"),
+]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--json", required=True)
+    ap.add_argument("--md")
+    a = ap.parse_args()
+    out = dict(time=time.strftime("%Y-%m-%dT%H:%M:%S"), suites={}, blocked=BLOCKED)
+    for f in sorted(glob.glob(os.path.join(ROOT, "tests", "test_*.py"))):
+        mod = os.path.basename(f)[:-3]
+        t0 = time.time()
+        p = subprocess.run([sys.executable, "-W", "ignore", "-c", DRIVER, mod, ROOT], capture_output=True, text=True)
+        line = next((l for l in p.stdout.splitlines() if l.startswith("@@RESULTS@@")), None)
+        tests = json.loads(line[len("@@RESULTS@@"):]) if line else [(mod, "FAIL", "suite crashed: " + p.stderr[-600:])]
+        out["suites"][mod] = dict(seconds=time.time() - t0, tests=tests)
+        c = {k: sum(1 for t in tests if t[1] == k) for k in ("PASS", "FAIL", "SKIPPED")}
+        print(f"{mod:24s} PASS {c['PASS']:3d}  FAIL {c['FAIL']:2d}  SKIPPED {c['SKIPPED']:2d}  ({time.time() - t0:.0f}s)", flush=True)
+    os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
+    json.dump(out, open(a.json, "w"), indent=1)
+    if a.md:
+        tot = {k: 0 for k in ("PASS", "FAIL", "SKIPPED")}
+        rows = []
+        for mod, s in out["suites"].items():
+            c = {k: sum(1 for t in s["tests"] if t[1] == k) for k in tot}
+            for k in tot:
+                tot[k] += c[k]
+            rows.append(f"| {mod} | {c['PASS']} | {c['FAIL']} | {c['SKIPPED']} | {s['seconds']:.0f} s |")
+        bad = [f"- **{t[1]}** `{t[0]}`: {t[2][:200]}" for s in out["suites"].values() for t in s["tests"] if t[1] != "PASS"]
+        md = [f"# TEST RESULTS ({out['time']})", "",
+              "Produced by `python3 tools/run_tests.py`. Errors are counted as FAIL; SKIPPED is never counted as PASS.", "",
+              "| Suite | PASS | FAIL | SKIPPED | Time |", "|---|---|---|---|---|", *rows,
+              f"| **Total** | **{tot['PASS']}** | **{tot['FAIL']}** | **{tot['SKIPPED']}** | |", "",
+              "## Not PASS", *(bad or ["- none"]), "",
+              "## BLOCKED (acceptance tests that need hardware absent from this machine)",
+              "| Test | Why blocked | Doc |", "|---|---|---|", *[f"| {t} | {w} | {d} |" for t, w, d in BLOCKED], "",
+              "Synthetic fixtures (`tests/test_void_tiny.py`, fake `nvidia-smi` in `tests/test_nvidia_harness.py`) test the "
+              "software in isolation; they never replace the full-model or hardware acceptance tests.",
+              "`tests/test_external.py` needs root and loop devices (simulated volume)."]
+        open(a.md, "w").write("\n".join(md) + "\n")
+
+
+if __name__ == "__main__":
+    main()
