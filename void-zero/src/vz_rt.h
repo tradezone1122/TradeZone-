@@ -119,7 +119,7 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq);
 const char *vz_rt_error(const vz_rt *rt);
 void vz_rt_close(vz_rt *rt);
 /* backend for VDSP: VZ_BK_CPU (default) or VZ_BK_NDP with a vz_ndp* device; par: experts in parallel when T <= 16 */
-int vz_rt_set_backend(vz_rt *rt, int backend, void *ndp, int par);
+int vz_rt_set_backend(vz_rt *rt, int backend, void *ndp, int par);   /* FPGA: ndp = vz_fdev* (src/vz_fpga.h) */
 /* KV storage for VKVW/VATT: 0 = runtime-owned contiguous F32 (default, the exact reference of VZX v0);
  * 1 = the engine's paged KV cache: F32 (exact, identical results) or INT8 (approximate) as chosen by vz_llm_set_kv,
  * pages allocated on demand under the engine's memory limit and KV reservation, released by vz_llm_kv_release */
@@ -137,5 +137,9 @@ int vz_rt_get(vz_rt *rt, int reg, void *out, int *rows, int *cols);
  * [23] streamed layers cycled without use (ring order), [24] seconds waiting for layers (streaming),
  * [25] prefetch hints passed to the engine (VPF) */
 void vz_rt_stats(const vz_rt *rt, double out[32]);
+/* H1.6: VQMV rows [0] executed on the FPGA device, [1] that fell back to the CPU after a device error (timeout, tile
+ * error, device lost), [2] run on the CPU because the matrix is not offloadable (not Q4, or K > 64 * act_groups);
+ * a positive timeout_ms also sets the per-command device timeout (default 2000 ms) */
+int vz_rt_fpga_stats(const vz_rt *rt, uint64_t out[3], int timeout_ms);
 void vz_rt_reset_stats(vz_rt *rt);
 #endif

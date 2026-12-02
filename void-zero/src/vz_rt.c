@@ -10,6 +10,7 @@
 #include <omp.h>
 #include "vz_rt.h"
 #include "vz_ndp.h"
+#include "vz_fpga.h"
 
 typedef struct {
     int kind, layer, n_suffix, n_exp;
@@ -32,6 +33,9 @@ struct vz_rt {
     int *kv_dim, n_layers;
     int backend, par;
     void *ndp;
+    vz_fdev *fdev;                     /* H1.6: VZ_BK_FPGA device (real driver: none; or the labelled MOCK model) */
+    int fpga_timeout_ms;
+    uint64_t fpga_rows, fpga_fallback, fpga_cpu;
     int T, pos, out_all, last_rows[1];
     /* phase 10B: weights served by the engine's storage-streaming machinery */
     vz_llm *m;
@@ -356,8 +360,10 @@ int vz_rt_backend_info(int backend, char *name, int name_len, uint32_t *caps, in
     if (!nm) return -1;
     if (name && name_len > 0) { strncpy(name, nm, name_len - 1); name[name_len - 1] = 0; }
     if (caps) *caps = backend == VZ_BK_CPU ? ((1u << VOP_N) - 1) : backend == VZ_BK_NDP ? (1u << VOP_DSP) :
-                      ((1u << VOP_QMV) | (1u << VOP_DSP));          /* FPGA: the planned subset (docs/12) */
-    if (available) *available = backend == VZ_BK_CPU || backend == VZ_BK_NDP;   /* NDP needs a device process */
+                      (1u << VOP_QMV);                              /* FPGA (H1.6): Q4 VQMV; everything else -> CPU */
+    /* NDP needs a device process; FPGA needs a real board + driver (vz_fdev_discover: none here; the MOCK model is
+     * never reported as available hardware) */
+    if (available) *available = backend == VZ_BK_CPU || backend == VZ_BK_NDP || (backend == VZ_BK_FPGA && vz_fdev_discover(NULL, 0) > 0);
     return 0;
 }
 
@@ -382,9 +388,14 @@ static int64_t tensor_bytes(const vz_tensor *W) {
 }
 
 int vz_rt_set_backend(vz_rt *rt, int backend, void *ndp, int par) {
-    if (backend == VZ_BK_FPGA) { snprintf(rt->err, sizeof rt->err, "FPGA backend not available: no FPGA device or driver on this machine"); return -2; }
+    /* VZ_BK_FPGA: `ndp` is a vz_fdev* (vz_fdev_open); without one the backend is refused exactly as before */
+    if (backend == VZ_BK_FPGA && !ndp) { snprintf(rt->err, sizeof rt->err, "FPGA backend not available: no FPGA device or driver on this machine"); return -2; }
     if (backend == VZ_BK_NDP && !ndp) return -1;
-    rt->backend = backend; rt->ndp = ndp; rt->par = par;
+    if (backend < VZ_BK_CPU || backend > VZ_BK_FPGA) return -1;
+    rt->backend = backend; rt->par = par;
+    rt->ndp  = backend == VZ_BK_NDP ? ndp : NULL;
+    rt->fdev = backend == VZ_BK_FPGA ? (vz_fdev *)ndp : NULL;
+    if (!rt->fpga_timeout_ms) rt->fpga_timeout_ms = 2000;
     return 0;
 }
 
@@ -634,7 +645,17 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             /* LAST: only the last row, unless the destination is an OUT register and the run asked for all rows */
             if ((in->flags & VZX_FLAG_LAST) && !(rt->regs[in->o[0]].rows == VZX_ROWS_OUT && rt->out_all)) { r0 = n - 1; n = 1; }
             if ((int)rx->cols != W->K || (int)rt->regs[in->o[0]].cols != W->M) { err = 3; break; }
-            vz_matmul(W, (const float *)B[in->o[1]] + (size_t)r0 * W->K, n, B[in->o[0]]);
+            if (rt->backend == VZ_BK_FPGA && rt->fdev && W->dtype == VZ_DT_Q4) {
+                /* H1.6: one device QMV per row; any device error -> this row on the CPU reference (fallback) */
+                for (int t = 0; t < n; t++) {
+                    const float *xt = (const float *)B[in->o[1]] + (size_t)(r0 + t) * W->K;
+                    float *yt = (float *)B[in->o[0]] + (size_t)t * W->M;
+                    const int frc = vz_fdev_qmv(rt->fdev, W, xt, yt, rt->fpga_timeout_ms);
+                    if (frc == 0) rt->fpga_rows++;
+                    else { vz_matmul(W, xt, 1, yt); if (frc == VZ_FDEV_EUNSUP) rt->fpga_cpu++; else rt->fpga_fallback++; }
+                }
+            } else
+                vz_matmul(W, (const float *)B[in->o[1]] + (size_t)r0 * W->K, n, B[in->o[0]]);
             break;
         }
         case VOP_MAP: {
@@ -880,6 +901,13 @@ int vz_rt_get(vz_rt *rt, int reg, void *out, int *rows, int *cols) {
 }
 
 void vz_rt_stats(const vz_rt *rt, double out[32]) { memcpy(out, rt->st, sizeof rt->st); }
+
+int vz_rt_fpga_stats(const vz_rt *rt, uint64_t out[3], int timeout_ms) {
+    if (!rt) return -1;
+    if (out) { out[0] = rt->fpga_rows; out[1] = rt->fpga_fallback; out[2] = rt->fpga_cpu; }
+    if (timeout_ms > 0) ((vz_rt *)rt)->fpga_timeout_ms = timeout_ms;
+    return 0;
+}
 void vz_rt_reset_stats(vz_rt *rt) {
     const double regb = rt->st[16], kvb = rt->st[17];
     memset(rt->st, 0, sizeof rt->st);

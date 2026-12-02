@@ -109,6 +109,23 @@ def lib():
             L.vz_rt_trace_enable.argtypes = [C.c_void_p, C.c_int]
             L.vz_rt_trace_read.argtypes = [C.c_void_p, C.c_void_p, C.c_int]
             L.vz_rt_backend_info.argtypes = [C.c_int, C.c_char_p, C.c_int, C.POINTER(C.c_uint32), C.POINTER(C.c_int)]
+        if hasattr(L, "vz_fdev_open"):                   # H1.6 FPGA device layer (real driver: none; MOCK model)
+            L.vz_fdev_open.restype = C.c_void_p
+            L.vz_fdev_open.argtypes = [C.c_char_p]
+            L.vz_fdev_close.argtypes = [C.c_void_p]
+            L.vz_fdev_last_error.restype = C.c_char_p
+            L.vz_fdev_error.restype = C.c_char_p
+            L.vz_fdev_error.argtypes = [C.c_void_p]
+            L.vz_fdev_discover.argtypes = [C.c_char_p, C.c_int]
+            L.vz_fdev_caps_get.argtypes = [C.c_void_p, C.c_void_p]
+            L.vz_fdev_stats_get.argtypes = [C.c_void_p, C.c_void_p]
+            L.vz_fdev_load.argtypes = [C.c_void_p, C.c_int, C.c_int, C.c_uint32, C.c_void_p, C.c_int]
+            L.vz_fdev_submit.argtypes = [C.c_void_p, C.c_uint32, C.c_uint32, C.c_uint32]
+            L.vz_fdev_wait.argtypes = [C.c_void_p, C.c_int, C.POINTER(C.c_uint32), C.POINTER(C.c_uint32)]
+            L.vz_fdev_readback.argtypes = [C.c_void_p, C.c_uint32, C.c_uint32, C.c_void_p]
+            L.vz_fdev_qmv.argtypes = [C.c_void_p, C.c_void_p, C.c_void_p, C.c_void_p, C.c_int]
+            L.vz_fpga_qmv_ref.argtypes = [C.c_void_p, C.c_void_p, C.c_void_p]
+            L.vz_rt_fpga_stats.argtypes = [C.c_void_p, C.POINTER(C.c_uint64), C.c_int]
         L.vz_llm_verify_resident.argtypes = [C.c_void_p]
         L.vz_llm_layer_stats.argtypes = [C.c_void_p] + [C.POINTER(C.c_double)] * 4
         L.vz_llm_layer_bytes.restype = C.c_uint64
@@ -358,9 +375,11 @@ class Runtime:
         spec.loader.exec_module(mod)
         self.prog = mod.read(vzx)
 
-    def set_backend(self, backend="cpu", ndp=None, par=True):
+    def set_backend(self, backend="cpu", ndp=None, par=True, fdev=None):
+        """fpga: needs fdev (FpgaDevice); without one it is refused (no FPGA on this machine)."""
         code = {"cpu": 0, "ndp": 1, "fpga": 2}[backend]
-        rc = self.L.vz_rt_set_backend(self.ptr, code, ndp.ptr if ndp else None, int(par))
+        dev = fdev if backend == "fpga" else ndp
+        rc = self.L.vz_rt_set_backend(self.ptr, code, dev.ptr if dev else None, int(par))
         if rc:
             raise RuntimeError(f"vz_rt_set_backend failed ({rc}): " + self.L.vz_rt_error(self.ptr).decode())
 
@@ -377,6 +396,13 @@ class Runtime:
         out = np.zeros(n, dtype=self.TRACE_DTYPE)
         self.L.vz_rt_trace_read(self.ptr, out.ctypes.data, n)
         return np.sort(out, order="seq")
+
+    def fpga_stats(self, timeout_ms=0):
+        """(VQMV rows on the FPGA device, rows that fell back to the CPU after a device error, rows not offloadable);
+        timeout_ms > 0 sets the device timeout"""
+        out = (C.c_uint64 * 3)()
+        self.L.vz_rt_fpga_stats(self.ptr, out, int(timeout_ms))
+        return int(out[0]), int(out[1]), int(out[2])
 
     @staticmethod
     def backend_info(backend):
@@ -497,3 +523,48 @@ def rss_mb():
     with open("/proc/self/status") as f:
         d = dict(line.split(":", 1) for line in f)
     return int(d["VmRSS"].split()[0]) / 1024, int(d["VmHWM"].split()[0]) / 1024
+
+
+class FdevCaps(C.Structure):
+    _fields_ = [("lanes", C.c_uint32), ("bank_words", C.c_uint32), ("act_groups", C.c_uint32),
+                ("out_words", C.c_uint32), ("epi", C.c_uint32), ("is_mock", C.c_uint32), ("name", C.c_char * 64)]
+
+
+class FdevStats(C.Structure):
+    _fields_ = [(n, C.c_uint64) for n in ("loads", "load_bytes", "submits", "readback_words", "device_cycles",
+                                          "qmv_calls", "qmv_chunks", "timeouts", "tile_errors", "lost")]
+
+
+class FpgaDevice:
+    """H1.6 FPGA device (src/vz_fpga.h). spec "mock[:...]" opens the SOFTWARE MODEL of the tile (not hardware);
+    any other spec is a real device path, which fails here (no board, no driver)."""
+
+    def __init__(self, spec="mock"):
+        self.L = lib()
+        self.ptr = self.L.vz_fdev_open(spec.encode())
+        if not self.ptr:
+            raise RuntimeError("vz_fdev_open: " + self.L.vz_fdev_last_error().decode())
+
+    @staticmethod
+    def discover():
+        buf = C.create_string_buffer(4096)
+        n = lib().vz_fdev_discover(buf, 4096)
+        return [x for x in buf.value.decode().split("\n") if x][:n]
+
+    def caps(self):
+        c = FdevCaps()
+        self.L.vz_fdev_caps_get(self.ptr, C.byref(c))
+        return {k: (getattr(c, k).decode() if k == "name" else int(getattr(c, k))) for k, _ in FdevCaps._fields_}
+
+    def stats(self):
+        st = FdevStats()
+        self.L.vz_fdev_stats_get(self.ptr, C.byref(st))
+        return {k: int(getattr(st, k)) for k, _ in FdevStats._fields_}
+
+    def error(self):
+        return self.L.vz_fdev_error(self.ptr).decode()
+
+    def close(self):
+        if self.ptr:
+            self.L.vz_fdev_close(self.ptr)
+            self.ptr = None

@@ -1,0 +1,103 @@
+{
+ "label": "MOCK DEVICE (software model of the tile), NOT hardware; device cycles = HDL-simulation formula",
+ "prompt_tokens": 8,
+ "new_tokens": 4,
+ "models": {
+  "qwen2.5-0.5b-q4": {
+   "device": "MOCK vz_axi_tile model (software, not hardware)",
+   "greedy_tokens_identical": true,
+   "tokens_fpga": [
+    6981,
+    1154,
+    569,
+    12
+   ],
+   "tokens_cpu": [
+    6981,
+    1154,
+    569,
+    12
+   ],
+   "logits_rel_l2_vs_cpu": [
+    0.026934444904327393,
+    0.039338041096925735,
+    0.03258630633354187,
+    0.04527347534894943,
+    0.06069809943437576
+   ],
+   "rows_offloaded": 1733,
+   "rows_fallback_after_device_error": 0,
+   "rows_not_offloadable": 288,
+   "device_load_bytes": 2093935536,
+   "device_load_bytes_per_step": 418787107.2,
+   "device_cycles": 14726532,
+   "device_cycles_per_decode_step_estimate": 2945306.4,
+   "tile_errors": 0,
+   "note": "weights are re-sent for every VQMV (no resident weights yet): load bytes are the host-link traffic this backend would need; resident weights (roadmap step 4) remove it"
+  },
+  "olmo-1b-q4mix": {
+   "device": "MOCK vz_axi_tile model (software, not hardware)",
+   "greedy_tokens_identical": true,
+   "tokens_fpga": [
+    187,
+    30,
+    6911,
+    378
+   ],
+   "tokens_cpu": [
+    187,
+    30,
+    6911,
+    378
+   ],
+   "logits_rel_l2_vs_cpu": [
+    0.029029088094830513,
+    0.015559537336230278,
+    0.03192931413650513,
+    0.013769146986305714,
+    0.01606753282248974
+   ],
+   "rows_offloaded": 768,
+   "rows_fallback_after_device_error": 0,
+   "rows_not_offloadable": 0,
+   "device_load_bytes": 3172663296,
+   "device_load_bytes_per_step": 634532659.2,
+   "device_cycles": 22837248,
+   "device_cycles_per_decode_step_estimate": 4567449.6,
+   "tile_errors": 0,
+   "note": "weights are re-sent for every VQMV (no resident weights yet): load bytes are the host-link traffic this backend would need; resident weights (roadmap step 4) remove it"
+  },
+  "olmoe-1b-7b-q4": {
+   "device": "MOCK vz_axi_tile model (software, not hardware)",
+   "greedy_tokens_identical": true,
+   "tokens_fpga": [
+    187,
+    30,
+    426,
+    426
+   ],
+   "tokens_cpu": [
+    187,
+    30,
+    426,
+    426
+   ],
+   "logits_rel_l2_vs_cpu": [
+    0.02153571881353855,
+    0.033611323684453964,
+    0.00928930751979351,
+    0.01197323203086853,
+    0.01870609261095524
+   ],
+   "rows_offloaded": 5376,
+   "rows_fallback_after_device_error": 0,
+   "rows_not_offloadable": 0,
+   "device_load_bytes": 7258374144,
+   "device_load_bytes_per_step": 1451674828.8,
+   "device_cycles": 51904512,
+   "device_cycles_per_decode_step_estimate": 10380902.4,
+   "tile_errors": 0,
+   "note": "weights are re-sent for every VQMV (no resident weights yet): load bytes are the host-link traffic this backend would need; resident weights (roadmap step 4) remove it"
+  }
+ }
+}
