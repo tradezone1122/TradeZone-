@@ -1,0 +1,95 @@
+{
+ "label": "SIMULATED",
+ "program": "olmoe decode (16 steps) and prefill (64)",
+ "correct_vs_engine": true,
+ "presets": {
+  "fpga_hbm_32t": {
+   "1": {
+    "decode_ms_per_token": 2.775864580741376,
+    "prefill_ms_per_token": 1.513272954585394,
+    "idle_tile_share": 0.19383103608811092,
+    "mac_utilization": 0.3470005969849613,
+    "bank_bw_utilization": 0.564318274738294
+   },
+   "2": {
+    "decode_ms_per_token": 3.084504324039074,
+    "prefill_ms_per_token": 1.5782794579445445,
+    "idle_tile_share": 0.27449741095333374,
+    "mac_utilization": 0.3122792401877225,
+    "bank_bw_utilization": 0.5078518123326409
+   },
+   "4": {
+    "decode_ms_per_token": 3.7088059715112043,
+    "prefill_ms_per_token": 1.72903497180275,
+    "idle_tile_share": 0.39662093670967735,
+    "mac_utilization": 0.2597134156021073,
+    "bank_bw_utilization": 0.42236534430320466
+   },
+   "8": {
+    "decode_ms_per_token": 4.744685291300998,
+    "prefill_ms_per_token": 2.0268156298195366,
+    "idle_tile_share": 0.528353149761304,
+    "mac_utilization": 0.20301170837034563,
+    "bank_bw_utilization": 0.3301527951670706
+   },
+   "16": {
+    "decode_ms_per_token": 6.568500874651561,
+    "prefill_ms_per_token": 2.6064972460042957,
+    "idle_tile_share": 0.659311018492527,
+    "mac_utilization": 0.1466433034033451,
+    "bank_bw_utilization": 0.23848228705521912
+   },
+   "32": {
+    "decode_ms_per_token": 9.332439190110486,
+    "prefill_ms_per_token": 3.673991894700497,
+    "idle_tile_share": 0.7602110415691343,
+    "mac_utilization": 0.1032127450331946,
+    "bank_bw_utilization": 0.1678522709015976
+   }
+  },
+  "void_pim_128t": {
+   "1": {
+    "decode_ms_per_token": 0.2838885050464051,
+    "prefill_ms_per_token": 0.11503872417724594,
+    "idle_tile_share": 0.2240439606246415,
+    "mac_utilization": 0.25447314250427694,
+    "bank_bw_utilization": 0.6207648315002868
+   },
+   "2": {
+    "decode_ms_per_token": 0.31179790113883304,
+    "prefill_ms_per_token": 0.11819309471678814,
+    "idle_tile_share": 0.29350069645942045,
+    "mac_utilization": 0.23169495284008693,
+    "bank_bw_utilization": 0.5651994428324636
+   },
+   "4": {
+    "decode_ms_per_token": 0.3721492560701152,
+    "prefill_ms_per_token": 0.12759377868527397,
+    "idle_tile_share": 0.4080735177971255,
+    "mac_utilization": 0.1941210383244436,
+    "bank_bw_utilization": 0.4735411857622996
+   },
+   "8": {
+    "decode_ms_per_token": 0.4735356980138416,
+    "prefill_ms_per_token": 0.14688628221678815,
+    "idle_tile_share": 0.5348080389209411,
+    "mac_utilization": 0.15255872007750584,
+    "bank_bw_utilization": 0.37215356886324713
+   },
+   "16": {
+    "decode_ms_per_token": 0.6527370492527221,
+    "prefill_ms_per_token": 0.1847509922394845,
+    "idle_tile_share": 0.6625210714602603,
+    "mac_utilization": 0.11067550108072668,
+    "bank_bw_utilization": 0.2699831428317918
+   },
+   "32": {
+    "decode_ms_per_token": 0.9245182292638496,
+    "prefill_ms_per_token": 0.2545396728417885,
+    "idle_tile_share": 0.7617299550973672,
+    "mac_utilization": 0.07814015744992168,
+    "bank_bw_utilization": 0.19061603592210624
+   }
+  }
+ }
+}

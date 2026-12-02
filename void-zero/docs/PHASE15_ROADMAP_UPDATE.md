@@ -15,4 +15,4 @@ synthetic fixtures + classified regression (139 PASS).
 | 5 | NVIDIA runs with `tools/vz_nvidia_bench.py` (+ GGUF files for OLMo and Qwen with matching tokenizers) | NVIDIA GPU machine | preflight READY; ≥5 warm runs; energy |
 | 6 | VOID hardware vs NVIDIA, levels 1–5 | steps 3 and 5 | docs/14 rules |
 | 7 | 5 TB external SSD acceptance | the physical SSD + path approval | docs/10C list |
-| 8 | Software: AMX-INT8 kernels (this CPU has `amx_int8`), better 4-bit format (quality gap vs GGUF q4_0), expert-group placement for MoE utilisation (simulated 66% idle tiles) | none | ppl and tok/s with the reproducibility protocol |
+| 8 | Software: ~~AMX-INT8 kernels~~ (DONE phase 16, opt-in), better 4-bit format (quality gap vs GGUF q4_0; still open), ~~expert placement~~ (DONE phase 16, simulated: stripe experts over all tiles) | none | ppl and tok/s with the reproducibility protocol |

@@ -85,6 +85,16 @@ class TestVoidSim(unittest.TestCase):
         emb = int(tr[tr["op"] == vz_lib.Runtime.OPS.index("EMB")]["w_bytes"].sum())
         self.assertEqual(a["weight_bytes_dma"], emb)                 # only embedding rows are fetched; matrices resident
 
+    def test_striped_expert_placement_reduces_idle_tiles(self):
+        ids = np.load("/home/user/models/data/olmoe_code_eval.npy")[:24].tolist()
+        _, _, tr, _ = self.trace_run(self.o, OLMOE, ids, decode=2)
+        base = PRESETS["void_pim_128t"]
+        grouped = Sim(base).run(tr)
+        striped = Sim(dataclasses.replace(base, expert_groups=1)).run(tr)
+        self.assertLess(striped["cycles"], grouped["cycles"])
+        self.assertLess(striped["idle_tile_cycles"] / (striped["cycles"] * base.tiles),
+                        grouped["idle_tile_cycles"] / (grouped["cycles"] * base.tiles))
+
     def test_backend_registry_and_fpga_refusal(self):
         self.assertTrue(vz_lib.Runtime.backend_info(0)["available"])
         f = vz_lib.Runtime.backend_info(2)

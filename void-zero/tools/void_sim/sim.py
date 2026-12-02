@@ -54,6 +54,7 @@ class Arch:
     sync_cycles: int                # per dispatch completion token
     kernel_efficiency: float = 1.0  # fraction of peak compute/bank rate reached (1.0 = ideal hardware)
     top_k: int = 8
+    expert_groups: int = 0          # 0: tiles // top_k (one group per active expert); 1: every expert striped over all tiles
     notes: str = ""
 
     def cycles_to_s(self, c):
@@ -82,7 +83,7 @@ PRESETS = {
 class Sim:
     def __init__(self, arch: Arch):
         self.a = arch
-        self.groups = max(1, arch.tiles // arch.top_k)          # number of expert groups
+        self.groups = arch.expert_groups or max(1, arch.tiles // arch.top_k)   # number of expert groups
         self.group_tiles = max(1, arch.tiles // self.groups)
         self.resident = {}                                       # weight key -> bool
         self.capacity = arch.bank_capacity_mb * 2**20 * arch.tiles

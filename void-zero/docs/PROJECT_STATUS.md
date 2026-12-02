@@ -30,10 +30,13 @@ model; nothing below is a measurement of VOID hardware (none exists).
 | FPGA platform verification | BLOCKED / UNVERIFIED (vendor sites unreachable) |
 | NVIDIA harness | COMPLETE preflight; measurements BLOCKED |
 | Benchmark reproducibility (manifests, ≥5 runs, statistics) | COMPLETE for new benchmarks; older results have no manifest |
+| AMX-INT8 prefill path (opt-in `VZ_AMX=1`) | COMPLETE (measured: prefill ×2.1–2.4 Qwen, +19–48% OLMoE; not bit-identical → not Exact Mode) |
+| Striped expert placement | SIMULATED (2.3× decode on the PIM preset vs fixed groups) |
+| Activation-aware 4-bit re-quantisation | NOT IMPLEMENTED (planned) |
 | Custom VOID processor | DESIGN / RESEARCH REQUIRED |
 
 ## Tests
-139 PASS, 0 FAIL, 0 SKIPPED (16 suites, `docs/TEST_RESULTS.md`); 5 hardware acceptance tests BLOCKED.
+143 PASS, 0 FAIL, 0 SKIPPED (17 suites, `docs/TEST_RESULTS.md`, after phase 16); 5 hardware acceptance tests BLOCKED.
 
 ## Failed / corrected claims (kept visible)
 - docs/10D "VOID prefill +20–35% vs engine" → under 5-run protocol within noise (docs/PHASE14).

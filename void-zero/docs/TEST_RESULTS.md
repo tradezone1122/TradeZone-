@@ -1,26 +1,27 @@
-# TEST RESULTS (2026-12-02T16:29:45)
+# TEST RESULTS (2026-12-02T16:49:06)
 
 Produced by `python3 tools/run_tests.py`. Errors are counted as FAIL; SKIPPED is never counted as PASS.
 
 | Suite | PASS | FAIL | SKIPPED | Time |
 |---|---|---|---|---|
-| test_external | 11 | 0 | 0 | 11 s |
-| test_ndp | 6 | 0 | 0 | 60 s |
-| test_nvidia_harness | 5 | 0 | 0 | 19 s |
-| test_storage_safety | 18 | 0 | 0 | 3 s |
-| test_void_dense | 6 | 0 | 0 | 77 s |
+| test_amx | 3 | 0 | 0 | 16 s |
+| test_external | 11 | 0 | 0 | 9 s |
+| test_ndp | 6 | 0 | 0 | 67 s |
+| test_nvidia_harness | 5 | 0 | 0 | 29 s |
+| test_storage_safety | 18 | 0 | 0 | 2 s |
+| test_void_dense | 6 | 0 | 0 | 59 s |
 | test_void_isa | 7 | 0 | 0 | 6 s |
-| test_void_kv | 5 | 0 | 0 | 22 s |
-| test_void_model | 5 | 0 | 0 | 55 s |
-| test_void_moe | 6 | 0 | 0 | 20 s |
-| test_void_parallel | 1 | 0 | 0 | 61 s |
-| test_void_prefetch | 5 | 0 | 0 | 53 s |
-| test_void_sim | 5 | 0 | 0 | 5 s |
-| test_void_stream | 9 | 0 | 0 | 70 s |
+| test_void_kv | 5 | 0 | 0 | 21 s |
+| test_void_model | 5 | 0 | 0 | 58 s |
+| test_void_moe | 6 | 0 | 0 | 26 s |
+| test_void_parallel | 1 | 0 | 0 | 63 s |
+| test_void_prefetch | 5 | 0 | 0 | 50 s |
+| test_void_sim | 6 | 0 | 0 | 10 s |
+| test_void_stream | 9 | 0 | 0 | 61 s |
 | test_void_tiny | 1 | 0 | 0 | 1 s |
-| test_voidc | 9 | 0 | 0 | 6 s |
-| test_vz | 40 | 0 | 0 | 17 s |
-| **Total** | **139** | **0** | **0** | |
+| test_voidc | 9 | 0 | 0 | 5 s |
+| test_vz | 40 | 0 | 0 | 9 s |
+| **Total** | **143** | **0** | **0** | |
 
 ## Not PASS
 - none
