@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """VOID ZERO — storage device benchmark suite (phase 8, part C).
 
-    python3 tools/vz_storage_bench.py --path /mnt/nvme/vz_bench.dat --size-gb 8 --label "Samsung 990 Pro NVMe" \
-        --kind nvme --out results/phase8/storage/<label>.json [--thermal-seconds 120] [--quick]
+    python3 tools/vz_storage_bench.py --target-dir /mnt/nvme --size-gb 8 --label "Samsung 990 Pro NVMe" \
+        --kind nvme --out results/phase8_1/storage/<label>.json [--thermal-seconds 120] [--quick] [--dry-run]
 
-Runs ON THE DEVICE THAT HOLDS --path (a test file of --size-gb is created there, filled with random data, and
-removed at the end unless --keep). Tests (each with O_DIRECT unless stated):
+SAFETY (phase 8.1): the tool writes ONLY inside a new private directory it creates under --target-dir
+(tools/vz_safe_io.py: O_EXCL file creation, manifest of created files, deletion limited to those files,
+free-space check, cleanup on exit/signals, `--dry-run`). It never opens an existing user file for writing
+and never deletes one. The old `--path FILE` option (which reused and then deleted an existing file) is
+refused. It does NOT drop the system page cache; test 7 evicts only its own file with posix_fadvise.
+
+Runs ON THE DEVICE THAT HOLDS --target-dir (a test file of --size-gb is created there, filled with random
+data, and removed at the end unless --keep). Tests (each with O_DIRECT unless stated):
   1 sequential read, 4 MiB blocks, 1 thread                       -> GB/s
   2 random read 4 KiB, queue depth 1 (1 thread)                    -> IOPS, latency p50/p95/p99/max
   3 small-block random reads 4/16/64/256 KiB at QD 1/4/16/32       -> GB/s, IOPS, latency percentiles
@@ -26,12 +32,16 @@ import json
 import mmap
 import os
 import random
-import shutil
 import subprocess
 import threading
 import time
 
 import numpy as np
+
+sys_path = os.path.dirname(os.path.abspath(__file__))
+import sys  # noqa: E402
+sys.path.insert(0, sys_path)
+import vz_safe_io  # noqa: E402
 
 KiB, MiB, GiB = 1 << 10, 1 << 20, 1 << 30
 
@@ -74,13 +84,13 @@ def temps():
     return out
 
 
-def make_file(path, size):
+def make_file(fo, size):
+    """fill an already-created (O_EXCL) workspace file object"""
     blk = os.urandom(16 * MiB)
-    with open(path, "wb") as f:
-        for _ in range(size // len(blk)):
-            f.write(blk[: len(blk) // 2] + os.urandom(len(blk) // 2))   # not compressible / not dedupable
-        f.flush()
-        os.fsync(f.fileno())
+    for _ in range(size // len(blk)):
+        fo.write(blk[: len(blk) // 2] + os.urandom(len(blk) // 2))   # not compressible / not dedupable
+    fo.flush()
+    os.fsync(fo.fileno())
 
 
 def read_test(path, block, qd, n_ops, direct=True, sequential=False, size=None, seed=1):
@@ -124,77 +134,101 @@ def read_test(path, block, qd, n_ops, direct=True, sequential=False, size=None, 
                 lat_ms={p: float(np.percentile(lat, p) * 1e3) for p in (50, 95, 99)} | {"max": float(lat.max() * 1e3)})
 
 
-def drop_file_cache(path):
-    try:
-        fd = os.open(path, os.O_RDONLY)
-        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
-        os.close(fd)
-        return True
-    except OSError:
-        return False
-
-
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--path", required=True)
+    ap.add_argument("--target-dir", help="directory on the device under test (a private sub-directory is created)")
+    ap.add_argument("--path", help=argparse.SUPPRESS)
     ap.add_argument("--size-gb", type=float, default=8)
+    ap.add_argument("--size-mb", type=int, default=0, help="test file size in MiB (overrides --size-gb; for tests)")
     ap.add_argument("--label", required=True)
     ap.add_argument("--kind", required=True, help="operator's description: nvme / sata-ssd / usb-ssd / hdd / virtual ...")
     ap.add_argument("--thermal-seconds", type=int, default=60)
     ap.add_argument("--quick", action="store_true")
-    ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--tiny", action="store_true", help="very few operations (safety tests only, numbers meaningless)")
+    ap.add_argument("--keep", action="store_true", help="keep the workspace and its test file (path printed)")
+    ap.add_argument("--dry-run", action="store_true", help="print every file operation, write nothing")
+    ap.add_argument("--allow-rootfs", action="store_true", help="allow a target on the root filesystem")
+    ap.add_argument("--expect-mount", help="refuse unless the target is on exactly this mount point")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    size = int(a.size_gb * GiB) // (16 * MiB) * 16 * MiB
-    free = shutil.disk_usage(os.path.dirname(os.path.abspath(a.path))).free
-    if not os.path.exists(a.path) and free < size + GiB:
-        raise SystemExit(f"not enough free space: need {size / GiB:.1f} GiB + 1 GiB margin, have {free / GiB:.1f} GiB")
-    res = dict(label=a.label, kind_reported_by_operator=a.kind, device=device_info(a.path), test_file_bytes=size,
-               started=time.strftime("%Y-%m-%dT%H:%M:%S"), tests={})
-    save = lambda: json.dump(res, open(a.out, "w"), indent=1)
-    if not os.path.exists(a.path) or os.path.getsize(a.path) < size:
+    if a.path:
+        raise SystemExit("--path is no longer accepted (it reused and deleted an existing file). "
+                         "Use --target-dir DIR: the tool creates its own private directory and files there.")
+    if not a.target_dir:
+        raise SystemExit("--target-dir is required")
+    size = (a.size_mb * MiB if a.size_mb else int(a.size_gb * GiB)) // (16 * MiB) * 16 * MiB
+    size = max(size, 16 * MiB)
+    if os.path.exists(a.out) and not a.dry_run:
+        raise SystemExit(f"{a.out} exists: results are never overwritten, choose another --out")
+    try:
+        ws = vz_safe_io.SafeWorkspace(a.target_dir, dry_run=a.dry_run, allow_rootfs=a.allow_rootfs,
+                                      expect_mount=a.expect_mount)
+        ws.check_space(size)
+    except vz_safe_io.SafetyError as e:
+        raise SystemExit(f"refused: {e}")
+    if a.dry_run:
+        ws.create("test.dat")
+        ws._op(f"write {size / GiB:.2f} GiB of random data to it, fsync, then only read it")
+        ws._op(f"write results to {a.out} (new file)")
+        ws.cleanup()
+        print(json.dumps(dict(dry_run=True, target=ws.info, operations=ws.ops), indent=1))
+        return
+    with ws:
+        if a.keep:
+            ws.closed = True                 # leaves the workspace; vz_safe_io --cleanup-stale removes it later
+            print(f"--keep: workspace {ws.path} will be left in place")
+        path = ws.file("test.dat")
+        res = dict(label=a.label, kind_reported_by_operator=a.kind, device=device_info(ws.path), target=ws.info,
+                   workspace=ws.path, test_file_bytes=size, started=time.strftime("%Y-%m-%dT%H:%M:%S"), tests={},
+                   system_page_cache_dropped=False)
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        save = lambda: json.dump(res, open(a.out, "w"), indent=1)
         t = time.perf_counter()
-        make_file(a.path, size)
+        with ws.create("test.dat") as fo:
+            make_file(fo, size)
+        ws.finish("test.dat")
         res["create_seconds"] = time.perf_counter() - t
-    q = 0.25 if a.quick else 1.0
+        run_tests(a, path, ws, res, save)
+
+
+def run_tests(a, path, ws, res, save):
+    q = 0.02 if a.tiny else 0.25 if a.quick else 1.0
     T = res["tests"]
-    T["1_sequential_4MiB_qd1"] = read_test(a.path, 4 * MiB, 1, int(512 * q), sequential=True)
+    T["1_sequential_4MiB_qd1"] = read_test(path, 4 * MiB, 1, int(512 * q), sequential=True)
     save()
-    T["2_random_4KiB_qd1"] = read_test(a.path, 4 * KiB, 1, int(4000 * q))
+    T["2_random_4KiB_qd1"] = read_test(path, 4 * KiB, 1, int(4000 * q))
     save()
-    T["3_small_blocks"] = [read_test(a.path, b * KiB, qd, int(2000 * q)) for b in (4, 16, 64, 256) for qd in (1, 4, 16, 32)]
+    T["3_small_blocks"] = [read_test(path, b * KiB, qd, int(2000 * q)) for b in (4, 16, 64, 256) for qd in (1, 4, 16, 32)]
     save()
-    T["4_large_blocks"] = [read_test(a.path, b * MiB, qd, int(max(64, 256 // b) * q)) for b in (1, 4, 16) for qd in (1, 4, 8)]
+    T["4_large_blocks"] = [read_test(path, b * MiB, qd, max(2, int(max(64, 256 // b) * q))) for b in (1, 4, 16) for qd in (1, 4, 8)]
     save()
-    T["5_concurrency_1MiB"] = [read_test(a.path, MiB, qd, int(512 * q)) for qd in (1, 2, 4, 8, 16, 32)]
+    T["5_concurrency_1MiB"] = [read_test(path, MiB, qd, int(512 * q)) for qd in (1, 2, 4, 8, 16, 32)]
     save()
     ex, dl = 3538944 // 4096 * 4096, 10 * MiB              # VOID ZERO: OLMoE-Q4 expert block / dense layer
-    T["6_void_zero_sizes"] = [read_test(a.path, b, qd, int(200 * q)) for b in (ex, dl) for qd in (1, 8)]
+    T["6_void_zero_sizes"] = [read_test(path, b, qd, int(200 * q)) for b in (ex, dl) for qd in (1, 8)]
     save()
-    drop_file_cache(a.path)
+    ws.drop_own_cache("test.dat")
     T["7_page_cache"] = dict(
-        direct=read_test(a.path, MiB, 4, int(400 * q), direct=True, seed=7),
-        buffered_cold=read_test(a.path, MiB, 4, int(400 * q), direct=False, seed=7),
-        buffered_warm=read_test(a.path, MiB, 4, int(400 * q), direct=False, seed=7),
-        cache_dropped_with_fadvise=drop_file_cache(a.path))
+        direct=read_test(path, MiB, 4, int(400 * q), direct=True, seed=7),
+        buffered_cold=read_test(path, MiB, 4, int(400 * q), direct=False, seed=7),
+        buffered_warm=read_test(path, MiB, 4, int(400 * q), direct=False, seed=7),
+        cache_dropped_with_fadvise=ws.drop_own_cache("test.dat"))
     save()
     per_s, tmp, t_end = [], [], time.time() + a.thermal_seconds
     while time.time() < t_end:
-        r = read_test(a.path, 4 * MiB, 4, 128, sequential=False, seed=int(time.time()))
+        r = read_test(path, 4 * MiB, 4, 128, sequential=False, seed=int(time.time()))
         per_s.append(r["GBps"])
         tmp.append(temps())
     T["8_sustained"] = dict(seconds=a.thermal_seconds, GBps_per_interval=per_s, temperatures=tmp,
-                            first_quarter_GBps=float(np.mean(per_s[: max(1, len(per_s) // 4)])),
-                            last_quarter_GBps=float(np.mean(per_s[-max(1, len(per_s) // 4):])))
+                            first_quarter_GBps=float(np.mean(per_s[: max(1, len(per_s) // 4)])) if per_s else None,
+                            last_quarter_GBps=float(np.mean(per_s[-max(1, len(per_s) // 4):])) if per_s else None)
     res["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     save()
-    if not a.keep:
-        os.remove(a.path)
     s = T
     print(f"{a.label}: seq {s['1_sequential_4MiB_qd1']['GBps']:.2f} GB/s | 4K QD1 {s['2_random_4KiB_qd1']['iops']:.0f} IOPS "
           f"p99 {s['2_random_4KiB_qd1']['lat_ms'][99]:.2f} ms | expert block QD8 "
-          f"{s['6_void_zero_sizes'][1]['GBps']:.2f} GB/s | sustained {s['8_sustained']['first_quarter_GBps']:.2f}"
-          f" -> {s['8_sustained']['last_quarter_GBps']:.2f} GB/s")
+          f"{s['6_void_zero_sizes'][1]['GBps']:.2f} GB/s | sustained {s['8_sustained']['first_quarter_GBps']}"
+          f" -> {s['8_sustained']['last_quarter_GBps']} GB/s")
 
 
 if __name__ == "__main__":

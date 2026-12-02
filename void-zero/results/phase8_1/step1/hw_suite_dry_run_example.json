@@ -1,0 +1,47 @@
+{
+ "dry_run": true,
+ "target": {
+  "target": "/home/user/vz_hwtest",
+  "mount": "/",
+  "source": "/dev/vda",
+  "fstype": "ext4"
+ },
+ "label": "virtual-disk",
+ "kind_reported_by_operator": "virtual",
+ "budgets": [
+  768,
+  1024
+ ],
+ "allow_drop_caches": false,
+ "plan": [
+  "results -> /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/ (new directory)",
+  "run /usr/local/bin/python3 /home/user/TradeZone-/void-zero/tools/vz_storage_bench.py --target-dir /home/user/vz_hwtest --label virtual-disk --kind virtual --thermal-seconds 120 --out /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/storage.json --size-mb 2048 --allow-rootfs --dry-run",
+  "  storage bench dry run: {  \"dry_run\": true,  \"target\": {   \"target\": \"/home/user/vz_hwtest\",   \"mount\": \"/\",   \"source\": \"/dev/vda\",   \"fstype\": \"ext4\"  },  \"operations\": [   \"mkdir /home/user/vz_hwtest/vz_bench_vm_6371_8f8e3c4b\",   \"check free space: need 2.00 GiB + margin 12.60 GiB, have 18.08 GiB\",   \"create /home/user/vz_hwtest/vz_bench_vm_6371_8f8e3c4b/test.dat (O_CREAT|O_EXCL|O_NOFOLLOW)\",   \"write 2.00 GiB of random data to it, fsync, then only read it\",   \"write results to /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/storage.json (new file)\",   \"cleanup /home/user/vz",
+  "run /usr/local/bin/python3 tools/vz_adaptive_bench.py --make-reference --vzm /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm --segments /home/user/models/data/olmoe_en_wiki_eval.npy /home/user/models/data/olmoe_code_eval.npy /home/user/models/data/olmoe_ar_wiki_eval.npy /home/user/models/data/olmoe_chat_eval.npy --out /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/reference.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_budget.py --vzm /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase7b/calibration_olmoe_q4.json --budget-mb 768 --policy baseline --out /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/phase7_policy_768MB.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_budget.py --vzm /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase7b/calibration_olmoe_q4.json --budget-mb 768 --policy planner --out /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/phase7b_planner_768MB.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_adaptive_bench.py --vzm /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase8/step3/calibration_mixed.json --budget-mb 768 --policy adaptive --segments /home/user/models/data/olmoe_en_wiki_eval.npy /home/user/models/data/olmoe_code_eval.npy /home/user/models/data/olmoe_ar_wiki_eval.npy /home/user/models/data/olmoe_chat_eval.npy --reference /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/reference.json --out /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/phase8_adaptive_768MB.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_budget.py --vzm /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase7b/calibration_olmoe_q4.json --budget-mb 1024 --policy baseline --out /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/phase7_policy_1024MB.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_budget.py --vzm /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase7b/calibration_olmoe_q4.json --budget-mb 1024 --policy planner --out /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/phase7b_planner_1024MB.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_adaptive_bench.py --vzm /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase8/step3/calibration_mixed.json --budget-mb 1024 --policy adaptive --segments /home/user/models/data/olmoe_en_wiki_eval.npy /home/user/models/data/olmoe_code_eval.npy /home/user/models/data/olmoe_ar_wiki_eval.npy /home/user/models/data/olmoe_chat_eval.npy --reference /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/reference.json --out /home/user/TradeZone-/void-zero/results/phase8_1/hardware/virtual-disk_20261202T112422Z/phase8_adaptive_1024MB.json",
+  "workspace: mkdir /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1",
+  "workspace: check free space: need 3.73 GiB + margin 12.60 GiB, have 18.08 GiB",
+  "workspace: copy /home/user/models/vzm/olmoe-1b-7b-q4.vzm -> /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm (3.73 GiB, source opened read-only)",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_6369_b1e738f1/model.vzm",
+  "source model unchanged: True"
+ ],
+ "steps": []
+}
+
+DRY RUN: nothing was written. Re-run with --execute --confirm-target /home/user/vz_hwtest
