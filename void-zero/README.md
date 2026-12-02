@@ -59,6 +59,14 @@
 - نموذج OLMoE-1B-7B كاملاً بـ VOID LANG: logits مطابقة بت-ببت للمحرك في كل خطوة، نفس perplexity والتوليد؛ خلفيات CPU و NDP (محاكاة).
 - لا عتاد جديد ولا مقارنة GPU (PENDING)؛ الطريق إلى FPGA محدد بمعايير قبول.
 
+## المرحلة 10 — توسيع المعمارية (انظر [10](docs/10-phase10-plan.md))
+
+- 10A: OLMo-1B و Qwen2.5-0.5B بـ VOID LANG، مطابقة بت-ببت (4 ملفات نماذج).
+- 10B: وقت تشغيل VOID فوق محرك البث والمخطط الموجودين (نفس حركة التخزين، مطابقة بت-ببت).
+- 10C: دعم SSD خارجي برمجياً (اكتشاف، فهرسة للقراءة فقط، تنفيذ من المكان، انقطاع/استئناف)؛ اختبار SSD حقيقي 5 TB **BLOCKED**.
+- 10D: توازي العمليات العنصرية: prefill أعلى من المحرك بـ ~20–35% على CPU، حتمي.
+- **الاستقلال عن GPU والتفوق على NVIDIA: BLOCKED** (لا عتاد VOID، لا GPU) — [13](docs/13-gpu-independence-report.md)، [14](docs/14-nvidia-benchmark-report.md).
+
 ## المستندات (حسب مراحل المشروع)
 
 | المرحلة | المستند |
@@ -74,6 +82,8 @@
 | 8.1 — سلامة أدوات العتاد، الحساب مقابل الحركة، النموذج الأولي قرب البيانات، FPGA/UPMEM | [docs/08_1-hardware-compute-prototype.md](docs/08_1-hardware-compute-prototype.md) |
 | 9 — دراسة GPU، تصميم VOID LANG/IR/ISA/COMPUTE ENGINE وخطته | [docs/09-void-lang-isa-compute-plan.md](docs/09-void-lang-isa-compute-plan.md) |
 | 9 — التقرير: اللغة والمترجم والتعليمات ووقت التشغيل منفّذة ومقاسة | [docs/09_1-void-lang-compute-report.md](docs/09_1-void-lang-compute-report.md) |
+| 10 — الخطة والحالة؛ 10A نماذج كثيفة؛ 10B دمج البث؛ 10C SSD خارجي؛ 10D التوازي | [10](docs/10-phase10-plan.md)، [10A](docs/10A-dense-model-report.md)، [10B](docs/10B-storage-integration-report.md)، [10C](docs/10C-external-ssd-report.md)، [10D](docs/10D-parallel-compute-report.md) |
+| 11–15 — محرك الحوسبة، FPGA، الاستقلال عن GPU، منهجية NVIDIA، المعالج المخصص | [11](docs/11-void-compute-engine-report.md)، [12](docs/12-fpga-hardware-report.md)، [13](docs/13-gpu-independence-report.md)، [14](docs/14-nvidia-benchmark-report.md)، [15](docs/15-custom-processor-architecture.md) |
 | المراجع | [docs/references.md](docs/references.md) |
 
 ## الكود
@@ -93,7 +103,7 @@ tools/vz_lib.py       ربط Python (ctypes) + المرمِّز
 tools/vz_validate*.py المقارنة مع PyTorch طبقة-بطبقة
 tools/vz_eval.py      perplexity + الأداء؛  tools/vz_moe_bench.py  قياس MoE تحت حد cgroup
 tools/vz_generate.py  التوليد من البداية للنهاية
-tests/test_vz.py      91 اختباراً آلياً (make ثم كل ملفات tests/test_*.py)
+tests/test_vz.py      113 اختباراً آلياً (make ثم كل ملفات tests/test_*.py؛ test_external يحتاج root)
 tools/vz_planner.py   VOID MEMORY RESIDENCY PLANNER؛ vz_profile.py المعايرة؛ vz_budget.py التشغيل تحت cgroup
 tools/vz_prefetch_study.py, vz_sweep_verify.py   الجلب المسبق و A4
 results/phase6b/, results/phase7/   المخرجات الخام

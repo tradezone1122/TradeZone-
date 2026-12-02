@@ -1,0 +1,9 @@
+{
+ "tool": "vz_nvidia_bench",
+ "host": "vm",
+ "cpu": "x86_64",
+ "python": "3.13.18",
+ "time": "2026-12-02T14:44:22",
+ "status": "BLOCKED",
+ "reason": "nvidia-smi not found: no NVIDIA driver / GPU on this machine"
+}
