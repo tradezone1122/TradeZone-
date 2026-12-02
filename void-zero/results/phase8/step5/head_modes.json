@@ -1,0 +1,80 @@
+{
+ "reference": {
+  "tok_s": 22.68574403810367,
+  "head_rows_per_token": 0.0,
+  "head_bytes_per_token": 0.0,
+  "global_mem_before_mb": 208.7890625,
+  "global_mem_after_mb": 208.7890625
+ },
+ "runs": [
+  {
+   "mode": 1,
+   "tok_s": 5.784383316130727,
+   "head_rows_per_token": 50304.0,
+   "head_bytes_per_token": 109461504.0,
+   "global_mem_before_mb": 208.7890625,
+   "global_mem_after_mb": 104.3984375,
+   "bit_identical_steps": 288
+  },
+  {
+   "mode": 2,
+   "tok_s": 4.621421891339742,
+   "head_rows_per_token": 50816.0,
+   "head_bytes_per_token": 106119168.0,
+   "global_mem_before_mb": 208.7890625,
+   "global_mem_after_mb": 114.7890625,
+   "hot": 2048,
+   "topk": 1,
+   "steps": 288,
+   "topk_indices_identical": 288,
+   "topk_values_identical": 288,
+   "approx_hot_only_argmax_correct": 0.7361111111111112,
+   "rows_fraction": 1.0101781170483461
+  },
+  {
+   "mode": 2,
+   "tok_s": 4.610050246012353,
+   "head_rows_per_token": 50816.0,
+   "head_bytes_per_token": 106119168.0,
+   "global_mem_before_mb": 208.7890625,
+   "global_mem_after_mb": 114.7890625,
+   "hot": 2048,
+   "topk": 40,
+   "steps": 288,
+   "topk_indices_identical": 288,
+   "topk_values_identical": 288,
+   "approx_hot_only_argmax_correct": 0.7361111111111112,
+   "rows_fraction": 1.0101781170483461
+  },
+  {
+   "mode": 2,
+   "tok_s": 5.273517419796003,
+   "head_rows_per_token": 50560.0,
+   "head_bytes_per_token": 92192768.0,
+   "global_mem_before_mb": 208.7890625,
+   "global_mem_after_mb": 127.5390625,
+   "hot": 8192,
+   "topk": 1,
+   "steps": 288,
+   "topk_indices_identical": 288,
+   "topk_values_identical": 288,
+   "approx_hot_only_argmax_correct": 0.8611111111111112,
+   "rows_fraction": 1.005089058524173
+  },
+  {
+   "mode": 2,
+   "tok_s": 5.735437939077628,
+   "head_rows_per_token": 50560.0,
+   "head_bytes_per_token": 92192768.0,
+   "global_mem_before_mb": 208.7890625,
+   "global_mem_after_mb": 127.5390625,
+   "hot": 8192,
+   "topk": 40,
+   "steps": 288,
+   "topk_indices_identical": 288,
+   "topk_values_identical": 288,
+   "approx_hot_only_argmax_correct": 0.8611111111111112,
+   "rows_fraction": 1.005089058524173
+  }
+ ]
+}
