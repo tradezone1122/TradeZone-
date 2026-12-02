@@ -4,7 +4,9 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
+#ifdef _OPENMP
 #include <omp.h>
+#endif
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -128,6 +130,7 @@ struct vz_llm {
     int *pf_job_slot, pf_jh, pf_jt, pf_jcap;       /* job ring buffer */
     pthread_t pf_th[8];
     pthread_mutex_t pfmu;
+    pthread_mutex_t stmu;   /* S8: byte / read counters shared with the I/O and prefetch workers; always taken last */
     pthread_cond_t pfcv, pfdone;
     int *pf_pred, *pf_npred;                       /* last prediction per layer [L][topn] */
     int *last_sel;                                 /* [L][K] selection of the last decoded token */
@@ -189,6 +192,9 @@ static int read_full(int fd, uint8_t *dst, size_t len, off_t off) {
 
 /* ------------------------------------------------------------------ streaming I/O (dense part) */
 
+#define ST_LOCK(m)   pthread_mutex_lock((pthread_mutex_t *)&(m)->stmu)
+#define ST_UNLOCK(m) pthread_mutex_unlock((pthread_mutex_t *)&(m)->stmu)
+
 static void *io_worker(void *p) {
     io_arg *a = p;
     struct vz_llm *m = a->m;
@@ -211,14 +217,18 @@ static void *io_worker(void *p) {
             if (read_full(m->fd_direct, m->slot[s] + o, n, (off_t)(m->lay_off[l] + o))) m->io_err = 1;
         }
         pthread_mutex_lock(&m->mu);
+        ST_LOCK(m);
         m->st[S_BYTES] += (double)(to - from);
         m->ld_bytes[l] += (double)(to - from);
         m->st[S_DENSE_BYTES] += (double)(to - from);
+        ST_UNLOCK(m);
         if (++m->stripes[s] == m->nio) {
             m->stripes[s] = 0; m->ready[s] = g;
+            ST_LOCK(m);
             m->st[S_NLAYER] += 1;
             m->ld_reads[l] += 1;
             m->st[S_DENSE_MISS] += 1;
+            ST_UNLOCK(m);
             pthread_cond_broadcast(&m->cv);
         }
         pthread_mutex_unlock(&m->mu);
@@ -272,8 +282,10 @@ static int dense_load(vz_llm *m, int l) {
     const size_t len = m->lay_len[l];
     const int rc = layer_read_verified(m, l, m->dres[l]);
     if (rc) { big_free(m->dres[l]); m->dres[l] = NULL; return rc; }
+    ST_LOCK(m);
     m->ld_reads[l] += 1; m->ld_bytes[l] += (double)len; m->ld_load_s[l] += now() - t0;
     m->st[S_BYTES] += (double)len; m->st[S_DENSE_BYTES] += (double)len; m->st[S_DENSE_MISS] += 1;
+    ST_UNLOCK(m);
     m->st[S_MEM_DENSE] += (double)len;
     m->st[S_IOWAIT] += now() - t0;
     return 0;
@@ -297,8 +309,10 @@ static const uint8_t *acquire_layer(vz_llm *m, int l) {
         double t0 = now();
         if (layer_read_verified(m, l, m->bounce)) return NULL;
         m->st[S_IOWAIT] += now() - t0;
+        ST_LOCK(m);
         m->st[S_BYTES] += (double)m->lay_len[l]; m->st[S_DENSE_BYTES] += (double)m->lay_len[l];
         m->ld_reads[l] += 1; m->ld_bytes[l] += (double)m->lay_len[l];
+        ST_UNLOCK(m);
         m->st[S_RECOVERIES] += 1;
         return m->bounce - m->lay_off[l];
     }
@@ -348,7 +362,9 @@ static uint8_t *load_region(vz_llm *m, uint64_t off, uint64_t len, uint8_t **own
     uint8_t *buf = big_alloc(e - a);
     read_full(m->fd_direct, buf, e - a, (off_t)a);
     *owner = buf;
+    ST_LOCK(m);
     m->st[S_BYTES] += (double)(e - a);
+    ST_UNLOCK(m);
     m->st[S_MEM_GLOBAL] += (double)(e - a);
     return buf + (off - a);
 }
@@ -377,6 +393,7 @@ static uint64_t pad64u(uint64_t n) { return (n + 63) / 64 * 64; }
 static uint64_t ent_need(const vzm_entry *e) {
     const uint64_t M = e->shape[0], K = e->ndim > 1 ? e->shape[1] : 0;
     if (e->dtype == VZ_DT_F32) return 4 * M * (K ? K : 1);
+    if (e->dtype == VZ_DT_MXFP4) return pad64u(M * K / 2) + M * (K / VZ_MX_BLOCK);
     const uint64_t nw = e->dtype == VZ_DT_Q4 ? M * K / 2 : M * K, G = K / VZ_GROUP;
     return pad64u(nw) + pad64u(M * G * 2) + M * G * 2;   /* last array need not be padded */
 }
@@ -403,7 +420,7 @@ static const char *validate_entries(const vz_llm *m, uint64_t fsize) {
     for (uint32_t i = 0; i < m->h.n_tensors; i++) {
         const vzm_entry *e = &m->ents[i];
         if (!memchr(e->name, 0, sizeof e->name)) return "tensor name not terminated";
-        if (e->dtype > VZ_DT_Q4 || e->ndim < 1 || e->ndim > 2) return "tensor dtype / rank";
+        if (e->dtype > VZ_DT_MXFP4 || e->ndim < 1 || e->ndim > 2) return "tensor dtype / rank";
         if (e->shape[0] == 0 || e->shape[0] > (1u << 24) || (e->ndim > 1 && (e->shape[1] == 0 || e->shape[1] > (1u << 24)))) return "tensor shape";
         if (e->dtype != VZ_DT_F32 && (e->ndim != 2 || e->shape[1] % VZ_GROUP)) return "quantised tensor shape";
         if (e->offset < m->h.data_offset || e->offset % 64 || e->nbytes > fsize || e->offset > fsize - e->nbytes) return "tensor data outside the file";
@@ -438,6 +455,7 @@ static const char *validate_roles(const vz_llm *m) {
         }
     }
     if (!shape_is(m, m->t_embd, h->vocab, d, 0) || !shape_is(m, m->t_head, h->vocab, d, 0) || !shape_is(m, m->t_norm, d, 0, 1)) return "embedding / head shape";
+    if (m->ents[m->t_embd].dtype == VZ_DT_MXFP4 || m->ents[m->t_head].dtype == VZ_DT_MXFP4) return "MXFP4 embedding / head (unsupported)";
     return NULL;
 }
 
@@ -445,6 +463,7 @@ static void fail(vz_llm *m, const char *msg) { fprintf(stderr, "vz_llm: %s\n", m
 
 vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, int ring, int lazy) {
     vz_llm *m = calloc(1, sizeof *m);
+    pthread_mutex_init(&m->stmu, NULL);
     m->mode = mode; m->max_seq = max_seq; m->fd_direct = -1; m->expert_par = getenv("VZ_EXPERT_PAR") ? atoi(getenv("VZ_EXPERT_PAR")) : 1;
     m->fd = open(path, O_RDONLY);
     if (m->fd < 0) { perror("vz_llm open"); free(m); return NULL; }
@@ -737,6 +756,7 @@ int vz_llm_set_plan(vz_llm *m, const int *dense_resident, const int *expert_slot
 
 int vz_llm_monitor(const vz_llm *m, double *layer /* [L][8] */, double *global /* [8] */) {
     const int L = (int)m->h.n_layers;
+    ST_LOCK(m);
     for (int l = 0; l < L && layer; l++) {
         double *o = layer + (size_t)l * 8;
         o[0] = m->le_hits ? m->le_hits[l] : 0;   o[1] = m->le_miss ? m->le_miss[l] : 0;
@@ -745,6 +765,7 @@ int vz_llm_monitor(const vz_llm *m, double *layer /* [L][8] */, double *global /
         o[6] = m->ld_load_s ? m->ld_load_s[l] : 0;
         o[7] = (m->pl_lo && m->E) ? m->pl_hi[l] - m->pl_lo[l] : 0;
     }
+    ST_UNLOCK(m);
     if (global) {
         global[0] = m->rd_lat_sum; global[1] = m->rd_n; global[2] = m->rd_lat_max;
         global[3] = m->kv_used; global[4] = 2.0 * m->h.n_layers * (double)kv_pos_bytes(m);
@@ -850,12 +871,14 @@ int vz_llm_verify_resident(vz_llm *m) {
 
 void vz_llm_layer_stats(const vz_llm *m, double *dense_reads, double *dense_bytes, double *exp_reads, double *exp_bytes) {
     const int L = (int)m->h.n_layers;
+    ST_LOCK(m);
     for (int l = 0; l < L; l++) {
         if (dense_reads) dense_reads[l] = m->ld_reads ? m->ld_reads[l] : 0;
         if (dense_bytes) dense_bytes[l] = m->ld_bytes ? m->ld_bytes[l] : 0;
         if (exp_reads) exp_reads[l] = m->le_reads ? m->le_reads[l] : 0;
         if (exp_bytes) exp_bytes[l] = m->le_bytes ? m->le_bytes[l] : 0;
     }
+    ST_UNLOCK(m);
 }
 
 uint64_t vz_llm_layer_bytes(const vz_llm *m, int layer, uint64_t *expert_bytes) {
@@ -1043,7 +1066,10 @@ int vz_llm_expert_tensors(const vz_llm *m, int l, int e, const uint8_t *buf, int
     }
     return 0;
 }
-void vz_llm_stats(const vz_llm *m, double out[VZ_NSTATS]) { memcpy(out, m->st, sizeof m->st); out[S_IO_RETRIES] = (double)g_io_retries; }
+void vz_llm_stats(const vz_llm *m, double out[VZ_NSTATS]) {
+    ST_LOCK(m); memcpy(out, m->st, sizeof m->st); ST_UNLOCK(m);
+    out[S_IO_RETRIES] = (double)g_io_retries;
+}
 void vz_llm_reset_stats(vz_llm *m) {
     double keep[VZ_NSTATS];
     memcpy(keep, m->st, sizeof keep);
@@ -1181,9 +1207,11 @@ static int experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8_
     }
     for (int j = 0; j < nmiss; j++) {
         const double b = (double)m->ex_len[(size_t)l * E + ids[miss[j]]];
+        ST_LOCK(m);
         m->st[S_EXP_BYTES] += b;
         m->st[S_BYTES] += b;
         m->le_bytes[l] += b; m->le_reads[l] += 1;
+        ST_UNLOCK(m);
     }
     const double dt = now() - t0;
     m->le_load_s[l] += dt;
@@ -1344,7 +1372,9 @@ static void read_small(vz_llm *m, uint8_t *win, uint64_t off, size_t n, void *ds
     const uint64_t a = off / ALIGN * ALIGN, e = up4k(off + n);
     read_full(m->fd_direct, win, e - a, (off_t)a);
     memcpy(dst, win + (off - a), n);
+    ST_LOCK(m);
     m->st[S_BYTES] += (double)(e - a);
+    ST_UNLOCK(m);
     m->st[S_EMB_BYTES] += (double)(e - a);
 }
 
@@ -1359,7 +1389,7 @@ static void embd_row(vz_llm *m, int tok, float *out) {
     uint16_t sc[512], mn[512];
     if (rowb > sizeof codes || G > 512) { fprintf(stderr, "vz_llm: embedding row too large\n"); abort(); }
     read_small(m, win, e->offset + (uint64_t)tok * rowb, rowb, codes);
-    vz_tensor r = {e->dtype, 1, K, codes, NULL, NULL};
+    vz_tensor r = {e->dtype, 1, K, codes, NULL, NULL, NULL};
     if (e->dtype != VZ_DT_F32) {
         /* same layout as vz_tensor_from_blob: [codes M*rowb | pad64][scales f16 M*G | pad64][mins f16 M*G] */
         const uint64_t nw = (uint64_t)M * rowb, off_s = (nw + 63) & ~63ull;
@@ -1404,9 +1434,11 @@ static void *pf_worker(void *p) {
             pthread_mutex_unlock(&m->pfmu);
             continue;
         }
+        ST_LOCK(m);
         m->st[S_BYTES] += (double)m->ex_len[ke]; m->st[S_EXP_BYTES] += (double)m->ex_len[ke];
         m->st[S_PF_BYTES] += (double)m->ex_len[ke];
         m->le_bytes[key / m->E] += (double)m->ex_len[ke]; m->le_reads[key / m->E] += 1;
+        ST_UNLOCK(m);
         pthread_cond_broadcast(&m->pfdone);
         pthread_mutex_unlock(&m->pfmu);
     }
@@ -1556,7 +1588,8 @@ static int head_read_rows(vz_llm *m, int r0, int r1, vz_tensor *view) {
         if (read_full(m->fd_direct, dst, b - a, (off_t)a)) { snprintf(m->last_err, sizeof m->last_err, "I/O error reading LM head rows"); return -1; }
         ptr[i] = dst + (want[i][0] - a);
         dst += b - a;
-        m->head_bytes_read += (double)(b - a); m->st[S_BYTES] += (double)(b - a);
+        m->head_bytes_read += (double)(b - a);
+        ST_LOCK(m); m->st[S_BYTES] += (double)(b - a); ST_UNLOCK(m);
     }
     view->dtype = (int)e->dtype; view->M = n; view->K = K; view->w = ptr[0];
     view->scale = parts == 3 ? (const uint16_t *)ptr[1] : NULL; view->mins = parts == 3 ? (const uint16_t *)ptr[2] : NULL;

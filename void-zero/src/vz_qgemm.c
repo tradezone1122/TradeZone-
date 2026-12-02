@@ -19,9 +19,10 @@ static inline float h2f(uint16_t h) { return _cvtsh_ss(h); }
 static size_t pad64(size_t n) { return (n + 63) & ~(size_t)63; }
 
 int vz_tensor_from_blob(vz_tensor *t, int dtype, const uint8_t *blob, int M, int K) {
-    t->dtype = dtype; t->M = M; t->K = K; t->w = blob; t->scale = t->mins = NULL;
+    t->dtype = dtype; t->M = M; t->K = K; t->w = blob; t->scale = t->mins = NULL; t->e8 = NULL;
     if (dtype == VZ_DT_F32) return 0;
     if (K % VZ_GROUP) return -1;
+    if (dtype == VZ_DT_MXFP4) { t->e8 = blob + pad64((size_t)M * K / 2); return 0; }
     size_t nw = dtype == VZ_DT_Q4 ? (size_t)M * K / 2 : (size_t)M * K;
     size_t G = K / VZ_GROUP;
     t->scale = (const uint16_t *)(blob + pad64(nw));
@@ -29,9 +30,25 @@ int vz_tensor_from_blob(vz_tensor *t, int dtype, const uint8_t *blob, int M, int
     return 0;
 }
 
+/* E2M1 code -> value (sign, 2 exponent bits, 1 mantissa bit): 0, 0.5, 1, 1.5, 2, 3, 4, 6 and negatives */
+static const float vz_e2m1[16] = {0.f, .5f, 1.f, 1.5f, 2.f, 3.f, 4.f, 6.f, -0.f, -.5f, -1.f, -1.5f, -2.f, -3.f, -4.f, -6.f};
+
+/* exact: e2m1 * 2^(e-127) is one rounding-free multiply by a power of two (ldexpf; subnormal results kept) */
+static inline float mx_scale(uint8_t e) { return e == 255 ? NAN : ldexpf(1.f, (int)e - 127); }
+
 void vz_dequant_row(const vz_tensor *W, int row, float *out) {
     const int K = W->K;
     if (W->dtype == VZ_DT_F32) { memcpy(out, (const float *)W->w + (size_t)row * K, sizeof(float) * K); return; }
+    if (W->dtype == VZ_DT_MXFP4) {
+        const uint8_t *p = W->w + (size_t)row * K / 2, *e = W->e8 + (size_t)row * (K / VZ_MX_BLOCK);
+        for (int k = 0; k < K; k += 2) {
+            const uint8_t e8 = e[k / VZ_MX_BLOCK];
+            if (e8 == 255) { out[k] = out[k + 1] = NAN; continue; }
+            out[k] = ldexpf(vz_e2m1[p[k / 2] & 15], (int)e8 - 127);
+            out[k + 1] = ldexpf(vz_e2m1[p[k / 2] >> 4], (int)e8 - 127);
+        }
+        return;
+    }
     const int G = K / VZ_GROUP;
     for (int c = 0; c < G; c++) {
         float s = h2f(W->scale[(size_t)row * G + c]), m = h2f(W->mins[(size_t)row * G + c]);
@@ -285,7 +302,7 @@ void vz_act_group_norms(int dtype, const float *x, int K, float *out) {
     for (int g = 0; g < G; g++) {
         const float *v = x + (size_t)g * VZ_GROUP;
         double s2 = 0;
-        if (dtype == VZ_DT_F32) {
+        if (dtype == VZ_DT_F32 || dtype == VZ_DT_MXFP4) {   /* these kernels use the fp32 activation */
             for (int k = 0; k < VZ_GROUP; k++) s2 += (double)v[k] * v[k];
         } else {
             float mx = 0.f;
@@ -299,8 +316,43 @@ void vz_act_group_norms(int dtype, const float *x, int K, float *out) {
     }
 }
 
+/* S3: MXFP4 x fp32 activations (no activation quantisation). Per 32-element block: even / odd elements are looked up
+ * with one vpermps each from the E2M1 table, multiplied with the de-interleaved activations, the 16-lane block sum is
+ * scaled by 2^(e-127) (exact) and accumulated in 16 float lanes; one horizontal reduction per output. The same
+ * operations in the same order for every (row, token), so results do not depend on the batch size T. */
+static void matmul_mxfp4(const vz_tensor *W, const float *X, int T, float *Y) {
+    const int M = W->M, K = W->K, B = K / VZ_MX_BLOCK;
+    float *xd = aligned_alloc(64, sizeof(float) * ((size_t)T * K + 16));   /* per block: 16 even, then 16 odd */
+    for (int t = 0; t < T; t++)
+        for (int b = 0; b < B; b++)
+            for (int i = 0; i < 16; i++) {
+                xd[(size_t)t * K + 32 * b + i] = X[(size_t)t * K + 32 * b + 2 * i];
+                xd[(size_t)t * K + 32 * b + 16 + i] = X[(size_t)t * K + 32 * b + 2 * i + 1];
+            }
+    const __m512 lut = _mm512_loadu_ps(vz_e2m1);
+    const __m512i m15 = _mm512_set1_epi32(15);
+    #pragma omp parallel for schedule(static)
+    for (int r = 0; r < M; r++) {
+        const uint8_t *wr = W->w + (size_t)r * K / 2, *er = W->e8 + (size_t)r * B;
+        for (int t = 0; t < T; t++) {
+            const float *xt = xd + (size_t)t * K;
+            __m512 acc = _mm512_setzero_ps();
+            for (int b = 0; b < B; b++) {
+                const __m512i c = _mm512_cvtepu8_epi32(_mm_loadu_si128((const __m128i *)(wr + 16 * b)));
+                const __m512 we = _mm512_permutexvar_ps(_mm512_and_si512(c, m15), lut);
+                const __m512 wo = _mm512_permutexvar_ps(_mm512_srli_epi32(c, 4), lut);
+                const __m512 s = _mm512_fmadd_ps(wo, _mm512_loadu_ps(xt + 32 * b + 16), _mm512_mul_ps(we, _mm512_loadu_ps(xt + 32 * b)));
+                acc = _mm512_fmadd_ps(s, _mm512_set1_ps(mx_scale(er[b])), acc);
+            }
+            Y[(size_t)t * M + r] = _mm512_reduce_add_ps(acc);
+        }
+    }
+    free(xd);
+}
+
 void vz_matmul(const vz_tensor *W, const float *X, int T, float *Y) {
     if (W->dtype == VZ_DT_F32) matmul_f32(W, X, T, Y);
+    else if (W->dtype == VZ_DT_MXFP4) matmul_mxfp4(W, X, T, Y);
 #ifdef VZ_HAVE_AMX
     else if (T >= 16 && amx_enabled()) matmul_q_amx(W, X, T, Y);
 #endif

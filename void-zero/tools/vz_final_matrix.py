@@ -37,8 +37,11 @@ M = [
      "test_ndp, test_void_moe", "a real near-memory device"),
     ("Software stack", "Backend registry (capabilities, fallback, never reports hardware it does not have)", "COMPLETE",
      "vz_rt_backend_info; FPGA returns -2 with a reason", "test_void_sim", "—"),
-    ("Software stack", "Runtime FPGA backend (VZ_BK_FPGA)", "BLOCKED", "declared, refuses with a reason", "—",
-     "FPGA board + vendor tools"),
+    ("Software stack", "Runtime FPGA backend (VZ_BK_FPGA) (H1.6)", "PARTIAL",
+     "src/vz_fpga.c: device API (load/submit/wait/readback), VQMV offload, CPU fallback on error/timeout/loss; runs "
+     "ONLY against a MOCK software model of the tile (labelled MOCK, not hardware); Qwen/OLMo/OLMoE greedy tokens "
+     "identical, 0 fallbacks after injected faults", "test_fpga_backend",
+     "real driver + board (BLOCKED: FPGA board + vendor tools); resident weights"),
     # ---------------------------------------------------------------- compute engine
     ("Compute engine", "Q4G64 / Q8G64 / F32 kernels (AVX-512 VNNI), Exact Mode", "COMPLETE",
      "src/vz_qgemm.c, src/vz_llm.c; PyTorch logit checks (docs/06, 10A)", "test_vz, test_void_tiny", "—"),
@@ -46,8 +49,10 @@ M = [
      "VZ_EXPERT_PAR, docs/10D; results identical to serial", "test_void_parallel, test_void_moe", "—"),
     ("Compute engine", "AMX-INT8 prefill path (opt-in, approximate) — CPU feature, NOT VOID hardware", "COMPLETE",
      "docs/PHASE16", "test_amx", "—"),
-    ("Compute engine", "Multi-sequence batched decoding (several requests in one matmul)", "NOT IMPLEMENTED", "—", "—",
-     "KV-session-aware batched attention + per-row positions"),
+    ("Compute engine", "Multi-sequence batched decoding (several requests in one matmul) (S1)", "COMPLETE",
+     "vz_llm_forward_batch: logits bit-identical to each session alone (Qwen, OLMo, OLMoE); 8×32 tokens on this CPU: "
+     "batched 87–91 vs sequential 40 tok/s (Qwen), 31 vs 17 (OLMo), 26 vs 19 (OLMoE), results/s1/; ASan clean",
+     "test_serve", "batched prefill of several prompts; threads"),
     # ---------------------------------------------------------------- memory
     ("Memory", "Memory planner / adaptive residency / budget engine", "COMPLETE",
      "tools/vz_planner.py, vz_budget*.py, vz_adaptive.py; docs/07, 08", "test_vz, test_void_stream", "—"),
@@ -85,13 +90,22 @@ M = [
      "bit-exact on real OLMoE wq/wo, 1027 cycles for 1024 ideal; 10/10 error tests", "test_rtl", "HDL simulation only"),
     ("RTL", "On-tile fp32 epilogue (scales, mins, group reduction → one value per row) (final audit)", "COMPLETE",
      "bit-exact vs the specified order on random data and real OLMoE wq/wo (128/128 rows); vs engine rel. L2 1.8e-7 / 4.3e-7; 32× fewer result words",
-     "test_rtl", "fp32 units are combinational (no timing claim)"),
+     "test_rtl", "—"),
+    ("RTL", "Pipelined fp32 epilogue EPI = 2 (3-stage adder, row interleave, stall) (H1.1)", "COMPLETE",
+     "bit-exact on real OLMoE wq/wo (128/128) incl. 25% stall + mid-run reset; 19 124 adder vectors; longest register "
+     "path 32 cells vs 124 (Yosys, logic depth only)", "test_rtl", "timing only after P&R (BLOCKED)"),
+    ("RTL", "Board wrapper vz_axi_tile (AXI4-Lite registers, AXI4-Stream load/result, irq) (H1.3)", "COMPLETE",
+     "simulation with load gaps, result backpressure, HOLD, errors, W1C, reset: 23–24/24 checks + results bit-exact",
+     "test_rtl", "board top (PLL, PCIe DMA IP) needs the chosen board"),
+    ("RTL", "FPGA flow templates (constraints, Vivado / Quartus scripts) (H1.5)", "PARTIAL",
+     "fpga/: templates checked for consistency, never run", "test_fpga_flow", "vendor tools + board (BLOCKED)"),
     ("RTL", "IEEE fp32 mul/add (RNE, flush-to-zero), f16→f32, int→f32", "COMPLETE",
      "14 060 + 14 082 vectors bit-exact vs numpy (normal and full exponent range)", "test_rtl", "—"),
     ("RTL", "Ring NoC + network interface + 4-tile cluster", "COMPLETE",
      "bit-exact through the NoC on OLMoE expert 12 w_up / w_down", "test_rtl", "mesh NoC; multiple host ports"),
-    ("RTL", "Epilogue in the cluster path (NoC carries meta writes)", "NOT IMPLEMENTED", "tile_node ties wr_meta = 0", "—",
-     "packet type for scale/min writes"),
+    ("RTL", "Epilogue in the cluster path (NoC metadata packets 7/8) (H1.2)", "COMPLETE",
+     "cluster EPI = 2 on OLMoE exp.12 w_down: 96/96 bit-exact, 96 result packets instead of 1 536", "test_rtl",
+     "metadata costs one flit per (row, group): pack it"),
     ("RTL", "On-chip memory banks (SRAM, row-striped, conflict-free)", "COMPLETE", "inside the tile", "test_rtl", "—"),
     ("RTL", "External memory controller (HBM / DDR) and DMA engine", "NOT IMPLEMENTED", "host port stands in", "—", "—"),
     ("RTL", "Q8 / F32 lanes, vector unit (NORM, MAP, ROPE), attention unit, router", "NOT IMPLEMENTED",
@@ -114,8 +128,8 @@ M = [
      "NOT IMPLEMENTED", "—", "—", "adapters + VOID LANG programs"),
     # ---------------------------------------------------------------- scalability / serving
     ("Scalability", "Concurrent inference on one model (time-sliced, KV sessions)", "PARTIAL",
-     "tools/vz_serve.py: interleaved results identical to running alone; no throughput gain (no batching)", "test_serve",
-     "batched decoding; threads"),
+     "tools/vz_serve.py: interleaved and batched (S1) modes, both identical to running alone; batched mode measured "
+     "faster than sequential (results/s1/)", "test_serve", "threads; batched prefill"),
     ("Scalability", "Request scheduling + admission control (round robin, queue, context limit)", "PARTIAL",
      "tools/vz_serve.py", "test_serve", "priorities, deadlines, preemption"),
     ("Scalability", "Fault tolerance (device failure → CPU fallback, read retries, checksums)", "PARTIAL",

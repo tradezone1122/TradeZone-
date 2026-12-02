@@ -23,7 +23,11 @@
 #include <stdint.h>
 
 #define VZM1_MAGIC 0x4D315A56u /* "VZ1M" */
-enum { VZ_DT_F32 = 0, VZ_DT_Q8 = 1, VZ_DT_Q4 = 2 };
+enum { VZ_DT_F32 = 0, VZ_DT_Q8 = 1, VZ_DT_Q4 = 2, VZ_DT_MXFP4 = 3 };
+/* S3: MXFP4 (OCP Microscaling v1.0): blocks of VZ_MX_BLOCK FP4 E2M1 elements sharing one E8M0 scale 2^(e-127)
+ * (e = 255: NaN). Blob layout: codes u8[M][K/2] (element 2i = low nibble, 2i+1 = high nibble) | pad64 | e8 u8[M][K/32].
+ * Used for linear weights only (not for the token embedding or the LM head). */
+#define VZ_MX_BLOCK 32
 enum { VZ_MODE_RAM = 0, VZ_MODE_STREAM = 1 };
 enum { VZ_KV_F32 = 0, VZ_KV_Q8 = 1 };
 #define VZ_GROUP 64
@@ -60,6 +64,7 @@ typedef struct {
     const uint8_t *w;        /* F32: float[M*K]; Q8: u8[M*K]; Q4: u8[M*K/2] */
     const uint16_t *scale;   /* f16 [M][K/64] (quantised only) */
     const uint16_t *mins;    /* f16 [M][K/64] */
+    const uint8_t *e8;       /* MXFP4 only: E8M0 block scales [M][K/32] */
 } vz_tensor;
 
 typedef struct vz_llm vz_llm;

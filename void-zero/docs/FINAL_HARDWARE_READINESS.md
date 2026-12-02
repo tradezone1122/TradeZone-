@@ -26,26 +26,26 @@ Raw: `results/phase17/hdl/`, `results/final/hdl/`.
 | A complete Compute Tile? | The tile executes the 4-bit matrix-vector product end to end, now including scales, mins and group reduction (one fp32 per row). It does **not** execute Q8/F32 matrices, vector ops, attention or routing. | **PARTIAL** |
 | Working processing units? | QMV lanes + epilogue lanes, bit-exact on real OLMoE weights in HDL simulation | **COMPLETE** (for Q4 `VQMV`, simulation only) |
 | Memory controllers? | On-chip SRAM banks with a conflict-free layout and bounds checks: yes. External DRAM/HBM controller, DMA engine: **no** | **NOT IMPLEMENTED** (external) |
-| Interconnect? | Ring NoC + network interface + 4-tile cluster, bit-exact through the NoC. Mesh, multiple host ports, epilogue meta packets: no | **PARTIAL** |
+| Interconnect? | Ring NoC + network interface + 4-tile cluster, bit-exact through the NoC, incl. epilogue metadata packets (H1.2). Mesh, multiple host ports: no | **PARTIAL** |
 | Instruction execution? | The tile executes QMV **commands** (NOP / QMV / CLRERR) with error handling; **VZX programs are not decoded in hardware** (no sequencer) | **PARTIAL** |
 | Testbenches? | 5 self-checking testbenches, driven by real model data, in the regression | **COMPLETE** |
 | Synthesis-ready modules? | Every module synthesises with Yosys; lint clean with Verilator `-Wall` | **COMPLETE** (estimates only) |
-| FPGA-ready implementation? | No constraints file, no clocking/reset/IO plan for a board, no vendor-tool run, no timing closure; fp32 units are combinational in the accumulation path | **BLOCKED** (board + vendor tools) and **NOT IMPLEMENTED** (board integration) |
+| FPGA-ready implementation? | Pipelined epilogue (H1.1, register path 32 vs 124 cells — logic depth, not timing); generic AXI4-Lite/Stream wrapper `vz_axi_tile` (H1.3); constraint / Vivado / Quartus **templates** never run (H1.5); runtime backend code against a MOCK device (H1.6). No board top, no vendor-tool run, no timing closure | **BLOCKED** (board + vendor tools) |
 
 ## 3. Every missing hardware component
 | Missing | Why it matters | Status |
 |---|---|---|
-| Pipelined fp32 epilogue (timing) | combinational fp add in a feedback loop limits clock frequency | NOT IMPLEMENTED |
-| Epilogue through the NoC (meta packets in `vz_tile_node`) | the cluster still returns group results | NOT IMPLEMENTED |
+| Pipelined fp32 epilogue (timing) | combinational fp add in a feedback loop limits clock frequency | **DONE (H1.1)**, RTL simulation |
+| Epilogue through the NoC (meta packets in `vz_tile_node`) | the cluster still returns group results | **DONE (H1.2)**, RTL simulation |
 | Q8 / F32 matrix lanes; MXFP4 lane | Q8 heads/embeddings; Kimi K3.1 Pro uses MXFP4 | NOT IMPLEMENTED |
-| Batched (T > 1) mode | prefill and multi-request batching | NOT IMPLEMENTED |
+| Batched (T > 1) mode in RTL | prefill and multi-request batching (software batching S1 is done on the CPU) | NOT IMPLEMENTED |
 | Vector unit (RMSNorm/LayerNorm, SiLU·mul, add, RoPE, softmax) | ~2–4% of time but required on-device | NOT IMPLEMENTED |
 | Attention unit + KV banks | 1.7–2.4% of decode time today, grows with context | NOT IMPLEMENTED |
 | Router (top-k) unit | MoE | NOT IMPLEMENTED |
 | VZX sequencer / control core | run programs without host issue per command | NOT IMPLEMENTED |
 | External memory controller (HBM/DDR) + DMA engine | weights must stay resident near compute (cluster finding: host port = 25× compute time) | NOT IMPLEMENTED |
 | Mesh NoC, multiple host/DMA ports | scaling beyond a few tiles | NOT IMPLEMENTED |
-| Clocking, reset, IO, constraints for a board | FPGA bring-up | NOT IMPLEMENTED (needs a chosen board) |
+| Clocking, reset, IO, constraints for a board | FPGA bring-up | generic wrapper + templates done; board top needs a chosen board |
 | Place & route, timing closure, bitstream | FPGA | BLOCKED (board + vendor tools) |
 | Power model / measurement | energy per token | BLOCKED |
 | Formal verification, coverage closure | sign-off quality | NOT IMPLEMENTED |

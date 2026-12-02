@@ -1,0 +1,108 @@
+/home/user/TradeZone-/void-zero/tests/test_vz.py:151: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/qwen2/config.json' mode='w' encoding='utf-8'>
+  json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_import.py:498: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/qwen2/config.json' mode='r' encoding='utf-8'>
+  cfg = json.load(open(os.path.join(model_dir, "config.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] qwen2: 26 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/voidtiny_nii8zfrp/qwen2/qwen2-f32.vzm: 1.5 MB, weights=f32 (0.0s)
+/home/user/TradeZone-/void-zero/tests/test_void_tiny.py:41: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/qwen2.void' mode='r' encoding='utf-8'>
+  compile_source(open(os.path.join(ROOT, "lang", prog + ".void")).read(), out, entry=entry, model_override=vzm)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/qwen2/qwen2-f32.vzx.json' mode='w' encoding='utf-8'>
+  json.dump(meta, open(out + ".json", "w"), indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] qwen2: 26 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/voidtiny_nii8zfrp/qwen2/qwen2-q4.vzm: 0.2 MB, weights=q4g64 (0.2s)
+[import] quantisation error (rel RMS) over 15 matrices: mean=0.0826 max=0.0836 (blk.0.wk)
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/qwen2/qwen2-q4.vzx.json' mode='w' encoding='utf-8'>
+  json.dump(meta, open(out + ".json", "w"), indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tests/test_vz.py:186: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/olmoe/config.json' mode='w' encoding='utf-8'>
+  json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_import.py:498: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/olmoe/config.json' mode='r' encoding='utf-8'>
+  cfg = json.load(open(os.path.join(model_dir, "config.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/voidtiny_nii8zfrp/olmoe/olmoe-f32.vzm: 2.5 MB, weights=f32 (0.0s)
+/home/user/TradeZone-/void-zero/tests/test_void_tiny.py:41: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/olmoe.void' mode='r' encoding='utf-8'>
+  compile_source(open(os.path.join(ROOT, "lang", prog + ".void")).read(), out, entry=entry, model_override=vzm)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/olmoe/olmoe-f32.vzx.json' mode='w' encoding='utf-8'>
+  json.dump(meta, open(out + ".json", "w"), indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/voidtiny_nii8zfrp/olmoe/olmoe-q4.vzm: 0.5 MB, weights=q4g64 (0.3s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0825 max=0.0844 (blk.0.exp.5.w_down)
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/olmoe/olmoe-q4.vzx.json' mode='w' encoding='utf-8'>
+  json.dump(meta, open(out + ".json", "w"), indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tests/test_vz.py:269: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/olmo/config.json' mode='w' encoding='utf-8'>
+  json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_import.py:498: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/olmo/config.json' mode='r' encoding='utf-8'>
+  cfg = json.load(open(os.path.join(model_dir, "config.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] olmo: 16 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/voidtiny_nii8zfrp/olmo/olmo-f32.vzm: 1.7 MB, weights=f32 (0.0s)
+/home/user/TradeZone-/void-zero/tests/test_void_tiny.py:41: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/olmo.void' mode='r' encoding='utf-8'>
+  compile_source(open(os.path.join(ROOT, "lang", prog + ".void")).read(), out, entry=entry, model_override=vzm)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/olmo/olmo-f32.vzx.json' mode='w' encoding='utf-8'>
+  json.dump(meta, open(out + ".json", "w"), indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] olmo: 16 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/voidtiny_nii8zfrp/olmo/olmo-q4.vzm: 0.3 MB, weights=q4g64 (0.2s)
+[import] quantisation error (rel RMS) over 16 matrices: mean=0.0824 max=0.0830 (blk.0.w_up)
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidtiny_nii8zfrp/olmo/olmo-q4.vzx.json' mode='w' encoding='utf-8'>
+  json.dump(meta, open(out + ".json", "w"), indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_all_fixtures (__main__.TestVoidTiny.test_all_fixtures) ... /home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/qwen2/qwen2-f32.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/qwen2/qwen2-f32.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/qwen2/qwen2-q4.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/qwen2/qwen2-q4.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/olmoe/olmoe-f32.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/olmoe/olmoe-f32.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/olmoe/olmoe-q4.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/olmoe/olmoe-q4.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/olmo/olmo-f32.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/olmo/olmo-f32.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/olmo/olmo-q4.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidtiny_nii8zfrp/olmo/olmo-q4.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.383s
+
+OK

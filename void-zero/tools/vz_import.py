@@ -33,8 +33,9 @@ import numpy as np
 
 MAGIC = 0x4D315A56  # "VZ1M"
 VERSION = 1
-DT_F32, DT_Q8, DT_Q4 = 0, 1, 2
-DT_NAMES = {DT_F32: "f32", DT_Q8: "q8g64", DT_Q4: "q4g64"}
+DT_F32, DT_Q8, DT_Q4, DT_MXFP4 = 0, 1, 2, 3
+DT_NAMES = {DT_F32: "f32", DT_Q8: "q8g64", DT_Q4: "q4g64", DT_MXFP4: "mxfp4"}
+MX_BLOCK = 32
 GROUP = 64
 ENTRY = 192
 HDR_FMT = "<IIQQI" + "I" * 12 + "dd" + "I" * 4 + "I" * 5 + "If"   # see vz_llm.h: vzm_header
@@ -445,10 +446,69 @@ def quant_q8(w):
     return blob, deq
 
 
+# --------------------------------------------------------------------------- MXFP4 (S3)
+# OCP Microscaling (MX) v1.0: blocks of 32 FP4 E2M1 elements + one E8M0 scale 2^(e-127) (e = 255 -> NaN).
+E2M1 = np.array([0, .5, 1, 1.5, 2, 3, 4, 6, -0., -.5, -1, -1.5, -2, -3, -4, -6], dtype=np.float32)
+
+
+def quant_mxfp4(w):
+    """fp32 [M][K] -> (blob, dequantised fp32). Shared exponent = floor(log2(block amax)) - 2 (E2M1 emax), clamped to
+    [-127, 127]; elements rounded to the nearest E2M1 value (ties to the even code), saturating at +-6.
+    Blob: codes u8[M][K/2] (element 2i = low nibble) | pad64 | e8 u8[M][K/32] | pad64."""
+    w = np.asarray(w, dtype=np.float32)
+    M, K = w.shape
+    if K % MX_BLOCK:
+        raise ValueError(f"K={K} not a multiple of {MX_BLOCK}")
+    b = w.astype(np.float64).reshape(M, K // MX_BLOCK, MX_BLOCK)
+    amax = np.abs(b).max(axis=2)
+    with np.errstate(divide="ignore"):
+        se = np.where(amax > 0, np.floor(np.log2(np.where(amax > 0, amax, 1.0))) - 2, -127)
+    se = np.clip(se, -127, 127).astype(np.int32)
+    v = b / np.ldexp(1.0, se)[..., None]
+    mag = np.abs(E2M1[:8]).astype(np.float64)
+    d = np.abs(np.abs(v)[..., None] - mag)                      # distance to each magnitude 0..6
+    dmin = d.min(axis=-1, keepdims=True)
+    tie = d == dmin
+    even = tie & (np.arange(8) % 2 == 0)
+    code = np.where(even.any(-1), even.argmax(-1), tie.argmax(-1)).astype(np.uint8)
+    code |= ((v < 0) & (code > 0)).astype(np.uint8) << 3        # sign (no negative zero emitted)
+    code = code.reshape(M, K)
+    packed = (code[:, 0::2] | (code[:, 1::2] << 4)).astype(np.uint8)
+    e8 = (se + 127).astype(np.uint8)
+    blob = pad64(packed.tobytes()) + pad64(e8.tobytes())
+    return blob, dequant_mxfp4(blob, M, K)
+
+
+def dequant_mxfp4(blob, M, K):
+    """reference dequantisation (numpy, independent of the C kernel): e2m1[code] * 2^(e8 - 127), NaN for e8 = 255"""
+    nw = M * K // 2
+    p = np.frombuffer(blob, dtype=np.uint8, count=nw).reshape(M, K // 2)
+    e8 = np.frombuffer(blob, dtype=np.uint8, count=M * K // MX_BLOCK, offset=padn(nw)).reshape(M, K // MX_BLOCK)
+    code = np.empty((M, K), dtype=np.uint8)
+    code[:, 0::2], code[:, 1::2] = p & 15, p >> 4
+    sc = np.repeat(e8.astype(np.int32) - 127, MX_BLOCK, axis=1)
+    out = np.ldexp(E2M1[code], sc).astype(np.float32)
+    out[np.repeat(e8 == 255, MX_BLOCK, axis=1)] = np.nan
+    return out
+
+
+def mxfp4_from_blocks(blocks, scales):
+    """Repack checkpoint-style MXFP4 tensors (blocks u8 [M, K/32, 16], scales u8 [M, K/32], element 2i in the low
+    nibble, scale biased by 127 — the convention of the Hugging Face transformers gpt-oss converter) into a VZM blob
+    WITHOUT re-quantisation. Not verified against a real MXFP4 checkpoint here (none is available)."""
+    blocks, scales = np.asarray(blocks, dtype=np.uint8), np.asarray(scales, dtype=np.uint8)
+    M, B = scales.shape
+    if blocks.shape != (M, B, 16):
+        raise ValueError(f"blocks shape {blocks.shape} != {(M, B, 16)}")
+    return pad64(blocks.reshape(M, B * 16).tobytes()) + pad64(scales.tobytes())
+
+
 def dequant(blob, dt, shape):
     """Reconstruct float32 weights from VZM bytes (used by --verify)."""
     if dt == DT_F32:
         return np.frombuffer(blob, dtype="<f4", count=int(np.prod(shape))).reshape(shape)
+    if dt == DT_MXFP4:
+        return dequant_mxfp4(blob, *shape)
     M, K = shape
     G = K // GROUP
     nw = M * K // 2 if dt == DT_Q4 else M * K
@@ -518,19 +578,24 @@ def build(model_dir, out, wtype, verify, simulate=None, overrides=(), awq=None):
     print(f"[import] {mt}: {len(plan)} tensors, all present, shapes OK ({time.time() - t0:.1f}s)")
 
     import re
-    tmap = {"f32": DT_F32, "q8": DT_Q8, "q4": DT_Q4}
+    tmap = {"f32": DT_F32, "q8": DT_Q8, "q4": DT_Q4, "mxfp4": DT_MXFP4}
     dt_mat = tmap[wtype]
     rules = [(re.compile(p), tmap[t]) for p, t in overrides]
 
     def stored_type(vz, is_mat):
         if not is_mat or simulate:
             return DT_F32
-        return next((t for rx, t in rules if rx.fullmatch(vz)), dt_mat)
+        t = next((t for rx, t in rules if rx.fullmatch(vz)), dt_mat)
+        if t == DT_MXFP4 and vz in ("tok_embd", "lm_head"):
+            return DT_Q8                  # the engine keeps embedding / head in Q8G64 (MXFP4 is for linear weights)
+        return t
 
     def nbytes(dt, shape):
         if dt == DT_F32:
             return padn(4 * int(np.prod(shape)))
         M, K = shape
+        if dt == DT_MXFP4:
+            return padn(M * K // 2) + padn(M * K // MX_BLOCK)
         G = K // GROUP
         return padn(M * K // 2 if dt == DT_Q4 else M * K) + 2 * padn(M * G * 2)
 
@@ -567,6 +632,8 @@ def build(model_dir, out, wtype, verify, simulate=None, overrides=(), awq=None):
                 blob, deq = quant_q4_aw(w, awq(vz), awq.alpha(vz))
                 meta.setdefault("awq_tensors", 0)
                 meta["awq_tensors"] += 1
+            elif dt == DT_MXFP4:
+                blob, deq = quant_mxfp4(w)
             elif dt != DT_F32:
                 blob, deq = (quant_q4 if dt == DT_Q4 else quant_q8)(w)
             else:
@@ -653,7 +720,7 @@ def verify_file(path, model_dir):
                 bad += 1
         else:
             # exact reconstruction: re-quantise the source deterministically and compare bit-for-bit
-            _, expect = (quant_q4 if e["dtype"] == DT_Q4 else quant_q8)(w)
+            _, expect = {DT_Q4: quant_q4, DT_Q8: quant_q8, DT_MXFP4: quant_mxfp4}[e["dtype"]](w)
             if not np.array_equal(r, expect):
                 print(f"[verify] RECONSTRUCTION MISMATCH {e['name']}")
                 bad += 1
@@ -670,7 +737,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("model_dir")
     ap.add_argument("out")
-    ap.add_argument("--wtype", choices=["f32", "q8", "q4"], default="q4")
+    ap.add_argument("--wtype", choices=["f32", "q8", "q4", "mxfp4"], default="q4")
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--simulate", choices=["q8", "q4"], help="store dequantised weights as f32 (diagnostic)")
     ap.add_argument("--awq-stats", help="activation statistics (tools/vz_calib_awq.py): activation-aware Q4 scale/min choice")

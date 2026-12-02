@@ -33,7 +33,8 @@ print("@@RESULTS@@" + json.dumps(res))
 '''
 BLOCKED = [
     ("Real external SSD (~5 TB) acceptance test", "no physical external SSD attached", "docs/10C"),
-    ("FPGA backend (VZ_BK_FPGA) executing VQMV/VDSP", "no FPGA board; vendor specs UNVERIFIED", "docs/PHASE12"),
+    ("FPGA backend (VZ_BK_FPGA) on a REAL board (test_fpga_backend against hardware, measured cycles/row, H1.7)",
+     "no FPGA board / driver; only the MOCK software model runs here", "docs/H1_BOARD_REQUIREMENTS.md"),
     ("NVIDIA GPU benchmark (llama.cpp CUDA)", "no NVIDIA GPU/driver/CUDA", "docs/PHASE13"),
     ("VOID hardware vs NVIDIA comparison", "no VOID hardware", "docs/14"),
     ("Energy per token (RAPL / board sensors)", "no energy counters exposed in this VM", "docs/PHASE14"),

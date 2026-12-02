@@ -7,7 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef _OPENMP
 #include <omp.h>
+#endif
 #include "vz_rt.h"
 #include "vz_ndp.h"
 #include "vz_fpga.h"
@@ -384,6 +386,7 @@ int vz_rt_trace_read(vz_rt *rt, vz_trace_rec *out, int max) {
 
 static int64_t tensor_bytes(const vz_tensor *W) {
     const int64_t mk = (int64_t)W->M * (W->K ? W->K : 1), g = W->K ? (int64_t)W->M * (W->K / 64) : 0;
+    if (W->dtype == VZ_DT_MXFP4) return mk / 2 + (W->K ? (int64_t)W->M * (W->K / VZ_MX_BLOCK) : 0);
     return W->dtype == VZ_DT_F32 ? mk * 4 : W->dtype == VZ_DT_Q8 ? mk + 4 * g : mk / 2 + 4 * g;
 }
 

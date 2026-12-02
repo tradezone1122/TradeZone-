@@ -1,0 +1,35 @@
+../home/user/TradeZone-/void-zero/tests/test_fpga_backend.py:307: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/olmoe.void' mode='r' encoding='utf-8'>
+  compile_source(open(os.path.join(ROOT, "lang", "olmoe.void")).read(), q, entry="olmoe", model_override=OLMOE)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/vzfpga_bb9_2dn9/o.vzx.json' mode='w' encoding='utf-8'>
+  json.dump(meta, open(out + ".json", "w"), indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/vzfpga_bb9_2dn9/o.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/vzfpga_bb9_2dn9/o.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+......./home/user/TradeZone-/void-zero/tests/test_fpga_backend.py:237: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/qwen2.void' mode='r' encoding='utf-8'>
+  compile_source(open(os.path.join(ROOT, "lang", "qwen2.void")).read(), cls.q, model_override=QWEN)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/vzfpga_g8f0ac_f/q.vzx.json' mode='w' encoding='utf-8'>
+  json.dump(meta, open(out + ".json", "w"), indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/vzfpga_g8f0ac_f/q.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/vzfpga_g8f0ac_f/q.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/vzfpga_g8f0ac_f/q.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/vzfpga_g8f0ac_f/q.vzx'>
+  data = open(path, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 12 tests in 217.820s
+
+OK

@@ -15,12 +15,12 @@ Supersedes docs/ROADMAP.md (kept for history). Every step has a measurable gate 
 **"One VOID tile computes a real model matrix on an FPGA board, bit-exactly, with measured throughput."**
 | # | Step | Where | Gate |
 |---|---|---|---|
-| H1.1 | Pipeline the fp32 epilogue (registered mul/add stages; interleave rows in the accumulation loop) | here | bit-exact tests unchanged; Yosys depth/LUT report |
-| H1.2 | Scale/min packet type in `vz_tile_node`, EPI = 1 in the cluster | here | cluster bit-exact with one value per row |
-| H1.3 | Board wrapper: clock/reset, AXI/PCIe DMA host interface, constraints | here (generic) + board choice | lint + simulation of the wrapper |
-| H1.4 | Choose the board from verified vendor data | **B2** | every UNVERIFIED entry of docs/PHASE12 replaced |
-| H1.5 | Place & route, timing closure, bitstream | **B1** | timing met at a stated clock |
-| H1.6 | `VZ_BK_FPGA` runtime backend for `VQMV` | here (code) + **B1** (run) | OLMoE layer outputs bit-exact vs `epilogue_ref`; measured cycles/row vs HDL simulation (1028 / 128 rows) |
+| H1.1 | Pipeline the fp32 epilogue (registered mul/add stages; interleave rows in the accumulation loop) | here | **PASS** (EPI = 2): bit-exact 128/128 on OLMoE wq/wo incl. stall + reset; register path 32 vs 124 cells |
+| H1.2 | Scale/min packet type in `vz_tile_node`, EPI = 1 in the cluster | here | **PASS**: packet types 7/8, cluster EPI = 2 96/96 bit-exact |
+| H1.3 | Board wrapper: clock/reset, AXI/PCIe DMA host interface, constraints | here (generic) + board choice | **PASS (generic part)**: `rtl/vz_axi_tile.sv`, lint clean, 23–24/24 simulation checks; board top waits for the board |
+| H1.4 | Choose the board from verified vendor data | **B2** | requirements written (docs/H1_BOARD_REQUIREMENTS.md); choice = owner, vendor data UNVERIFIED |
+| H1.5 | Place & route, timing closure, bitstream | **B1** | templates only (`fpga/`), never run |
+| H1.6 | `VZ_BK_FPGA` runtime backend for `VQMV` | here (code) + **B1** (run) | **code PASS against the MOCK model only** (test_fpga_backend 12/12); real-board run BLOCKED |
 | H1.7 | Recalibrate the simulator's FPGA preset with H1.6 | B1 | error ≤ 20% or the model is changed |
 
 ## After H1
@@ -37,7 +37,7 @@ Supersedes docs/ROADMAP.md (kept for history). Every step has a measurable gate 
 ## Software (here, no hardware)
 | # | Step | Gate |
 |---|---|---|
-| S1 | Batched decoding across KV sessions (several requests per `VQMV`) | throughput > sequential with identical outputs |
+| S1 | Batched decoding across KV sessions (several requests per `VQMV`) | throughput > sequential with identical outputs — **PASS**: bit-identical logits; 2.2× / 1.8× / 1.3× tok/s on Qwen / OLMo / OLMoE (CPU, results/s1/) |
 | S2 | Expert-parallel execution in the simulator (fixes OLMoE +26%) | OLMoE error ≤ 15% without fitting to model results |
 | S3 | MXFP4 import + kernel + `VQMV` dtype | bit-exact dequantisation vs reference; kernel speed |
 | S4 | Linear attention (state update / scan), MLA + latent KV, sparse attention instruction, sigmoid/shared-expert routing | unit tests vs numpy references |

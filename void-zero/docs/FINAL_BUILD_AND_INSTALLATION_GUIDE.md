@@ -40,6 +40,10 @@ OLMo: see docs/10A. Token data: `/home/user/models/data/*.npy`.
 python3 tools/voidc/voidc.py lang/olmoe.void --entry olmoe -o /tmp/olmoe.vzx --model /home/user/models/vzm/olmoe-1b-7b-q4.vzm
 python3 tools/vz_generate.py --hf /path/Qwen2.5-0.5B --vzm /home/user/models/vzm/qwen2.5-0.5b-q4.vzm --prompt "Hello"   # text
 python3 tools/vz_serve.py --vzm /home/user/models/vzm/qwen2.5-0.5b-q4.vzm --requests 4 --new 16 --out /tmp/serve.json
+python3 tools/vz_serve.py --vzm /home/user/models/vzm/qwen2.5-0.5b-q4.vzm --requests 8 --new 32 --out results/s1/x.json  # sequential vs time-sliced vs batched (S1)
+python3 tools/vz_hdl.py tile --epi --epi-mode 2 --stall 25 --rsttest --vzm /home/user/models/vzm/olmoe-1b-7b-q4.vzm --tensor blk.3.wo --rows 128   # pipelined epilogue (H1.1)
+python3 tools/vz_hdl.py tile --axi --epi --gap 20 --bp 30 --hold --vzm /home/user/models/vzm/olmoe-1b-7b-q4.vzm --tensor blk.3.wo --rows 128   # AXI wrapper (H1.3)
+python3 tools/vz_fpga_mock_report.py   # VZ_BK_FPGA against the MOCK device (software model, NOT hardware) -> results/h1/
 python3 tools/vz_hdl.py tile --epi --vzm /home/user/models/vzm/olmoe-1b-7b-q4.vzm --tensor blk.3.wo --rows 128   # RTL, HDL SIMULATION
 ```
 Library: `build/libvoidzero.so` (override with `VZ_LIB_PATH`). External storage: `tools/vz_external.py detect`; the
@@ -51,8 +55,10 @@ states another margin, never below 256 MiB) and never drop the system page cache
 scripts/test.sh                       # full classified regression -> results/final/test_results.json, docs/TEST_RESULTS.md
 python3 tests/test_void_tiny.py       # synthetic fixtures only (no model files)
 python3 tests/test_serve.py           # KV sessions + scheduler (needs the Qwen VZM)
-python3 tests/test_rtl.py             # RTL: lint, lane, fp32, tile, tile EPI, cluster, real weights
-scripts/asan_check.sh                 # ASan/UBSan: synthetic, security and session tests
+python3 tests/test_rtl.py             # RTL: lint, lane, fp32, tile, tile EPI 1/2, cluster (+EPI), AXI wrapper, real weights
+python3 tests/test_fpga_backend.py    # VZ_BK_FPGA backend against the MOCK device (H1.6)
+python3 tests/test_fpga_flow.py       # FPGA flow templates consistent with the RTL (templates are never run here)
+scripts/asan_check.sh                 # ASan/UBSan: synthetic, security, session/batching and FPGA-backend tests
 rtl/synth.sh                          # synthesis estimates (Yosys)
 python3 tools/vz_final_matrix.py      # regenerate docs/FINAL_FEATURE_MATRIX.md + final_feature_matrix.json
 python3 tools/vz_final_opshare.py --out results/final/op_share.json   # per-instruction time share (MEASURED, CPU)

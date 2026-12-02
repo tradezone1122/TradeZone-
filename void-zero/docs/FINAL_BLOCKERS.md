@@ -23,6 +23,7 @@ blocker; it is listed in `docs/FINAL_ROADMAP.md`. Nothing has been purchased; ev
 | shared CPU | timing measurements vary between runs | ≥ 5-run protocol, ranges reported, interleaved re-measurement |
 
 ## 3. Not blockers (can be done here; see the roadmap)
-Pipelined fp32 epilogue, epilogue through the NoC, Q8 lane, vector / attention / router RTL, VZX sequencer, batched
-decoding, expert-parallel modelling in the simulator, MXFP4 import and kernel, linear / MLA / sparse attention
+Done since the final audit: pipelined fp32 epilogue (H1.1), epilogue through the NoC (H1.2), generic AXI board wrapper
+(H1.3), FPGA flow templates (H1.5), `VZ_BK_FPGA` code against a MOCK device (H1.6), batched decoding (S1).
+Still to do here: Q8 lane, vector / attention / router RTL, VZX sequencer, expert-parallel modelling in the simulator, MXFP4 import and kernel, linear / MLA / sparse attention
 instructions, coverage-guided fuzzing, ThreadSanitizer audit.

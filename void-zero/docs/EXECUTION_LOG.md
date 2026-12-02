@@ -57,3 +57,34 @@ Notable events:
   the final code.
 - Hugging Face metadata was reachable this time (earlier phases had no model-hub access); only `config.json` and the
   file listing were downloaded.
+
+## Master directive — Milestone H1 (generic part) and S1
+
+| Step | What | Verification |
+|---|---|---|
+| H1.1 | pipelined fp32 epilogue `EPI = 2`: `rtl/vz_fadd_pipe.sv` (3 stages), `vz_epi_prod.sv`, `vz_epi_pipe.sv`, row interleave 3, `stall` | test_rtl; `results/h1/hdl/epi2_*.json`, `ltp_regcut_*.txt`, `synth_xcup_*` |
+| H1.2 | NoC packet types 7 (weight meta) / 8 (activation meta), `EPI` in `vz_tile_node` / `vz_cluster` | `results/h1/hdl/cluster_epi2_exp12_w_down.json` (96/96) |
+| H1.3 | `rtl/vz_axi_tile.sv` + `tb_axi_tile.sv` (gaps, backpressure, HOLD, errors, reset) | test_rtl `test_axi_wrapper` |
+| H1.4 | docs/H1_BOARD_REQUIREMENTS.md (R1–R11, board classes, checklist) | document; no board chosen or bought |
+| H1.5 | `fpga/` templates (constraints, Vivado / Quartus, sources.f) | test_fpga_flow (consistency only; never run) |
+| H1.6 | `src/vz_fpga.{h,c}` device layer + `VZ_BK_FPGA` VQMV offload with CPU fallback; MOCK software tile model | test_fpga_backend 12/12 (also ASan); `results/h1/fpga_mock_report.json` |
+| S1 | `vz_llm_forward_batch` (one decode token per KV session, batched matmuls, per-row attention) + batched scheduler mode | test_serve 7/7 (also ASan); `results/s1/serve_*.json` |
+
+Measured (this CPU host, 8 requests × 32 prompt + 32 new tokens, prefill included), results/s1/:
+| Model | sequential tok/s | time-sliced | batched | identical to alone |
+|---|---|---|---|---|
+| qwen2.5-0.5b-q4 | 40.3 (39.6 rep.) | 40.2 | 87.4 (91.3 rep.) | yes |
+| olmo-1b-q4mix | 17.5 | 18.1 | 31.2 | yes |
+| olmoe-1b-7b-q4 | 19.3 | 18.5 | 25.8 | yes |
+OLMoE gains least: in a batch the rows route to different experts, so expert matrices are shared less.
+
+Problems met and fixed: testbench handshake race under stall; Verilator VARHIDDEN / DECLFILENAME (ports and loop
+variables renamed, products moved to their own file); CAPS bit position; `ltp -noff` meaningless for Xilinx FD cells
+(re-measured after deleting FF/SRL cells); libm name clash (`f32mul`/`f32add`); concurrent expert threads sharing one
+device (device mutex → 0 fallbacks); K = 4864 rows counted separately as unsupported shape (`fpga_cpu`).
+Why model logits through the MOCK device are not bit-identical to the CPU path: each VQMV row agrees to ~1e-7, but the
+next instruction's int8 activation quantisation can flip one rounding; greedy tokens are identical.
+
+**Resume point:** S3 (MXFP4 import + kernel + VQMV dtype, gate: bit-exact dequantisation vs reference), then S8
+(coverage-guided fuzzing to 10⁶ executions + TSan), then S2 (expert-parallel simulator, OLMoE error ≤ 15%), S4, H2+.
+Hardware steps H1.4 (board choice), H1.5 (P&R), H1.7 (real-board acceptance) wait for the owner (blockers B1/B2).

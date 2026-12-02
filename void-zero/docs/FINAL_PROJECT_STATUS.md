@@ -54,9 +54,9 @@ Full matrix with evidence and tests: **docs/FINAL_FEATURE_MATRIX.md** (`docs/fin
 ## 4. Scalability (multi-device, multi-user)
 | Requirement | Status | What exists / what is required |
 |---|---|---|
-| Concurrent inference | **PARTIAL** | many independent sequences on one loaded model (KV sessions, ≤ 63 concurrent, memory-accounted); time-sliced, results bit-identical to running alone; **no throughput gain** (no batching) |
+| Concurrent inference | **PARTIAL** | many independent sequences on one loaded model (KV sessions, ≤ 63 concurrent, memory-accounted); time-sliced or batched (S1), results bit-identical to running alone; single process, single machine |
 | Request scheduling | **PARTIAL** | round-robin scheduler, queue beyond `max_active`, admission control on context length (`tools/vz_serve.py`); no priorities / deadlines / preemption |
-| Batched multi-request decoding | NOT IMPLEMENTED | requires session-aware batched attention and per-row positions |
+| Batched multi-request decoding | **COMPLETE (S1, CPU)** | `vz_llm_forward_batch`; bit-identical logits; 8×32 tokens: 87–91 vs 40 tok/s (Qwen), 31 vs 17 (OLMo), 26 vs 19 (OLMoE) on this host (results/s1/) |
 | Multi-device execution / model distribution | NOT IMPLEMENTED (across devices) / PARTIAL (experts over the banks of one emulated device) | expert/layer placement over devices, transport, synchronisation |
 | Load balancing | NOT IMPLEMENTED | request routing across replicas; expert load balancing across devices |
 | Distributed memory | NOT IMPLEMENTED across devices | — |
@@ -74,6 +74,12 @@ been demonstrated.**
 | Group results left the tile (25× host-port bottleneck in the cluster) | on-tile fp32 epilogue (`EPI = 1`) | bit-exact on real OLMoE wq/wo; 32× fewer result words |
 | `fp_add` exhausted Yosys memory | synthesis-friendly rewrite, same results on 28 142 vectors | lane synthesises: ~3.1 k LUT, 6 DSP |
 | Kimi status based on "no checkpoint" | real repository metadata analysed | docs/MODEL_SUPPORT.md §3 |
+
+## 5a. Master directive work after the audit (H1 generic part, S1)
+H1.1 pipelined epilogue, H1.2 epilogue through the NoC, H1.3 AXI board wrapper, H1.4 board requirements, H1.5 FPGA flow
+templates, H1.6 `VZ_BK_FPGA` against a MOCK device (software model, NOT hardware), S1 batched decoding. Details and
+measurements: docs/EXECUTION_LOG.md (last section), docs/HARDWARE_DESIGN.md §6a. H1.7 (real-board acceptance) is
+BLOCKED (B1).
 
 ## 6. Deliverables
 Final documents: FINAL_PROJECT_STATUS, FINAL_FEATURE_MATRIX, FINAL_TEST_RESULTS, FINAL_HARDWARE_READINESS,

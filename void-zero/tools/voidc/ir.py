@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from .lexer import CompileError
 
-DTYPES_VZM = {0: "f32", 1: "q8g64", 2: "q4g64"}
+DTYPES_VZM = {0: "f32", 1: "q8g64", 2: "q4g64", 3: "mxfp4"}
 HEADER_FIELDS = ("n_layers", "d_model", "n_heads", "n_kv", "head_dim", "d_ff", "vocab", "max_pos", "n_experts",
                  "top_k", "norm_topk", "qk_norm", "exp_ff", "norm_type", "clip_qkv", "rope_theta", "rms_eps", "tie")
 
@@ -128,7 +128,7 @@ class Builder:
         dt = DTYPES_VZM[e["dtype"]]
         shape = tuple(e["shape"])
         if ty.dtype == "auto":
-            if len(shape) == 2 and dt not in ("q4g64", "q8g64", "f32"):
+            if len(shape) == 2 and dt not in ("q4g64", "q8g64", "f32", "mxfp4"):
                 self.err(f"weight '{name}': unsupported stored dtype {dt}", line)
         elif dt != ty.dtype:
             self.err(f"weight '{name}': declared dtype {ty.dtype}, the model stores {dt} for '{tname}'", line)
@@ -259,7 +259,7 @@ class Builder:
             return self.inline(self.fns[f], args, line)
         if f == "matmul":
             x, w = self.want_tensor(args[0], line), self.want_weight(args[1], line)
-            if w.dtype not in ("q4g64", "q8g64", "f32") or len(w.shape) != 2:
+            if w.dtype not in ("q4g64", "q8g64", "f32", "mxfp4") or len(w.shape) != 2:
                 self.err("matmul needs a 2-D weight", line)
             if x.ty.cols != w.shape[1]:
                 self.err(f"matmul: x has {x.ty.cols} columns, weight expects {w.shape[1]}", line)
