@@ -41,7 +41,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *d, size_t n) {
     if (fd < 0) return 0;
     vz_rt *rt = vz_rt_load(path, model, 8, 16);
     if (rt) {
-        float *out = calloc((size_t)vz_llm_header(model)->vocab * 8, sizeof(float));
+        float *out = calloc((size_t)vz_rt_out_size(rt, 3, 0) + 1, sizeof(float));
         vz_llm_kv_release(model, 0);
         int rc = vz_rt_run(rt, TOK, 3, 0, 0, out);
         if (getenv("VZ_FUZZ_TRACE")) fprintf(stderr, "VZX accepted, run rc=%d out[0]=%g\n", rc, out[0]);

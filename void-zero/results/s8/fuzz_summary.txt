@@ -1,0 +1,23 @@
+[import] qwen2: 26 tensors, all present, shapes OK (0.0s)
+
+[import] wrote build/fuzz/tiny/tiny-q4.vzm: 0.2 MB, weights=q4g64 (0.1s)
+[import] quantisation error (rel RMS) over 15 matrices: mean=0.0826 max=0.0836 (blk.0.wk)
+== fuzz vzm: 1000000 runs
+   exit 0
+Done 1000000 runs in 290 second(s)
+stat::number_of_executed_units: 1000000
+stat::average_exec_per_sec:     3448
+stat::new_units_added:          964
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              417
+   artifacts: 0
+== fuzz vzx: 1000000 runs
+   EXIT 1 (see results/s8/fuzz_vzx.log)
+==7838==ERROR: AddressSanitizer: global-buffer-overflow on address 0x5597acea0d2c at pc 0x5597acdc3e16 bp 0x7ffded4c3fa0 sp 0x7ffded4c3760
+stat::number_of_executed_units: 158344
+stat::average_exec_per_sec:     52781
+stat::new_units_added:          170
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              440
+   artifacts: 1
+EXIT 0

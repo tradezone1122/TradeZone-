@@ -94,6 +94,16 @@ class TestSecurity(unittest.TestCase):
             self.assertEqual(rc, 0, f"{c}: crashed ({rc})")
             self.assertTrue(out.startswith(("REJECTED", "RAN")), f"{c}: {out!r}")
 
+    def test_libfuzzer_findings_rejected(self):
+        """S8: cases found by the libFuzzer pass (scripts/fuzz_check.sh) must be REJECTED at load"""
+        cases = sorted(glob.glob(os.path.join(ROOT, "results", "s8", "fuzz_cases", "*.bin")))
+        self.assertTrue(cases)
+        for c in cases:
+            kind = os.path.basename(c).split("_")[0]
+            rc, out = run_child(kind, self.vzm, c)
+            self.assertEqual(rc, 0, f"{c}: crashed ({rc})")
+            self.assertTrue(out.startswith("REJECTED"), f"{c}: {out!r}")
+
     def test_fresh_fuzz_has_no_crash(self):
         for target in ("vzx", "vzm"):
             out = os.path.join(self.tmp, f"fz_{target}.json")

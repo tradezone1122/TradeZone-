@@ -87,6 +87,11 @@ static const char *validate_tables(const vz_rt *rt, const vzx_weight *ws) {
         if ((double)rows_cap(rt, g) * g->cols > 2147483647.0) return "register size overflow";
         if (g->name >= h->n_str_bytes && h->n_str_bytes) return "register name offset";
     }
+    /* S8 (found by libFuzzer): the run API copies T token ids into in_reg and the whole out_reg to the caller, so
+     * their shapes must be the ones the API defines, not whatever the file declares */
+    const vzx_reg *ir = &rt->regs[h->in_reg], *orr = &rt->regs[h->out_reg];
+    if (ir->dtype != VZX_I32 || ir->rows != VZX_ROWS_T || ir->cols != 1) return "input register must be i32 [T][1]";
+    if (orr->rows == VZX_ROWS_N || orr->rows == VZX_ROWS_TK) return "output register row kind";
     for (uint32_t i = 0; i < h->n_weights; i++) {
         const vzx_weight *w = &ws[i];
         if (w->kind > 1) return "weight kind";
@@ -857,6 +862,12 @@ int vz_rt_set_input(vz_rt *rt, int reg, const void *data, int rows) {
     if (n > rt->cap[reg]) return -2;
     memcpy(rt->buf[reg], data, n * 4);
     return 0;
+}
+
+int64_t vz_rt_out_size(const vz_rt *rt, int T, int out_all) {
+    const vzx_reg *r = &rt->regs[rt->h.out_reg];
+    const int64_t rows = r->rows == VZX_ROWS_FIXED ? (int64_t)r->rows_fixed : r->rows == VZX_ROWS_T ? T : out_all ? T : 1;
+    return rows * r->cols;
 }
 
 int vz_rt_run(vz_rt *rt, const int32_t *tokens, int T, int pos, int out_all, void *out) {

@@ -129,6 +129,8 @@ int vz_rt_set_input(vz_rt *rt, int reg, const void *data, int rows);
 /* run with T tokens at position pos (token ids go to in_reg if tokens != NULL). out_all: VZX_ROWS_OUT = T if 1
  * else 1. out receives the output register. Returns 0 or a negative error. */
 int vz_rt_run(vz_rt *rt, const int32_t *tokens, int T, int pos, int out_all, void *out);
+/* number of 4-byte elements vz_rt_run writes to `out` for this T / out_all (size the buffer with it) */
+int64_t vz_rt_out_size(const vz_rt *rt, int T, int out_all);
 /* register read-back (rows of the last run) */
 int vz_rt_get(vz_rt *rt, int reg, void *out, int *rows, int *cols);
 /* stats[32]: [0] runs, [1] instructions executed, [2 + op] seconds spent in each opcode (op < 12),
