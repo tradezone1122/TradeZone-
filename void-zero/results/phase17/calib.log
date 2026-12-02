@@ -1,0 +1,5 @@
+olmoe_en_wiki_calib.npy: 512 tokens, 8s
+olmoe_code_calib.npy: 1024 tokens, 17s
+olmoe_ar_wiki_calib.npy: 1536 tokens, 25s
+olmoe_chat_calib.npy: 2048 tokens, 33s
+2097 statistics from 2048 tokens -> results/phase17/awq_stats_olmoe.npz

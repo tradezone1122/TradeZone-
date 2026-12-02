@@ -316,6 +316,120 @@ def quant_q4(w):
     return blob, deq
 
 
+def _q4_fit_w(g, wt, s, m, iters=4):
+    """weighted version of _q4_fit: minimise sum_k wt_k (s*q_k + m - w_k)^2 per group (wt broadcast over rows)"""
+    for _ in range(iters):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            q = np.where(s > 0, np.rint((g - m) / s), 0.0)
+        q = np.clip(q, 0, 15)
+        sw = wt.sum(-1, keepdims=True)
+        sq, sg = (wt * q).sum(-1, keepdims=True), (wt * g).sum(-1, keepdims=True)
+        sqq, sqg = (wt * q * q).sum(-1, keepdims=True), (wt * q * g).sum(-1, keepdims=True)
+        den = sw * sqq - sq * sq
+        ok = den > 0
+        s_new = np.where(ok, (sw * sqg - sq * sg) / np.where(ok, den, 1), s)
+        m_new = np.where(ok, (sg - s_new * sq) / sw, m)
+        good = s_new > 0
+        s, m = np.where(good, s_new, s), np.where(good, m_new, m)
+    s = s.astype(np.float16).astype(np.float32)
+    m = m.astype(np.float16).astype(np.float32)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        q = np.where(s > 0, np.rint((g - m) / s), 0.0)
+    q = np.clip(q, 0, 15)
+    err = ((q * s + m - g) ** 2 * wt).sum(-1, keepdims=True)
+    return s, m, q, err
+
+
+def quant_q4_aw(w, imp, alpha=1.0):
+    """Activation-aware Q4G64 (phase 17). SAME storage format as quant_q4 (codes + f16 scale/min per 64-group);
+    only the choice of scale/min differs: each group minimises the expected output error
+        E[(x . (w - w^))^2] ~= sum_k E[x_k^2] (w_k - w^_k)^2      (diagonal approximation)
+    with E[x_k^2] measured on calibration data (tools/vz_calib_awq.py). imp: [K] mean squares of the input columns."""
+    M, K = w.shape
+    g = w.reshape(M, K // GROUP, GROUP).astype(np.float32)
+    wt = np.asarray(imp, dtype=np.float64).reshape(1, K // GROUP, GROUP) ** alpha    # alpha < 1 softens the weighting
+    wt = wt / max(float(wt.mean()), 1e-30) + 1e-3                    # normalise; tiny floor keeps every column fitted
+    wt = wt.astype(np.float32)
+    mn, mx = g.min(axis=2, keepdims=True), g.max(axis=2, keepdims=True)
+    best = None
+    for shrink in (1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7):
+        c, h = (mx + mn) / 2, (mx - mn) / 2 * shrink
+        s0, m0 = 2 * h / 15.0, c - h
+        s, m, q, err = _q4_fit_w(g, wt, np.where(s0 > 0, s0, 0.0), m0)
+        if best is None:
+            best = [s, m, q, err]
+        else:
+            sel = err < best[3]
+            for i, v in enumerate((s, m, q, err)):
+                best[i] = np.where(sel, v, best[i])
+    s, m, q, _ = best
+    q = q.astype(np.uint8)
+    s16, m16 = s[..., 0].astype(np.float16), m[..., 0].astype(np.float16)
+    deq = (q.astype(np.float32) * s + m).reshape(M, K)
+    lo, hi = q[:, :, :32], q[:, :, 32:]
+    packed = (lo | (hi << 4)).astype(np.uint8).reshape(M, K // 2)
+    blob = pad64(packed.tobytes()) + pad64(s16.tobytes()) + pad64(m16.tobytes())
+    return blob, deq
+
+
+class AwqStats:
+    """maps a VZM matrix name to the mean-square vector of its input (None -> plain quant_q4)"""
+
+    ALPHA_DOWN = 0.5      # w_down inputs: softer weighting (chosen on held-out activations, docs/QUANTIZATION_REPORT.md)
+
+    def alpha(self, vz):
+        return self.ALPHA_DOWN if vz.endswith("w_down") else 1.0
+
+    def __init__(self, path, min_rows=32):
+        z = np.load(path)
+        self.ms = {k[:-3]: z[k] for k in z.files if k.endswith("|ms")}
+        self.n = {k[:-2]: int(z[k]) for k in z.files if k.endswith("|n")}
+        self.min_rows = min_rows
+
+    def _blend(self, key, fallback):
+        """per-expert statistics blended with the layer's when the expert saw few rows"""
+        if key not in self.ms:
+            return self.ms.get(fallback)
+        n = self.n.get(key, 0)
+        a = n / (n + self.min_rows)
+        fb = self.ms.get(fallback)
+        return self.ms[key] if fb is None else a * self.ms[key] + (1 - a) * fb
+
+    def __call__(self, vz):
+        import re
+        p = vz.split(".")
+        if vz == "lm_head":
+            return self.ms.get("head_in")
+        if not vz.startswith("blk."):
+            return None
+        l = p[1]
+        if p[2] in ("wq", "wk", "wv"):
+            return self.ms.get(f"blk.{l}.attn_in")
+        if p[2] == "wo":
+            return self.ms.get(f"blk.{l}.wo_in")
+        if p[2] in ("w_gate", "w_up"):
+            return self.ms.get(f"blk.{l}.ffn_in")
+        if p[2] == "w_down":
+            return self.ms.get(f"blk.{l}.down_in")
+        if p[2] == "exp":
+            e = p[3]
+            if p[4] in ("w_gate", "w_up"):
+                return self._blend(f"blk.{l}.exp.{e}.x", f"blk.{l}.ffn_in")
+            if p[4] == "w_down":
+                if not hasattr(self, "_hmean"):
+                    self._hmean = {}
+                if l not in self._hmean:
+                    hs = [v for k, v in self.ms.items() if re.fullmatch(rf"blk\.{l}\.exp\.\d+\.h", k)]
+                    self._hmean[l] = np.mean(hs, axis=0) if hs else None
+                key = f"blk.{l}.exp.{e}.h"
+                if key not in self.ms:
+                    return self._hmean[l]
+                n = self.n.get(key, 0)
+                a = n / (n + self.min_rows)
+                return a * self.ms[key] + (1 - a) * self._hmean[l] if self._hmean[l] is not None else self.ms[key]
+        return None
+
+
 def quant_q8(w):
     M, K = w.shape
     g = w.reshape(M, K // GROUP, GROUP)
@@ -379,7 +493,7 @@ def checksum(buf: bytes) -> int:
         return h
 
 
-def build(model_dir, out, wtype, verify, simulate=None, overrides=()):
+def build(model_dir, out, wtype, verify, simulate=None, overrides=(), awq=None):
     t0 = time.time()
     cfg = json.load(open(os.path.join(model_dir, "config.json")))
     mt = cfg.get("model_type")
@@ -449,6 +563,10 @@ def build(model_dir, out, wtype, verify, simulate=None, overrides=()):
                 # diagnostic: float32 weights equal to dequant(quant(w)) -> isolates weight-only error
                 _, deq = (quant_q8 if q_t == DT_Q8 or simulate == "q8" else quant_q4)(w)
                 blob = pad64(np.ascontiguousarray(deq, dtype="<f4").tobytes())
+            elif dt == DT_Q4 and awq is not None and awq(vz) is not None:
+                blob, deq = quant_q4_aw(w, awq(vz), awq.alpha(vz))
+                meta.setdefault("awq_tensors", 0)
+                meta["awq_tensors"] += 1
             elif dt != DT_F32:
                 blob, deq = (quant_q4 if dt == DT_Q4 else quant_q8)(w)
             else:
@@ -555,10 +673,12 @@ if __name__ == "__main__":
     ap.add_argument("--wtype", choices=["f32", "q8", "q4"], default="q4")
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--simulate", choices=["q8", "q4"], help="store dequantised weights as f32 (diagnostic)")
+    ap.add_argument("--awq-stats", help="activation statistics (tools/vz_calib_awq.py): activation-aware Q4 scale/min choice")
     ap.add_argument("--override", action="append", default=[], metavar="REGEX=TYPE",
                     help="per-tensor weight type, e.g. 'tok_embd=q8' (mixed precision)")
     a = ap.parse_args()
     ovr = [tuple(o.rsplit("=", 1)) for o in a.override]
     if a.simulate and a.wtype != "f32":
         sys.exit("--simulate requires --wtype f32")
-    build(a.model_dir, a.out, a.wtype, a.verify and not a.simulate, a.simulate, ovr)
+    build(a.model_dir, a.out, a.wtype, a.verify and not a.simulate, a.simulate, ovr,
+          awq=AwqStats(a.awq_stats) if a.awq_stats else None)
