@@ -1,0 +1,41 @@
+{
+ "note": "MEASURED on this CPU; AMX mode is deterministic but not bit-identical to the reference kernel",
+ "models": {
+  "olmoe": {
+   "amx_active": 1,
+   "ppl_reference": 19.830143538084684,
+   "ppl_amx": 19.787662241457625,
+   "ppl_rel_change": -0.0021422586551363976,
+   "logits_rel_l2_mean": 0.017600081861019135,
+   "logits_rel_l2_max": 0.07826496660709381,
+   "max_abs_diff": 2.403416633605957,
+   "top1_agreement": 0.9765625,
+   "greedy_identical_tokens": 31,
+   "bit_identical": false
+  },
+  "olmo": {
+   "amx_active": 1,
+   "ppl_reference": 19.74256412021414,
+   "ppl_amx": 19.755495223100347,
+   "ppl_rel_change": 0.0006549859890270238,
+   "logits_rel_l2_mean": 0.015794750303030014,
+   "logits_rel_l2_max": 0.05800095200538635,
+   "max_abs_diff": 0.5565309524536133,
+   "top1_agreement": 1.0,
+   "greedy_identical_tokens": 31,
+   "bit_identical": false
+  },
+  "qwen": {
+   "amx_active": 1,
+   "ppl_reference": 32.57434889985476,
+   "ppl_amx": 32.43120709155441,
+   "ppl_rel_change": -0.004394310650396083,
+   "logits_rel_l2_mean": 0.03338602930307388,
+   "logits_rel_l2_max": 0.07330325245857239,
+   "max_abs_diff": 1.4643487930297852,
+   "top1_agreement": 0.9609375,
+   "greedy_identical_tokens": 11,
+   "bit_identical": false
+  }
+ }
+}

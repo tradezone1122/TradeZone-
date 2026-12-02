@@ -196,6 +196,8 @@ uint64_t vzm_checksum(const void *buf, size_t n);
 /* ---- ops exposed for unit tests (tests/test_ops.py) ---- */
 void vz_matmul(const vz_tensor *W, const float *X, int T, float *Y);          /* Y[T][M] = X[T][K] W^T */
 int vz_matmul_blob(int dtype, const uint8_t *blob, int M, int K, const float *X, int T, float *Y);
+/* phase 16: 1 if the optional AMX-INT8 path is active (built with AMX support, VZ_AMX=1, kernel permission granted) */
+int vz_amx_active(void);
 void vz_rmsnorm(const float *x, const float *w, int n, double eps, float *out);
 void vz_layernorm_noaffine(const float *x, int n, double eps, float *out);
 void vz_rope(float *v, int n_heads, int head_dim, int pos, double theta);

@@ -1,0 +1,8 @@
+test_accuracy_like_reference (__main__.TestAMX.test_accuracy_like_reference) ... ok
+test_deterministic_across_threads (__main__.TestAMX.test_deterministic_across_threads) ... ok
+test_not_used_below_16_tokens_and_off_by_default (__main__.TestAMX.test_not_used_below_16_tokens_and_off_by_default) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 14.675s
+
+OK

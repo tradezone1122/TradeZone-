@@ -1,5 +1,6 @@
 CC      ?= gcc
 CFLAGS  ?= -O3 -march=native -fopenmp -Wall -Wextra -Wno-unused-parameter
+# -march=native enables AMX on CPUs that have it; the AMX path is still OFF unless VZ_AMX=1 at run time
 LDLIBS  = -lm -lpthread
 
 BIN = build/vz_bench build/vz_stream build/libvoidzero.so build/vz_compute_bench build/vz_ndp_device

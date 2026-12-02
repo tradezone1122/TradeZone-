@@ -12,6 +12,8 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+#include <sys/syscall.h>
 
 static inline float h2f(uint16_t h) { return _cvtsh_ss(h); }
 static size_t pad64(size_t n) { return (n + 63) & ~(size_t)63; }
@@ -161,6 +163,121 @@ static void matmul_q(const vz_tensor *W, const float *X, int T, float *Y) {
     free(xq); free(sx); free(xs);
 }
 
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Phase 16: optional AMX-INT8 path for T >= 16 (VZ_AMX=1; default OFF).
+ * One TDPBUSD per (16 weight rows, 16 tokens, one 64-group) gives the EXACT integer dot product of the group; the
+ * float epilogue then adds  (float)dot * (s * sx)  group by group, and the same min/zero-point term as the reference.
+ * Deterministic (independent of threads), but NOT bit-identical to the VNNI reference above, which accumulates 16
+ * lane partial sums in float before reducing them: the rounding order differs (measured in docs/PHASE16). Exact Mode
+ * therefore keeps the reference kernel; AMX is a separate, explicitly selected mode.
+ * ------------------------------------------------------------------------------------------------------------ */
+#if defined(__AMX_TILE__) && defined(__AMX_INT8__)
+#define VZ_HAVE_AMX 1
+typedef struct { uint8_t palette, start_row, rsv[14]; uint16_t colsb[16]; uint8_t rows[16]; } vz_tilecfg;
+static int amx_state = -1;                         /* -1 unknown, 0 unavailable/off, 1 on */
+
+static int amx_enabled(void) {
+    if (amx_state >= 0) return amx_state;
+    const char *e = getenv("VZ_AMX");
+    if (!e || atoi(e) == 0) return amx_state = 0;
+    /* ask the kernel for the AMX tile data state (ARCH_REQ_XCOMP_PERM, XFEATURE_XTILEDATA) */
+    amx_state = syscall(SYS_arch_prctl, 0x1023, 18) == 0;
+    return amx_state;
+}
+
+static void amx_config(void) {
+    vz_tilecfg c;
+    memset(&c, 0, sizeof c);
+    c.palette = 1;
+    c.rows[0] = 16; c.colsb[0] = 64;              /* C: 16 rows x 16 int32 */
+    c.rows[1] = 16; c.colsb[1] = 64;              /* A: 16 weight rows x 64 u8 codes (one group) */
+    c.rows[2] = 16; c.colsb[2] = 64;              /* B: 16 (K/4) x (16 tokens x 4) s8, VNNI layout */
+    _tile_loadconfig(&c);
+}
+
+static void matmul_q_amx(const vz_tensor *W, const float *X, int T, float *Y) {
+    const int M = W->M, K = W->K, G = K / VZ_GROUP, TB = (T + 15) / 16;
+    int8_t *xq = aligned_alloc(64, (size_t)T * K + 64);
+    float *sx = malloc(sizeof(float) * T * G), *xs = malloc(sizeof(float) * T * G);
+    quant_act(X, T, K, xq, sx, xs);
+    /* activations in VNNI layout per (token block, group): B[kk][tt*4 + j] = xq[t0+tt][64c + 4kk + j] (zero padded) */
+    int8_t *xb = aligned_alloc(64, (size_t)TB * G * 1024);
+    float *sxp = calloc((size_t)TB * G * 16, sizeof(float));
+    float *xsp = calloc((size_t)TB * G * 16, sizeof(float));      /* min-term activation sums, same layout */
+    memset(xb, 0, (size_t)TB * G * 1024);
+    for (int b = 0; b < TB; b++)
+        for (int c = 0; c < G; c++) {
+            int8_t *dst = xb + ((size_t)b * G + c) * 1024;
+            for (int tt = 0; tt < 16 && b * 16 + tt < T; tt++) {
+                const int8_t *src = xq + (size_t)(b * 16 + tt) * K + 64 * c;
+                for (int kk = 0; kk < 16; kk++) memcpy(dst + kk * 64 + tt * 4, src + 4 * kk, 4);
+                sxp[((size_t)b * G + c) * 16 + tt] = sx[(size_t)(b * 16 + tt) * G + c];
+                xsp[((size_t)b * G + c) * 16 + tt] = xs[(size_t)(b * 16 + tt) * G + c];
+            }
+        }
+    const int q4 = W->dtype == VZ_DT_Q4;
+    #pragma omp parallel
+    {
+        amx_config();
+        uint8_t *ab = aligned_alloc(64, (size_t)G * 1024);     /* 16 rows x K u8 codes, grouped [c][row][64] */
+        int32_t cbuf[16][16] __attribute__((aligned(64)));
+        #pragma omp for schedule(static)
+        for (int r0 = 0; r0 < M; r0 += 16) {
+            const int rn = M - r0 < 16 ? M - r0 : 16;
+            memset(ab, 0, (size_t)G * 1024);
+            for (int i = 0; i < rn; i++)
+                for (int c = 0; c < G; c++) {
+                    uint8_t *d = ab + (size_t)c * 1024 + i * 64;
+                    if (q4) {
+                        const uint8_t *p = W->w + (size_t)(r0 + i) * K / 2 + 32 * c;
+                        for (int k = 0; k < 32; k++) { d[k] = p[k] & 15; d[32 + k] = p[k] >> 4; }
+                    } else {
+                        memcpy(d, W->w + (size_t)(r0 + i) * K + 64 * c, 64);
+                    }
+                }
+            for (int b = 0; b < TB; b++) {
+                __m512 acc[16];
+                for (int i = 0; i < 16; i++) acc[i] = _mm512_setzero_ps();
+                for (int c = 0; c < G; c++) {
+                    _tile_zero(0);
+                    _tile_loadd(1, ab + (size_t)c * 1024, 64);
+                    _tile_loadd(2, xb + ((size_t)b * G + c) * 1024, 64);
+                    _tile_dpbusd(0, 1, 2);
+                    _tile_stored(0, cbuf, 64);
+                    const __m512 sxv = _mm512_loadu_ps(sxp + ((size_t)b * G + c) * 16);
+                    for (int i = 0; i < rn; i++) {
+                        const float s = h2f(W->scale[(size_t)(r0 + i) * G + c]);
+                        acc[i] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(_mm512_load_si512(cbuf[i])), _mm512_mul_ps(_mm512_set1_ps(s), sxv), acc[i]);
+                    }
+                }
+                for (int i = 0; i < rn; i++) {
+                    /* min/zero-point term for 16 tokens at once (per output still summed over c in order) */
+                    const uint16_t *mr = W->mins + (size_t)(r0 + i) * G;
+                    __m512 off = _mm512_setzero_ps();
+                    for (int c = 0; c < G; c++)
+                        off = _mm512_fmadd_ps(_mm512_set1_ps(h2f(mr[c])), _mm512_loadu_ps(xsp + ((size_t)b * G + c) * 16), off);
+                    float a[16];
+                    _mm512_storeu_ps(a, _mm512_add_ps(acc[i], off));
+                    for (int tt = 0; tt < 16 && b * 16 + tt < T; tt++) Y[(size_t)(b * 16 + tt) * M + r0 + i] = a[tt];
+                }
+            }
+        }
+        free(ab);
+        _tile_release();
+    }
+    free(xq); free(sx); free(xs); free(xb); free(sxp); free(xsp);
+}
+#endif
+
+int vz_amx_active(void) {
+#ifdef VZ_HAVE_AMX
+    return amx_enabled();
+#else
+    return 0;
+#endif
+}
+
 /* Euclidean norm of each 64-element group of the activation AS THE KERNEL SEES IT: for quantised weights the
  * kernel multiplies by the int8-rounded activation x^ = rint(x/sx)*sx, so bounds must use ||x^_g||. */
 void vz_act_group_norms(int dtype, const float *x, int K, float *out) {
@@ -184,6 +301,9 @@ void vz_act_group_norms(int dtype, const float *x, int K, float *out) {
 
 void vz_matmul(const vz_tensor *W, const float *X, int T, float *Y) {
     if (W->dtype == VZ_DT_F32) matmul_f32(W, X, T, Y);
+#ifdef VZ_HAVE_AMX
+    else if (T >= 16 && amx_enabled()) matmul_q_amx(W, X, T, Y);
+#endif
     else matmul_q(W, X, T, Y);
 }
 
