@@ -365,7 +365,7 @@ class Runtime:
         self.L.vz_rt_stats(self.ptr, a)
         return dict(runs=a[0], insts=a[1], op_seconds={self.OPS[i]: a[2 + i] for i in range(12) if a[2 + i]},
                     register_bytes=a[16], kv_bytes=a[17], ndp_bytes_to=a[18], ndp_bytes_from=a[19], run_s=a[20],
-                    dispatched_experts=a[21], ndp_fallbacks=a[22])
+                    dispatched_experts=a[21], ndp_fallbacks=a[22], layers_cycled=a[23], layer_wait_s=a[24])
 
     def reset_stats(self):
         self.L.vz_rt_reset_stats(self.ptr)

@@ -104,7 +104,8 @@ int vz_rt_run(vz_rt *rt, const int32_t *tokens, int T, int pos, int out_all, voi
 int vz_rt_get(vz_rt *rt, int reg, void *out, int *rows, int *cols);
 /* stats[32]: [0] runs, [1] instructions executed, [2 + op] seconds spent in each opcode (op < 12),
  * [16] register bytes allocated, [17] KV bytes allocated, [18] bytes sent to the NDP device, [19] bytes received,
- * [20] total run seconds, [21] VDSP expert invocations, [22] VDSP fallbacks to CPU */
+ * [20] total run seconds, [21] VDSP expert invocations, [22] VDSP fallbacks to CPU,
+ * [23] streamed layers cycled without use (ring order), [24] seconds waiting for layers (streaming) */
 void vz_rt_stats(const vz_rt *rt, double out[32]);
 void vz_rt_reset_stats(vz_rt *rt);
 #endif

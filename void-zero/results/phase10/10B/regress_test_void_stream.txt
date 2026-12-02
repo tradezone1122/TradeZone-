@@ -1,0 +1,27 @@
+test_bit_exact_under_several_plans (__main__.TestVoidStream.test_bit_exact_under_several_plans) ... ok
+test_corruption_detected (__main__.TestVoidStream.test_corruption_detected)
+the engine verifies checksums when a layer becomes resident (not on every streamed read) ... vz_llm: checksum mismatch in layer 0 (attempt 1)
+vz_llm: checksum mismatch in layer 0 (attempt 1)
+vz_llm: checksum mismatch in layer 0 (attempt 2)
+ok
+test_dense_model_streamed (__main__.TestVoidStream.test_dense_model_streamed) ... ok
+test_io_failures_retry_report_recover (__main__.TestVoidStream.test_io_failures_retry_report_recover) ... vz_llm: read of 3538944 bytes at offset 234393600 failed after 3 attempts
+vz_llm: read of 3538944 bytes at offset 252088320 failed after 3 attempts
+vz_llm: read of 3538944 bytes at offset 255627264 failed after 3 attempts
+vz_llm: read of 3538944 bytes at offset 245010432 failed after 3 attempts
+vz_llm: read of 3538944 bytes at offset 241471488 failed after 3 attempts
+vz_llm: read of 3538944 bytes at offset 259166208 failed after 3 attempts
+vz_llm: read of 3538944 bytes at offset 237932544 failed after 3 attempts
+vz_llm: read of 3538944 bytes at offset 248549376 failed after 3 attempts
+ok
+test_memory_limit_enforced (__main__.TestVoidStream.test_memory_limit_enforced) ... ok
+test_metadata_only_compile (__main__.TestVoidStream.test_metadata_only_compile) ... ok
+test_out_of_order_layers_refused_in_stream_mode (__main__.TestVoidStream.test_out_of_order_layers_refused_in_stream_mode) ... ok
+test_partial_program_cycles_stream_order (__main__.TestVoidStream.test_partial_program_cycles_stream_order) ... ok
+test_same_storage_traffic_as_engine (__main__.TestVoidStream.test_same_storage_traffic_as_engine)
+the runtime reuses the engine's I/O path: same plan + same tokens => same bytes and cache hits ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 57.146s
+
+OK

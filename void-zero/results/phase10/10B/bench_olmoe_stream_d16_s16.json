@@ -1,0 +1,110 @@
+{
+ "program": "olmoe",
+ "vzm": "olmoe-1b-7b-q4.vzm",
+ "mode": "stream",
+ "slots": 16,
+ "runs": [
+  {
+   "config": "engine",
+   "mode": "stream",
+   "ttft_s": 2.4488404749999972,
+   "prefill_tok_s": 26.134817948890717,
+   "decode_tok_s": 9.376346978170623,
+   "peak_rss_mb": 1288.28125,
+   "storage_bytes_per_token": 98900845.71428572,
+   "round": 0,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "void",
+   "mode": "stream",
+   "ttft_s": 2.5834470959998725,
+   "prefill_tok_s": 24.773102611272964,
+   "decode_tok_s": 8.247065824772985,
+   "peak_rss_mb": 1315.5546875,
+   "storage_bytes_per_token": 98900845.71428572,
+   "decode_prefill_ms_by_op": {
+    "EMB": 0.8298299994748959,
+    "NORM": 24.916329006828164,
+    "QMV": 1715.3632670017487,
+    "MAP": 4.310003999080436,
+    "ROPE": 17.137238995474036,
+    "KVW": 26.76687299913283,
+    "ATT": 214.93657899668506,
+    "ROUTE": 5.838519998633274,
+    "DSP": 6967.475305999869
+   },
+   "runtime_mb": 62.801025390625,
+   "round": 0,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "engine",
+   "mode": "stream",
+   "ttft_s": 2.7611962190001123,
+   "prefill_tok_s": 23.178360001947183,
+   "decode_tok_s": 8.754977998412224,
+   "peak_rss_mb": 1288.171875,
+   "storage_bytes_per_token": 98900845.71428572,
+   "round": 1,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "void",
+   "mode": "stream",
+   "ttft_s": 2.7071376750000127,
+   "prefill_tok_s": 23.64120620500016,
+   "decode_tok_s": 8.275681496448742,
+   "peak_rss_mb": 1315.50390625,
+   "storage_bytes_per_token": 98900845.71428572,
+   "decode_prefill_ms_by_op": {
+    "EMB": 0.32666899960531737,
+    "NORM": 25.0640229965029,
+    "QMV": 1644.9666039959538,
+    "MAP": 4.090019000159373,
+    "ROPE": 17.956158999822946,
+    "KVW": 25.424689001965817,
+    "ATT": 202.04774899775657,
+    "ROUTE": 5.535721995784115,
+    "DSP": 7243.45540199738
+   },
+   "runtime_mb": 62.801025390625,
+   "round": 1,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "engine",
+   "mode": "stream",
+   "ttft_s": 2.5462030779999623,
+   "prefill_tok_s": 25.135465648039307,
+   "decode_tok_s": 8.946142317719277,
+   "peak_rss_mb": 1288.12890625,
+   "storage_bytes_per_token": 98900845.71428572,
+   "round": 2,
+   "greedy_identical_to_engine": true
+  },
+  {
+   "config": "void",
+   "mode": "stream",
+   "ttft_s": 2.815804549999939,
+   "prefill_tok_s": 22.72885026767976,
+   "decode_tok_s": 7.931717176710214,
+   "peak_rss_mb": 1315.47265625,
+   "storage_bytes_per_token": 98900845.71428572,
+   "decode_prefill_ms_by_op": {
+    "EMB": 0.38529099992956617,
+    "NORM": 24.314334997598053,
+    "QMV": 1857.8642030026913,
+    "MAP": 4.128149000507619,
+    "ROPE": 19.418002997781514,
+    "KVW": 26.020510998932878,
+    "ATT": 220.42757900157994,
+    "ROUTE": 5.689888998176684,
+    "DSP": 7323.442568002065
+   },
+   "runtime_mb": 62.801025390625,
+   "round": 2,
+   "greedy_identical_to_engine": true
+  }
+ ]
+}

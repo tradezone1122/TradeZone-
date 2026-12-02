@@ -21,12 +21,13 @@ from voidc.parser import parse  # noqa: E402
 
 
 def model_info(path):
+    """metadata only: the VZM header struct, the tensor table and the JSON block — never the weights"""
     import vz_import
     import vz_lib
     _, ents = vz_import.read_vzm(path)
-    m = vz_lib.Model(path, mode=vz_lib.MODE_STREAM, max_seq=8, lazy=True)
-    h = type("H", (), {k: getattr(m.h, k) for k in ir.HEADER_FIELDS})()
-    m.close()
+    with open(path, "rb") as f:
+        raw = vz_lib.Header.from_buffer_copy(f.read(vz_lib.C.sizeof(vz_lib.Header)))
+    h = type("H", (), {k: getattr(raw, k) for k in ir.HEADER_FIELDS})()
     return h, ents
 
 

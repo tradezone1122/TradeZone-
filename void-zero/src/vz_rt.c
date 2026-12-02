@@ -13,8 +13,10 @@
 
 typedef struct {
     int kind, layer, n_suffix, n_exp;
-    vz_tensor t;                       /* kind 0 */
-    vz_tensor *et;                     /* kind 1: [n_exp][n_suffix] */
+    vz_tensor t;                       /* kind 0, bound once (RAM model, or a resident global in stream mode) */
+    vz_tensor *et;                     /* kind 1 (RAM model): [n_exp][n_suffix] */
+    int idx, tlayer;                   /* stream mode: VZM tensor index and its layer (-1 = global) */
+    int rows_only;                     /* stream mode: embedding table not resident -> rows read on demand */
 } rt_weight;
 
 struct vz_rt {
@@ -31,6 +33,11 @@ struct vz_rt {
     int backend, par;
     void *ndp;
     int T, pos, out_all, last_rows[1];
+    /* phase 10B: weights served by the engine's storage-streaming machinery */
+    vz_llm *m;
+    int stream, n_mlayers, cur_layer, next_layer;
+    const uint8_t *cur_base;
+    int *inst_layer;                   /* layer whose weights instruction i uses (-1: none) */
     double st[32];
     char err[256];
 };
@@ -71,27 +78,51 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
     fclose(f);
     rt->str[h->n_str_bytes] = 0;
     if (!ok) { snprintf(g_err, sizeof g_err, "%s: truncated program", path); free(ws); vz_rt_close(rt); return NULL; }
-    /* bind weights by name from the VZM model */
+    /* bind weights by name from the VZM model: RAM model -> pointers now; streaming model -> tensor index + layer,
+     * resolved at execution time inside the layer the engine's streaming machinery provides */
     const vzm_header *mh = vz_llm_header(model);
+    rt->m = model; rt->n_mlayers = (int)mh->n_layers; rt->cur_layer = -1;
     rt->w = calloc(h->n_weights + 1, sizeof(rt_weight));
     for (uint32_t i = 0; i < h->n_weights; i++) {
         rt_weight *w = &rt->w[i];
-        w->kind = (int)ws[i].kind; w->layer = ws[i].layer;
+        w->kind = (int)ws[i].kind; w->layer = ws[i].layer; w->tlayer = -1;
         if (ws[i].name >= h->n_str_bytes) ok = 0;
         if (!ok) break;
+        const char *nm0 = rt->str + ws[i].name;
         if (w->kind == 0) {
-            if (vz_llm_tensor(model, rt->str + ws[i].name, &w->t)) {
-                snprintf(g_err, sizeof g_err, "weight '%s' not found in the model (or model not in RAM mode)", rt->str + ws[i].name);
+            const int rc = vz_llm_tensor(model, nm0, &w->t);
+            if (rc == -2) {                                /* streaming model */
+                rt->stream = 1;
+                w->idx = vz_llm_tensor_index(model, nm0);
+                w->tlayer = vz_llm_tensor_layer(model, w->idx);
+                if (w->tlayer < 0) {
+                    const int g = vz_llm_global_tensor(model, w->idx, &w->t);
+                    if (g == -4) w->rows_only = 1;
+                    else if (g) { snprintf(g_err, sizeof g_err, "global weight '%s' is not resident (code %d)", nm0, g); ok = 0; break; }
+                }
+            } else if (rc) {
+                snprintf(g_err, sizeof g_err, "weight '%s' not found in the model", nm0);
                 ok = 0; break;
             }
         } else {
             w->n_suffix = (int)ws[i].n_suffix; w->n_exp = (int)mh->n_experts;
             if (w->n_suffix < 1 || w->n_suffix > 4 || !w->n_exp) { snprintf(g_err, sizeof g_err, "bad expert set"); ok = 0; break; }
+            char nm[160];
+            snprintf(nm, sizeof nm, nm0, 0);
+            strncat(nm, rt->str + ws[i].suffix[0], sizeof nm - strlen(nm) - 1);
+            vz_tensor probe;
+            if (vz_llm_tensor(model, nm, &probe) == -2) {    /* streaming model: experts come from the expert cache */
+                rt->stream = 1;
+                static const char *std3[3] = {"w_gate", "w_up", "w_down"};
+                for (int s = 0; s < w->n_suffix && ok; s++)
+                    if (w->n_suffix != 3 || strcmp(rt->str + ws[i].suffix[s], std3[s])) ok = 0;
+                if (!ok) { snprintf(g_err, sizeof g_err, "streamed expert sets must be <w_gate, w_up, w_down>"); break; }
+                continue;
+            }
             w->et = calloc((size_t)w->n_exp * w->n_suffix, sizeof(vz_tensor));
             for (int e = 0; e < w->n_exp && ok; e++)
                 for (int s = 0; s < w->n_suffix; s++) {
-                    char nm[160];
-                    snprintf(nm, sizeof nm, rt->str + ws[i].name, e);
+                    snprintf(nm, sizeof nm, nm0, e);
                     strncat(nm, rt->str + ws[i].suffix[s], sizeof nm - strlen(nm) - 1);
                     if (vz_llm_tensor(model, nm, &w->et[e * w->n_suffix + s])) {
                         snprintf(g_err, sizeof g_err, "expert weight '%s' not found", nm); ok = 0; break;
@@ -110,6 +141,26 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
         if (in->op == VOP_KVW && (int)in->imm[0] + 1 > rt->n_layers) rt->n_layers = (int)in->imm[0] + 1;
     }
     if (!ok) { vz_rt_close(rt); return NULL; }
+    /* streaming: which layer's weights each main-program instruction needs; layers must be visited in order */
+    rt->inst_layer = malloc(sizeof(int) * (h->n_insts + 1));
+    int last = -1;
+    for (uint32_t i = 0; i < h->n_insts; i++) {
+        const vzx_inst *in = &rt->ins[i];
+        int l = -1;
+        uint32_t wi = 0xFFFFFFFFu;
+        if (in->op == VOP_EMB || in->op == VOP_QMV || in->op == VOP_BIAS || (in->op == VOP_NORM && in->imm[0] != 0xFFFFFFFFu)) wi = in->imm[0];
+        if (in->op == VOP_DSP && in->imm[0] < h->n_weights) l = rt->w[in->imm[0]].layer;
+        else if (wi != 0xFFFFFFFFu && !(wi & VZX_W_EXPERT) && wi < h->n_weights) l = rt->w[wi].tlayer;
+        rt->inst_layer[i] = l;
+        if (in->op == VOP_END) last = -2;
+        if (rt->stream && last != -2 && l >= 0) {
+            if (l < last) {
+                snprintf(g_err, sizeof g_err, "streaming execution needs layers in order: instruction %u uses layer %d after layer %d", i, l, last);
+                vz_rt_close(rt); return NULL;
+            }
+            last = l;
+        }
+    }
     /* register storage (region registers are allocated per expert at dispatch time) */
     rt->buf = calloc(h->n_regs, sizeof(void *));
     rt->cap = calloc(h->n_regs, sizeof(size_t));
@@ -129,7 +180,7 @@ void vz_rt_close(vz_rt *rt) {
     if (rt->buf) for (uint32_t r = 0; r < rt->h.n_regs; r++) free(rt->buf[r]);
     if (rt->w) for (uint32_t i = 0; i < rt->h.n_weights; i++) free(rt->w[i].et);
     for (int l = 0; l < rt->n_layers && rt->kv_k; l++) { free(rt->kv_k[l]); free(rt->kv_v[l]); }
-    free(rt->kv_k); free(rt->kv_v); free(rt->kv_dim);
+    free(rt->kv_k); free(rt->kv_v); free(rt->kv_dim); free(rt->inst_layer);
     free(rt->buf); free(rt->cap); free(rt->w); free(rt->str); free(rt->regs); free(rt->ins); free(rt);
 }
 
@@ -144,6 +195,8 @@ typedef struct {
     vz_rt *rt;
     void **buf;                        /* register -> data for this context */
     int N, expert;                     /* region context */
+    const vz_tensor *et;               /* region context, streaming model: the current expert's tensors */
+    vz_tensor tmp;                     /* a layer tensor resolved inside the acquired layer */
 } rt_ctx;
 
 static int nrows(const rt_ctx *c, const vzx_reg *r) {
@@ -156,17 +209,42 @@ static int nrows(const rt_ctx *c, const vzx_reg *r) {
     }
 }
 
-static const vz_tensor *weight_of(const rt_ctx *c, uint32_t imm, int *err) {
+static const vz_tensor *weight_of(rt_ctx *c, uint32_t imm, int *err) {
     vz_rt *rt = c->rt;
     if (imm & VZX_W_EXPERT) {
         if (c->expert < 0) { *err = 1; return NULL; }
-        /* the active expert set is passed through c->N's dispatch; stored in rt->st? -> use the set index in imm */
         const uint32_t set = (imm >> 4) & 0x7FF, s = imm & 0xF;
         if (set >= rt->h.n_weights || rt->w[set].kind != 1 || (int)s >= rt->w[set].n_suffix) { *err = 1; return NULL; }
+        if (c->et) return &c->et[s];
         return &rt->w[set].et[c->expert * rt->w[set].n_suffix + s];
     }
     if (imm >= rt->h.n_weights || rt->w[imm].kind != 0) { *err = 1; return NULL; }
-    return &rt->w[imm].t;
+    const rt_weight *w = &rt->w[imm];
+    if (rt->stream && w->tlayer >= 0) {                    /* inside the layer acquired from the engine */
+        if (w->tlayer != rt->cur_layer || vz_llm_tensor_at(rt->m, w->idx, rt->cur_base, &c->tmp)) { *err = 12; return NULL; }
+        return &c->tmp;
+    }
+    if (w->rows_only) { *err = 13; return NULL; }       /* embedding not resident: only VEMB may use it */
+    return &w->t;
+}
+
+/* streaming: make layer l the acquired one. Streamed layers form a fixed cyclic sequence in the engine's read-ahead
+ * ring, so layers the program does not use are acquired and released too (the engine reads them; counted). */
+static int stream_goto(vz_rt *rt, int l) {
+    if (rt->cur_layer == l) return 0;
+    if (rt->cur_layer >= 0) { vz_llm_layer_release(rt->m, rt->cur_layer); rt->next_layer = rt->cur_layer + 1; rt->cur_layer = -1; }
+    while (rt->next_layer != l && rt->next_layer < rt->n_mlayers) {
+        const uint8_t *b = vz_llm_layer_acquire(rt->m, rt->next_layer);
+        if (!b) return -1;
+        vz_llm_layer_release(rt->m, rt->next_layer);
+        rt->st[23] += 1;
+        rt->next_layer++;
+    }
+    if (l < 0) return 0;
+    rt->cur_base = vz_llm_layer_acquire(rt->m, l);
+    if (!rt->cur_base) return -1;
+    rt->cur_layer = l;
+    return 0;
 }
 
 static double imm_double(const vzx_inst *in, int k) { double d; memcpy(&d, &in->imm[k], 8); return d; }
@@ -182,6 +260,7 @@ typedef struct {
     const float *xn;
     int d, nregs;
     uint32_t r0, rn;
+    const vz_tensor *ets;              /* streaming: [nneed][3] tensors of the acquired experts (NULL: RAM table) */
 } region_job;
 
 /* run the dispatch region for the ci-th needed expert on its gathered rows, in private register storage */
@@ -195,7 +274,7 @@ static int region_one(const region_job *j, int ci) {
         if (is_region_reg(&rt->regs[r])) { b[r] = j->arena + j->per_row * (size_t)j->st0[ci] + off * n; off += rt->regs[r].cols; }
     float *X = b[j->in->o[4]];
     for (int k = 0; k < n; k++) memcpy(X + (size_t)k * j->d, j->xn + (size_t)j->tok[j->st0[ci] + k] * j->d, sizeof(float) * j->d);
-    rt_ctx cc = {rt, b, n, j->needed[ci]};
+    rt_ctx cc = {rt, b, n, j->needed[ci], j->ets ? j->ets + 3 * ci : NULL, {0}};
     const int r = exec(&cc, j->r0, j->rn);
     free(b);
     return r;
@@ -255,13 +334,30 @@ static int op_dsp(rt_ctx *c, const vzx_inst *in) {
      * parallel: one expert per thread with single-threaded kernels (nested regions are serialised). Note that an
      * OpenMP "parallel if(0)" region would still make the kernels nested -> single-threaded, so the serial path
      * must not open a parallel region at all. */
-    region_job job = {c, in, arena, per_row, st0, tok, needed, xn, d, nregs, r0, rn};
-    if (par) {
-        #pragma omp parallel for schedule(dynamic, 1)
-        for (int ci = 0; ci < nneed; ci++) { const int r = region_one(&job, ci); if (r) rc = r; }
-    } else {
-        for (int ci = 0; ci < nneed && !rc; ci++) rc = region_one(&job, ci);
+    region_job job = {c, in, arena, per_row, st0, tok, needed, xn, d, nregs, r0, rn, NULL};
+    /* streaming model: experts come from the engine's expert cache, in chunks of at most the layer's partition
+     * size (as vz_llm's moe_block); every chunk is computed before the next one may evict it */
+    const int l = rt->w[set].layer;
+    const int chunk = rt->stream ? vz_llm_expert_chunk(rt->m, l) : nneed;
+    vz_tensor *ets = rt->stream ? malloc(sizeof(vz_tensor) * 3 * (nneed ? nneed : 1)) : NULL;
+    job.ets = ets;
+    for (int c0 = 0; c0 < nneed && !rc; c0 += chunk > 0 ? chunk : nneed) {
+        const int nc = nneed - c0 < chunk || chunk <= 0 ? nneed - c0 : chunk;
+        if (rt->stream) {
+            const uint8_t *bufs[256];
+            if (chunk <= 0 || vz_llm_experts_acquire(rt->m, l, needed + c0, nc, bufs)) { rc = -14; break; }
+            for (int i = 0; i < nc && !rc; i++)
+                if (vz_llm_expert_tensors(rt->m, l, needed[c0 + i], bufs[i], 0, ets + 3 * (c0 + i))) rc = -15;
+            if (rc) break;
+        }
+        if (par && nc > 1) {
+            #pragma omp parallel for schedule(dynamic, 1)
+            for (int ci = c0; ci < c0 + nc; ci++) { const int r = region_one(&job, ci); if (r) rc = r; }
+        } else {
+            for (int ci = c0; ci < c0 + nc && !rc; ci++) rc = region_one(&job, ci);
+        }
     }
+    free(ets);
     if (!rc)                                               /* ordered reduction: expert by expert */
         for (int ci = 0; ci < nneed; ci++) {
             const int n = st0[ci + 1] - st0[ci];
@@ -283,9 +379,24 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
         const double t0 = in_region ? 0 : now();
         int err = 0;
         void **B = c->buf;
+        if (rt->stream && !in_region && rt->inst_layer[pc] >= 0 && rt->inst_layer[pc] != rt->cur_layer) {
+            const double ts = now();
+            if (stream_goto(rt, rt->inst_layer[pc])) {
+                const char *e = vz_llm_last_error(rt->m);
+                snprintf(rt->err, sizeof rt->err, "instruction %u: layer %d unavailable: %s", pc, rt->inst_layer[pc], e ? e : "I/O error");
+                return -20;
+            }
+            rt->st[24] += now() - ts;
+        }
         switch (in->op) {
         case VOP_END: return 0;
         case VOP_EMB: {
+            if (rt->stream && in->imm[0] < rt->h.n_weights && rt->w[in->imm[0]].rows_only) {
+                const int n = nrows(c, &rt->regs[in->o[1]]);
+                if ((int)rt->regs[in->o[0]].cols != (int)vz_llm_header(rt->m)->d_model) { err = 3; break; }
+                if (vz_llm_embed_rows(rt->m, B[in->o[1]], n, B[in->o[0]])) err = 2;
+                break;
+            }
             const vz_tensor *W = weight_of(c, in->imm[0], &err);
             if (err) break;
             const int32_t *ids = B[in->o[1]];
@@ -466,8 +577,27 @@ int vz_rt_run(vz_rt *rt, const int32_t *tokens, int T, int pos, int out_all, voi
     const double t0 = now();
     rt->T = T; rt->pos = pos; rt->out_all = out_all;
     if (tokens) vz_rt_set_input(rt, (int)rt->h.in_reg, tokens, T);
-    rt_ctx c = {rt, rt->buf, 0, -1};
-    const int rc = exec(&c, 0, rt->h.n_insts);
+    rt_ctx c = {rt, rt->buf, 0, -1, NULL, {0}};
+    int rc = exec(&c, 0, rt->h.n_insts);
+    if (rt->stream) {
+        if (!rc) {
+            if (stream_goto(rt, -1) || (rt->cur_layer = -1, 0)) rc = -20;     /* release + finish the ring cycle */
+            if (!rc) {
+                while (rt->next_layer < rt->n_mlayers) {
+                    const uint8_t *b = vz_llm_layer_acquire(rt->m, rt->next_layer);
+                    if (!b) { rc = -20; break; }
+                    vz_llm_layer_release(rt->m, rt->next_layer);
+                    rt->st[23] += 1;
+                    rt->next_layer++;
+                }
+            }
+        }
+        if (rc) {                                          /* failed step: release and resynchronise the stream */
+            if (rt->cur_layer >= 0) vz_llm_layer_release(rt->m, rt->cur_layer);
+            vz_llm_stream_resync(rt->m);
+        }
+        rt->cur_layer = -1; rt->next_layer = 0;
+    }
     if (!rc && out) {
         const vzx_reg *r = &rt->regs[rt->h.out_reg];
         memcpy(out, rt->buf[rt->h.out_reg], (size_t)nrows(&c, r) * r->cols * 4);
@@ -478,7 +608,7 @@ int vz_rt_run(vz_rt *rt, const int32_t *tokens, int T, int pos, int out_all, voi
 
 int vz_rt_get(vz_rt *rt, int reg, void *out, int *rows, int *cols) {
     if (reg < 0 || reg >= (int)rt->h.n_regs || is_region_reg(&rt->regs[reg])) return -1;
-    rt_ctx c = {rt, rt->buf, 0, -1};
+    rt_ctx c = {rt, rt->buf, 0, -1, NULL, {0}};
     const int n = nrows(&c, &rt->regs[reg]);
     if (rows) *rows = n;
     if (cols) *cols = (int)rt->regs[reg].cols;

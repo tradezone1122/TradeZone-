@@ -151,6 +151,28 @@ void vz_llm_set_expert_parallel(vz_llm *m, int on);
 int vz_llm_expert_extent(const vz_llm *m, int l, int e, uint64_t *off, uint64_t *len);
 /* Phase 9: resolve a tensor by its VZM name (RAM mode only in v0). 0 ok, -1 unknown name, -2 not resident */
 int vz_llm_tensor(const vz_llm *m, const char *name, vz_tensor *out);
+/* Phase 10B — storage-streaming access for external executors (VOID runtime). These use the engine's own
+ * residency plan, streaming ring (O_DIRECT, read-ahead threads), expert LRU cache, memory limit, retries and
+ * checksums; nothing is duplicated.
+ *   tensor_index/layer : table lookup (layer -1 = global tensor)
+ *   global_tensor      : resident global tensors (final norm, LM head, embedding if resident); -3/-4 if not resident
+ *   layer_acquire      : base pointer for layer l's tensors (resident copy or streamed slot); layers that stream must
+ *                        be acquired in plan order and released (layer_release) exactly like vz_llm_forward does
+ *   tensor_at          : resolve tensor idx inside an acquired base
+ *   embed_rows         : embedding rows (reads only the needed rows when the table is not resident)
+ *   expert_chunk / experts_acquire : expert-cache partition size of layer l, and acquiring n experts (buf[i] holds the
+ *                        bytes of expert ids[i]'s extent, for vz_llm_expert_tensors)
+ *   stream_resync      : restart the read-ahead after a failed step */
+int vz_llm_tensor_index(const vz_llm *m, const char *name);
+int vz_llm_tensor_layer(const vz_llm *m, int idx);
+int vz_llm_tensor_at(const vz_llm *m, int idx, const uint8_t *base, vz_tensor *out);
+int vz_llm_global_tensor(const vz_llm *m, int idx, vz_tensor *out);
+const uint8_t *vz_llm_layer_acquire(vz_llm *m, int l);
+void vz_llm_layer_release(vz_llm *m, int l);
+int vz_llm_stream_resync(vz_llm *m);
+int vz_llm_embed_rows(vz_llm *m, const int32_t *ids, int T, float *out);
+int vz_llm_expert_chunk(const vz_llm *m, int l);
+int vz_llm_experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8_t **buf);
 int vz_llm_expert_tensors(const vz_llm *m, int l, int e, const uint8_t *buf, int verify, vz_tensor out[3]);
 
 /* sampling: temperature <= 0 -> greedy argmax. top_p in (0,1]. rng: SplitMix64 state (updated). */

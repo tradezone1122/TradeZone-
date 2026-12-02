@@ -819,6 +819,61 @@ int vz_llm_tensor(const vz_llm *m, const char *name, vz_tensor *out) {
     return 0;
 }
 
+/* ---- phase 10B: storage-streaming access for external executors (the VOID ISA runtime) ---- */
+static void embd_row(vz_llm *m, int tok, float *out);
+static int experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8_t **base);
+int vz_llm_tensor_index(const vz_llm *m, const char *name) { return find(m, name); }
+int vz_llm_tensor_layer(const vz_llm *m, int idx) { return idx >= 0 && idx < (int)m->h.n_tensors ? m->ents[idx].layer : -2; }
+
+int vz_llm_tensor_at(const vz_llm *m, int idx, const uint8_t *base, vz_tensor *out) {
+    if (idx < 0 || idx >= (int)m->h.n_tensors || !base) return -1;
+    *out = resolve(m, idx, base);
+    return 0;
+}
+
+int vz_llm_global_tensor(const vz_llm *m, int idx, vz_tensor *out) {
+    if (m->mode == VZ_MODE_RAM) return vz_llm_tensor_at(m, idx, m->all, out);
+    if (idx == m->t_norm) { *out = m->norm; return 0; }
+    if (idx == m->t_head) { if (m->head_mode) return -3; *out = m->head; return 0; }
+    if (idx == m->t_embd) { if (!m->embd_res) return -4; *out = m->embd; return 0; }
+    return -1;
+}
+
+const uint8_t *vz_llm_layer_acquire(vz_llm *m, int l) {
+    if (l < 0 || l >= (int)m->h.n_layers) return NULL;
+    return acquire_layer(m, l);
+}
+
+void vz_llm_layer_release(vz_llm *m, int l) { if (l >= 0 && l < (int)m->h.n_layers) release_layer(m, l); }
+
+int vz_llm_stream_resync(vz_llm *m) {
+    if (m->mode != VZ_MODE_STREAM) return 0;
+    io_stop(m); m->io_err = 0; io_start(m);
+    return 0;
+}
+
+int vz_llm_embed_rows(vz_llm *m, const int32_t *ids, int T, float *out) {
+    const int d = (int)m->h.d_model;
+    for (int t = 0; t < T; t++) {
+        if (ids[t] < 0 || ids[t] >= (int)m->h.vocab) return -2;
+        embd_row(m, ids[t], out + (size_t)t * d);
+    }
+    return 0;
+}
+
+int vz_llm_expert_chunk(const vz_llm *m, int l) {
+    if (!m->E) return 0;
+    return m->mode == VZ_MODE_STREAM ? m->pl_hi[l] - m->pl_lo[l] : m->E;
+}
+
+int vz_llm_experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8_t **buf) {
+    const uint8_t *base[256];
+    if (n > 256 || !m->E) return -1;
+    if (experts_acquire(m, l, ids, n, base)) return -2;
+    for (int i = 0; i < n; i++) buf[i] = base[i] + m->ex_off[(size_t)l * m->E + ids[i]];
+    return 0;
+}
+
 int vz_llm_expert_extent(const vz_llm *m, int l, int e, uint64_t *off, uint64_t *len) {
     if (!m->E || l < 0 || l >= (int)m->h.n_layers || e < 0 || e >= m->E) return -1;
     *off = m->ex_off[(size_t)l * m->E + e]; *len = m->ex_len[(size_t)l * m->E + e];
