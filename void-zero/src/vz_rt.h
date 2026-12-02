@@ -52,7 +52,7 @@ enum vzx_op {
     VOP_BIAS = 11,  /* a[t] += W                               ops: a                    imm0=W             */
     VOP_N
 };
-enum vzx_map { VMAP_ADD = 0, VMAP_SILU_MUL = 1, VMAP_COPY = 2, VMAP_MUL = 3 };
+enum vzx_map { VMAP_ADD = 0, VMAP_SILU_MUL = 1, VMAP_COPY = 2, VMAP_MUL = 3, VMAP_SILU = 4 };
 enum vzx_norm { VNORM_RMS = 0, VNORM_LAYER_NOAFFINE = 1 };
 #define VZX_FLAG_LAST 1                 /* QMV: only the last row of b */
 #define VZX_W_EXPERT 0x8000u            /* weight operand relative to the current expert (index into suffix list) */

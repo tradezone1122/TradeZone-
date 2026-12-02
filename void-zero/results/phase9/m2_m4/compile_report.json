@@ -1,0 +1,144 @@
+{
+ "expert": {
+  "source": "lang/expert.void",
+  "entry": null,
+  "compile_seconds": 0.10005249599998933,
+  "vzx_bytes": 432,
+  "registers": 3,
+  "weights": 3,
+  "instructions": 5,
+  "opcode_histogram": {
+   "QMV": 3,
+   "MAP": 1,
+   "END": 1
+  },
+  "report": {
+   "ir_values_before": 6,
+   "fuse": {
+    "silu_mul": 1,
+    "matmul_out": 0
+   },
+   "dce": {
+    "removed": 1
+   },
+   "placement": {
+    "ndp_regions": 0,
+    "host_regions": 0
+   },
+   "exactness": {
+    "exact": true,
+    "non_exact_ops": 0
+   },
+   "codegen": {
+    "values": 5,
+    "registers": 3,
+    "reused": 2,
+    "copies": 0,
+    "instructions": 5,
+    "register_cols_total": 4096
+   },
+   "compile_seconds": 0.09142568700008269,
+   "model_read_seconds": 0.09052848400006042
+  },
+  "ir_lines": 7,
+  "source_lines": 19
+ },
+ "moe_layer_7": {
+  "source": "lang/olmoe.void",
+  "entry": "moe_layer_7",
+  "compile_seconds": 0.09236417399995389,
+  "vzx_bytes": 661,
+  "registers": 8,
+  "weights": 3,
+  "instructions": 9,
+  "opcode_histogram": {
+   "NORM": 1,
+   "QMV": 4,
+   "ROUTE": 1,
+   "DSP": 1,
+   "END": 1,
+   "MAP": 1
+  },
+  "report": {
+   "ir_values_before": 13,
+   "fuse": {
+    "silu_mul": 1,
+    "matmul_out": 0
+   },
+   "dce": {
+    "removed": 1
+   },
+   "placement": {
+    "ndp_regions": 1,
+    "host_regions": 0
+   },
+   "exactness": {
+    "exact": true,
+    "non_exact_ops": 0
+   },
+   "codegen": {
+    "values": 11,
+    "registers": 8,
+    "reused": 3,
+    "copies": 0,
+    "instructions": 9,
+    "register_cols_total": 8272
+   },
+   "compile_seconds": 0.08302434900008393,
+   "model_read_seconds": 0.08248916300010478
+  },
+  "ir_lines": 16,
+  "source_lines": 62
+ },
+ "olmoe": {
+  "source": "lang/olmoe.void",
+  "entry": "olmoe",
+  "compile_seconds": 0.09532848200001354,
+  "vzx_bytes": 18752,
+  "registers": 28,
+  "weights": 163,
+  "instructions": 340,
+  "opcode_histogram": {
+   "EMB": 1,
+   "NORM": 65,
+   "QMV": 129,
+   "ROPE": 32,
+   "KVW": 16,
+   "ATT": 16,
+   "MAP": 48,
+   "ROUTE": 16,
+   "DSP": 16,
+   "END": 1
+  },
+  "report": {
+   "ir_values_before": 405,
+   "fuse": {
+    "silu_mul": 16,
+    "matmul_out": 1
+   },
+   "dce": {
+    "removed": 17
+   },
+   "placement": {
+    "ndp_regions": 16,
+    "host_regions": 0
+   },
+   "exactness": {
+    "exact": true,
+    "non_exact_ops": 0
+   },
+   "codegen": {
+    "values": 356,
+    "registers": 28,
+    "reused": 296,
+    "copies": 0,
+    "instructions": 340,
+    "register_cols_total": 95441
+   },
+   "compile_seconds": 0.09995973700006289,
+   "model_read_seconds": 0.0938809350000156
+  },
+  "ir_lines": 422,
+  "source_lines": 62
+ }
+}

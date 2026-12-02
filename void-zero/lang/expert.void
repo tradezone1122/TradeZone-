@@ -1,0 +1,19 @@
+// VOID LANG v0 — one OLMoE expert (SwiGLU feed-forward) and a projection, as executable kernels.
+model "/home/user/models/vzm/olmoe-1b-7b-q4.vzm";
+
+const d  = model.d_model;      // 2048
+const ff = model.exp_ff;       // 1024
+
+weight gate[l][e] : tensor<q4g64, [ff, d]> from "blk.{l}.exp.{e}.w_gate";
+weight up[l][e]   : tensor<q4g64, [ff, d]> from "blk.{l}.exp.{e}.w_up";
+weight down[l][e] : tensor<q4g64, [d, ff]> from "blk.{l}.exp.{e}.w_down";
+
+fn swiglu_ffn(x: tensor<f32, [T, d]>, l: int, e: int) -> tensor<f32, [T, d]> exact {
+    let g = matmul(x, gate[l][e]);
+    let u = matmul(x, up[l][e]);
+    return matmul(silu(g) * u, down[l][e]);
+}
+
+entry expert_3_7(x: tensor<f32, [T, d]>) -> tensor<f32, [T, d]> exact {
+    return swiglu_ffn(x, 3, 7);
+}

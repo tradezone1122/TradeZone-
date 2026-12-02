@@ -1,0 +1,62 @@
+// VOID LANG v0 — OLMoE-1B-7B decoder (16 layers, 64 experts, top-8) written against the VZM model.
+// Every op is exact: the compiled program must reproduce the VOID ZERO engine bit for bit.
+model "/home/user/models/vzm/olmoe-1b-7b-q4.vzm";
+
+const L   = model.n_layers;
+const d   = model.d_model;
+const H   = model.n_heads;
+const KVH = model.n_kv;
+const hd  = model.head_dim;
+const E   = model.n_experts;
+const K   = model.top_k;
+const V   = model.vocab;
+
+weight tok_embd    : tensor<q8g64, [V, d]> from "tok_embd";
+weight out_norm    : tensor<f32, [d]>      from "out_norm";
+weight lm_head     : tensor<q8g64, [V, d]> from "lm_head";
+weight attn_norm[l]: tensor<f32, [d]>      from "blk.{l}.attn_norm";
+weight wq[l]       : tensor<q4g64, [d, d]> from "blk.{l}.wq";
+weight wk[l]       : tensor<q4g64, [d, d]> from "blk.{l}.wk";
+weight wv[l]       : tensor<q4g64, [d, d]> from "blk.{l}.wv";
+weight wo[l]       : tensor<q4g64, [d, d]> from "blk.{l}.wo";
+weight q_norm[l]   : tensor<f32, [d]>      from "blk.{l}.q_norm";
+weight k_norm[l]   : tensor<f32, [d]>      from "blk.{l}.k_norm";
+weight ffn_norm[l] : tensor<f32, [d]>      from "blk.{l}.ffn_norm";
+weight router[l]   : tensor<f32, [E, d]>   from "blk.{l}.router";
+
+// the experts of layer l live where the placement says: @bank = they may run on a near-data backend
+experts ffn[l] : expert_set<w_gate, w_up, w_down> @bank from "blk.{l}.exp.%d.";
+
+fn attention_block(x: tensor<f32, [T, d]>, l: int) -> tensor<f32, [T, d]> exact {
+    let xn = rmsnorm(x, attn_norm[l]);
+    let q = rmsnorm(matmul(xn, wq[l]), q_norm[l]);
+    let k = rmsnorm(matmul(xn, wk[l]), k_norm[l]);
+    let v = matmul(xn, wv[l]);
+    q = rope(q, H, hd);
+    k = rope(k, KVH, hd);
+    kv_append(l, k, v);
+    return matmul(attention(q, l, H, KVH, hd), wo[l]);
+}
+
+fn moe(x: tensor<f32, [T, d]>, l: int) -> tensor<f32, [T, d]> exact {
+    let xn = rmsnorm(x, ffn_norm[l]);
+    let (ids, w) = route(matmul(xn, router[l]), K);
+    return dispatch ffn[l](ids, w) on xn as xe {
+        return matmul(silu(matmul(xe, w_gate)) * matmul(xe, w_up), w_down);
+    };
+}
+
+// M5 entry points: one MoE layer (input = the residual stream after attention)
+entry moe_layer_0(x: tensor<f32, [T, d]>) -> tensor<f32, [T, d]> exact { return moe(x, 0); }
+entry moe_layer_7(x: tensor<f32, [T, d]>) -> tensor<f32, [T, d]> exact { return moe(x, 7); }
+entry moe_layer_15(x: tensor<f32, [T, d]>) -> tensor<f32, [T, d]> exact { return moe(x, 15); }
+
+// M6 entry point: the whole model, token ids in, logits out (last position, or all positions if asked)
+entry olmoe(tokens: tensor<i32, [T]>) -> tensor<f32, [OUT, V]> exact {
+    let x = embed(tok_embd, tokens);
+    for l in 0 .. L {
+        x = x + attention_block(x, l);
+        x = x + moe(x, l);
+    }
+    return matmul(output_rows(rmsnorm(x, out_norm)), lm_head);
+}

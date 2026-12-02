@@ -292,7 +292,8 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             if (err) break;
             const vzx_reg *rx = &rt->regs[in->o[1]];
             int n = nrows(c, rx), r0 = 0;
-            if (in->flags & VZX_FLAG_LAST) { r0 = n - 1; n = 1; }
+            /* LAST: only the last row, unless the destination is an OUT register and the run asked for all rows */
+            if ((in->flags & VZX_FLAG_LAST) && !(rt->regs[in->o[0]].rows == VZX_ROWS_OUT && rt->out_all)) { r0 = n - 1; n = 1; }
             if ((int)rx->cols != W->K || (int)rt->regs[in->o[0]].cols != W->M) { err = 3; break; }
             vz_matmul(W, (const float *)B[in->o[1]] + (size_t)r0 * W->K, n, B[in->o[0]]);
             break;
@@ -307,6 +308,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             case VMAP_MUL: for (size_t i = 0; i < n; i++) y[i] = a[i] * b[i]; break;
             case VMAP_COPY: if (y != a) memcpy(y, a, n * 4); break;
             case VMAP_SILU_MUL: for (size_t i = 0; i < n; i++) { float v = a[i]; y[i] = v / (1.f + expf(-v)) * b[i]; } break;
+            case VMAP_SILU: for (size_t i = 0; i < n; i++) { float v = a[i]; y[i] = v / (1.f + expf(-v)); } break;
             default: err = 4;
             }
             break;
