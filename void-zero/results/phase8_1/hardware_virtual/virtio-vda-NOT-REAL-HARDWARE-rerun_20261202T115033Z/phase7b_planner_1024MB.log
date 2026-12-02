@@ -1,0 +1,5 @@
+[planner 1024MB] dense_res=16/16 slots=202 embd=0 decode=5.41 tok/s disk/tok=240.5MB (dense 0.0) exp_hit=46.9% dense_hit=100.0% iowait=46% ppl=nan ok=True/32 cg_max=985MB
+
+--- stderr ---
+
+exit=0

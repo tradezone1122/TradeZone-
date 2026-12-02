@@ -1,0 +1,5 @@
+ram decode 24.03 tok/s, host HWM 3877 MB, storage 0.0 MB/token
+stream_slots8 decode 4.29 tok/s, host HWM 852 MB, storage 226.4 MB/token
+stream_slots32 decode 11.43 tok/s, host HWM 2150 MB, storage 112.3 MB/token
+ndp_u1 decode 3.34 tok/s, host HWM 421 MB, storage 0.0 MB/token
+ndp_u8 decode 5.82 tok/s, host HWM 421 MB, storage 0.0 MB/token

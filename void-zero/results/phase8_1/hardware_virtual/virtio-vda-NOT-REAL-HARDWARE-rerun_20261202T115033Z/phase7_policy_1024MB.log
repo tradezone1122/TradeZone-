@@ -1,0 +1,5 @@
+[baseline 1024MB] dense_res=0/16 slots=208 embd=1 decode=4.14 tok/s disk/tok=409.1MB (dense 159.6) exp_hit=44.9% dense_hit=0.0% iowait=50% ppl=nan ok=True/32 cg_max=985MB
+
+--- stderr ---
+
+exit=0

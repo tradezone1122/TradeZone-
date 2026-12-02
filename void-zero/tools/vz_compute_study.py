@@ -28,6 +28,31 @@ def rms(x, w, eps):
     return x / np.sqrt((x.astype(np.float64) ** 2).mean(-1, keepdims=True) + eps).astype(np.float32) * w
 
 
+class _H:
+    pass
+
+
+def header_values(m):
+    h = _H()
+    for k in ("d_model", "n_layers", "exp_ff", "n_experts", "top_k", "vocab", "n_kv", "head_dim", "rms_eps", "norm_topk"):
+        setattr(h, k, getattr(m.h, k))
+    return h
+
+
+def per_token(h, E, exp_bytes):
+    d, L, ff, Ex, Kk = h.d_model, h.n_layers, h.exp_ff, h.n_experts, h.top_k
+    comp = dict(
+        attention_projections=dict(MACs=L * 4 * d * d, weight_bytes=L * 4 * E["blk.0.wq"]["nbytes"]),
+        router=dict(MACs=L * Ex * d, weight_bytes=L * E["blk.0.router"]["nbytes"]),
+        experts=dict(MACs=L * Kk * 3 * d * ff, weight_bytes=L * Kk * exp_bytes),
+        lm_head=dict(MACs=h.vocab * d, weight_bytes=E["lm_head"]["nbytes"]),
+        attention_scores_per_context_position=dict(MACs=L * 2 * h.n_kv * h.head_dim,
+                                                   kv_bytes_f32=L * 2 * h.n_kv * h.head_dim * 4))
+    tot_m = sum(v["MACs"] for k, v in comp.items() if not k.startswith("attention_scores"))
+    tot_b = sum(v["weight_bytes"] for k, v in comp.items() if not k.startswith("attention_scores"))
+    return dict(components=comp, total_MACs=tot_m, total_weight_bytes=tot_b, MAC_per_weight_byte=tot_m / tot_b)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vzm", default="/home/user/models/vzm/olmoe-1b-7b-q4.vzm")
@@ -36,6 +61,7 @@ def main():
     ap.add_argument("--layers", type=int, nargs="+", default=[0, 5, 10, 15])
     ap.add_argument("--tokens", type=int, default=24, help="decode tokens per segment for the sparsity study")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--recount", action="store_true", help="only recompute section 4 of an existing --out file")
     a = ap.parse_args()
     meta, ents = vz_import.read_vzm(a.vzm)
     E = {e["name"]: e for e in ents}
@@ -45,6 +71,17 @@ def main():
         e = E[name]
         return vz_import.dequant(bytes(mm[e["offset"]:e["offset"] + e["nbytes"]]), e["dtype"], e["shape"]).astype(np.float32)
 
+    exp_bytes = 3 * E["blk.0.exp.0.w_gate"]["nbytes"]
+    if a.recount:
+        m = vz_lib.Model(a.vzm, mode=vz_lib.MODE_STREAM, max_seq=8, lazy=True)
+        h = header_values(m)
+        m.close()
+        res = json.load(open(a.out))
+        res["4_per_token_first_run_bug"] = "first run read the model header after close (all zeros); recomputed with --recount"
+        res["4_per_token"] = per_token(h, E, exp_bytes)
+        json.dump(res, open(a.out, "w"), indent=1)
+        print(json.dumps(res["4_per_token"], indent=1))
+        return
     res = dict(model=os.path.basename(a.vzm))
     # ------------------------------------------------------------- 1 weight reuse (prefill batching)
     exp_bytes = 3 * E["blk.0.exp.0.w_gate"]["nbytes"]
@@ -63,7 +100,7 @@ def main():
 
     # ------------------------------------------------------------- 2/3 activation sparsity in experts
     m = vz_lib.Model(a.vzm, mode=vz_lib.MODE_RAM, max_seq=256)
-    h = m.h
+    h = header_values(m)                              # copied: the header pointer dies with the model
     eps = h.rms_eps
     recon = []
     Kk = h.top_k
@@ -139,18 +176,7 @@ def main():
         note="float64/float32 numpy with dequantised weights vs the engine's int8-activation kernels")
 
     # ------------------------------------------------------------- 4 operations and bytes per decoded token
-    d, L, ff, Ex = h.d_model, h.n_layers, h.exp_ff, h.n_experts
-    att_w = 4 * d * d
-    comp = dict(
-        attention_projections=dict(MACs=L * att_w, weight_bytes=L * 4 * E["blk.0.wq"]["nbytes"]),
-        router=dict(MACs=L * Ex * d, weight_bytes=L * E["blk.0.router"]["nbytes"]),
-        experts=dict(MACs=L * Kk * 3 * d * ff, weight_bytes=L * Kk * exp_bytes),
-        lm_head=dict(MACs=h.vocab * d, weight_bytes=E["lm_head"]["nbytes"]),
-        attention_scores_per_context_position=dict(MACs=L * 2 * d, kv_bytes_f32=L * 2 * h.n_kv * h.head_dim * 4))
-    tot_m = sum(v["MACs"] for k, v in comp.items() if not k.startswith("attention_scores"))
-    tot_b = sum(v["weight_bytes"] for k, v in comp.items() if not k.startswith("attention_scores"))
-    res["4_per_token"] = dict(components=comp, total_MACs=tot_m, total_weight_bytes=tot_b,
-                              MAC_per_weight_byte=tot_m / tot_b)
+    res["4_per_token"] = per_token(h, E, exp_bytes)
     json.dump(res, open(a.out, "x"), indent=1)
     print(json.dumps(res["4_per_token"], indent=1))
     for l, v in sp.items():

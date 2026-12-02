@@ -1,0 +1,4 @@
+tests/test_vz.py: Ran 40 tests OK
+tests/test_storage_safety.py: Ran 18 tests OK
+tests/test_ndp.py: Ran 6 tests OK
+total 64, failures 0, skipped 0 (VZ_EXPERT_PAR default = 1 for all)

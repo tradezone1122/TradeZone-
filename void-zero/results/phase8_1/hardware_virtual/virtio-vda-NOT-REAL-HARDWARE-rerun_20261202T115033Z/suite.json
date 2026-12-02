@@ -1,0 +1,55 @@
+{
+ "dry_run": false,
+ "target": {
+  "target": "/home/user/vz_hwtest",
+  "mount": "/",
+  "source": "/dev/vda",
+  "fstype": "ext4"
+ },
+ "label": "virtio-vda-NOT-REAL-HARDWARE-rerun",
+ "kind_reported_by_operator": "virtual",
+ "budgets": [
+  1024
+ ],
+ "allow_drop_caches": false,
+ "plan": [
+  "results -> results/phase8_1/hardware_virtual/virtio-vda-NOT-REAL-HARDWARE-rerun_20261202T115033Z/ (new directory)",
+  "run /usr/local/bin/python3 tools/vz_adaptive_bench.py --make-reference --vzm /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm --segments /home/user/models/data/olmoe_en_wiki_eval.npy /home/user/models/data/olmoe_code_eval.npy /home/user/models/data/olmoe_ar_wiki_eval.npy /home/user/models/data/olmoe_chat_eval.npy --out results/phase8_1/hardware_virtual/virtio-vda-NOT-REAL-HARDWARE-rerun_20261202T115033Z/reference.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_budget.py --vzm /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase7b/calibration_olmoe_q4.json --budget-mb 1024 --policy baseline --no-ppl --out results/phase8_1/hardware_virtual/virtio-vda-NOT-REAL-HARDWARE-rerun_20261202T115033Z/phase7_policy_1024MB.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_budget.py --vzm /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase7b/calibration_olmoe_q4.json --budget-mb 1024 --policy planner --no-ppl --out results/phase8_1/hardware_virtual/virtio-vda-NOT-REAL-HARDWARE-rerun_20261202T115033Z/phase7b_planner_1024MB.json",
+  "system drop_caches: no (not allowed; own-file fadvise only)",
+  "run /usr/local/bin/python3 tools/vz_adaptive_bench.py --vzm /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm --calib /home/user/TradeZone-/void-zero/results/phase8/step3/calibration_mixed.json --budget-mb 1024 --policy adaptive --segments /home/user/models/data/olmoe_en_wiki_eval.npy /home/user/models/data/olmoe_code_eval.npy /home/user/models/data/olmoe_ar_wiki_eval.npy /home/user/models/data/olmoe_chat_eval.npy --reference results/phase8_1/hardware_virtual/virtio-vda-NOT-REAL-HARDWARE-rerun_20261202T115033Z/reference.json --out results/phase8_1/hardware_virtual/virtio-vda-NOT-REAL-HARDWARE-rerun_20261202T115033Z/phase8_adaptive_1024MB.json",
+  "workspace: mkdir /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc",
+  "workspace: check free space: need 3.73 GiB + margin 12.60 GiB, have 18.08 GiB",
+  "workspace: copy /home/user/models/vzm/olmoe-1b-7b-q4.vzm -> /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm (3.73 GiB, source opened read-only)",
+  "workspace: create /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm (O_CREAT|O_EXCL|O_NOFOLLOW)",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm",
+  "workspace: posix_fadvise DONTNEED /home/user/vz_hwtest/vz_bench_vm_20366_2400b4bc/model.vzm",
+  "source model unchanged: True"
+ ],
+ "steps": [
+  {
+   "step": "reference",
+   "exit": 0,
+   "seconds": 37.6348659992218
+  },
+  {
+   "step": "phase7_policy_1024MB",
+   "exit": 0,
+   "seconds": 11.74229621887207
+  },
+  {
+   "step": "phase7b_planner_1024MB",
+   "exit": 0,
+   "seconds": 10.680721044540405
+  },
+  {
+   "step": "phase8_adaptive_1024MB",
+   "exit": 0,
+   "seconds": 103.12081003189087
+  }
+ ]
+}

@@ -1,0 +1,126 @@
+{
+ "model": "olmoe-1b-7b-q4.vzm",
+ "steps": 64,
+ "emulation_note": "the device runs on the same 4 CPU cores and the same DRAM as the host, so its speed says nothing\nabout real near-data hardware; what is measured and transferable is: bytes over the host<->device interface,\nhost memory, host storage reads, correctness, and the host-side protocol overhead.",
+ "runs": [
+  {
+   "config": "ram",
+   "prefill_s": 0.8567556499999682,
+   "decode_tok_s": 19.810144490595107,
+   "host_storage_bytes_per_token": 0.0,
+   "host_expert_bytes_read": 0.0,
+   "host_mem_expert_mb": 0.0,
+   "host_mem_dense_mb": 0.0,
+   "host": {
+    "VmHWM": 3876.93359375,
+    "VmRSS": 3876.93359375
+   },
+   "logits_identical_steps": 65,
+   "steps_total": 65
+  },
+  {
+   "config": "stream_slots8",
+   "prefill_s": 2.1757372719998784,
+   "decode_tok_s": 5.57132189888262,
+   "host_storage_bytes_per_token": 226381824.0,
+   "host_expert_bytes_read": 21732655104.0,
+   "host_mem_expert_mb": 432.0,
+   "host_mem_dense_mb": 152.5,
+   "host": {
+    "VmHWM": 851.77734375,
+    "VmRSS": 851.77734375
+   },
+   "logits_identical_steps": 65,
+   "steps_total": 65
+  },
+  {
+   "config": "stream_slots32",
+   "prefill_s": 1.992536254000015,
+   "decode_tok_s": 10.779526218539658,
+   "host_storage_bytes_per_token": 112324608.0,
+   "host_expert_bytes_read": 10783162368.0,
+   "host_mem_expert_mb": 1728.0,
+   "host_mem_dense_mb": 152.5,
+   "host": {
+    "VmHWM": 2149.9140625,
+    "VmRSS": 2149.9140625
+   },
+   "logits_identical_steps": 65,
+   "steps_total": 65
+  },
+  {
+   "config": "ndp_u1",
+   "prefill_s": 1.3805916010001056,
+   "decode_tok_s": 8.353743216162703,
+   "host_storage_bytes_per_token": 0.0,
+   "host_expert_bytes_read": 0.0,
+   "host_mem_expert_mb": 54.0,
+   "host_mem_dense_mb": 152.5,
+   "host": {
+    "VmHWM": 421.359375,
+    "VmRSS": 421.359375
+   },
+   "interface_bytes_to_device_per_token": 196206.52307692307,
+   "interface_bytes_from_device_per_token": 193583.26153846155,
+   "offload_calls": 1040.0,
+   "fallbacks": 0.0,
+   "device": {
+    "requests": 1040.0,
+    "failures": 0.0,
+    "host_wait_s": 7.187633080003707,
+    "device_compute_s": 7.142570742992575,
+    "bytes_to_device": 12770064.0,
+    "bytes_from_device": 12582912.0,
+    "bank_bytes": 3623878656.0,
+    "device_rss_mb": 3563.7734375,
+    "device_load_s": 6.484294915000191,
+    "units": 1.0,
+    "alive": 1.0,
+    "unit_bytes_min": 3623878656.0,
+    "unit_bytes_max": 3623878656.0
+   },
+   "host_wait_s": 7.187633080003707,
+   "device_compute_s": 7.142570742992575,
+   "protocol_overhead_us_per_call": 43.32917020301115,
+   "logits_identical_steps": 65,
+   "steps_total": 65
+  },
+  {
+   "config": "ndp_u8",
+   "prefill_s": 0.6968486840000878,
+   "decode_tok_s": 18.19759488137893,
+   "host_storage_bytes_per_token": 0.0,
+   "host_expert_bytes_read": 0.0,
+   "host_mem_expert_mb": 54.0,
+   "host_mem_dense_mb": 152.5,
+   "host": {
+    "VmHWM": 421.27734375,
+    "VmRSS": 421.27734375
+   },
+   "interface_bytes_to_device_per_token": 196206.52307692307,
+   "interface_bytes_from_device_per_token": 193583.26153846155,
+   "offload_calls": 1040.0,
+   "fallbacks": 0.0,
+   "device": {
+    "requests": 1040.0,
+    "failures": 0.0,
+    "host_wait_s": 2.369508915001461,
+    "device_compute_s": 2.321229244988899,
+    "bytes_to_device": 12770064.0,
+    "bytes_from_device": 12582912.0,
+    "bank_bytes": 3623878656.0,
+    "device_rss_mb": 3563.76171875,
+    "device_load_s": 4.126516408000043,
+    "units": 8.0,
+    "alive": 1.0,
+    "unit_bytes_min": 452984832.0,
+    "unit_bytes_max": 452984832.0
+   },
+   "host_wait_s": 2.369508915001461,
+   "device_compute_s": 2.321229244988899,
+   "protocol_overhead_us_per_call": 46.42275962746331,
+   "logits_identical_steps": 65,
+   "steps_total": 65
+  }
+ ]
+}

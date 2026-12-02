@@ -44,6 +44,15 @@
 - مقابل llama.cpp: decode متقارب (~23 رمز/ث)، llama.cpp أسرع prefill وأفضل perplexity (تكميم مختلف)، لكنه قُتل تحت 1–2 GB حيث عمل VOID ZERO.
 - **لم يُختبر تخزين حقيقي ولا GPU**؛ أداة `tools/vz_hw_suite.sh` جاهزة للتشغيل على أجهزة حقيقية.
 
+## المرحلة 8.1 — سلامة أدوات العتاد والنموذج الأولي لـ VOID COMPUTE (انظر [08_1](docs/08_1-hardware-compute-prototype.md))
+
+- أدوات اختبار التخزين صارت آمنة: مجلد عمل خاص، لا كتابة فوق ولا حذف لملفات لم تنشئها، تشغيل تجريبي افتراضي، موافقة صريحة،
+  لا drop_caches إلا بإذن — 18 اختبار سلامة.
+- قياس الحساب مقابل حركة البيانات: عند رمز واحد من RAM، ~44% من زمن GEMV حركة و ~56% حساب/تنسيق.
+- توازي الخبراء: decode أسرع 10–17% بمخرجات مطابقة بت-ببت.
+- نموذج أولي **محاكى** لحساب الخبراء قرب البيانات: مطابق بت-ببت، المضيف 421 MB بدل 3877 MB، حركة الواجهة ~264 KB/رمز بدل 453 MB.
+- **لا عتاد حقيقي** (تخزين، FPGA، UPMEM، GPU) في هذه البيئة؛ الأدوات والتصميم جاهزان.
+
 ## المستندات (حسب مراحل المشروع)
 
 | المرحلة | المستند |
@@ -56,6 +65,7 @@
 | 6B + 7 — نموذج لغة حقيقي، التحقق، الجودة، الأداء، MoE أكبر من RAM | [docs/06-phase6b-real-llm.md](docs/06-phase6b-real-llm.md) |
 | 7B — إقامة الطبقات، مخطِّط الذاكرة، الجلب المسبق، Sweep-Verify | [docs/07-memory-residency.md](docs/07-memory-residency.md) |
 | 8 (بحث) — الإقامة التكيفية، أمان الذاكرة، KV، رأس اللغة، التخزين، المقارنة، VOID COMPUTE ENGINE | [docs/08-adaptive-memory-computing.md](docs/08-adaptive-memory-computing.md) |
+| 8.1 — سلامة أدوات العتاد، الحساب مقابل الحركة، النموذج الأولي قرب البيانات، FPGA/UPMEM | [docs/08_1-hardware-compute-prototype.md](docs/08_1-hardware-compute-prototype.md) |
 | المراجع | [docs/references.md](docs/references.md) |
 
 ## الكود
@@ -75,7 +85,7 @@ tools/vz_lib.py       ربط Python (ctypes) + المرمِّز
 tools/vz_validate*.py المقارنة مع PyTorch طبقة-بطبقة
 tools/vz_eval.py      perplexity + الأداء؛  tools/vz_moe_bench.py  قياس MoE تحت حد cgroup
 tools/vz_generate.py  التوليد من البداية للنهاية
-tests/test_vz.py      40 اختباراً آلياً (make && python3 tests/test_vz.py)
+tests/test_vz.py      64 اختباراً آلياً (make && python3 tests/test_vz.py && python3 tests/test_storage_safety.py && python3 tests/test_ndp.py)
 tools/vz_planner.py   VOID MEMORY RESIDENCY PLANNER؛ vz_profile.py المعايرة؛ vz_budget.py التشغيل تحت cgroup
 tools/vz_prefetch_study.py, vz_sweep_verify.py   الجلب المسبق و A4
 results/phase6b/, results/phase7/   المخرجات الخام
