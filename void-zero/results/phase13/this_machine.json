@@ -1,0 +1,125 @@
+{
+ "tool": "vz_nvidia_bench",
+ "host": "vm",
+ "cpu": "x86_64",
+ "python": "3.13.18",
+ "time": "2026-12-02T16:25:43",
+ "models": {
+  "olmoe": {
+   "preflight": [
+    {
+     "check": "model_file",
+     "ok": true,
+     "detail": {
+      "path": "/home/user/models/gguf/olmoe-1b-7b-0924-q4_0.gguf",
+      "size": 3928036960,
+      "sha256": "dd99f24474fe3feda18c39c89c719754d5ed0cbe4016e9724101a0b05475e048"
+     }
+    },
+    {
+     "check": "tokenizer_match",
+     "ok": true,
+     "detail": {
+      "gguf_ids": [
+       510,
+       3158,
+       8516,
+       30013,
+       27287,
+       689,
+       253,
+       22658,
+       4370,
+       15,
+       809,
+       269,
+       9,
+       89,
+       2262,
+       1091,
+       1269,
+       424,
+       19,
+       50276,
+       4,
+       15567
+      ],
+      "hf_ids": [
+       510,
+       3158,
+       8516,
+       30013,
+       27287,
+       689,
+       253,
+       22658,
+       4370,
+       15,
+       809,
+       269,
+       9,
+       89,
+       2262,
+       1091,
+       1269,
+       424,
+       19,
+       50276,
+       4,
+       15567
+      ]
+     }
+    }
+   ],
+   "precision": {
+    "gpu": "GGUF olmoe-1b-7b-0924-q4_0.gguf",
+    "void_zero": "VOID ZERO Q4G64 (asym, group 64) + Q8 embedding/head",
+    "note": "different 4-bit formats; compare with perplexity next to speed"
+   },
+   "status": "BLOCKED",
+   "reason": "system preflight failed"
+  },
+  "olmo": {
+   "preflight": [
+    {
+     "check": "model_file",
+     "ok": false,
+     "detail": "/home/user/models/gguf/olmo-1b-0724-q4_0.gguf not present"
+    }
+   ],
+   "precision": {
+    "gpu": "GGUF olmo-1b-0724-q4_0.gguf",
+    "void_zero": "VOID ZERO q4mix (Q4G64 + some Q8)",
+    "note": "different 4-bit formats; compare with perplexity next to speed"
+   },
+   "status": "BLOCKED",
+   "reason": "system preflight failed"
+  },
+  "qwen": {
+   "preflight": [
+    {
+     "check": "model_file",
+     "ok": false,
+     "detail": "/home/user/models/gguf/qwen2.5-0.5b-q4_0.gguf not present"
+    }
+   ],
+   "precision": {
+    "gpu": "GGUF qwen2.5-0.5b-q4_0.gguf",
+    "void_zero": "VOID ZERO Q4G64",
+    "note": "different 4-bit formats; compare with perplexity next to speed"
+   },
+   "status": "BLOCKED",
+   "reason": "system preflight failed"
+  }
+ },
+ "preflight_system": [
+  {
+   "check": "gpu_present",
+   "ok": false,
+   "detail": "nvidia-smi not found: no NVIDIA driver / GPU on this machine"
+  }
+ ],
+ "gpu": null,
+ "status": "BLOCKED",
+ "reason": "gpu_present: nvidia-smi not found: no NVIDIA driver / GPU on this machine"
+}
