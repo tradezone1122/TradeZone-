@@ -133,6 +133,10 @@ struct vz_llm {
     double st[VZ_NSTATS];
     vz_dump_fn dump;
     void *dump_user;
+    int expert_par;                                /* 1: experts in parallel for small T (default) */
+    vz_expert_offload_fn offload;                  /* near-data expert execution (phase 8.1), NULL = local */
+    void *offload_user;
+    double off_st[4];                              /* calls, fallbacks, bytes to device, bytes from device */
 };
 
 uint64_t vzm_checksum(const void *buf, size_t n) {
@@ -364,7 +368,7 @@ static void fail(vz_llm *m, const char *msg) { fprintf(stderr, "vz_llm: %s\n", m
 
 vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, int ring, int lazy) {
     vz_llm *m = calloc(1, sizeof *m);
-    m->mode = mode; m->max_seq = max_seq; m->fd_direct = -1;
+    m->mode = mode; m->max_seq = max_seq; m->fd_direct = -1; m->expert_par = getenv("VZ_EXPERT_PAR") ? atoi(getenv("VZ_EXPERT_PAR")) : 1;
     m->fd = open(path, O_RDONLY);
     if (m->fd < 0) { perror("vz_llm open"); free(m); return NULL; }
     if (pread(m->fd, &m->h, sizeof m->h, 0) != sizeof m->h || m->h.magic != VZM1_MAGIC || m->h.version != 1) {
@@ -797,6 +801,34 @@ void vz_llm_close(vz_llm *m) {
 
 const vzm_header *vz_llm_header(const vz_llm *m) { return &m->h; }
 void vz_llm_set_dump(vz_llm *m, vz_dump_fn fn, void *user) { m->dump = fn; m->dump_user = user; }
+
+void vz_llm_set_expert_offload(vz_llm *m, vz_expert_offload_fn fn, void *user) {
+    m->offload = fn; m->offload_user = user;
+    memset(m->off_st, 0, sizeof m->off_st);
+}
+
+void vz_llm_set_expert_parallel(vz_llm *m, int on) { m->expert_par = on; }
+
+void vz_llm_offload_stats(const vz_llm *m, double out[4]) { memcpy(out, m->off_st, sizeof m->off_st); }
+
+int vz_llm_expert_extent(const vz_llm *m, int l, int e, uint64_t *off, uint64_t *len) {
+    if (!m->E || l < 0 || l >= (int)m->h.n_layers || e < 0 || e >= m->E) return -1;
+    *off = m->ex_off[(size_t)l * m->E + e]; *len = m->ex_len[(size_t)l * m->E + e];
+    return 0;
+}
+
+int vz_llm_expert_tensors(const vz_llm *m, int l, int e, const uint8_t *buf, int verify, vz_tensor out[3]) {
+    uint64_t off, len;
+    if (vz_llm_expert_extent(m, l, e, &off, &len)) return -1;
+    const int *ix = m->ex + ((size_t)l * m->E + e) * E_N;
+    const int which[3] = {E_GATE, E_UP, E_DOWN};
+    for (int i = 0; i < 3; i++) {
+        const vzm_entry *en = &m->ents[ix[which[i]]];
+        if (verify && vzm_checksum(buf - off + en->offset, en->nbytes) != en->fnv64) return -3;
+        out[i] = resolve(m, ix[which[i]], buf - off);
+    }
+    return 0;
+}
 void vz_llm_stats(const vz_llm *m, double out[VZ_NSTATS]) { memcpy(out, m->st, sizeof m->st); out[S_IO_RETRIES] = (double)g_io_retries; }
 void vz_llm_reset_stats(vz_llm *m) {
     double keep[VZ_NSTATS];
@@ -990,10 +1022,33 @@ static int moe_block(vz_llm *m, int l, const uint8_t *lbase, const float *xn, in
             for (int k = 0; k < K; k++) dst[k] = (int16_t)sel[t * K + k];
         }
     memset(out, 0, sizeof(float) * T * d);
+    if (m->offload) {
+        /* near-data path: the device owns the expert weights; only the normalised activations, the routing
+         * (expert ids, token index, gate weight per assignment) go to it, and the reduced output comes back.
+         * Assignments are ordered by expert id, then token: the device must reduce in this order so that the
+         * result is bit-identical to the local path below. On any device error the local path runs. */
+        int *a_tok = malloc(sizeof(int) * T * K), *a_cnt = malloc(sizeof(int) * nneed);
+        float *a_w = malloc(sizeof(float) * T * K);
+        int na = 0;
+        for (int i = 0; i < nneed; i++) {
+            a_cnt[i] = 0;
+            for (int t = 0; t < T; t++)
+                for (int k = 0; k < K; k++)
+                    if (sel[t * K + k] == needed[i]) { a_tok[na] = t; a_w[na] = wsel[t * K + k]; na++; a_cnt[i]++; }
+        }
+        const int rc = m->offload(m->offload_user, l, nneed, needed, a_cnt, a_tok, a_w, xn, T, d, out);
+        m->off_st[0] += 1;
+        m->off_st[2] += (double)T * d * 4 + (double)na * 8 + (double)nneed * 8;
+        m->off_st[3] += (double)T * d * 4;
+        free(a_tok); free(a_cnt); free(a_w);
+        if (rc == 0) { free(rl); free(sel); free(wsel); return 0; }
+        m->off_st[1] += 1;
+        memset(out, 0, sizeof(float) * T * d);
+    }
     float *X = malloc(sizeof(float) * T * d), *g = malloc(sizeof(float) * (size_t)T * ff),
           *u = malloc(sizeof(float) * (size_t)T * ff), *y = malloc(sizeof(float) * T * d);
-    int *tok = malloc(sizeof(int) * T);
-    float *tw = malloc(sizeof(float) * T);
+    int *tok = malloc(sizeof(int) * T * K);
+    float *tw = malloc(sizeof(float) * T * K);
     const int chunk = m->mode == VZ_MODE_STREAM ? m->pl_hi[l] - m->pl_lo[l] : nneed;
     for (int c0 = 0; c0 < nneed; c0 += chunk) {
         const int nc = nneed - c0 < chunk ? nneed - c0 : chunk;
@@ -1001,6 +1056,44 @@ static int moe_block(vz_llm *m, int l, const uint8_t *lbase, const float *xn, in
         if (experts_acquire(m, l, needed + c0, nc, base)) {
             free(rl); free(sel); free(wsel); free(X); free(g); free(u); free(y); free(tok); free(tw);
             return -2;
+        }
+        if (m->expert_par && T <= 16 && nc > 1) {
+            /* phase 8.1: expert-parallel execution for small T (decode). Each expert runs on one thread with the
+             * single-threaded kernel (nested OpenMP regions are serialised); the per-row arithmetic is the same
+             * as the row-parallel kernel, and the reduction below keeps the serial order -> bit-identical. */
+            int st0[257], ne_tok[256];
+            st0[0] = 0;
+            for (int ci = 0; ci < nc; ci++) {
+                const int e = needed[c0 + ci];
+                int n = 0;
+                for (int t = 0; t < T; t++)
+                    for (int k = 0; k < K; k++)
+                        if (sel[t * K + k] == e) { tok[st0[ci] + n] = t; tw[st0[ci] + n] = wsel[t * K + k]; n++; }
+                ne_tok[ci] = n; st0[ci + 1] = st0[ci] + n;
+                m->st[S_EXP_TOUCHED] += (double)m->ex_len[(size_t)l * E + e];
+            }
+            const int na = st0[nc];
+            float *PX = malloc(sizeof(float) * (size_t)na * d), *PG = malloc(sizeof(float) * (size_t)na * ff),
+                  *PU = malloc(sizeof(float) * (size_t)na * ff), *PY = malloc(sizeof(float) * (size_t)na * d);
+            const double t0 = now();
+            #pragma omp parallel for schedule(dynamic, 1)
+            for (int ci = 0; ci < nc; ci++) {
+                const int e = needed[c0 + ci], n = ne_tok[ci];
+                const int *ix = m->ex + ((size_t)l * E + e) * E_N;
+                vz_tensor Wg = resolve(m, ix[E_GATE], base[ci]), Wu = resolve(m, ix[E_UP], base[ci]),
+                          Wd = resolve(m, ix[E_DOWN], base[ci]);
+                float *x = PX + (size_t)st0[ci] * d, *gg = PG + (size_t)st0[ci] * ff, *uu = PU + (size_t)st0[ci] * ff;
+                for (int j = 0; j < n; j++) memcpy(x + (size_t)j * d, xn + (size_t)tok[st0[ci] + j] * d, sizeof(float) * d);
+                vz_matmul(&Wg, x, n, gg);
+                vz_matmul(&Wu, x, n, uu);
+                for (size_t i = 0; i < (size_t)n * ff; i++) { float a = gg[i]; gg[i] = a / (1.f + expf(-a)) * uu[i]; }
+                vz_matmul(&Wd, gg, n, PY + (size_t)st0[ci] * d);
+            }
+            m->st[S_MATMUL] += now() - t0;
+            for (int j = 0; j < na; j++)
+                for (int i = 0; i < d; i++) out[(size_t)tok[j] * d + i] += tw[j] * PY[(size_t)j * d + i];
+            free(PX); free(PG); free(PU); free(PY);
+            continue;
         }
         for (int ci = 0; ci < nc; ci++) {
             const int e = needed[c0 + ci];

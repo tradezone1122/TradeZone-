@@ -76,6 +76,18 @@ def lib():
             L.vz_llm_trace_enable.argtypes = [C.c_void_p, C.c_int]
             L.vz_llm_trace_read.argtypes = [C.c_void_p, C.POINTER(C.c_int16), C.c_int]
             L.vz_llm_resize_experts.argtypes = [C.c_void_p, C.POINTER(C.c_int)]
+        if hasattr(L, "vz_ndp_open"):
+            L.vz_ndp_open.restype = C.c_void_p
+            L.vz_ndp_open.argtypes = [C.c_char_p, C.c_char_p, C.c_int, C.c_int, C.c_int]
+            L.vz_ndp_stats.argtypes = [C.c_void_p, C.POINTER(C.c_double)]
+            L.vz_ndp_inject_fault.argtypes = [C.c_void_p, C.c_int]
+            L.vz_ndp_kill_device.argtypes = [C.c_void_p]
+            L.vz_ndp_error.restype = C.c_char_p
+            L.vz_ndp_error.argtypes = [C.c_void_p]
+            L.vz_ndp_close.argtypes = [C.c_void_p]
+            L.vz_llm_set_expert_offload.argtypes = [C.c_void_p, C.c_void_p, C.c_void_p]
+            L.vz_llm_offload_stats.argtypes = [C.c_void_p, C.POINTER(C.c_double)]
+            L.vz_llm_set_expert_parallel.argtypes = [C.c_void_p, C.c_int]
         L.vz_llm_verify_resident.argtypes = [C.c_void_p]
         L.vz_llm_layer_stats.argtypes = [C.c_void_p] + [C.POINTER(C.c_double)] * 4
         L.vz_llm_layer_bytes.restype = C.c_uint64
@@ -262,6 +274,23 @@ class Model:
     def inject_fault(kind, count):
         lib().vz_llm_inject_fault(kind, count)
 
+    def set_offload(self, ndp):
+        """route every MoE layer's expert computation to a near-data device (NDP object) or None (local)"""
+        if ndp is None:
+            self.L.vz_llm_set_expert_offload(self.ptr, None, None)
+        else:
+            fn = C.cast(self.L.vz_ndp_expert_fn, C.c_void_p)
+            self.L.vz_llm_set_expert_offload(self.ptr, fn, ndp.ptr)
+        self._ndp = ndp
+
+    def set_expert_parallel(self, on):
+        self.L.vz_llm_set_expert_parallel(self.ptr, int(on))
+
+    def offload_stats(self):
+        a = (C.c_double * 4)()
+        self.L.vz_llm_offload_stats(self.ptr, a)
+        return dict(calls=a[0], fallbacks=a[1], bytes_to_device=a[2], bytes_from_device=a[3])
+
     def set_expert_cache(self, slots):
         self.L.vz_llm_set_expert_cache(self.ptr, slots)
 
@@ -270,6 +299,39 @@ class Model:
 
     def verify(self):
         return self.L.vz_llm_verify(self.ptr)
+
+
+class NDP:
+    """Near-data expert device (phase 8.1 prototype). EMULATED: a separate process on the same CPU owns the
+    expert weights in U banks; only activations and results cross the interface. Not hardware."""
+    STAT = ["requests", "failures", "host_wait_s", "device_compute_s", "bytes_to_device", "bytes_from_device",
+            "bank_bytes", "device_rss_mb", "device_load_s", "units", "alive", "unit_bytes_min", "unit_bytes_max"]
+
+    def __init__(self, vzm, units=8, max_t=256, timeout_ms=30000):
+        self.L = lib()
+        dev = os.path.join(os.path.dirname(LIB_PATH), "vz_ndp_device")
+        self.ptr = self.L.vz_ndp_open(dev.encode(), vzm.encode(), int(units), int(max_t), int(timeout_ms))
+        if not self.ptr:
+            raise RuntimeError("vz_ndp_open failed")
+
+    def stats(self):
+        a = (C.c_double * 16)()
+        self.L.vz_ndp_stats(self.ptr, a)
+        return dict(zip(self.STAT, a[:len(self.STAT)]))
+
+    def error(self):
+        return self.L.vz_ndp_error(self.ptr).decode(errors="replace")
+
+    def inject_fault(self, count):
+        self.L.vz_ndp_inject_fault(self.ptr, int(count))
+
+    def kill_device(self):
+        return self.L.vz_ndp_kill_device(self.ptr)
+
+    def close(self):
+        if self.ptr:
+            self.L.vz_ndp_close(self.ptr)
+            self.ptr = None
 
 
 def load_tokenizer(model_dir):

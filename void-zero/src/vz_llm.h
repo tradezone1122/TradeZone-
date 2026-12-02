@@ -133,6 +133,24 @@ const vzm_header *vz_llm_header(const vz_llm *m);
 int vz_llm_forward(vz_llm *m, const int32_t *tokens, int T, int pos, float *logits, int all_logits);
 void vz_llm_set_dump(vz_llm *m, vz_dump_fn fn, void *user);
 
+/* Phase 8.1 — near-data expert execution hook. When set, every MoE layer hands the expert computation to fn
+ * instead of loading expert weights: n_exp experts (ascending ids), counts[i] assignments for expert i,
+ * assignments listed expert by expert: tok[j] (token index in [0,T)), w[j] (gate weight). xn: [T][d] inputs.
+ * fn must write out[T][d] = sum over assignments, in the given order, of w[j] * expert(xn[tok[j]]), using the
+ * same kernels as the engine for a bit-identical result, and return 0; non-zero -> the engine falls back to its
+ * local path for that layer (counted). vz_llm_offload_stats: calls, fallbacks, bytes to / from the device. */
+typedef int (*vz_expert_offload_fn)(void *user, int layer, int n_exp, const int *experts, const int *counts,
+                                    const int *tok, const float *w, const float *xn, int T, int d, float *out);
+void vz_llm_set_expert_offload(vz_llm *m, vz_expert_offload_fn fn, void *user);
+void vz_llm_offload_stats(const vz_llm *m, double out[4]);
+/* Phase 8.1: run the selected experts of a layer in parallel (one thread per expert) when T <= 16, instead of
+ * parallelising each small matrix over all threads. Bit-identical results. Default on; 0 = phase-8 behaviour. */
+void vz_llm_set_expert_parallel(vz_llm *m, int on);
+/* file extent [off, off+len) holding expert e of layer l (gate, up, down), and its three tensors resolved
+ * inside a buffer holding exactly those bytes (verify != 0: check the tensors' checksums, -3 on mismatch) */
+int vz_llm_expert_extent(const vz_llm *m, int l, int e, uint64_t *off, uint64_t *len);
+int vz_llm_expert_tensors(const vz_llm *m, int l, int e, const uint8_t *buf, int verify, vz_tensor out[3]);
+
 /* sampling: temperature <= 0 -> greedy argmax. top_p in (0,1]. rng: SplitMix64 state (updated). */
 int vz_sample(const float *logits, int n, float temperature, float top_p, uint64_t *rng);
 

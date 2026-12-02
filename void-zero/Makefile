@@ -2,7 +2,7 @@ CC      ?= gcc
 CFLAGS  ?= -O3 -march=native -fopenmp -Wall -Wextra -Wno-unused-parameter
 LDLIBS  = -lm -lpthread
 
-BIN = build/vz_bench build/vz_stream build/libvoidzero.so
+BIN = build/vz_bench build/vz_stream build/libvoidzero.so build/vz_compute_bench build/vz_ndp_device
 
 all: $(BIN)
 
@@ -15,8 +15,14 @@ build/vz_bench: src/vz_bench.c src/vz_kernels.c src/vz_kernels.h | build
 build/vz_stream: src/vz_stream.c src/vz_kernels.c src/vz_kernels.h | build
 	$(CC) $(CFLAGS) -o $@ src/vz_stream.c src/vz_kernels.c $(LDLIBS)
 
-build/libvoidzero.so: src/vz_llm.c src/vz_qgemm.c src/vz_llm.h | build
-	$(CC) $(CFLAGS) -fPIC -shared -o $@ src/vz_llm.c src/vz_qgemm.c $(LDLIBS)
+build/libvoidzero.so: src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_llm.h src/vz_ndp.h | build
+	$(CC) $(CFLAGS) -fPIC -shared -o $@ src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c $(LDLIBS)
+
+build/vz_ndp_device: src/vz_ndp_device.c src/vz_ndp.h build/libvoidzero.so | build
+	$(CC) $(CFLAGS) -o $@ src/vz_ndp_device.c -Lbuild -lvoidzero -Wl,-rpath,'$$ORIGIN' $(LDLIBS)
+
+build/vz_compute_bench: src/vz_compute_bench.c build/libvoidzero.so | build
+	$(CC) $(CFLAGS) -o $@ src/vz_compute_bench.c -Lbuild -lvoidzero -Wl,-rpath,'$$ORIGIN' $(LDLIBS)
 
 clean:
 	rm -rf build

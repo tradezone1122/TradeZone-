@@ -1,0 +1,82 @@
+{
+   "blockdevices": [
+      {
+         "name": "zram0",
+         "model": null,
+         "rota": false,
+         "tran": null,
+         "size": "0B",
+         "type": "disk",
+         "mountpoint": null
+      },{
+         "name": "vda",
+         "model": null,
+         "rota": true,
+         "tran": "virtio",
+         "size": "256G",
+         "type": "disk",
+         "mountpoint": "/"
+      },{
+         "name": "vdb",
+         "model": null,
+         "rota": true,
+         "tran": "virtio",
+         "size": "9.6M",
+         "type": "disk",
+         "mountpoint": "/opt/rclone"
+      },{
+         "name": "vdc",
+         "model": null,
+         "rota": true,
+         "tran": "virtio",
+         "size": "433.7M",
+         "type": "disk",
+         "mountpoint": "/opt/claude-code"
+      },{
+         "name": "vdd",
+         "model": null,
+         "rota": true,
+         "tran": "virtio",
+         "size": "49.5M",
+         "type": "disk",
+         "mountpoint": "/opt/env-runner"
+      },{
+         "name": "vde",
+         "model": null,
+         "rota": true,
+         "tran": "virtio",
+         "size": "760K",
+         "type": "disk",
+         "mountpoint": "/mnt/skills/public"
+      },{
+         "name": "vdf",
+         "model": null,
+         "rota": true,
+         "tran": "virtio",
+         "size": "7.1M",
+         "type": "disk",
+         "mountpoint": "/mnt/skills/examples"
+      }
+   ]
+}
+
+0x1af4
+loop0
+loop1
+loop2
+loop3
+loop4
+loop5
+loop6
+loop7
+vda
+vdb
+vdc
+vdd
+vde
+vdf
+zram0
+ls: cannot access '/dev/nvme*': No such file or directory
+4
+Model name:                              Intel(R) Xeon(R) Processor @ 2.10GHz
+Hypervisor vendor:                       KVM

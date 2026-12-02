@@ -17,6 +17,9 @@ Between engine runs the copied model's pages are evicted with posix_fadvise (aff
 system-wide /proc/sys/vm/drop_caches is written ONLY with --allow-drop-caches (drops every program's cache).
 Results: results/phase8_1/hardware/<label>_<UTC time>/ (a new directory: earlier results are never replaced).
 Requirements for the engine runs: root + cgroup v1 memory controller (tools/vz_budget.py).
+The phase-7 / 7B runs use --no-ppl: those policies keep no memory reserve, and the all-logits perplexity windows
+(45-57 MB of scratch) got them OOM-killed at 1024 MB in the phase-8.1 virtual-disk check (decode had finished
+with identical outputs). Their decode measurements are unaffected; the policies themselves are left unchanged.
 """
 import argparse
 import json
@@ -123,9 +126,9 @@ def main():
             for b in a.budgets:
                 for pol, cmd in (
                         ("phase7_policy", [py, "tools/vz_budget.py", "--vzm", vzm, "--calib", cal7, "--budget-mb", str(b),
-                                           "--policy", "baseline"]),
+                                           "--policy", "baseline", "--no-ppl"]),
                         ("phase7b_planner", [py, "tools/vz_budget.py", "--vzm", vzm, "--calib", cal7, "--budget-mb", str(b),
-                                             "--policy", "planner"]),
+                                             "--policy", "planner", "--no-ppl"]),
                         ("phase8_adaptive", [py, "tools/vz_adaptive_bench.py", "--vzm", vzm, "--calib", cal, "--budget-mb",
                                              str(b), "--policy", "adaptive", "--segments", *seg, "--reference", ref])):
                     cache_reset(ws, "model.vzm")

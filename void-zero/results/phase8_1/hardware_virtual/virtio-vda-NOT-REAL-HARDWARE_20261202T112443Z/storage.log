@@ -1,0 +1,5 @@
+virtio-vda-NOT-REAL-HARDWARE: seq 1.99 GB/s | 4K QD1 19673 IOPS p99 0.13 ms | expert block QD8 1.73 GB/s | sustained 2.260799959912587 -> 2.542887242337873 GB/s
+
+--- stderr ---
+
+exit=0
