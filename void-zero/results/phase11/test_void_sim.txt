@@ -1,0 +1,10 @@
+test_backend_registry_and_fpga_refusal (__main__.TestVoidSim.test_backend_registry_and_fpga_refusal) ... ok
+test_moe_trace_has_regions (__main__.TestVoidSim.test_moe_trace_has_regions) ... ok
+test_simulator_deterministic_and_monotonic (__main__.TestVoidSim.test_simulator_deterministic_and_monotonic) ... ok
+test_trace_describes_the_program (__main__.TestVoidSim.test_trace_describes_the_program) ... ok
+test_trace_does_not_change_results (__main__.TestVoidSim.test_trace_does_not_change_results) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 11.259s
+
+OK

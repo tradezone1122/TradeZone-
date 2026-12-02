@@ -101,6 +101,9 @@ def lib():
             L.vz_rt_stats.argtypes = [C.c_void_p, C.POINTER(C.c_double)]
             L.vz_rt_reset_stats.argtypes = [C.c_void_p]
             L.vz_rt_set_kv_mode.argtypes = [C.c_void_p, C.c_int]
+            L.vz_rt_trace_enable.argtypes = [C.c_void_p, C.c_int]
+            L.vz_rt_trace_read.argtypes = [C.c_void_p, C.c_void_p, C.c_int]
+            L.vz_rt_backend_info.argtypes = [C.c_int, C.c_char_p, C.c_int, C.POINTER(C.c_uint32), C.POINTER(C.c_int)]
         L.vz_llm_verify_resident.argtypes = [C.c_void_p]
         L.vz_llm_layer_stats.argtypes = [C.c_void_p] + [C.POINTER(C.c_double)] * 4
         L.vz_llm_layer_bytes.restype = C.c_uint64
@@ -330,9 +333,31 @@ class Runtime:
         self.prog = mod.read(vzx)
 
     def set_backend(self, backend="cpu", ndp=None, par=True):
-        rc = self.L.vz_rt_set_backend(self.ptr, 0 if backend == "cpu" else 1, ndp.ptr if ndp else None, int(par))
+        code = {"cpu": 0, "ndp": 1, "fpga": 2}[backend]
+        rc = self.L.vz_rt_set_backend(self.ptr, code, ndp.ptr if ndp else None, int(par))
         if rc:
-            raise RuntimeError("vz_rt_set_backend failed")
+            raise RuntimeError(f"vz_rt_set_backend failed ({rc}): " + self.L.vz_rt_error(self.ptr).decode())
+
+    TRACE_DTYPE = np.dtype([(n, "<i4") for n in ("seq", "pc", "op", "layer", "expert", "rows", "in_cols", "out_cols",
+                                                   "w_dtype", "w_M", "w_K", "ctx")] + [("w_bytes", "<i8"), ("o", "<i4", 6),
+                                                   ("n_assign", "<i4"), ("flags", "<i4")])
+
+    def trace_enable(self, capacity=200000):
+        if self.L.vz_rt_trace_enable(self.ptr, int(capacity)):
+            raise RuntimeError("trace allocation failed")
+
+    def trace_read(self):
+        n = self.L.vz_rt_trace_read(self.ptr, None, 0)
+        out = np.zeros(n, dtype=self.TRACE_DTYPE)
+        self.L.vz_rt_trace_read(self.ptr, out.ctypes.data, n)
+        return np.sort(out, order="seq")
+
+    @staticmethod
+    def backend_info(backend):
+        name, caps, av = C.create_string_buffer(64), C.c_uint32(), C.c_int()
+        if lib().vz_rt_backend_info(int(backend), name, 64, C.byref(caps), C.byref(av)):
+            return None
+        return dict(name=name.value.decode(), caps=[Runtime.OPS[i] for i in range(13) if caps.value >> i & 1], available=bool(av.value))
 
     def set_kv_mode(self, engine_kv):
         """False: runtime-owned contiguous F32 KV (reference). True: the engine's paged KV (F32 or INT8 per Model.set_kv)"""

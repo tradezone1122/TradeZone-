@@ -37,6 +37,7 @@ struct vz_rt {
     vz_llm *m;
     int stream, n_mlayers, cur_layer, next_layer;
     int kv_engine;                     /* phase 10E: 1 = the engine's paged KV (F32 exact or INT8, budget-aware) */
+    vz_trace_rec *tr; int tr_cap, tr_n;  /* phase 11: execution trace */
     const uint8_t *cur_base;
     int *inst_layer;                   /* layer whose weights instruction i uses (-1: none) */
     double st[32];
@@ -109,6 +110,9 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
             } else if (rc) {
                 snprintf(g_err, sizeof g_err, "weight '%s' not found in the model", nm0);
                 ok = 0; break;
+            } else {                                       /* RAM model: layer kept for traces/statistics */
+                w->idx = vz_llm_tensor_index(model, nm0);
+                w->tlayer = vz_llm_tensor_layer(model, w->idx);
             }
         } else {
             w->n_suffix = (int)ws[i].n_suffix; w->n_exp = (int)mh->n_experts;
@@ -187,7 +191,7 @@ void vz_rt_close(vz_rt *rt) {
     if (rt->buf) for (uint32_t r = 0; r < rt->h.n_regs; r++) free(rt->buf[r]);
     if (rt->w) for (uint32_t i = 0; i < rt->h.n_weights; i++) free(rt->w[i].et);
     for (int l = 0; l < rt->n_layers && rt->kv_k; l++) { free(rt->kv_k[l]); free(rt->kv_v[l]); }
-    free(rt->kv_k); free(rt->kv_v); free(rt->kv_dim); free(rt->inst_layer);
+    free(rt->kv_k); free(rt->kv_v); free(rt->kv_dim); free(rt->inst_layer); free(rt->tr);
     free(rt->buf); free(rt->cap); free(rt->w); free(rt->str); free(rt->regs); free(rt->ins); free(rt);
 }
 
@@ -202,7 +206,39 @@ int vz_rt_set_kv_mode(vz_rt *rt, int engine_kv) {
     return 0;
 }
 
+int vz_rt_backend_info(int backend, char *name, int name_len, uint32_t *caps, int *available) {
+    const char *nm = backend == VZ_BK_CPU ? "cpu-reference" : backend == VZ_BK_NDP ? "ndp-emulated" :
+                     backend == VZ_BK_FPGA ? "fpga" : NULL;
+    if (!nm) return -1;
+    if (name && name_len > 0) { strncpy(name, nm, name_len - 1); name[name_len - 1] = 0; }
+    if (caps) *caps = backend == VZ_BK_CPU ? ((1u << VOP_N) - 1) : backend == VZ_BK_NDP ? (1u << VOP_DSP) :
+                      ((1u << VOP_QMV) | (1u << VOP_DSP));          /* FPGA: the planned subset (docs/12) */
+    if (available) *available = backend == VZ_BK_CPU || backend == VZ_BK_NDP;   /* NDP needs a device process */
+    return 0;
+}
+
+int vz_rt_trace_enable(vz_rt *rt, int capacity) {
+    free(rt->tr); rt->tr = NULL; rt->tr_cap = 0; rt->tr_n = 0;
+    if (capacity <= 0) return 0;
+    rt->tr = calloc((size_t)capacity, sizeof(vz_trace_rec));
+    if (!rt->tr) return -1;
+    rt->tr_cap = capacity;
+    return 0;
+}
+
+int vz_rt_trace_read(vz_rt *rt, vz_trace_rec *out, int max) {
+    const int n = rt->tr_n < rt->tr_cap ? rt->tr_n : rt->tr_cap;
+    if (out) memcpy(out, rt->tr, sizeof(vz_trace_rec) * (size_t)(n < max ? n : max));
+    return n;
+}
+
+static int64_t tensor_bytes(const vz_tensor *W) {
+    const int64_t mk = (int64_t)W->M * (W->K ? W->K : 1), g = W->K ? (int64_t)W->M * (W->K / 64) : 0;
+    return W->dtype == VZ_DT_F32 ? mk * 4 : W->dtype == VZ_DT_Q8 ? mk + 4 * g : mk / 2 + 4 * g;
+}
+
 int vz_rt_set_backend(vz_rt *rt, int backend, void *ndp, int par) {
+    if (backend == VZ_BK_FPGA) { snprintf(rt->err, sizeof rt->err, "FPGA backend not available: no FPGA device or driver on this machine"); return -2; }
     if (backend == VZ_BK_NDP && !ndp) return -1;
     rt->backend = backend; rt->ndp = ndp; rt->par = par;
     return 0;
@@ -614,6 +650,32 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             return err < 0 ? err : -100 - err;
         }
         if (!in_region) { rt->st[2 + (in->op < 14 ? in->op : 13)] += now() - t0; rt->st[1] += 1; }
+        if (rt->tr) {                                      /* phase 11 trace (thread-safe slot reservation) */
+            const int k = __atomic_fetch_add(&rt->tr_n, 1, __ATOMIC_RELAXED);
+            if (k < rt->tr_cap) {
+                vz_trace_rec *r = &rt->tr[k];
+                memset(r, 0, sizeof *r);
+                r->seq = k; r->pc = (int)pc; r->op = in->op; r->expert = c->expert;
+                r->layer = in_region ? -1 : rt->inst_layer[pc];
+                const int src = in->o[1] != 0xFFFF ? in->o[1] : in->o[0];
+                r->rows = (in->o[0] != 0xFFFF) ? nrows(c, &rt->regs[in->o[0]]) : nrows(c, &rt->regs[src]);
+                if (in->op == VOP_QMV && (in->flags & VZX_FLAG_LAST) && !(rt->regs[in->o[0]].rows == VZX_ROWS_OUT && rt->out_all)) r->rows = 1;
+                r->in_cols = src != 0xFFFF ? (int)rt->regs[src].cols : 0;
+                r->out_cols = in->o[0] != 0xFFFF ? (int)rt->regs[in->o[0]].cols : 0;
+                for (int q = 0; q < 6; q++) r->o[q] = in->o[q];
+                r->w_dtype = -1; r->ctx = rt->pos + rt->T; r->flags = in_region;
+                if ((in->op == VOP_QMV || in->op == VOP_EMB || in->op == VOP_BIAS || (in->op == VOP_NORM && in->imm[0] != 0xFFFFFFFFu))) {
+                    int e2 = 0;
+                    const vz_tensor *W = (in->op == VOP_EMB && rt->stream && in->imm[0] < rt->h.n_weights && rt->w[in->imm[0]].rows_only) ? NULL : weight_of(c, in->imm[0], &e2);
+                    if (W && !e2) {
+                        r->w_dtype = W->dtype; r->w_M = W->M; r->w_K = W->K;
+                        r->w_bytes = in->op == VOP_EMB ? (int64_t)r->rows * tensor_bytes(W) / (W->M ? W->M : 1) : tensor_bytes(W);
+                    }
+                }
+                if (in->op == VOP_DSP) { r->layer = rt->w[in->imm[0]].layer; r->n_assign = rt->T * rt->topk; }
+                if (in_region && (in->imm[0] & VZX_W_EXPERT)) r->layer = rt->w[(in->imm[0] >> 4) & 0x7FF].layer;
+            }
+        }
     }
     return 0;
 }

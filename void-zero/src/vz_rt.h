@@ -91,7 +91,26 @@ typedef struct {
 } vzx_inst;
 #pragma pack(pop)
 
-enum { VZ_BK_CPU = 0, VZ_BK_NDP = 1 };
+enum { VZ_BK_CPU = 0, VZ_BK_NDP = 1, VZ_BK_FPGA = 2 };
+
+typedef struct vz_rt vz_rt;
+
+/* ---- phase 11: execution trace (input of the cycle-aware simulator, tools/void_sim) ----
+ * One record per executed instruction, main program and dispatch regions (one per expert invocation). */
+typedef struct {
+    int32_t seq, pc, op, layer, expert, rows, in_cols, out_cols;  /* expert -1 outside regions; rows = T or N   */
+    int32_t w_dtype, w_M, w_K, ctx;                               /* weight (-1 none); ctx = positions attended */
+    int64_t w_bytes;                                              /* bytes of the weight tensor touched          */
+    int32_t o[6];                                                 /* register operands (0xFFFF none)            */
+    int32_t n_assign, flags;                                      /* DSP: rows routed; flags: bit0 region instr */
+} vz_trace_rec;
+int vz_rt_trace_enable(vz_rt *rt, int capacity);                  /* 0 disables; records beyond capacity dropped */
+int vz_rt_trace_read(vz_rt *rt, vz_trace_rec *out, int max);      /* returns the number of records */
+
+/* ---- phase 11: hardware-neutral backend registry ----
+ * A backend declares which opcodes it executes itself (capability bit per opcode); anything else falls back to
+ * the CPU reference. VZ_BK_FPGA is declared but has no device: vz_rt_set_backend returns -2 with the reason. */
+int vz_rt_backend_info(int backend, char *name, int name_len, uint32_t *caps, int *available);
 
 typedef struct vz_rt vz_rt;
 /* load a program; weights are bound from `model` (must be open in RAM mode in v0). max_t: largest T per run,

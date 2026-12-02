@@ -1,0 +1,228 @@
+{
+ "label": "SIMULATED sensitivity (one change at a time) on a real decode trace",
+ "program": "olmoe",
+ "correct_vs_engine": true,
+ "presets": {
+  "fpga_hbm_32t": {
+   "baseline": {
+    "ms_per_token": 3.7088059715112043,
+    "limiter": {
+     "vector+issue": 65210.400000000016,
+     "bank": 31201239.73663362,
+     "kv": 21504.0,
+     "kv-bandwidth": 1192960.0,
+     "dispatch+reduce+sync": 733856.6187514769
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0
+   },
+   "bank_bw_x2": {
+    "ms_per_token": 2.58481866992407,
+    "limiter": {
+     "vector+issue": 65210.400000000016,
+     "compute": 19784446.319055464,
+     "kv": 21504.0,
+     "kv-bandwidth": 1192960.0,
+     "dispatch+reduce+sync": 733856.6187514769,
+     "bank": 834362.9413900537
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.4348418381008337
+   },
+   "lanes_x2": {
+    "ms_per_token": 3.7088059715112043,
+    "limiter": {
+     "vector+issue": 65210.400000000016,
+     "bank": 31201239.73663362,
+     "kv": 21504.0,
+     "kv-bandwidth": 1192960.0,
+     "dispatch+reduce+sync": 733856.6187514769
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0
+   },
+   "noc_x2": {
+    "ms_per_token": 3.615872239773147,
+    "limiter": {
+     "vector+issue": 65210.400000000016,
+     "bank": 31124931.6674114,
+     "kv": 21504.0,
+     "kv-bandwidth": 1192960.0,
+     "dispatch+reduce+sync": 402080.61875148094
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0257016082359944
+   },
+   "issue_sync_div10": {
+    "ms_per_token": 3.672963471511208,
+    "limiter": {
+     "vector+issue": 23162.4,
+     "bank": 31177911.73663362,
+     "kv": 16896.0,
+     "kv-bandwidth": 1188352.0,
+     "dispatch+reduce+sync": 683168.6187514777
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0097584689523877
+   },
+   "attention_x2": {
+    "ms_per_token": 3.583365971511222,
+    "limiter": {
+     "vector+issue": 65210.400000000016,
+     "bank": 31201239.73663362,
+     "kv": 13312.0,
+     "kv-bandwidth": 599040.0,
+     "dispatch+reduce+sync": 733856.6187514769
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0350061927799912
+   },
+   "vector_x2": {
+    "ms_per_token": 3.705417221511206,
+    "limiter": {
+     "vector+issue": 56400.400000000016,
+     "bank": 31201239.73663362,
+     "kv": 21504.0,
+     "kv-bandwidth": 1192960.0,
+     "dispatch+reduce+sync": 729760.6187514769
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.000914539388527
+   },
+   "capacity_div4": {
+    "ms_per_token": 3.7088059715112043,
+    "limiter": {
+     "vector+issue": 65210.400000000016,
+     "bank": 31201239.73663362,
+     "kv": 21504.0,
+     "kv-bandwidth": 1192960.0,
+     "dispatch+reduce+sync": 733856.6187514769
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0
+   },
+   "efficiency_1.0": {
+    "ms_per_token": 2.7461697810351855,
+    "limiter": {
+     "vector+issue": 65210.400000000016,
+     "bank": 21912023.736636654,
+     "kv": 21504.0,
+     "kv-bandwidth": 1192960.0,
+     "dispatch+reduce+sync": 733856.6187514769
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.3505377552123332
+   }
+  },
+  "void_pim_128t": {
+   "baseline": {
+    "ms_per_token": 0.6527370492527221,
+    "limiter": {
+     "vector+issue": 26106.5,
+     "bank": 36833956.299470425,
+     "kv": 6656.0,
+     "kv-bandwidth": 299520.0,
+     "dispatch+reduce+sync": 366752.6187514809
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0
+   },
+   "bank_bw_x2": {
+    "ms_per_token": 0.3535945492527113,
+    "limiter": {
+     "vector+issue": 26106.5,
+     "bank": 18482876.299470156,
+     "kv": 6656.0,
+     "kv-bandwidth": 299520.0,
+     "dispatch+reduce+sync": 366752.6187514809
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.84600427419546
+   },
+   "lanes_x2": {
+    "ms_per_token": 0.6527370492527221,
+    "limiter": {
+     "vector+issue": 26106.5,
+     "bank": 36833956.299470425,
+     "kv": 6656.0,
+     "kv-bandwidth": 299520.0,
+     "dispatch+reduce+sync": 366752.6187514809
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0
+   },
+   "noc_x2": {
+    "ms_per_token": 0.639832816754715,
+    "limiter": {
+     "vector+issue": 26106.5,
+     "bank": 36803863.28216463,
+     "kv": 6656.0,
+     "kv-bandwidth": 299520.0,
+     "dispatch+reduce+sync": 200864.6187514807
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0201681316745497
+   },
+   "issue_sync_div10": {
+    "ms_per_token": 0.6480154242527222,
+    "limiter": {
+     "vector+issue": 5082.5,
+     "bank": 36822292.299470425,
+     "kv": 4352.0,
+     "kv-bandwidth": 297216.0,
+     "dispatch+reduce+sync": 341408.6187514809
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0072862848989201
+   },
+   "attention_x2": {
+    "ms_per_token": 0.643329049252722,
+    "limiter": {
+     "vector+issue": 26106.5,
+     "bank": 36833956.299470425,
+     "kv": 4608.0,
+     "kv-bandwidth": 151040.0,
+     "dispatch+reduce+sync": 366752.6187514809
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0146239315804693
+   },
+   "vector_x2": {
+    "ms_per_token": 0.6526039711277222,
+    "limiter": {
+     "vector+issue": 25005.25,
+     "bank": 36833956.299470425,
+     "kv": 6656.0,
+     "kv-bandwidth": 299520.0,
+     "dispatch+reduce+sync": 366240.6187514809
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.0002039186564708
+   },
+   "capacity_div4": {
+    "ms_per_token": 1.1719252005043856,
+    "limiter": {
+     "vector+issue": 26106.5,
+     "bank": 36833956.299470425,
+     "kv": 6656.0,
+     "kv-bandwidth": 299520.0,
+     "dispatch+reduce+sync": 366752.6187514809
+    },
+    "dma_MB_per_token": 50.72704,
+    "speedup_vs_baseline": 0.5569784223189246
+   },
+   "efficiency_1.0": {
+    "ms_per_token": 0.5330800492527193,
+    "limiter": {
+     "vector+issue": 26106.5,
+     "bank": 29493524.29947037,
+     "kv": 6656.0,
+     "kv-bandwidth": 299520.0,
+     "dispatch+reduce+sync": 366752.6187514809
+    },
+    "dma_MB_per_token": 0.002176,
+    "speedup_vs_baseline": 1.224463474421412
+   }
+  }
+ }
+}
