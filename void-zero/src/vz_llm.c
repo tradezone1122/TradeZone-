@@ -861,6 +861,32 @@ int vz_llm_embed_rows(vz_llm *m, const int32_t *ids, int T, float *out) {
     return 0;
 }
 
+/* phase 10E: predictive expert prefetch for external executors. hint: after layer l produced the residual stream x
+ * (one token), predict and start loading layer l+lookahead's experts (pre-gating / table, vz_llm_set_prefetch) — the
+ * same call vz_llm_forward makes. observe: score the prediction made for layer l against the router's real choice
+ * and remember it (table mode) — what moe_block does. Both are no-ops when prefetch is off. */
+static void pf_issue(vz_llm *m, int l, const float *x);
+int vz_llm_prefetch_hint(vz_llm *m, int l, const float *x, int T) {
+    if (m->mode != VZ_MODE_STREAM || !m->pf_nth || T != 1 || l < 0 || l >= (int)m->h.n_layers) return 0;
+    pf_issue(m, l, x);
+    return 1;
+}
+
+void vz_llm_prefetch_observe(vz_llm *m, int l, const int *sel, int T) {
+    if (!m->E || l < 0 || l >= (int)m->h.n_layers) return;
+    const int K = (int)m->h.top_k, E = m->E;
+    int cnt[256] = {0}, nneed = 0;
+    for (int i = 0; i < T * K; i++) if (sel[i] >= 0 && sel[i] < E) cnt[sel[i]]++;
+    for (int e = 0; e < E; e++) if (cnt[e]) nneed++;
+    if (m->pf_pred && m->pf_npred[l] >= 0) {
+        int hit = 0;
+        for (int j = 0; j < m->pf_npred[l]; j++) hit += cnt[m->pf_pred[l * m->pf_topn + j]] > 0;
+        m->st[S_PF_PRED_HIT] += hit; m->st[S_PF_PRED_TRUE] += nneed; m->st[S_PF_PRED_N] += m->pf_npred[l];
+        m->pf_npred[l] = -1;
+    }
+    if (m->last_sel && T == 1) for (int k = 0; k < K; k++) m->last_sel[l * K + k] = sel[k];
+}
+
 int vz_llm_expert_chunk(const vz_llm *m, int l) {
     if (!m->E) return 0;
     return m->mode == VZ_MODE_STREAM ? m->pl_hi[l] - m->pl_lo[l] : m->E;

@@ -317,6 +317,11 @@ class Builder:
             ids = self.emit("proj", [r], {"i": 0}, TT("i32", lg.ty.rows, k), line)
             w = self.emit("proj", [r], {"i": 1}, TT("f32", lg.ty.rows, k), line)
             return (ids, w)
+        if f == "prefetch_hint":                         # VZX v1: hint for predictive expert prefetch
+            l, x = int(args[0]), self.want_tensor(args[1], line)
+            if x.ty.rows != "T":
+                self.err("prefetch_hint needs the [T, d] residual stream", line)
+            return self.emit("prefetch", [x], {"layer": l}, None, line, effect=True)
         if f == "output_rows":
             x = self.want_tensor(args[0], line)
             if x.ty.rows != "T":

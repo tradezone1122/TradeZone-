@@ -60,3 +60,15 @@ entry olmoe(tokens: tensor<i32, [T]>) -> tensor<f32, [OUT, V]> exact {
     }
     return matmul(output_rows(rmsnorm(x, out_norm)), lm_head);
 }
+
+// VZX v1 entry point: same model + a prefetch hint after every layer (the engine may start loading the next
+// layer's predicted experts while this token's computation continues). Results are identical to `olmoe`.
+entry olmoe_pf(tokens: tensor<i32, [T]>) -> tensor<f32, [OUT, V]> exact {
+    let x = embed(tok_embd, tokens);
+    for l in 0 .. L {
+        x = x + attention_block(x, l);
+        x = x + moe(x, l);
+        prefetch_hint(l, x);
+    }
+    return matmul(output_rows(rmsnorm(x, out_norm)), lm_head);
+}

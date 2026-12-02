@@ -172,6 +172,9 @@ void vz_llm_layer_release(vz_llm *m, int l);
 int vz_llm_stream_resync(vz_llm *m);
 int vz_llm_embed_rows(vz_llm *m, const int32_t *ids, int T, float *out);
 int vz_llm_expert_chunk(const vz_llm *m, int l);
+/* phase 10E: predictive expert prefetch for external executors (see vz_llm.c) */
+int vz_llm_prefetch_hint(vz_llm *m, int l, const float *x, int T);
+void vz_llm_prefetch_observe(vz_llm *m, int l, const int *sel, int T);
 int vz_llm_experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8_t **buf);
 int vz_llm_expert_tensors(const vz_llm *m, int l, int e, const uint8_t *buf, int verify, vz_tensor out[3]);
 

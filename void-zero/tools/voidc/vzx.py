@@ -7,7 +7,8 @@ MAGIC, VERSION = 0x3058585A, 0
 F32, I32 = 0, 1
 ROWS_FIXED, ROWS_T, ROWS_TK, ROWS_N, ROWS_OUT = 0, 1, 2, 3, 4
 HOST, BANK = 0, 1
-OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS"]
+OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS", "PF"]
+V1_OPS = {"PF"}                      # opcodes that need VZX version 1
 OP = {n: i for i, n in enumerate(OPS)}
 MAP_FN = {"add": 0, "silu_mul": 1, "copy": 2, "mul": 3, "silu": 4}
 NORM_KIND = {"rms": 0, "layer_noaffine": 1}
@@ -28,6 +29,7 @@ class Program:
         self.regs, self.weights, self.insts = [], [], []
         self.in_reg = self.out_reg = 0
         self.topk = topk
+        self.version = None               # None: lowest version that holds every opcode used
 
     def s(self, text):
         if text not in self.str_off:
@@ -73,7 +75,8 @@ class Program:
         return [lo, hi]
 
     def to_bytes(self):
-        b = bytearray(HDR.pack(MAGIC, VERSION, len(self.regs), len(self.weights), len(self.insts), len(self.strs),
+        ver = self.version if self.version is not None else (1 if any(OPS[i[0]] in V1_OPS for i in self.insts) else VERSION)
+        b = bytearray(HDR.pack(MAGIC, ver, len(self.regs), len(self.weights), len(self.insts), len(self.strs),
                                self.in_reg, self.out_reg, self.topk, *([0] * 7)))
         b += self.strs
         for dt, rows, place, rf, cols, nm, _ in self.regs:
@@ -118,12 +121,12 @@ def read(path):
         op, fl, _p, *rest = INS.unpack_from(data, off)
         ins.append(dict(op=OPS[op], flags=fl, o=rest[:6], imm=rest[6:]))
         off += INS.size
-    return dict(in_reg=h[6], out_reg=h[7], topk=h[8], regs=regs, weights=ws, insts=ins, bytes=len(data))
+    return dict(version=h[1], in_reg=h[6], out_reg=h[7], topk=h[8], regs=regs, weights=ws, insts=ins, bytes=len(data))
 
 
 def disasm(path):
     p = read(path)
-    out = [f"; VZX v0  regs={len(p['regs'])} weights={len(p['weights'])} insts={len(p['insts'])} bytes={p['bytes']}"
+    out = [f"; VZX v{p['version']}  regs={len(p['regs'])} weights={len(p['weights'])} insts={len(p['insts'])} bytes={p['bytes']}"
            f" in=r{p['in_reg']} out=r{p['out_reg']} k={p['topk']}"]
     for i, r in enumerate(p["regs"]):
         rows = r["rows_fixed"] if r["rows"] == ROWS_FIXED else ROWS_NAMES[r["rows"]]

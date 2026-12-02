@@ -1,0 +1,10 @@
+test_bit_identical_and_same_predictions_as_engine (__main__.TestVoidPrefetch.test_bit_identical_and_same_predictions_as_engine) ... ok
+test_hint_is_noop_without_prefetch_or_on_ram (__main__.TestVoidPrefetch.test_hint_is_noop_without_prefetch_or_on_ram) ... ok
+test_v0_program_unchanged_on_v1_runtime (__main__.TestVoidPrefetch.test_v0_program_unchanged_on_v1_runtime) ... ok
+test_v1_opcode_rejected_in_v0_file (__main__.TestVoidPrefetch.test_v1_opcode_rejected_in_v0_file) ... ok
+test_versions (__main__.TestVoidPrefetch.test_versions) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 76.488s
+
+OK

@@ -67,8 +67,8 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
     if (!f) { snprintf(g_err, sizeof g_err, "cannot open %s", path); return NULL; }
     vz_rt *rt = calloc(1, sizeof *rt);
     rt->max_t = max_t; rt->max_seq = max_seq;
-    if (fread(&rt->h, sizeof rt->h, 1, f) != 1 || rt->h.magic != VZX_MAGIC || rt->h.version != VZX_VERSION) {
-        snprintf(g_err, sizeof g_err, "%s: not a VZX v%d program", path, VZX_VERSION); fclose(f); free(rt); return NULL;
+    if (fread(&rt->h, sizeof rt->h, 1, f) != 1 || rt->h.magic != VZX_MAGIC || rt->h.version > VZX_VERSION_MAX) {
+        snprintf(g_err, sizeof g_err, "%s: not a VZX program of version 0..%d", path, VZX_VERSION_MAX); fclose(f); free(rt); return NULL;
     }
     const vzx_header *h = &rt->h;
     rt->topk = h->topk ? (int)h->topk : 1;
@@ -141,8 +141,9 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
     for (uint32_t i = 0; i < h->n_insts && ok; i++) {
         const vzx_inst *in = &rt->ins[i];
         if (in->op >= VOP_N) ok = 0;
+        if (in->op == VOP_PF && h->version < 1) ok = 0;        /* v1 opcode inside a v0 program */
         for (int k = 0; k < 6; k++) if (in->o[k] != 0xFFFF && in->o[k] >= h->n_regs) ok = 0;
-        if (!ok) snprintf(g_err, sizeof g_err, "instruction %u: bad opcode or register", i);
+        if (!ok) snprintf(g_err, sizeof g_err, "instruction %u: bad opcode or register (or v1 opcode in a v0 program)", i);
         if (in->op == VOP_KVW && (int)in->imm[0] + 1 > rt->n_layers) rt->n_layers = (int)in->imm[0] + 1;
     }
     if (!ok) { vz_rt_close(rt); return NULL; }
@@ -313,6 +314,7 @@ static int op_dsp(rt_ctx *c, const vzx_inst *in) {
         st0[ci + 1] = st0[ci] + n;
     }
     rt->st[21] += nneed;
+    if (rt->stream) vz_llm_prefetch_observe(rt->m, rt->w[set].layer, sel, T);   /* prediction scoring, as moe_block */
     if (rt->backend == VZ_BK_NDP && (in->imm[3] & 1) && d == dout) {
         int *cnts = malloc(sizeof(int) * (nneed ? nneed : 1));
         for (int ci = 0; ci < nneed; ci++) cnts[ci] = st0[ci + 1] - st0[ci];
@@ -564,6 +566,10 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             }
             break;
         }
+        case VOP_PF:                                       /* VZX v1: hint only */
+            if (rt->stream && !in_region && rt->T == 1)
+                rt->st[25] += vz_llm_prefetch_hint(rt->m, (int)in->imm[0], B[in->o[0]], rt->T);
+            break;
         case VOP_DSP:
             if (in_region) { err = 8; break; }
             err = op_dsp(c, in);

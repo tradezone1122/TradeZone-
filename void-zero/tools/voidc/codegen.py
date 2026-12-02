@@ -110,6 +110,11 @@ class Gen:
                 srcs = [self.reg_of[a.id] for a in n.args]
                 insts.append(("MAP", (r, *srcs), (vzx.MAP_FN[fnc],)))
                 continue
+            if op == "prefetch":
+                insts.append(("PF", (self.reg_of[n.args[0].id],), (n.attrs["layer"],)))
+                for a in dying:
+                    self.release(a)
+                continue
             if op == "kv_append":
                 insts.append(("KVW", (vzx.NONE, self.reg_of[n.args[0].id], self.reg_of[n.args[1].id]), (n.attrs["layer"],)))
                 for a in dying:

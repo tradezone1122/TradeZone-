@@ -23,7 +23,8 @@
 #include "vz_llm.h"
 
 #define VZX_MAGIC 0x3058585AU          /* "ZXX0" */
-#define VZX_VERSION 0
+#define VZX_VERSION 0                  /* version written for programs that only use v0 opcodes */
+#define VZX_VERSION_MAX 1              /* v1 = v0 + VPF (phase 10E); a v1 runtime runs every v0 program unchanged */
 
 enum vzx_dtype { VZX_F32 = 0, VZX_I32 = 1 };
 enum vzx_rows {                        /* how many rows a register has at run time */
@@ -50,6 +51,11 @@ enum vzx_op {
                        ops: a=out b=x c=ids d=w e=region_in f=region_out
                        imm0=expert-set weight imm1=region first inst imm2=region length imm3=bit0 swiglu-expert */
     VOP_BIAS = 11,  /* a[t] += W                               ops: a                    imm0=W             */
+    /* ---- VZX v1 ---- */
+    VOP_PF = 12,    /* prefetch hint: the residual stream after layer imm0 is in register a; the engine may predict
+                       and start loading layer imm0+lookahead's experts. A pure hint: never changes any result; no-op
+                       when prefetch is off, the model is RAM-resident, T != 1, or the backend has no expert cache.
+                       ops: a                    imm0=layer */
     VOP_N
 };
 enum vzx_map { VMAP_ADD = 0, VMAP_SILU_MUL = 1, VMAP_COPY = 2, VMAP_MUL = 3, VMAP_SILU = 4 };
@@ -105,7 +111,8 @@ int vz_rt_get(vz_rt *rt, int reg, void *out, int *rows, int *cols);
 /* stats[32]: [0] runs, [1] instructions executed, [2 + op] seconds spent in each opcode (op < 12),
  * [16] register bytes allocated, [17] KV bytes allocated, [18] bytes sent to the NDP device, [19] bytes received,
  * [20] total run seconds, [21] VDSP expert invocations, [22] VDSP fallbacks to CPU,
- * [23] streamed layers cycled without use (ring order), [24] seconds waiting for layers (streaming) */
+ * [23] streamed layers cycled without use (ring order), [24] seconds waiting for layers (streaming),
+ * [25] prefetch hints passed to the engine (VPF) */
 void vz_rt_stats(const vz_rt *rt, double out[32]);
 void vz_rt_reset_stats(vz_rt *rt);
 #endif

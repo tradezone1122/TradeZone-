@@ -315,7 +315,7 @@ class Model:
 
 class Runtime:
     """VOID ISA v0 runtime (phase 9): executes a .vzx program; weights are bound from `model` (RAM mode)."""
-    OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS"]
+    OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS", "PF"]
 
     def __init__(self, vzx, model, max_t=256, max_seq=512):
         self.L, self.model = lib(), model
@@ -363,9 +363,9 @@ class Runtime:
     def stats(self):
         a = (C.c_double * 32)()
         self.L.vz_rt_stats(self.ptr, a)
-        return dict(runs=a[0], insts=a[1], op_seconds={self.OPS[i]: a[2 + i] for i in range(12) if a[2 + i]},
+        return dict(runs=a[0], insts=a[1], op_seconds={self.OPS[i]: a[2 + i] for i in range(13) if a[2 + i]},
                     register_bytes=a[16], kv_bytes=a[17], ndp_bytes_to=a[18], ndp_bytes_from=a[19], run_s=a[20],
-                    dispatched_experts=a[21], ndp_fallbacks=a[22], layers_cycled=a[23], layer_wait_s=a[24])
+                    dispatched_experts=a[21], ndp_fallbacks=a[22], layers_cycled=a[23], layer_wait_s=a[24], prefetch_hints=a[25])
 
     def reset_stats(self):
         self.L.vz_rt_reset_stats(self.ptr)

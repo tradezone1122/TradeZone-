@@ -14,7 +14,7 @@ from .ir import ExpertWeight
 from .lexer import CompileError
 
 EXACT_OPS = {"input", "param", "embed", "norm", "matmul", "matmul_out", "add", "mul", "silu", "silu_mul", "clip",
-             "rope", "bias", "kv_append", "attention", "route", "proj", "dispatch", "output_rows"}
+             "rope", "bias", "kv_append", "attention", "route", "proj", "dispatch", "output_rows", "prefetch"}
 
 
 def uses(nodes, extra=()):

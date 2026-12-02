@@ -43,6 +43,8 @@ def one(a):
         dense = [1] * L if a.dense_resident < 0 else [1 if i < a.dense_resident else 0 for i in range(L)]
         m.set_plan(dense, [a.slots] * L if m.h.n_experts else None, True)
         m.preload()
+        if a.prefetch:
+            m.set_prefetch(1, lookahead=1, topn=8)
     rt = None
     if a.config == "void":
         rt = vz_lib.Runtime(a.vzx, m, max_t=64, max_seq=192)
@@ -67,8 +69,16 @@ def one(a):
         lg = fwd([t], 64 + i)
     dec = time.perf_counter() - t1
     st = m.stats()
+    ex = st["expert_hits"] + st["expert_misses"]
+    pf = dict(prefetch=a.prefetch, expert_hit_rate=st["expert_hits"] / ex if ex else None,
+              expert_bytes_per_token=st["expert_bytes_read"] / 112,
+              prefetch_bytes_per_token=st.get("prefetch_bytes", 0) / 112,
+              prefetch_wasted_bytes_per_token=st.get("prefetch_wasted_bytes", 0) / 112,
+              prefetch_wait_s=st.get("prefetch_wait_s", 0), io_wait_s=st["io_wait_s"],
+              prediction_recall=st["pred_hits"] / st["pred_true"] if st.get("pred_true") else None,
+              prediction_precision=st["pred_hits"] / st["pred_n"] if st.get("pred_n") else None)
     res = dict(config=a.config, mode=a.mode, ttft_s=ttft, prefill_tok_s=64 / ttft, decode_tok_s=48 / dec, greedy=gen,
-               peak_rss_mb=hwm_mb(), storage_bytes_per_token=st["bytes_read"] / 112)
+               peak_rss_mb=hwm_mb(), storage_bytes_per_token=st["bytes_read"] / 112, **pf)
     if rt:
         s = rt.stats()
         res["decode_prefill_ms_by_op"] = {k: v * 1e3 for k, v in s["op_seconds"].items()}
@@ -89,6 +99,7 @@ def main():
     ap.add_argument("--slots", type=int, default=64)
     ap.add_argument("--dense-resident", type=int, default=-1)
     ap.add_argument("--entry")
+    ap.add_argument("--prefetch", type=int, default=0, help="1: engine pre-gating prefetch on (stream mode)")
     ap.add_argument("--config")
     ap.add_argument("--vzx")
     ap.add_argument("--out")
@@ -104,7 +115,7 @@ def main():
     for r in range(a.rounds):
         for c in a.configs:
             cmd = [sys.executable, __file__, "--config", c, "--vzm", a.vzm, "--tokens", a.tokens, "--vzx", vzx_path,
-                   "--mode", a.mode, "--slots", str(a.slots), "--dense-resident", str(a.dense_resident)]
+                   "--mode", a.mode, "--slots", str(a.slots), "--dense-resident", str(a.dense_resident), "--prefetch", str(a.prefetch)]
             p = subprocess.run(cmd, capture_output=True, text=True)
             if p.returncode:
                 runs.append(dict(config=c, round=r, error=p.stderr[-1500:]))
@@ -121,7 +132,8 @@ def main():
         if "greedy" in x:
             x["greedy_identical_to_engine"] = ref is not None and x["greedy"] == ref
             del x["greedy"]
-    json.dump(dict(program=a.program, vzm=a.vzm, mode=a.mode, slots=a.slots, runs=runs), open(a.out, "w"), indent=1)
+    json.dump(dict(program=a.program, entry=a.entry, vzm=a.vzm, mode=a.mode, slots=a.slots, prefetch=a.prefetch, runs=runs),
+              open(a.out, "w"), indent=1)
 
 
 if __name__ == "__main__":
