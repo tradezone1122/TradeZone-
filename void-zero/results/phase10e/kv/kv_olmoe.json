@@ -1,0 +1,57 @@
+{
+ "case": "olmoe",
+ "note": "MEASURED on a 4-core KVM CPU; engine_q8 is approximate",
+ "modes": {
+  "own_f32": {
+   "mode": "own_f32",
+   "context": 2048,
+   "kv_mb": 520.0,
+   "ppl_at": {
+    "128": 14.132700552958338,
+    "512": 12.320080792196746,
+    "1024": 9.751526388210493,
+    "2048": 8.031182745664168
+   },
+   "prefill_tok_s": 27.66926777163915,
+   "decode_ms_at_context": 120.27127031250018,
+   "identical_to_own_f32": true,
+   "logits_rel_l2_mean": 0.0,
+   "logits_rel_l2_max": 0.0,
+   "top1_agreement": 1.0
+  },
+  "engine_f32": {
+   "mode": "engine_f32",
+   "context": 2048,
+   "kv_mb": 528.0,
+   "ppl_at": {
+    "128": 14.132700552958338,
+    "512": 12.320080792196746,
+    "1024": 9.751526388210493,
+    "2048": 8.031182745664168
+   },
+   "prefill_tok_s": 27.879133171851446,
+   "decode_ms_at_context": 110.69266412502543,
+   "identical_to_own_f32": true,
+   "logits_rel_l2_mean": 0.0,
+   "logits_rel_l2_max": 0.0,
+   "top1_agreement": 1.0
+  },
+  "engine_q8": {
+   "mode": "engine_q8",
+   "context": 2048,
+   "kv_mb": 136.125,
+   "ppl_at": {
+    "128": 14.302873661267798,
+    "512": 12.388179257785522,
+    "1024": 9.774412384592138,
+    "2048": 8.053482405579825
+   },
+   "prefill_tok_s": 33.06383641368695,
+   "decode_ms_at_context": 85.1921494374892,
+   "identical_to_own_f32": false,
+   "logits_rel_l2_mean": 0.02475588023662567,
+   "logits_rel_l2_max": 0.348524272441864,
+   "top1_agreement": 0.96875
+  }
+ }
+}

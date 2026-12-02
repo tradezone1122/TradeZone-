@@ -822,6 +822,8 @@ int vz_llm_tensor(const vz_llm *m, const char *name, vz_tensor *out) {
 /* ---- phase 10B: storage-streaming access for external executors (the VOID ISA runtime) ---- */
 static void embd_row(vz_llm *m, int tok, float *out);
 static int experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8_t **base);
+static int kv_store(vz_llm *m, int l, int p, const float *k, const float *v);
+static void attn_core(vz_llm *m, int l, const float *q, float *att, int T, int pos);
 int vz_llm_tensor_index(const vz_llm *m, const char *name) { return find(m, name); }
 int vz_llm_tensor_layer(const vz_llm *m, int idx) { return idx >= 0 && idx < (int)m->h.n_tensors ? m->ents[idx].layer : -2; }
 
@@ -885,6 +887,34 @@ void vz_llm_prefetch_observe(vz_llm *m, int l, const int *sel, int T) {
         m->pf_npred[l] = -1;
     }
     if (m->last_sel && T == 1) for (int k = 0; k < K; k++) m->last_sel[l * K + k] = sel[k];
+}
+
+/* phase 10E: the engine's KV cache (paged, F32 exact or INT8 approximate, memory-limit aware) for external
+ * executors. kv_write stores T rows of post-RoPE k/v at pos..pos+T-1 (-5: beyond the KV reservation, -6: no memory
+ * for a page; vz_llm_last_error says why); attention runs the engine's causal attention over it. */
+int vz_llm_kv_write(vz_llm *m, int l, int pos, int T, const float *k, const float *v) {
+    const int kvd = (int)(m->h.n_kv * m->h.head_dim);
+    if (l < 0 || l >= (int)m->h.n_layers || pos < 0 || pos + T > m->max_seq) return -1;
+    if (m->kv_reserve > 0 && pos + T > m->kv_reserve) {
+        snprintf(m->last_err, sizeof m->last_err, "refused: context %d exceeds the KV reservation of %d positions", pos + T, m->kv_reserve);
+        m->st[S_REFUSALS] += 1;
+        return -5;
+    }
+    for (int t = 0; t < T; t++) {
+        if (kv_store(m, l, pos + t, k + (size_t)t * kvd, v + (size_t)t * kvd)) return -6;
+        if (pos + t + 1 > m->kv_used) m->kv_used = pos + t + 1;
+    }
+    return 0;
+}
+
+int vz_llm_attention(vz_llm *m, int l, const float *q, int T, int pos, float *out) {
+    if (l < 0 || l >= (int)m->h.n_layers || pos < 0 || pos + T > m->max_seq) return -1;
+    for (int p = 0; p <= pos + T - 1; p += m->kv_page)
+        if (!m->kpg[(size_t)l * m->kv_npages + p / m->kv_page]) return -2;     /* positions never written */
+    const double ta = now();
+    attn_core(m, l, q, out, T, pos);
+    m->st[S_ATTN] += now() - ta;
+    return 0;
 }
 
 int vz_llm_expert_chunk(const vz_llm *m, int l) {
@@ -1631,10 +1661,64 @@ int vz_llm_kv_release(vz_llm *m, int keep) {
 
 /* ------------------------------------------------------------------ forward */
 
+/* causal attention of T query rows (positions pos..pos+T-1) of layer l over the paged KV cache (F32 or INT8);
+ * shared by vz_llm_forward and vz_llm_attention so both are the same arithmetic */
+static void attn_core(vz_llm *m, int l, const float *q, float *att, int T, int pos) {
+    const vzm_header *h = &m->h;
+    const int nh = h->n_heads, nkv = h->n_kv, hd = h->head_dim, qd = nh * hd, kvd = nkv * hd, grp = nh / nkv;
+    uint8_t **kpl = m->kpg + (size_t)l * m->kv_npages, **vpl = m->vpg + (size_t)l * m->kv_npages;
+    const int PG = m->kv_page, q8 = m->kv_type == VZ_KV_Q8, nkvh = nkv;
+    const float scale = 1.0f / sqrtf((float)hd);
+    #pragma omp parallel
+    {
+        float *sc = malloc(sizeof(float) * (pos + T));
+        #pragma omp for collapse(2) schedule(dynamic, 1)
+        for (int t = 0; t < T; t++)
+            for (int hh = 0; hh < nh; hh++) {
+                const int p = pos + t, kh = hh / grp;
+                const float *qq = q + (size_t)t * qd + (size_t)hh * hd;
+                float mx = -INFINITY;
+                for (int j = 0; j <= p; j++) {
+                    const int pg = j / PG, of = j % PG;
+                    float s = 0.f;
+                    if (!q8) {
+                        const float *kk = (const float *)kpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
+                        for (int i = 0; i < hd; i++) s += qq[i] * kk[i];
+                    } else {
+                        const int8_t *kk = (const int8_t *)kpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
+                        const float ks = ((const float *)(kpl[pg] + (size_t)PG * kvd))[(size_t)of * nkvh + kh];
+                        for (int i = 0; i < hd; i++) s += qq[i] * (float)kk[i];
+                        s *= ks;
+                    }
+                    sc[j] = s * scale;
+                    if (sc[j] > mx) mx = sc[j];
+                }
+                double sum = 0;
+                for (int j = 0; j <= p; j++) { sc[j] = expf(sc[j] - mx); sum += sc[j]; }
+                const float inv = (float)(1.0 / sum);
+                float *out = att + (size_t)t * qd + (size_t)hh * hd;
+                for (int i = 0; i < hd; i++) out[i] = 0.f;
+                for (int j = 0; j <= p; j++) {
+                    const int pg = j / PG, of = j % PG;
+                    const float pj = sc[j] * inv;
+                    if (!q8) {
+                        const float *vv = (const float *)vpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
+                        for (int i = 0; i < hd; i++) out[i] += pj * vv[i];
+                    } else {
+                        const int8_t *vv = (const int8_t *)vpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
+                        const float w = pj * ((const float *)(vpl[pg] + (size_t)PG * kvd))[(size_t)of * nkvh + kh];
+                        for (int i = 0; i < hd; i++) out[i] += w * (float)vv[i];
+                    }
+                }
+            }
+        free(sc);
+    }
+}
+
 int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits, int all_logits) {
     const vzm_header *h = &m->h;
     const int d = h->d_model, nh = h->n_heads, nkv = h->n_kv, hd = h->head_dim, V = h->vocab;
-    const int L = h->n_layers, qd = nh * hd, kvd = nkv * hd, grp = nh / nkv;
+    const int L = h->n_layers, qd = nh * hd, kvd = nkv * hd;
     const int ff = m->E ? (int)h->exp_ff : (int)h->d_ff;
     if (pos + T > m->max_seq || T <= 0) return -1;
     if (m->kv_reserve > 0 && pos + T > m->kv_reserve) {
@@ -1661,8 +1745,6 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         if (!base) { err = -4; break; }
         vz_tensor W[T_NLAYER];
         for (int i = 0; i < T_NLAYER; i++) if (m->lt[l][i] >= 0) W[i] = resolve(m, m->lt[l][i], base);
-        uint8_t **kpl = m->kpg + (size_t)l * m->kv_npages, **vpl = m->vpg + (size_t)l * m->kv_npages;
-        const int PG = m->kv_page, q8 = m->kv_type == VZ_KV_Q8, nkvh = nkv;
 
         /* --- attention block --- */
         for (int t = 0; t < T; t++) norm_apply(m, x + (size_t)t * d, m->lt[l][T_ATTN_NORM] >= 0 ? (const float *)W[T_ATTN_NORM].w : NULL, d, xn + (size_t)t * d);
@@ -1689,51 +1771,7 @@ int vz_llm_forward(vz_llm *m, const int32_t *tok, int T, int pos, float *logits,
         }
         if (err) { release_layer(m, l); break; }
         double ta = now();
-        const float scale = 1.0f / sqrtf((float)hd);
-        #pragma omp parallel
-        {
-            float *sc = malloc(sizeof(float) * (pos + T));
-            #pragma omp for collapse(2) schedule(dynamic, 1)
-            for (int t = 0; t < T; t++)
-                for (int hh = 0; hh < nh; hh++) {
-                    const int p = pos + t, kh = hh / grp;
-                    const float *qq = q + (size_t)t * qd + (size_t)hh * hd;
-                    float mx = -INFINITY;
-                    for (int j = 0; j <= p; j++) {
-                        const int pg = j / PG, of = j % PG;
-                        float s = 0.f;
-                        if (!q8) {
-                            const float *kk = (const float *)kpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
-                            for (int i = 0; i < hd; i++) s += qq[i] * kk[i];
-                        } else {
-                            const int8_t *kk = (const int8_t *)kpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
-                            const float ks = ((const float *)(kpl[pg] + (size_t)PG * kvd))[(size_t)of * nkvh + kh];
-                            for (int i = 0; i < hd; i++) s += qq[i] * (float)kk[i];
-                            s *= ks;
-                        }
-                        sc[j] = s * scale;
-                        if (sc[j] > mx) mx = sc[j];
-                    }
-                    double sum = 0;
-                    for (int j = 0; j <= p; j++) { sc[j] = expf(sc[j] - mx); sum += sc[j]; }
-                    const float inv = (float)(1.0 / sum);
-                    float *out = att + (size_t)t * qd + (size_t)hh * hd;
-                    for (int i = 0; i < hd; i++) out[i] = 0.f;
-                    for (int j = 0; j <= p; j++) {
-                        const int pg = j / PG, of = j % PG;
-                        const float pj = sc[j] * inv;
-                        if (!q8) {
-                            const float *vv = (const float *)vpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
-                            for (int i = 0; i < hd; i++) out[i] += pj * vv[i];
-                        } else {
-                            const int8_t *vv = (const int8_t *)vpl[pg] + (size_t)of * kvd + (size_t)kh * hd;
-                            const float w = pj * ((const float *)(vpl[pg] + (size_t)PG * kvd))[(size_t)of * nkvh + kh];
-                            for (int i = 0; i < hd; i++) out[i] += w * (float)vv[i];
-                        }
-                    }
-                }
-            free(sc);
-        }
+        attn_core(m, l, q, att, T, pos);
         m->st[S_ATTN] += now() - ta;
         mm(m, &W[T_WO], att, T, o);
         dump(m, "attn_out", l, o, (int64_t)T * d);

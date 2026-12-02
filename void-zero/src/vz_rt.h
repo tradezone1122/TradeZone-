@@ -101,6 +101,10 @@ const char *vz_rt_error(const vz_rt *rt);
 void vz_rt_close(vz_rt *rt);
 /* backend for VDSP: VZ_BK_CPU (default) or VZ_BK_NDP with a vz_ndp* device; par: experts in parallel when T <= 16 */
 int vz_rt_set_backend(vz_rt *rt, int backend, void *ndp, int par);
+/* KV storage for VKVW/VATT: 0 = runtime-owned contiguous F32 (default, the exact reference of VZX v0);
+ * 1 = the engine's paged KV cache: F32 (exact, identical results) or INT8 (approximate) as chosen by vz_llm_set_kv,
+ * pages allocated on demand under the engine's memory limit and KV reservation, released by vz_llm_kv_release */
+int vz_rt_set_kv_mode(vz_rt *rt, int engine_kv);
 /* set an input register (f32 or i32 data, `rows` rows) before vz_rt_run, e.g. for kernel-level programs */
 int vz_rt_set_input(vz_rt *rt, int reg, const void *data, int rows);
 /* run with T tokens at position pos (token ids go to in_reg if tokens != NULL). out_all: VZX_ROWS_OUT = T if 1

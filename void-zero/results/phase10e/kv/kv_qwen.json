@@ -1,0 +1,60 @@
+{
+ "case": "qwen",
+ "note": "MEASURED on a 4-core KVM CPU; engine_q8 is approximate",
+ "modes": {
+  "own_f32": {
+   "mode": "own_f32",
+   "context": 4096,
+   "kv_mb": 96.75,
+   "ppl_at": {
+    "128": 46.36386042430142,
+    "512": 31.57810087682014,
+    "1024": 27.664696900439438,
+    "2048": 22.110845090447366,
+    "4096": 19.612398306627345
+   },
+   "prefill_tok_s": 42.73817582987531,
+   "decode_ms_at_context": 63.446174687499024,
+   "identical_to_own_f32": true,
+   "logits_rel_l2_mean": 0.0,
+   "logits_rel_l2_max": 0.0,
+   "top1_agreement": 1.0
+  },
+  "engine_f32": {
+   "mode": "engine_f32",
+   "context": 4096,
+   "kv_mb": 97.5,
+   "ppl_at": {
+    "128": 46.36386042430142,
+    "512": 31.57810087682014,
+    "1024": 27.664696900439438,
+    "2048": 22.110845090447366,
+    "4096": 19.612398306627345
+   },
+   "prefill_tok_s": 35.51587219511524,
+   "decode_ms_at_context": 65.1701055000018,
+   "identical_to_own_f32": true,
+   "logits_rel_l2_mean": 0.0,
+   "logits_rel_l2_max": 0.0,
+   "top1_agreement": 1.0
+  },
+  "engine_q8": {
+   "mode": "engine_q8",
+   "context": 4096,
+   "kv_mb": 25.8984375,
+   "ppl_at": {
+    "128": 51.36043505921832,
+    "512": 34.825660171572366,
+    "1024": 29.162895474635995,
+    "2048": 23.095923905307128,
+    "4096": 20.382180728698362
+   },
+   "prefill_tok_s": 43.372540414640014,
+   "decode_ms_at_context": 53.14724256250258,
+   "identical_to_own_f32": false,
+   "logits_rel_l2_mean": 0.09741740673780441,
+   "logits_rel_l2_max": 0.5659524202346802,
+   "top1_agreement": 0.92578125
+  }
+ }
+}

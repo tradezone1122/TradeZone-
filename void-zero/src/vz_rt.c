@@ -36,6 +36,7 @@ struct vz_rt {
     /* phase 10B: weights served by the engine's storage-streaming machinery */
     vz_llm *m;
     int stream, n_mlayers, cur_layer, next_layer;
+    int kv_engine;                     /* phase 10E: 1 = the engine's paged KV (F32 exact or INT8, budget-aware) */
     const uint8_t *cur_base;
     int *inst_layer;                   /* layer whose weights instruction i uses (-1: none) */
     double st[32];
@@ -188,6 +189,17 @@ void vz_rt_close(vz_rt *rt) {
     for (int l = 0; l < rt->n_layers && rt->kv_k; l++) { free(rt->kv_k[l]); free(rt->kv_v[l]); }
     free(rt->kv_k); free(rt->kv_v); free(rt->kv_dim); free(rt->inst_layer);
     free(rt->buf); free(rt->cap); free(rt->w); free(rt->str); free(rt->regs); free(rt->ins); free(rt);
+}
+
+int vz_rt_set_kv_mode(vz_rt *rt, int engine_kv) {
+    if (engine_kv) {
+        const vzm_header *h = vz_llm_header(rt->m);
+        for (uint32_t i = 0; i < rt->h.n_insts; i++)        /* the engine's KV has the model's head layout */
+            if (rt->ins[i].op == VOP_ATT && ((int)rt->ins[i].imm[1] != (int)h->n_heads || (int)rt->ins[i].imm[2] != (int)h->n_kv ||
+                                             (int)rt->ins[i].imm[3] != (int)h->head_dim)) return -1;
+    }
+    rt->kv_engine = engine_kv != 0;
+    return 0;
 }
 
 int vz_rt_set_backend(vz_rt *rt, int backend, void *ndp, int par) {
@@ -491,6 +503,11 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
         }
         case VOP_KVW: {
             const int l = (int)in->imm[0], kvd = (int)rt->regs[in->o[1]].cols, n = nrows(c, &rt->regs[in->o[1]]);
+            if (rt->kv_engine) {
+                const int r = vz_llm_kv_write(rt->m, l, rt->pos, n, B[in->o[1]], B[in->o[2]]);
+                if (r) { const char *e = vz_llm_last_error(rt->m); snprintf(rt->err, sizeof rt->err, "KV write refused: %s", e ? e : "?"); return r == -5 ? -21 : -22; }
+                break;
+            }
             if (!rt->kv_k[l]) {
                 rt->kv_k[l] = calloc((size_t)rt->max_seq * kvd, 4); rt->kv_v[l] = calloc((size_t)rt->max_seq * kvd, 4);
                 rt->kv_dim[l] = kvd; rt->st[17] += 2.0 * rt->max_seq * kvd * 4;
@@ -502,6 +519,10 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
         }
         case VOP_ATT: {
             const int l = (int)in->imm[0], nh = (int)in->imm[1], nkv = (int)in->imm[2], hd = (int)in->imm[3];
+            if (rt->kv_engine) {
+                if (vz_llm_attention(rt->m, l, B[in->o[1]], nrows(c, &rt->regs[in->o[1]]), rt->pos, B[in->o[0]])) err = 6;
+                break;
+            }
             const int T = nrows(c, &rt->regs[in->o[1]]), qd = nh * hd, kvd = nkv * hd, grp = nh / nkv, pos = rt->pos;
             if (!rt->kv_k[l] || rt->kv_dim[l] != kvd) { err = 6; break; }
             const float *q = B[in->o[1]], *K = rt->kv_k[l], *Vv = rt->kv_v[l];

@@ -100,6 +100,7 @@ def lib():
             L.vz_rt_get.argtypes = [C.c_void_p, C.c_int, C.c_void_p, C.POINTER(C.c_int), C.POINTER(C.c_int)]
             L.vz_rt_stats.argtypes = [C.c_void_p, C.POINTER(C.c_double)]
             L.vz_rt_reset_stats.argtypes = [C.c_void_p]
+            L.vz_rt_set_kv_mode.argtypes = [C.c_void_p, C.c_int]
         L.vz_llm_verify_resident.argtypes = [C.c_void_p]
         L.vz_llm_layer_stats.argtypes = [C.c_void_p] + [C.POINTER(C.c_double)] * 4
         L.vz_llm_layer_bytes.restype = C.c_uint64
@@ -332,6 +333,11 @@ class Runtime:
         rc = self.L.vz_rt_set_backend(self.ptr, 0 if backend == "cpu" else 1, ndp.ptr if ndp else None, int(par))
         if rc:
             raise RuntimeError("vz_rt_set_backend failed")
+
+    def set_kv_mode(self, engine_kv):
+        """False: runtime-owned contiguous F32 KV (reference). True: the engine's paged KV (F32 or INT8 per Model.set_kv)"""
+        if self.L.vz_rt_set_kv_mode(self.ptr, int(bool(engine_kv))):
+            raise RuntimeError("vz_rt_set_kv_mode: the program's attention layout does not match the model")
 
     def set_input(self, reg, arr):
         arr = np.ascontiguousarray(arr)

@@ -1,0 +1,10 @@
+test_allocates_only_written_positions (__main__.TestVoidKV.test_allocates_only_written_positions) ... ok
+test_f32_pages_exact (__main__.TestVoidKV.test_f32_pages_exact) ... ok
+test_int8_pages_match_engine_int8_and_are_approximate (__main__.TestVoidKV.test_int8_pages_match_engine_int8_and_are_approximate) ... ok
+test_memory_pressure_refusal_and_recovery (__main__.TestVoidKV.test_memory_pressure_refusal_and_recovery) ... ok
+test_release_and_reuse (__main__.TestVoidKV.test_release_and_reuse) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 37.319s
+
+OK

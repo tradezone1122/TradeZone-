@@ -175,6 +175,9 @@ int vz_llm_expert_chunk(const vz_llm *m, int l);
 /* phase 10E: predictive expert prefetch for external executors (see vz_llm.c) */
 int vz_llm_prefetch_hint(vz_llm *m, int l, const float *x, int T);
 void vz_llm_prefetch_observe(vz_llm *m, int l, const int *sel, int T);
+/* phase 10E: the engine's paged KV cache (F32 exact / INT8 approximate, vz_llm_set_kv) for external executors */
+int vz_llm_kv_write(vz_llm *m, int l, int pos, int T, const float *k, const float *v);
+int vz_llm_attention(vz_llm *m, int l, const float *q, int T, int pos, float *out);
 int vz_llm_experts_acquire(vz_llm *m, int l, const int *ids, int n, const uint8_t **buf);
 int vz_llm_expert_tensors(const vz_llm *m, int l, int e, const uint8_t *buf, int verify, vz_tensor out[3]);
 
