@@ -1,0 +1,29 @@
+{
+ "note": "SIMULATED volume: ext4 image on a loop device backed by the VM's virtio disk. Not a physical SSD.",
+ "storage_error": "refused: not enough free space on /home/user/vz_extbench_l7cjw1kh/mnt: need 0.50 GiB + 1.00 GiB margin, have 1.06 GiB\n",
+ "index_seconds": 0.00760960578918457,
+ "index_bytes_internal": 780,
+ "runs": [
+  {
+   "plan_dense_resident": 0,
+   "prefill_tok_s": 186.2560988386898,
+   "decode_tok_s": 12.125935875281618,
+   "bytes_read_per_token": 69394858.66666667,
+   "dense_hits": 0.0,
+   "dense_misses": 793.0,
+   "engine_mem_mb": 103.07421875,
+   "error_detect_s": 0.007761478424072266,
+   "resume_s": 0.5671586990356445,
+   "replayed_tokens": 96
+  },
+  {
+   "plan_dense_resident": 24,
+   "prefill_tok_s": 163.34490064903375,
+   "decode_tok_s": 42.914393895066745,
+   "bytes_read_per_token": 0.0,
+   "dense_hits": 792.0,
+   "dense_misses": 0.0,
+   "engine_mem_mb": 271.3203125
+  }
+ ]
+}
