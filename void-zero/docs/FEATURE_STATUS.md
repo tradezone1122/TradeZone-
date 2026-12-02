@@ -1,5 +1,7 @@
 # VOID ZERO — Feature Status
 
+**Superseded by docs/FINAL_FEATURE_MATRIX.md (final acceptance audit).** Kept for history.
+
 Human-readable view of `docs/completion_inventory.json` (machine-readable source). Legend: **COMPLETE** = implemented and tested on this machine; **PARTIAL** = works with a stated limitation; **SIMULATED** = cycle model only; **RTL PROTOTYPE** = RTL verified in HDL simulation, not hardware; **DESIGN** = specified, not built; **NOT IMPLEMENTED** = absent; **BLOCKED** = cannot be done here; dependency named.
 
 No completion percentage is computed. BLOCKED is never counted as COMPLETE.

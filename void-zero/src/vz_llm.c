@@ -75,7 +75,12 @@ struct vz_llm {
     /* KV cache (phase 8): paged, allocated on demand; f32 or int8 with one scale per (position, kv head) */
     int kv_type, kv_page, kv_npages;               /* VZ_KV_F32 / VZ_KV_Q8, positions per page, pages per layer */
     uint8_t **kpg, **vpg;                          /* [L][kv_npages] page pointers (NULL until written) */
-    double kv_alloc;                               /* bytes of allocated KV pages */
+    double kv_alloc;                               /* bytes of allocated KV pages (active session) */
+    /* KV sessions (final audit): independent sequences on one loaded model. The active session's pages are in
+     * kpg/vpg/kv_alloc/kv_used; inactive ones are parked in sess[] (switching swaps pointers, no copy). */
+    struct { uint8_t **kpg, **vpg; double alloc; int used, live; } sess[VZ_MAX_SESSIONS];
+    int cur_sess;
+    double kv_alloc_other;                         /* bytes of KV pages of the inactive sessions */
     /* dense-part streaming ring */
     int R, nio, stop;
     uint8_t **slot;
@@ -628,7 +633,7 @@ static double kv_reserved_bytes(const vz_llm *m) {
 /* engine-managed memory: globals + ring + resident dense + expert cache + bounce + KV reservation */
 static uint64_t engine_mem(const vz_llm *m) {
     return (uint64_t)(m->st[S_MEM_GLOBAL] + m->st[S_MEM_RING] + m->st[S_MEM_DENSE] + m->st[S_MEM_EXPERT] +
-                      (m->bounce ? (double)m->max_lay : 0.0) + kv_reserved_bytes(m));
+                      (m->bounce ? (double)m->max_lay : 0.0) + kv_reserved_bytes(m) + m->kv_alloc_other);
 }
 
 /* refuse an allocation that would exceed the limit; records the reason */
@@ -880,6 +885,11 @@ void vz_llm_close(vz_llm *m) {
     big_free(m->all); free(m->glob); free(m->ents); free(m->lt); free(m->lay_off); free(m->lay_len);
     free(m->ex); free(m->ex_off); free(m->ex_len);
     if (m->kpg) for (int i = 0; i < (int)m->h.n_layers * m->kv_npages; i++) { big_free(m->kpg[i]); big_free(m->vpg[i]); }
+    for (int sidx = 0; sidx < VZ_MAX_SESSIONS; sidx++)
+        if (m->sess[sidx].kpg) {
+            for (int i = 0; i < (int)m->h.n_layers * m->kv_npages; i++) { big_free(m->sess[sidx].kpg[i]); big_free(m->sess[sidx].vpg[i]); }
+            free(m->sess[sidx].kpg); free(m->sess[sidx].vpg);
+        }
     big_free(m->hot_buf); free(m->hot_ids); free(m->row_gnorm); big_free(m->hblk);
     free(m->kpg); free(m->vpg); free(m);
 }
@@ -1719,6 +1729,11 @@ static int kv_store(vz_llm *m, int l, int p, const float *k, const float *v) {
 
 int vz_llm_set_kv(vz_llm *m, int type, int page_positions) {
     if (type != VZ_KV_F32 && type != VZ_KV_Q8) return -1;
+    for (int i = 1; i < VZ_MAX_SESSIONS; i++)
+        if (m->sess[i].live || m->cur_sess != 0) {
+            snprintf(m->last_err, sizeof m->last_err, "refused: set_kv with open KV sessions (free them first)");
+            return -2;
+        }
     if (page_positions < 1) page_positions = 64;
     const int L = (int)m->h.n_layers;
     for (int i = 0; i < L * m->kv_npages; i++) { big_free(m->kpg[i]); big_free(m->vpg[i]); }
@@ -1744,6 +1759,64 @@ int vz_llm_kv_release(vz_llm *m, int keep) {
     m->st[S_KV] = m->kv_alloc;
     if (m->kv_used > keep) m->kv_used = keep;
     return freed;
+}
+
+/* ---- KV sessions: several independent sequences on one loaded model (weights shared, one KV cache each).
+ * Session 0 always exists. Switching parks the active page table and activates another one (pointer swap; the
+ * KV contents are never copied or mixed). Inactive sessions' pages count against the engine memory limit. */
+int vz_llm_kv_session_new(vz_llm *m) {
+    const size_t n = (size_t)m->h.n_layers * m->kv_npages;
+    for (int i = 1; i < VZ_MAX_SESSIONS; i++)
+        if (!m->sess[i].live && i != m->cur_sess) {
+            m->sess[i].kpg = calloc(n, sizeof(uint8_t *));
+            m->sess[i].vpg = calloc(n, sizeof(uint8_t *));
+            if (!m->sess[i].kpg || !m->sess[i].vpg) {
+                free(m->sess[i].kpg); free(m->sess[i].vpg); m->sess[i].kpg = m->sess[i].vpg = NULL;
+                return -6;
+            }
+            m->sess[i].alloc = 0; m->sess[i].used = 0; m->sess[i].live = 1;
+            return i;
+        }
+    snprintf(m->last_err, sizeof m->last_err, "refused: all %d KV sessions in use", VZ_MAX_SESSIONS);
+    return -1;
+}
+
+static int sess_valid(const vz_llm *m, int id) {
+    return id >= 0 && id < VZ_MAX_SESSIONS && (id == 0 || m->sess[id].live || id == m->cur_sess);
+}
+
+int vz_llm_kv_session_switch(vz_llm *m, int id) {
+    if (!sess_valid(m, id)) return -1;
+    if (id == m->cur_sess) return 0;
+    const int c = m->cur_sess;
+    m->sess[c].kpg = m->kpg; m->sess[c].vpg = m->vpg; m->sess[c].alloc = m->kv_alloc; m->sess[c].used = m->kv_used;
+    m->sess[c].live = 1;
+    m->kv_alloc_other += m->kv_alloc;
+    m->kpg = m->sess[id].kpg; m->vpg = m->sess[id].vpg; m->kv_alloc = m->sess[id].alloc; m->kv_used = m->sess[id].used;
+    m->kv_alloc_other -= m->kv_alloc;
+    m->sess[id].kpg = m->sess[id].vpg = NULL;
+    m->cur_sess = id;
+    m->st[S_KV] = m->kv_alloc;
+    return 0;
+}
+
+int vz_llm_kv_session_current(const vz_llm *m) { return m->cur_sess; }
+
+/* free an inactive session (id != 0, id != current); its pages are released */
+int vz_llm_kv_session_free(vz_llm *m, int id) {
+    if (id <= 0 || id >= VZ_MAX_SESSIONS || !m->sess[id].live || id == m->cur_sess) return -1;
+    const size_t n = (size_t)m->h.n_layers * m->kv_npages;
+    for (size_t i = 0; i < n; i++) { big_free(m->sess[id].kpg[i]); big_free(m->sess[id].vpg[i]); }
+    free(m->sess[id].kpg); free(m->sess[id].vpg);
+    m->kv_alloc_other -= m->sess[id].alloc;
+    memset(&m->sess[id], 0, sizeof m->sess[id]);
+    return 0;
+}
+
+/* positions used by a session (0 if it does not exist) */
+int vz_llm_kv_session_used(const vz_llm *m, int id) {
+    if (!sess_valid(m, id)) return -1;
+    return id == m->cur_sess ? m->kv_used : m->sess[id].used;
 }
 
 /* ------------------------------------------------------------------ forward */

@@ -1,0 +1,19 @@
+{
+ "label": "HDL SIMULATION (Icarus Verilog), not hardware",
+ "testbench": "tb_tile_epi",
+ "epilogue": "on-tile fp32",
+ "rows": 53,
+ "groups": 25,
+ "lanes": 4,
+ "results": 53,
+ "fail": 0,
+ "sim_cycles": 354,
+ "errtests": "10/10",
+ "cycles_ideal": 350,
+ "result_words": 53,
+ "result_words_without_epilogue": 1325,
+ "errtest_failures": [],
+ "rel_l2_vs_float64_same_terms": 2.442845942758565e-07,
+ "source": "random codes (seed 1) incl. extreme values",
+ "pass": 53
+}

@@ -3,5 +3,5 @@
 # Large-model suites need the VZM files under /home/user/models/vzm; synthetic suites run anywhere.
 set -e
 cd "$(dirname "$0")/.."
-OUT=${1:-results/phase17/test_results.json}
+OUT=${1:-results/final/test_results.json}
 python3 tools/run_tests.py --json "$OUT" --md docs/TEST_RESULTS.md

@@ -1,0 +1,23 @@
+{
+ "model": "qwen2.5-0.5b-q4.vzm",
+ "requests": 4,
+ "prompt_len": 32,
+ "new": 16,
+ "max_active": 8,
+ "sequential_s": 32.75858403299998,
+ "interleaved_s": 50.22342927999995,
+ "identical_to_alone": true,
+ "ttft_s": [
+  1.6149022390000027,
+  4.351264211,
+  7.1749878680000165,
+  9.151124914999968
+ ],
+ "total_s": [
+  50.16177686899999,
+  50.20226132600004,
+  50.18189724000001,
+  50.223404130000006
+ ],
+ "note": "time-sliced on one model; no cross-request batching (same throughput as sequential)"
+}

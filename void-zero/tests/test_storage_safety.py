@@ -23,6 +23,10 @@ sys.path.insert(0, TOOLS)
 import vz_safe_io as S  # noqa: E402
 
 PY = sys.executable
+# The tests write <= 64 MiB into a temp directory. They state the free-space margin explicitly so that the
+# file-safety checks do not depend on how full the host disk is; the default policy (max(1 GiB, 5 %)) is
+# tested separately in TestFreeSpacePolicy.
+MARGIN = ["--free-margin-mb", "512"]
 BENCH = os.path.join(TOOLS, "vz_storage_bench.py")
 SUITE = os.path.join(TOOLS, "vz_hw_suite.py")
 # names the phase-8 tools wrote to / deleted in the target directory
@@ -65,7 +69,7 @@ class Base(unittest.TestCase):
         os.makedirs(os.path.dirname(out), exist_ok=True)
         self.addCleanup(shutil.rmtree, os.path.dirname(out), True)
         p = subprocess.run([PY, BENCH, "--target-dir", self.dir, "--label", "dummy", "--kind", "test", "--size-mb", "16",
-                            "--tiny", "--thermal-seconds", "0", "--allow-rootfs", "--out", out, *extra],
+                            "--tiny", "--thermal-seconds", "0", "--allow-rootfs", *MARGIN, "--out", out, *extra],
                            capture_output=True, text=True, timeout=300)
         if check:
             self.assertEqual(p.returncode, 0, p.stderr[-2000:])
@@ -97,7 +101,7 @@ class TestStorageBenchSafety(Base):
     def test_results_never_overwritten(self):
         out = os.path.join(self.dir, "vz_bench.dat")      # an existing user file as --out
         p = subprocess.run([PY, BENCH, "--target-dir", self.dir, "--label", "x", "--kind", "t", "--size-mb", "16", "--tiny",
-                            "--thermal-seconds", "0", "--allow-rootfs", "--out", out], capture_output=True, text=True)
+                            "--thermal-seconds", "0", "--allow-rootfs", *MARGIN, "--out", out], capture_output=True, text=True)
         self.assertNotEqual(p.returncode, 0)
         self.assertEqual(self.assertUntouched(), [])
 
@@ -111,7 +115,7 @@ class TestStorageBenchSafety(Base):
         out = os.path.join(self.dir + "_o2.json")
         self.addCleanup(lambda: os.path.exists(out) and os.remove(out))
         p = subprocess.Popen([PY, BENCH, "--target-dir", self.dir, "--label", "x", "--kind", "t", "--size-mb", "64",
-                              "--thermal-seconds", "60", "--allow-rootfs", "--out", out], stdout=subprocess.PIPE,
+                              "--thermal-seconds", "60", "--allow-rootfs", *MARGIN, "--out", out], stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE)
         self._wait_workspace_file()
         p.send_signal(signal.SIGTERM)
@@ -122,7 +126,7 @@ class TestStorageBenchSafety(Base):
         out = os.path.join(self.dir + "_o3.json")
         self.addCleanup(lambda: os.path.exists(out) and os.remove(out))
         p = subprocess.Popen([PY, BENCH, "--target-dir", self.dir, "--label", "x", "--kind", "t", "--size-mb", "64",
-                              "--thermal-seconds", "60", "--allow-rootfs", "--out", out], stdout=subprocess.PIPE,
+                              "--thermal-seconds", "60", "--allow-rootfs", *MARGIN, "--out", out], stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE)
         ws = self._wait_workspace_file()
         p.kill()
@@ -233,7 +237,7 @@ class TestHwSuiteSafety(Base):
     def suite(self, *extra):
         res = self.dir + "_results"
         self.addCleanup(shutil.rmtree, res, True)
-        return subprocess.run([PY, SUITE, self.dir, "dummy", "test", "--allow-rootfs", "--size-mb", "16", "--storage-tiny",
+        return subprocess.run([PY, SUITE, self.dir, "dummy", "test", "--allow-rootfs", *MARGIN, "--size-mb", "16", "--storage-tiny",
                                "--thermal-seconds", "0", "--model", os.path.join(self.dir, "user_models", "my-model.vzm"),
                                "--results-root", res, *extra], capture_output=True, text=True, timeout=600), res
 
@@ -260,6 +264,32 @@ class TestHwSuiteSafety(Base):
         runs = os.listdir(res)
         self.assertEqual(len(runs), 1)
         self.assertTrue(os.path.isfile(os.path.join(res, runs[0], "storage.json")))
+        self.assertEqual(self.assertUntouched(), [])
+
+
+class TestFreeSpacePolicy(Base):
+    """the default margin is unchanged (max(1 GiB, 5 %)); an explicit margin cannot go below 256 MiB"""
+
+    def test_default_margin_policy(self):
+        self.assertEqual(S.default_margin(10 * S.GiB), S.GiB)
+        self.assertEqual(S.default_margin(1000 * S.GiB), 50 * S.GiB)
+
+    def test_default_margin_applied_without_option(self):
+        ws = S.SafeWorkspace(self.dir, dry_run=True, allow_rootfs=True, log=lambda s: None)
+        total, free = shutil.disk_usage(self.dir).total, shutil.disk_usage(self.dir).free
+        need_ok = free - S.default_margin(total) - (64 << 20)
+        if need_ok > 0:
+            ws.check_space(need_ok)
+            self.assertEqual(ws.info["free_margin_bytes"], S.default_margin(total))
+        with self.assertRaises(S.SafetyError):                          # 1 MiB more than the policy allows
+            ws.check_space(free - S.default_margin(total) + (1 << 20))
+        ws.cleanup()
+        self.assertEqual(self.assertUntouched(), [])
+
+    def test_explicit_margin_below_minimum_refused(self):
+        p, _ = self.bench("--free-margin-mb", "16", check=False)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("below the minimum", p.stderr)
         self.assertEqual(self.assertUntouched(), [])
 
 

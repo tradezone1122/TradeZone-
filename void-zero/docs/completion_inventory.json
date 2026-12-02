@@ -397,5 +397,6 @@
   "DESIGN": 2,
   "SIMULATED": 1,
   "RTL PROTOTYPE": 2
- }
+ },
+ "superseded_by": "docs/final_feature_matrix.json (final acceptance audit; 5-status scheme)"
 }

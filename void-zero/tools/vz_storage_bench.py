@@ -149,6 +149,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="print every file operation, write nothing")
     ap.add_argument("--allow-rootfs", action="store_true", help="allow a target on the root filesystem")
     ap.add_argument("--expect-mount", help="refuse unless the target is on exactly this mount point")
+    ap.add_argument("--free-margin-mb", type=int, default=None,
+                    help="free space to keep after writing (default: max(1 GiB, 5%% of the filesystem); minimum 256)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if a.path:
@@ -163,7 +165,7 @@ def main():
     try:
         ws = vz_safe_io.SafeWorkspace(a.target_dir, dry_run=a.dry_run, allow_rootfs=a.allow_rootfs,
                                       expect_mount=a.expect_mount)
-        ws.check_space(size)
+        ws.check_space(size, None if a.free_margin_mb is None else a.free_margin_mb * MiB)
     except vz_safe_io.SafetyError as e:
         raise SystemExit(f"refused: {e}")
     if a.dry_run:

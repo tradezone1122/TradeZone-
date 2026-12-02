@@ -70,6 +70,11 @@ def lib():
         if hasattr(L, "vz_llm_set_kv"):
             L.vz_llm_set_kv.argtypes = [C.c_void_p, C.c_int, C.c_int]
             L.vz_llm_kv_release.argtypes = [C.c_void_p, C.c_int]
+        if hasattr(L, "vz_llm_kv_session_new"):
+            for fn in ("vz_llm_kv_session_new", "vz_llm_kv_session_current"):
+                getattr(L, fn).argtypes = [C.c_void_p]
+            for fn in ("vz_llm_kv_session_switch", "vz_llm_kv_session_free", "vz_llm_kv_session_used"):
+                getattr(L, fn).argtypes = [C.c_void_p, C.c_int]
         if hasattr(L, "vz_llm_monitor"):
             L.vz_llm_monitor.argtypes = [C.c_void_p, C.POINTER(C.c_double), C.POINTER(C.c_double)]
             L.vz_llm_monitor_reset.argtypes = [C.c_void_p]
@@ -285,6 +290,27 @@ class Model:
 
     def kv_release(self, keep=0):
         return self.L.vz_llm_kv_release(self.ptr, int(keep))
+
+    # ---- KV sessions: independent sequences on one loaded model (see vz_llm.h) ----
+    def session_new(self):
+        sid = self.L.vz_llm_kv_session_new(self.ptr)
+        if sid < 0:
+            raise RuntimeError(f"vz_llm_kv_session_new failed ({sid}): {self.last_error()}")
+        return sid
+
+    def session_switch(self, sid):
+        if self.L.vz_llm_kv_session_switch(self.ptr, int(sid)):
+            raise RuntimeError(f"no KV session {sid}")
+
+    def session_current(self):
+        return self.L.vz_llm_kv_session_current(self.ptr)
+
+    def session_free(self, sid):
+        if self.L.vz_llm_kv_session_free(self.ptr, int(sid)):
+            raise RuntimeError(f"cannot free KV session {sid} (active, 0, or unknown)")
+
+    def session_used(self, sid):
+        return self.L.vz_llm_kv_session_used(self.ptr, int(sid))
 
     @staticmethod
     def inject_fault(kind, count):

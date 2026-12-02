@@ -8,6 +8,9 @@
 * vz_cluster (4 tiles on the ring NoC): rows striped over the tiles, all traffic through the NoC, bit-exact; unknown
   packet type and illegal command handled.
 * Real OLMoE weights (when the model file exists): tile on blk.3.wq rows 0..31 and float epilogue vs the engine.
+* Final audit: fp32 unit (rtl/vz_fp32.svh) bit-exact vs numpy (RNE + flush-to-zero); tile with the on-tile epilogue
+  (EPI = 1) bit-exact vs tools/vz_hdl.epilogue_ref on random data (f16 subnormal scales, zero groups) and on real
+  OLMoE weights, one fp32 value per row, error tests 10/10; Verilator lint of the EPI = 1 tile.
 
     python3 tests/test_rtl.py
 """
@@ -21,7 +24,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RTL = os.path.join(ROOT, "rtl")
 HDL = [sys.executable, os.path.join(ROOT, "tools", "vz_hdl.py")]
-SRC = ["vz_qmv_lane.sv", "vz_tile.sv", "vz_noc_ring.sv", "vz_tile_node.sv", "vz_cluster.sv"]
+SRC = ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_tile.sv", "vz_noc_ring.sv", "vz_tile_node.sv", "vz_cluster.sv"]
 OLMOE = "/home/user/models/vzm/olmoe-1b-7b-q4.vzm"
 
 
@@ -37,10 +40,10 @@ def hdl(*args):
 class TestRTL(unittest.TestCase):
     @unittest.skipUnless(shutil.which("verilator"), "Verilator not installed")
     def test_lint_clean(self):
-        p = subprocess.run(["verilator", "--lint-only", "-Wall", "--top-module", "vz_cluster"] + SRC, cwd=RTL,
-                           capture_output=True, text=True)
-        self.assertEqual(p.returncode, 0, p.stderr[-2000:])
-        self.assertNotIn("%Warning", p.stderr)
+        for extra in (["--top-module", "vz_cluster"] + SRC, ["-GEPI=1", "--top-module", "vz_tile"] + SRC[:3]):
+            p = subprocess.run(["verilator", "--lint-only", "-Wall", "-I."] + extra, cwd=RTL, capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+            self.assertNotIn("%Warning", p.stderr)
 
     def test_lane_extremes(self):
         exe = os.path.join("/tmp", f"vz_lane_{os.getpid()}.vvp")
@@ -69,6 +72,26 @@ class TestRTL(unittest.TestCase):
     @unittest.skipUnless(os.path.exists(OLMOE), "OLMoE model file not present")
     def test_real_weights_tile(self):
         r = hdl("tile", "--vzm", OLMOE, "--tensor", "blk.3.wq", "--rows", "32")
+        self.assertEqual((r["pass"], r["fail"]), (r["results"], 0), r)
+        self.assertLess(r["float_rel_l2_vs_engine"], 1e-5)
+
+
+    def test_fp32_unit_bit_exact(self):
+        r = hdl("fp", "--rows", "30", "--seed", "4")
+        self.assertEqual((r["pass"], r["fail"]), (r["results"], 0), r.get("mismatches"))
+
+    def test_tile_epilogue_random_bit_exact(self):
+        for rows, groups, wbase, seed in [(13, 5, 7, 0), (53, 25, 0, 1), (6, 64, 900, 2)]:
+            r = hdl("random", "--epi", "--rows", str(rows), "--groups", str(groups), "--wbase", str(wbase), "--seed", str(seed))
+            self.assertEqual((r["pass"], r["fail"]), (r["results"], 0), r)
+            self.assertEqual(r["results"], rows)                                 # one value per row
+            self.assertEqual(r["errtests"], "10/10", r.get("errtest_failures"))
+            self.assertLessEqual(r["sim_cycles"], r["cycles_ideal"] + 6)
+            self.assertLess(r["rel_l2_vs_float64_same_terms"], 1e-5)
+
+    @unittest.skipUnless(os.path.exists(OLMOE), "OLMoE model file not present")
+    def test_real_weights_tile_epilogue(self):
+        r = hdl("tile", "--epi", "--vzm", OLMOE, "--tensor", "blk.3.wo", "--rows", "32")
         self.assertEqual((r["pass"], r["fail"]), (r["results"], 0), r)
         self.assertLess(r["float_rel_l2_vs_engine"], 1e-5)
 

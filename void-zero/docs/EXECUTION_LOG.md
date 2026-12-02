@@ -37,3 +37,23 @@ Notable events:
 - A background regression run hit the 30-minute background limit and was stopped; the full regression was re-run.
 - Found that `olmoe_ppl1024.npy` equals `olmoe_en_wiki_eval.npy`; disclosed in the quantisation report.
 - Models built (not in the repository): `olmoe-1b-7b-q4aw.vzm` (4.0 GB), `olmoe-1b-7b-q8.vzm` (7.4 GB).
+
+## Final acceptance audit
+
+| Step | What | Verification |
+|---|---|---|
+| Audit | clean rebuild (0 warnings, bit-identical rebuilds), every VOID LANG program compiled, component code inspected, per-instruction time share measured (`tools/vz_final_opshare.py`) | results/final/ |
+| Storage tests | explicit free-space margin (`--free-margin-mb`, floor 256 MiB); default policy unchanged | test_storage_safety 21/21 (was 15/21) |
+| KV sessions + scheduler | `vz_llm_kv_session_*`, `tools/vz_serve.py` | test_serve 5/5, ASan/UBSan clean |
+| RTL epilogue | `rtl/vz_fp32.svh`, `rtl/vz_epi_lane.sv`, `vz_tile` `EPI = 1`, `tb_fp`, `tb_tile_epi` | test_rtl 9/9; bit-exact on OLMoE wq/wo |
+| Kimi K3.1 Pro | repository metadata (config.json, file list) fetched — no weights | docs/MODEL_SUPPORT.md §3 |
+| Final documents | docs/FINAL_*.md, `tools/vz_final_matrix.py` → docs/final_feature_matrix.json | full regression |
+
+Notable events:
+- The flat EPI = 1 tile first drove Yosys to 13.5 GB (stopped to protect the machine); cause: `fp_add` with
+  data-dependent loop bounds (one lane alone exceeded 11 GB). Rewritten with fixed-width shifters → same results on
+  28 142 vectors; the whole EPI tile then synthesised.
+- A partial regression that was running while the library was rebuilt was stopped and the full regression re-run on
+  the final code.
+- Hugging Face metadata was reachable this time (earlier phases had no model-hub access); only `config.json` and the
+  file listing were downloaded.

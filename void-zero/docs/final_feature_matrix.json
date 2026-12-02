@@ -1,0 +1,508 @@
+{
+ "generated": "final audit",
+ "statuses": [
+  "COMPLETE",
+  "PARTIAL",
+  "NOT IMPLEMENTED",
+  "BLOCKED",
+  "FAILED"
+ ],
+ "rule": "no completion percentage; BLOCKED is never counted as COMPLETE; simulation is never hardware",
+ "items": [
+  {
+   "area": "Software stack",
+   "feature": "VOID LANG v0 (+ prefetch_hint)",
+   "status": "COMPLETE",
+   "evidence": "lang/qwen2.void, olmo.void, olmoe.void, expert.void compile (voidc) and run bit-exact vs the engine",
+   "tests": "test_voidc, test_void_model, test_void_dense, test_void_tiny",
+   "remaining": "constructs for new architectures (linear / sparse attention, shared experts)"
+  },
+  {
+   "area": "Software stack",
+   "feature": "VOID compiler (lexer, parser, type/shape checks, codegen)",
+   "status": "COMPLETE",
+   "evidence": "tools/voidc/*.py; 3 model programs compile in 0.08–0.15 s (340 instructions for OLMoE)",
+   "tests": "test_voidc",
+   "remaining": "—"
+  },
+  {
+   "area": "Software stack",
+   "feature": "VOID IR + passes (fusion, DCE, placement, exactness, liveness / register allocation)",
+   "status": "COMPLETE",
+   "evidence": "tools/voidc/ir.py, passes.py; --emit-ir / --emit-asm",
+   "tests": "test_voidc",
+   "remaining": "no cost-model-driven scheduling"
+  },
+  {
+   "area": "Software stack",
+   "feature": "VOID ISA v0 (12 opcodes) + v1 (VPF)",
+   "status": "COMPLETE",
+   "evidence": "src/vz_rt.h, docs/ISA_SPEC.md; per-opcode load-time validation",
+   "tests": "test_void_isa, test_security",
+   "remaining": "MXFP4, linear/sparse attention, sigmoid routing ops"
+  },
+  {
+   "area": "Software stack",
+   "feature": "VZX program format (versioning, validation, v0 compatibility)",
+   "status": "COMPLETE",
+   "evidence": "0 crashes on 1200 fuzzed files (phase 17); v1 runtime runs v0 programs",
+   "tests": "test_security, test_void_isa",
+   "remaining": "—"
+  },
+  {
+   "area": "Software stack",
+   "feature": "VOID runtime — CPU reference backend",
+   "status": "COMPLETE",
+   "evidence": "src/vz_rt.c; whole models through VZX bit-exact vs engine",
+   "tests": "test_void_model, test_void_dense",
+   "remaining": "—"
+  },
+  {
+   "area": "Software stack",
+   "feature": "VOID runtime — NDP backend (emulated near-data device process)",
+   "status": "PARTIAL",
+   "evidence": "src/vz_ndp*.c: experts in a separate process over U banks, shared memory, fault fallback; EMULATED on the same CPU",
+   "tests": "test_ndp, test_void_moe",
+   "remaining": "a real near-memory device"
+  },
+  {
+   "area": "Software stack",
+   "feature": "Backend registry (capabilities, fallback, never reports hardware it does not have)",
+   "status": "COMPLETE",
+   "evidence": "vz_rt_backend_info; FPGA returns -2 with a reason",
+   "tests": "test_void_sim",
+   "remaining": "—"
+  },
+  {
+   "area": "Software stack",
+   "feature": "Runtime FPGA backend (VZ_BK_FPGA)",
+   "status": "BLOCKED",
+   "evidence": "declared, refuses with a reason",
+   "tests": "—",
+   "remaining": "FPGA board + vendor tools"
+  },
+  {
+   "area": "Compute engine",
+   "feature": "Q4G64 / Q8G64 / F32 kernels (AVX-512 VNNI), Exact Mode",
+   "status": "COMPLETE",
+   "evidence": "src/vz_qgemm.c, src/vz_llm.c; PyTorch logit checks (docs/06, 10A)",
+   "tests": "test_vz, test_void_tiny",
+   "remaining": "—"
+  },
+  {
+   "area": "Compute engine",
+   "feature": "Parallel execution (OpenMP rows, expert-parallel threads, parallel element-wise ops)",
+   "status": "COMPLETE",
+   "evidence": "VZ_EXPERT_PAR, docs/10D; results identical to serial",
+   "tests": "test_void_parallel, test_void_moe",
+   "remaining": "—"
+  },
+  {
+   "area": "Compute engine",
+   "feature": "AMX-INT8 prefill path (opt-in, approximate) — CPU feature, NOT VOID hardware",
+   "status": "COMPLETE",
+   "evidence": "docs/PHASE16",
+   "tests": "test_amx",
+   "remaining": "—"
+  },
+  {
+   "area": "Compute engine",
+   "feature": "Multi-sequence batched decoding (several requests in one matmul)",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "—",
+   "tests": "—",
+   "remaining": "KV-session-aware batched attention + per-row positions"
+  },
+  {
+   "area": "Memory",
+   "feature": "Memory planner / adaptive residency / budget engine",
+   "status": "COMPLETE",
+   "evidence": "tools/vz_planner.py, vz_budget*.py, vz_adaptive.py; docs/07, 08",
+   "tests": "test_vz, test_void_stream",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "Streaming engine (layers from storage, ring buffers, direct I/O)",
+   "status": "COMPLETE",
+   "evidence": "OLMoE 27.7 GB FP32 file on 15 GB RAM; docs/06, 10B",
+   "tests": "test_void_stream",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "Expert cache (slots, eviction, resize, per-layer partition)",
+   "status": "COMPLETE",
+   "evidence": "docs/07, 10B",
+   "tests": "test_void_stream, test_vz",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "Predictive expert prefetch (VPF)",
+   "status": "COMPLETE",
+   "evidence": "decode +28% (distinct) at 12 slots, docs/PHASE10E",
+   "tests": "test_void_prefetch",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "KV cache (paged, F32 exact / INT8)",
+   "status": "COMPLETE",
+   "evidence": "docs/PHASE10E",
+   "tests": "test_void_kv",
+   "remaining": "latent (MLA) and recurrent-state caches"
+  },
+  {
+   "area": "Memory",
+   "feature": "KV sessions: independent sequences on one loaded model (final audit)",
+   "status": "COMPLETE",
+   "evidence": "vz_llm_kv_session_*; pointer swap, inactive pages counted in the memory limit; ASan clean",
+   "tests": "test_serve",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "Memory limits, pressure handling, integrity checks, recovery",
+   "status": "COMPLETE",
+   "evidence": "docs/08",
+   "tests": "test_vz, test_void_stream",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "External SSD support (detect, index, fingerprint, disconnect handling)",
+   "status": "COMPLETE",
+   "evidence": "docs/10C",
+   "tests": "test_external",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "Storage benchmark safety (never touches user files)",
+   "status": "COMPLETE",
+   "evidence": "free-space margin now explicit in tests; default policy max(1 GiB, 5 %) unchanged and tested",
+   "tests": "test_storage_safety",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "5 TB physical external SSD acceptance run",
+   "status": "BLOCKED",
+   "evidence": "procedure ready (docs/10C)",
+   "tests": "—",
+   "remaining": "the physical SSD"
+  },
+  {
+   "area": "Memory",
+   "feature": "DMA instruction (VDMA) / hardware DMA engine",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "design only (docs/MEMORY_ARCHITECTURE.md)",
+   "tests": "—",
+   "remaining": "—"
+  },
+  {
+   "area": "Memory",
+   "feature": "Distributed memory across devices / nodes",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "—",
+   "tests": "—",
+   "remaining": "multi-device runtime"
+  },
+  {
+   "area": "Quantisation",
+   "feature": "Q4G64, Q8G64, mixed per tensor",
+   "status": "COMPLETE",
+   "evidence": "tools/vz_import.py",
+   "tests": "test_vz, test_void_dense",
+   "remaining": "—"
+  },
+  {
+   "area": "Quantisation",
+   "feature": "Activation-aware Q4G64 (all matrices incl. wo and experts)",
+   "status": "COMPLETE",
+   "evidence": "OLMoE held-out ppl gap to Q8 +1.3…3.6% (was +5.1…10.6%), better than llama.cpp q4_0",
+   "tests": "test_quant_awq",
+   "remaining": "measured on OLMoE only"
+  },
+  {
+   "area": "Quantisation",
+   "feature": "MXFP4 / FP8 / NF4 formats",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "—",
+   "tests": "—",
+   "remaining": "needed for Kimi K3.1 Pro (MXFP4)"
+  },
+  {
+   "area": "Architecture",
+   "feature": "NDP architecture (near-data expert execution)",
+   "status": "PARTIAL",
+   "evidence": "software emulation (device process, banks); architecture spec docs/15, PHASE11",
+   "tests": "test_ndp",
+   "remaining": "real hardware"
+  },
+  {
+   "area": "Architecture",
+   "feature": "Cycle-aware hardware simulator",
+   "status": "PARTIAL",
+   "evidence": "vs measured CPU: OLMo −7%, Qwen +4%, OLMoE +26% (expert-parallel execution not modelled)",
+   "tests": "test_void_sim",
+   "remaining": "expert-parallel model; calibration against real VOID/FPGA hardware (BLOCKED)"
+  },
+  {
+   "area": "RTL",
+   "feature": "QMV lane (multiplier-free Q4 × int8)",
+   "status": "COMPLETE",
+   "evidence": "bit-exact incl. extremes; lint clean",
+   "tests": "test_rtl",
+   "remaining": "HDL simulation only"
+  },
+  {
+   "area": "RTL",
+   "feature": "Compute tile (4 lanes, conflict-free banks, decoder/FSM, 7 error codes, counters)",
+   "status": "COMPLETE",
+   "evidence": "bit-exact on real OLMoE wq/wo, 1027 cycles for 1024 ideal; 10/10 error tests",
+   "tests": "test_rtl",
+   "remaining": "HDL simulation only"
+  },
+  {
+   "area": "RTL",
+   "feature": "On-tile fp32 epilogue (scales, mins, group reduction → one value per row) (final audit)",
+   "status": "COMPLETE",
+   "evidence": "bit-exact vs the specified order on random data and real OLMoE wq/wo (128/128 rows); vs engine rel. L2 1.8e-7 / 4.3e-7; 32× fewer result words",
+   "tests": "test_rtl",
+   "remaining": "fp32 units are combinational (no timing claim)"
+  },
+  {
+   "area": "RTL",
+   "feature": "IEEE fp32 mul/add (RNE, flush-to-zero), f16→f32, int→f32",
+   "status": "COMPLETE",
+   "evidence": "14 060 + 14 082 vectors bit-exact vs numpy (normal and full exponent range)",
+   "tests": "test_rtl",
+   "remaining": "—"
+  },
+  {
+   "area": "RTL",
+   "feature": "Ring NoC + network interface + 4-tile cluster",
+   "status": "COMPLETE",
+   "evidence": "bit-exact through the NoC on OLMoE expert 12 w_up / w_down",
+   "tests": "test_rtl",
+   "remaining": "mesh NoC; multiple host ports"
+  },
+  {
+   "area": "RTL",
+   "feature": "Epilogue in the cluster path (NoC carries meta writes)",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "tile_node ties wr_meta = 0",
+   "tests": "—",
+   "remaining": "packet type for scale/min writes"
+  },
+  {
+   "area": "RTL",
+   "feature": "On-chip memory banks (SRAM, row-striped, conflict-free)",
+   "status": "COMPLETE",
+   "evidence": "inside the tile",
+   "tests": "test_rtl",
+   "remaining": "—"
+  },
+  {
+   "area": "RTL",
+   "feature": "External memory controller (HBM / DDR) and DMA engine",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "host port stands in",
+   "tests": "—",
+   "remaining": "—"
+  },
+  {
+   "area": "RTL",
+   "feature": "Q8 / F32 lanes, vector unit (NORM, MAP, ROPE), attention unit, router",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "ISA executes them on the CPU",
+   "tests": "—",
+   "remaining": "—"
+  },
+  {
+   "area": "RTL",
+   "feature": "VZX instruction decoder / sequencer in hardware",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "the tile executes QMV commands, not VZX programs",
+   "tests": "—",
+   "remaining": "—"
+  },
+  {
+   "area": "RTL",
+   "feature": "Synthesis resource estimates (Yosys, no timing)",
+   "status": "COMPLETE",
+   "evidence": "results/phase17/hdl/synth_*.txt, results/final/hdl/",
+   "tests": "—",
+   "remaining": "vendor-tool utilisation and timing (BLOCKED)"
+  },
+  {
+   "area": "Hardware",
+   "feature": "FPGA implementation (place & route, timing closure, board run)",
+   "status": "BLOCKED",
+   "evidence": "board data UNVERIFIED",
+   "tests": "—",
+   "remaining": "FPGA board + vendor tools"
+  },
+  {
+   "area": "Hardware",
+   "feature": "Physical VOID processor (silicon)",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "architecture + RTL prototype only",
+   "tests": "—",
+   "remaining": "full design, verification, PDK, tape-out, funding"
+  },
+  {
+   "area": "Models",
+   "feature": "Qwen2.5-0.5B, OLMo-1B-0724, OLMoE-1B-7B-0924 (engine + VOID LANG)",
+   "status": "COMPLETE",
+   "evidence": "PyTorch reference checks; VOID LANG bit-exact vs engine",
+   "tests": "test_vz, test_void_model, test_void_dense",
+   "remaining": "—"
+  },
+  {
+   "area": "Models",
+   "feature": "Kimi K3.1 Pro",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "architecture read from the real config.json: hybrid linear/MLA/sparse attention, 896-expert latent MoE, MXFP4, 1 561 GB",
+   "tests": "—",
+   "remaining": "6 new capabilities (docs/MODEL_SUPPORT.md §3) AND ≥ 1.6 TB storage (BLOCKED)"
+  },
+  {
+   "area": "Models",
+   "feature": "Other architectures (Llama, Mistral, DeepSeek, …), multimodal encoders, built-in tokenizer",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "—",
+   "tests": "—",
+   "remaining": "adapters + VOID LANG programs"
+  },
+  {
+   "area": "Scalability",
+   "feature": "Concurrent inference on one model (time-sliced, KV sessions)",
+   "status": "PARTIAL",
+   "evidence": "tools/vz_serve.py: interleaved results identical to running alone; no throughput gain (no batching)",
+   "tests": "test_serve",
+   "remaining": "batched decoding; threads"
+  },
+  {
+   "area": "Scalability",
+   "feature": "Request scheduling + admission control (round robin, queue, context limit)",
+   "status": "PARTIAL",
+   "evidence": "tools/vz_serve.py",
+   "tests": "test_serve",
+   "remaining": "priorities, deadlines, preemption"
+  },
+  {
+   "area": "Scalability",
+   "feature": "Fault tolerance (device failure → CPU fallback, read retries, checksums)",
+   "status": "PARTIAL",
+   "evidence": "NDP fault injection / killed device; storage disconnect",
+   "tests": "test_ndp, test_external, test_void_stream",
+   "remaining": "multi-node failover"
+  },
+  {
+   "area": "Scalability",
+   "feature": "Multi-device execution / model distribution across devices",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "single host; experts spread over banks of one emulated device",
+   "tests": "—",
+   "remaining": "—"
+  },
+  {
+   "area": "Scalability",
+   "feature": "Load balancing across devices / servers",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "—",
+   "tests": "—",
+   "remaining": "—"
+  },
+  {
+   "area": "Scalability",
+   "feature": "Multi-user service (network API, authentication, isolation, quotas)",
+   "status": "NOT IMPLEMENTED",
+   "evidence": "—",
+   "tests": "—",
+   "remaining": "—"
+  },
+  {
+   "area": "Engineering",
+   "feature": "Build system (Makefile, scripts/build.sh, clean clone, 0 warnings, bit-identical rebuilds)",
+   "status": "COMPLETE",
+   "evidence": "two clean builds give identical SHA-256",
+   "tests": "scripts/build.sh",
+   "remaining": "-march=native: binaries are machine-specific"
+  },
+  {
+   "area": "Engineering",
+   "feature": "Security audit (malformed files, invalid instructions, API bounds, ASan/UBSan)",
+   "status": "COMPLETE",
+   "evidence": "docs/SECURITY_AUDIT.md; ASan run of test_serve clean",
+   "tests": "test_security",
+   "remaining": "coverage-guided fuzzing, TSan"
+  },
+  {
+   "area": "Engineering",
+   "feature": "Benchmark reproducibility protocol",
+   "status": "COMPLETE",
+   "evidence": "tools/vz_repro.py, docs/PHASE14",
+   "tests": "test_void_sim",
+   "remaining": "—"
+  },
+  {
+   "area": "Engineering",
+   "feature": "Regression suite (tools/run_tests.py)",
+   "status": "COMPLETE",
+   "evidence": "docs/FINAL_TEST_RESULTS.md",
+   "tests": "all",
+   "remaining": "—"
+  },
+  {
+   "area": "Engineering",
+   "feature": "Documentation set",
+   "status": "COMPLETE",
+   "evidence": "docs/",
+   "tests": "—",
+   "remaining": "—"
+  },
+  {
+   "area": "Evaluation",
+   "feature": "Comparison with NVIDIA GPUs",
+   "status": "BLOCKED",
+   "evidence": "harness preflight ready (docs/PHASE13)",
+   "tests": "test_nvidia_harness",
+   "remaining": "a machine with an NVIDIA GPU (owner: no GPU purchase)"
+  },
+  {
+   "area": "Evaluation",
+   "feature": "Energy per token",
+   "status": "BLOCKED",
+   "evidence": "no energy counters in this VM; no RTL power model",
+   "tests": "—",
+   "remaining": "hardware / power tools"
+  },
+  {
+   "area": "Objective",
+   "feature": "Run complete AI models on VOID hardware without NVIDIA GPUs",
+   "status": "BLOCKED",
+   "evidence": "complete models run on the VOID software stack on a CPU; matrix path verified in RTL simulation",
+   "tests": "—",
+   "remaining": "VOID hardware (FPGA first)"
+  },
+  {
+   "area": "Objective",
+   "feature": "Compete with / outperform NVIDIA",
+   "status": "BLOCKED",
+   "evidence": "no measurement possible; no claim made",
+   "tests": "—",
+   "remaining": "VOID hardware + NVIDIA measurement"
+  }
+ ],
+ "status_counts": {
+  "COMPLETE": 34,
+  "PARTIAL": 6,
+  "NOT IMPLEMENTED": 14,
+  "BLOCKED": 7,
+  "FAILED": 0
+ }
+}

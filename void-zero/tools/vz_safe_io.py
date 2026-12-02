@@ -13,7 +13,8 @@ Every benchmark that writes to a device goes through a SafeWorkspace:
     directly inside the workspace, and — once written — same size and BLAKE2b of the first 64 KiB, because
     filesystems reuse inode numbers); anything else found there is left untouched, and the workspace
     directory is removed only if it is then empty (os.rmdir, never a recursive delete);
-  * free space is checked before writing (need + max(1 GiB, 5 % of the filesystem));
+  * free space is checked before writing (need + max(1 GiB, 5 % of the filesystem); an operator may state an
+    explicit margin with --free-margin-mb, never below 256 MiB);
   * cleanup runs on normal exit, exceptions, SIGINT/SIGTERM/SIGHUP (atexit + signal handlers); after a
     SIGKILL or power loss, `cleanup_stale(target)` removes the workspaces whose owner process is gone,
     under the same rules;
@@ -36,6 +37,14 @@ import sys
 import time
 
 GiB = 1 << 30
+MiB = 1 << 20
+MIN_MARGIN = 256 * MiB          # an explicit --free-margin-mb can never go below this
+
+
+def default_margin(total_bytes):
+    """free-space policy kept on the filesystem after a write: max(1 GiB, 5 % of its size)"""
+    return max(GiB, int(0.05 * total_bytes))
+
 MANIFEST = ".vz_manifest.json"
 PREFIX = "vz_bench_"
 REFUSED_DIRS = {"/", "/bin", "/boot", "/dev", "/etc", "/lib", "/lib64", "/proc", "/root", "/run", "/sbin", "/sys",
@@ -145,10 +154,15 @@ class SafeWorkspace:
         if not name or "/" in name or name in (".", "..") or name.startswith(".vz_manifest"):
             raise SafetyError(f"invalid workspace file name {name!r}")
 
-    def check_space(self, need_bytes):
+    def check_space(self, need_bytes, margin_bytes=None):
+        """need + margin must be free. Default margin (the policy): max(1 GiB, 5 % of the filesystem).
+        An explicit margin_bytes (operator option --free-margin-mb) may not go below MIN_MARGIN."""
         free = shutil.disk_usage(self.info["target"]).free
         total = shutil.disk_usage(self.info["target"]).total
-        margin = max(GiB, int(0.05 * total))
+        margin = default_margin(total) if margin_bytes is None else int(margin_bytes)
+        if margin < MIN_MARGIN:
+            raise SafetyError(f"free-space margin {margin / MiB:.0f} MiB below the minimum {MIN_MARGIN / MiB:.0f} MiB")
+        self.info["free_margin_bytes"] = margin
         self._op(f"check free space: need {need_bytes / GiB:.2f} GiB + margin {margin / GiB:.2f} GiB, have {free / GiB:.2f} GiB")
         if free < need_bytes + margin:
             raise SafetyError(f"not enough free space on {self.info['mount']}: need {need_bytes / GiB:.2f} GiB "

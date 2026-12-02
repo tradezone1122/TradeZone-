@@ -115,6 +115,16 @@ int vz_llm_set_kv_reserve(vz_llm *m, int positions);
  * set_kv discards the current cache. */
 int vz_llm_set_kv(vz_llm *m, int type, int page_positions);
 int vz_llm_kv_release(vz_llm *m, int keep_positions);
+/* KV sessions: independent sequences sharing one loaded model. Session 0 exists from open. new returns an id
+ * (1..VZ_MAX_SESSIONS-1) or < 0; switch makes a session active for forward / kv_write / attention / kv_release
+ * (pointer swap, KV never copied); free releases an inactive session's pages. set_kv is refused while sessions
+ * other than 0 exist. Not thread-safe: one forward at a time per vz_llm (callers serialise, tools/vz_serve.py). */
+#define VZ_MAX_SESSIONS 64
+int vz_llm_kv_session_new(vz_llm *m);
+int vz_llm_kv_session_switch(vz_llm *m, int id);
+int vz_llm_kv_session_current(const vz_llm *m);
+int vz_llm_kv_session_free(vz_llm *m, int id);
+int vz_llm_kv_session_used(const vz_llm *m, int id);
 /* LM head (stream mode, untied heads): 0 resident; 1 streamed every token (exact, bit-identical, head not
  * resident); 2 exact top-K: hot rows resident, other rows computed only when their Cauchy-Schwarz bound can
  * reach the K-th best logit -> top-K tokens and logits exact, rows proven lower are -inf. Releases the

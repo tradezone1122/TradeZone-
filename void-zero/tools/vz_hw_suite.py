@@ -49,6 +49,8 @@ def main():
     ap.add_argument("--expect-mount")
     ap.add_argument("--size-gb", type=float, default=8)
     ap.add_argument("--size-mb", type=int, default=0)
+    ap.add_argument("--free-margin-mb", type=int, default=None,
+                    help="free space to keep after writing (default: max(1 GiB, 5%% of the filesystem); minimum 256)")
     ap.add_argument("--thermal-seconds", type=int, default=120)
     ap.add_argument("--storage-quick", action="store_true")
     ap.add_argument("--storage-tiny", action="store_true", help=argparse.SUPPRESS)
@@ -102,6 +104,7 @@ def main():
         cmd = [py, os.path.join(HERE, "vz_storage_bench.py"), "--target-dir", info["target"], "--label", a.label,
                "--kind", a.kind, "--thermal-seconds", str(a.thermal_seconds), "--out", os.path.join(out, "storage.json")]
         cmd += ["--size-mb", str(size >> 20)]
+        cmd += ["--free-margin-mb", str(a.free_margin_mb)] if a.free_margin_mb is not None else []
         cmd += ["--quick"] if a.storage_quick else []
         cmd += ["--tiny"] if a.storage_tiny else []
         cmd += ["--allow-rootfs"] if a.allow_rootfs else []
@@ -119,7 +122,7 @@ def main():
         src_before = os.stat(a.model)
         with vz_safe_io.SafeWorkspace(info["target"], dry_run=dry, allow_rootfs=a.allow_rootfs,
                                       expect_mount=a.expect_mount, log=lambda s: None) as ws:
-            ws.check_space(model_need)
+            ws.check_space(model_need, None if a.free_margin_mb is None else a.free_margin_mb << 20)
             vzm = ws.copy_in(a.model, "model.vzm") or os.path.join(ws.path, "model.vzm")
             ref = os.path.join(out, "reference.json")
             run([py, "tools/vz_adaptive_bench.py", "--make-reference", "--vzm", vzm, "--segments", *seg, "--out", ref], "reference")

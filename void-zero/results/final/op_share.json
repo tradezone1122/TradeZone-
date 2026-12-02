@@ -1,0 +1,91 @@
+{
+ "label": "MEASURED on this CPU (VOID runtime, CPU reference backend) \u2014 not VOID hardware",
+ "models": {
+  "qwen2.5-0.5b-q4": {
+   "decode_steps": 16,
+   "run_s": 0.3861139850002928,
+   "op_seconds": {
+    "EMB": 8.328399940182862e-05,
+    "NORM": 0.0013544929986437637,
+    "QMV": 0.361978478005085,
+    "MAP": 0.008553044997825054,
+    "ROPE": 0.0016502809992289258,
+    "KVW": 0.00019489299756969558,
+    "ATT": 0.0066611960025966255,
+    "BIAS": 0.0012315720007336495
+   },
+   "qmv_time_share_of_leaf_ops": 0.9483144100369374,
+   "weight_bytes_by_op": {
+    "EMB": 8064,
+    "NORM": 2809856,
+    "QMV": 4445650944,
+    "MAP": 0,
+    "ROPE": 0,
+    "KVW": 0,
+    "ATT": 0,
+    "BIAS": 1769472
+   },
+   "qmv_weight_byte_share": 0.9989691806025555,
+   "qmv_flops": 15806758912,
+   "instructions_executed": 7344
+  },
+  "olmo-1b-q4mix": {
+   "decode_steps": 16,
+   "run_s": 0.754332011999395,
+   "op_seconds": {
+    "EMB": 9.302599983129767e-05,
+    "NORM": 0.0018490579966510268,
+    "QMV": 0.7137179600019863,
+    "MAP": 0.009465105999197476,
+    "CLIP": 0.0015859499944781419,
+    "ROPE": 0.0024196320014198136,
+    "KVW": 0.004799264997473074,
+    "ATT": 0.0182243439994636
+   },
+   "qmv_time_share_of_leaf_ops": 0.9488982793905063,
+   "weight_bytes_by_op": {
+    "EMB": 34816,
+    "NORM": 0,
+    "QMV": 16246898688,
+    "MAP": 0,
+    "CLIP": 0,
+    "ROPE": 0,
+    "KVW": 0,
+    "ATT": 0
+   },
+   "qmv_weight_byte_share": 0.9999978570725367,
+   "qmv_flops": 37656461312,
+   "instructions_executed": 4912
+  },
+  "olmoe-1b-7b-q4": {
+   "decode_steps": 16,
+   "run_s": 0.838322884000263,
+   "op_seconds": {
+    "EMB": 8.763400069256022e-05,
+    "NORM": 0.00417546400080937,
+    "QMV": 0.27548254799785354,
+    "MAP": 0.0011111039978004555,
+    "ROPE": 0.0028112490006151347,
+    "KVW": 0.003876227999853654,
+    "ATT": 0.0195029520011758,
+    "ROUTE": 0.0010399089981092402,
+    "DSP": 0.5285157950015673
+   },
+   "qmv_time_share_of_leaf_ops": 0.8941710273837141,
+   "weight_bytes_by_op": {
+    "EMB": 34816,
+    "NORM": 8519680,
+    "QMV": 11549278208,
+    "MAP": 0,
+    "ROPE": 0,
+    "KVW": 0,
+    "ATT": 0,
+    "ROUTE": 0,
+    "DSP": 0
+   },
+   "qmv_weight_byte_share": 0.9992598529309877,
+   "qmv_flops": 37723570176,
+   "instructions_executed": 12592
+  }
+ }
+}

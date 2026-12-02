@@ -1,5 +1,7 @@
 # VOID ZERO — PROJECT STATUS (after Phase 17)
 
+**Superseded by docs/FINAL_PROJECT_STATUS.md (final acceptance audit).** Kept for history.
+
 Legend: COMPLETE · PARTIAL · SIMULATED · RTL PROTOTYPE · DESIGN · NOT IMPLEMENTED · BLOCKED. "Software" = runs on this
 CPU; "SIMULATED" = cycle model; "HDL SIMULATION" = RTL run in a Verilog simulator. **Nothing below is a measurement of
 VOID hardware (none exists).** Component-level detail: docs/FEATURE_STATUS.md and docs/completion_inventory.json.

@@ -1,5 +1,7 @@
 # VOID ZERO — Roadmap (after Phase 17)
 
+**Superseded by docs/FINAL_ROADMAP.md (final audit).** Step 1 below (on-tile epilogue) is done.
+
 Historical roadmaps: docs/05, docs/10, docs/PHASE15_ROADMAP_UPDATE.md (kept). Each step has a gate that is decided by
 measurement (PASS/FAIL), never by assumption. Steps that need things this environment does not have are marked with
 the dependency; no hardware has been bought or ordered.

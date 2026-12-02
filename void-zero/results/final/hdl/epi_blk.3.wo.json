@@ -1,0 +1,22 @@
+{
+ "label": "HDL SIMULATION (Icarus Verilog), not hardware",
+ "testbench": "tb_tile_epi",
+ "epilogue": "on-tile fp32",
+ "rows": 128,
+ "groups": 32,
+ "lanes": 4,
+ "results": 128,
+ "fail": 0,
+ "sim_cycles": 1028,
+ "errtests": "10/10",
+ "cycles_ideal": 1024,
+ "result_words": 128,
+ "result_words_without_epilogue": 4096,
+ "errtest_failures": [],
+ "rel_l2_vs_float64_same_terms": 3.388410115541983e-07,
+ "float_rel_l2_vs_engine": 4.2630304619706294e-07,
+ "float_max_abs_vs_engine": 3.259629011154175e-09,
+ "engine_rel_l2_vs_float64_same_terms": 3.263369292914466e-07,
+ "source": "olmoe-1b-7b-q4.vzm:blk.3.wo rows 0..127, engine activation",
+ "pass": 128
+}
