@@ -1,0 +1,18 @@
+{
+ "label": "MEASURED-CPU (kernels vs float64 numpy); tiny random-weight program, NOT Kimi",
+ "results": {
+  "attn_res": "rel < 1e-5, block write, single-source identity, nblk > max refused",
+  "conv": "rel < 1e-5, incremental == prefill bit-exact",
+  "gate": "bounded and softplus forms, rel < 1e-5",
+  "mla_sparse": "== dense MLA bit-exact when all selected; non-absorbed f64 rel < 1e-5; bad selection refused",
+  "norms": "l2 / gated rms / layernorm rel < 1e-5",
+  "program": {
+   "rel_err_logits_vs_f64": 5.32788754406854e-06,
+   "dsa_selection_equal": true,
+   "routing_equal": true,
+   "rel_err_decode_vs_prefill": 6.515656423289329e-06,
+   "argmax_equal": true
+  },
+  "situ": "rel < 1e-5"
+ }
+}

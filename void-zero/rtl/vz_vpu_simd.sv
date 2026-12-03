@@ -177,6 +177,14 @@ module vz_vpu_simd #(
     always_comb for (int i = 0; i < L; i++)
         Y[i] = ualu(uop, ua[5] ? ucon(ua[4:0]) : R[i][ua[3:0]], ub6[5] ? ucon(ub6[4:0]) : R[i][ub6[3:0]]);
 
+    // reduction tree stage (combinational; registered in S_TREE). Kept out of the clocked loop: Verilator 5.020 mis-evaluated
+    // fp_add called inside that always_ff loop (reductions read 0), Icarus did not; this form is equivalent and simulates
+    // identically on both.
+    logic [31:0] TRS [0:L/2-1];
+    always_comb for (int i = 0; i < L / 2; i++)
+        TRS[i] = (op == 5'd12) ? ((fkey(R[2*i][4]) > fkey(R[2*i+1][4])) ? R[2*i][4] : R[2*i+1][4])
+                               : fp_add(R[2*i][4], R[2*i+1][4]);
+
     // ================================================================ MV / VM pipelines
     logic [31:0] BUF [0:CM-1][0:L-1];
     // issue counters
@@ -204,6 +212,19 @@ module vz_vpu_simd #(
     logic [31:0] ys;
     logic [31:0] Preg;
     logic        pipe_busy;
+    // MAC datapath (combinational; registered by the S_MV / S_VM stages): L multipliers and L adders shared by MV and VM,
+    // the MV tree and the scale multiplier. One function call per lane / node outside the clocked loops (see TRS).
+    logic [31:0] PP [0:L-1], AB [0:L-1], AS [0:L-1], TT [0:LW][0:L-1], YS;
+    always_comb for (int i = 0; i < L; i++) begin
+        PP[i] = (st == S_VM) ? fp_mul(Preg, rotA[i]) : fp_mul(rotA[i], BUF[c1][i]);
+        AB[i] = (st == S_VM) ? (f2 ? ZERO : BUF[c2][i]) : ((c2 == '0) ? ZERO : ACC[i]);
+        AS[i] = m2[i] ? fp_add(AB[i], P[i]) : AB[i];
+    end
+    always_comb begin
+        for (int k = 0; k <= LW; k++) for (int i = 0; i < L; i++) TT[k][i] = '0;
+        for (int k = 1; k <= LW; k++) for (int i = 0; i < (L >> k); i++) TT[k][i] = fp_add(T[k-1][2*i], T[k-1][2*i+1]);
+    end
+    assign YS = fp_mul(T[LW][0], Sreg);
     always_comb begin
         pipe_busy = v1 || v2 || yv;
         for (int k = 0; k <= LW; k++) pipe_busy = pipe_busy || tv[k];
@@ -326,9 +347,7 @@ module vz_vpu_simd #(
                     st <= (17'(r) + 17'd1 == nrow) ? S_DONE : S_RD;
                 end
                 S_TREE: begin
-                    for (int i = 0; i < L / 2; i++)
-                        R[i][4] <= (op == 5'd12) ? ((fkey(R[2*i][4]) > fkey(R[2*i+1][4])) ? R[2*i][4] : R[2*i+1][4])
-                                                 : fp_add(R[2*i][4], R[2*i+1][4]);
+                    for (int tq = 0; tq < L / 2; tq++) R[tq][4] <= TRS[tq];
                     upc <= upc + 9'd1;
                     if (upc == 9'(LW - 1)) st <= S_RED;
                 end
@@ -363,26 +382,23 @@ module vz_vpu_simd #(
                     // stage 1 -> products
                     v2 <= v1; c2 <= c1; j2 <= j1; l2 <= l1;
                     for (int i = 0; i < L; i++) begin
-                        P[i]  <= fp_mul(rotA[i], BUF[c1][i]);
+                        P[i]  <= PP[i];
                         m2[i] <= (17'(16'(c1) * 16'(L)) + 17'(i)) < 17'(n);
                     end
                     // stage 2 -> lane accumulators, tree input
                     tv[0] <= v2 && l2; tj[0] <= j2;
                     if (v2)
                         for (int i = 0; i < L; i++) begin
-                            logic [31:0] base, nw;
-                            base = (c2 == '0) ? ZERO : ACC[i];
-                            nw   = m2[i] ? fp_add(base, P[i]) : base;
-                            ACC[i]  <= nw;
-                            T[0][i] <= nw;
+                            ACC[i]  <= AS[i];
+                            T[0][i] <= AS[i];
                         end
                     // tree stages
                     for (int k = 1; k <= LW; k++) begin
                         tv[k] <= tv[k-1]; tj[k] <= tj[k-1];
-                        for (int i = 0; i < (L >> k); i++) T[k][i] <= fp_add(T[k-1][2*i], T[k-1][2*i+1]);
+                        for (int i = 0; i < (L >> k); i++) T[k][i] <= TT[k][i];
                     end
                     // scale, then write (P1, combinational port control above)
-                    yv <= tv[LW]; yj <= tj[LW]; ys <= fp_mul(T[LW][0], Sreg);
+                    yv <= tv[LW]; yj <= tj[LW]; ys <= YS;
                     if (yv && ys[30:23] == 8'hFF) nonfinite <= 1'b1;
                     if (iss_done && !pipe_busy) st <= S_DONE;
                 end
@@ -399,15 +415,11 @@ module vz_vpu_simd #(
                     if (v1 && !k1) Preg <= rotA[0];
                     v2 <= v1 && k1; c2 <= c1; f2 <= f1;
                     for (int i = 0; i < L; i++) begin
-                        P[i]  <= fp_mul(Preg, rotA[i]);
+                        P[i]  <= PP[i];
                         m2[i] <= (17'(16'(c1) * 16'(L)) + 17'(i)) < 17'(n);
                     end
                     if (v2)
-                        for (int i = 0; i < L; i++) begin
-                            logic [31:0] base;
-                            base = f2 ? ZERO : BUF[c2][i];
-                            BUF[c2][i] <= m2[i] ? fp_add(base, P[i]) : base;
-                        end
+                        for (int i = 0; i < L; i++) BUF[c2][i] <= AS[i];
                     if (iss_done && !v1 && !v2) begin ci <= '0; st <= S_WB; end
                 end
                 S_WB: begin

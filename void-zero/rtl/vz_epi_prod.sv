@@ -10,11 +10,20 @@ module vz_epi_prod (
 );
     `include "vz_fp32.svh"
     logic [31:0] d1, s1, m1, sx1, xs1, d2, ss2, q2;
+    logic [31:0] c_d, c_s, c_m, c_ss, c_q, c_t;
+    // one function call per continuous assignment: Verilator 5.020 mis-simulated nested / repeated calls of the same
+    // automatic function inside one clocked block (Icarus did not); this form is equivalent on both simulators.
+    assign c_d  = i2f(dot);
+    assign c_s  = f16_to_f32(wmeta[15:0]);
+    assign c_m  = f16_to_f32(wmeta[31:16]);
+    assign c_ss = fp_mul(s1, sx1);
+    assign c_q  = fp_mul(m1, xs1);
+    assign c_t  = fp_mul(d2, ss2);
     always_ff @(posedge clk)
         if (en) begin
-            d1 <= i2f(dot); s1 <= f16_to_f32(wmeta[15:0]); m1 <= f16_to_f32(wmeta[31:16]);
+            d1 <= c_d; s1 <= c_s; m1 <= c_m;
             sx1 <= ameta[31:0]; xs1 <= ameta[63:32];
-            d2 <= d1; ss2 <= fp_mul(s1, sx1); q2 <= fp_mul(m1, xs1);
-            t <= fp_mul(d2, ss2); q <= q2;
+            d2 <= d1; ss2 <= c_ss; q2 <= c_q;
+            t <= c_t; q <= q2;
         end
 endmodule

@@ -16,10 +16,19 @@ module vz_epi_lane (
 );
     `include "vz_fp32.svh"
     logic [31:0] t_r, q_r, acc, off, acc_n, off_n;
+    logic [31:0] c_d, c_s, c_m, c_ss, c_t, c_q;
+    // one function call per continuous assignment: Verilator 5.020 mis-simulated nested / repeated calls of the same
+    // automatic function inside one clocked block (Icarus did not); this form is equivalent on both simulators.
+    assign c_d  = i2f(dot);
+    assign c_s  = f16_to_f32(wmeta[15:0]);
+    assign c_m  = f16_to_f32(wmeta[31:16]);
+    assign c_ss = fp_mul(c_s, ameta[31:0]);
+    assign c_t  = fp_mul(c_d, c_ss);
+    assign c_q  = fp_mul(c_m, ameta[63:32]);
     always_ff @(posedge clk)
         if (en && in_valid) begin
-            t_r <= fp_mul(i2f(dot), fp_mul(f16_to_f32(wmeta[15:0]), ameta[31:0]));
-            q_r <= fp_mul(f16_to_f32(wmeta[31:16]), ameta[63:32]);
+            t_r <= c_t;
+            q_r <= c_q;
         end
     assign acc_n = first ? t_r : fp_add(acc, t_r);
     assign off_n = first ? q_r : fp_add(off, q_r);

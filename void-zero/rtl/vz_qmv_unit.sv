@@ -89,6 +89,17 @@ module vz_qmv_unit #(
     logic        av;                 // read data valid
     logic [31:0] mx, inv, sxv;
     logic signed [31:0] isum;
+    // quantiser arithmetic (combinational)
+    // one function call per continuous assignment: Verilator 5.020 mis-simulated nested / repeated calls of the same
+    // automatic function inside one clocked block (Icarus did not); this form is equivalent on both simulators.
+    logic [31:0] c_sx, c_inv, c_xm, c_isf, c_xs;
+    logic signed [31:0] c_qv;
+    assign c_sx  = fp_div(mx, 32'h42FE0000);                                   // s = mx / 127
+    assign c_inv = fp_div(32'h3F800000, (mx[30:0] != 0) ? c_sx : 32'h3F800000);  // inv = 1 / s
+    assign c_xm  = fp_mul(XB[ak[5:0]], inv);
+    assign c_qv  = f2i_rne(c_xm);                                              // q = lrintf(x * inv)
+    assign c_isf = i2f(isum);
+    assign c_xs  = fp_mul(sxv, c_isf);                                         // xs = sx * (float) isum
     logic [7:0]  QB [0:63];
 
     // ---------------------------------------------------------------- weight fetch state
@@ -173,22 +184,20 @@ module vz_qmv_unit #(
                 S_ARD: begin
                     av <= (ak < 7'd64);
                     if (av) begin
-                        XB[ak - 7'd1] <= mem_rd;
+                        XB[6'(ak - 7'd1)] <= mem_rd;
                         if ({1'b0, mem_rd[30:0]} > {1'b0, mx[30:0]}) mx <= {1'b0, mem_rd[30:0]};
                     end
                     if (ak < 7'd64) ak <= ak + 7'd1;
                     else if (!av) begin
                         // s = mx / 127 ; inv = 1 / s   (s = 1 when mx = 0)
-                        sxv <= (mx[30:0] != 0) ? fp_div(mx, 32'h42FE0000) : 32'h0;
-                        inv <= fp_div(32'h3F800000, (mx[30:0] != 0) ? fp_div(mx, 32'h42FE0000) : 32'h3F800000);
+                        sxv <= (mx[30:0] != 0) ? c_sx : 32'h0;
+                        inv <= c_inv;
                         ak <= '0; isum <= '0; st <= S_AQ;
                     end
                 end
                 S_AQ: begin                  // one element per cycle: q = lrintf(x * inv)
-                    logic signed [31:0] qv;
-                    qv = f2i_rne(fp_mul(XB[ak[5:0]], inv));
-                    QB[ak[5:0]] <= qv[7:0];
-                    isum <= isum + qv;
+                    QB[ak[5:0]] <= c_qv[7:0];
+                    isum <= isum + c_qv;
                     if (ak == 7'd63) st <= S_AW;
                     else ak <= ak + 7'd1;
                 end
@@ -199,7 +208,7 @@ module vz_qmv_unit #(
                         ak <= 7'd64;
                     end else begin
                         t_wv <= 1'b1; t_sel <= 1'b1; t_meta <= 1'b1; t_wa <= 16'(ag);
-                        t_wd <= {448'b0, fp_mul(sxv, i2f(isum)), sxv};
+                        t_wd <= {448'b0, c_xs, sxv};
                         ak <= '0; av <= 1'b0; mx <= '0;
                         if (32'(ag) + 32'd1 == G) begin ag <= '0; st <= S_WC; end
                         else begin ag <= ag + 8'd1; st <= S_ARD; end

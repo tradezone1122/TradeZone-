@@ -7,7 +7,7 @@ set -e
 cd "$(dirname "$0")/.."
 RUNS=${1:-1000000}
 W=build/fuzz; mkdir -p $W results/s8
-SRC="src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_rt.c src/vz_fpga.c src/vz_ops2.c"
+SRC="src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_rt.c src/vz_fpga.c src/vz_ops2.c src/vz_kimi.c"
 FL="-O1 -g -march=native -Wno-unknown-pragmas -Wno-invalid-feature-combination -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined -lm -lpthread"
 clang $FL -o $W/fuzz_vzm fuzz/vz_fuzz_loader.c $SRC
 clang $FL -DFUZZ_VZX -o $W/fuzz_vzx fuzz/vz_fuzz_loader.c $SRC

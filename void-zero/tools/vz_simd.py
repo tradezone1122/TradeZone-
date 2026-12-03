@@ -30,6 +30,7 @@ from vz_vpu import PROGS, CONSTS, VpuError, run_ucode, fmax_bits, _b2f, _f2b, _f
 
 OP_MV, OP_VM = 16, 17
 ERR12 = "length > DMAX buffer"
+_SCALAR_EXEC = V.vpu_exec          # captured: tools/vz_a5.py seq2_exec temporarily routes V.vpu_exec to the SIMD model
 
 
 def _add(a, b):
@@ -115,7 +116,7 @@ def simd_exec(mem, op, n, a, b, d, s, L, rows=0, stride=0, DMAX=256):
         return
     name, prog, red, init, use_b, use_s = PROGS[op]
     if not red:
-        V.vpu_exec(mem, op, n, a, b, d, s)              # identical per element (same micro-instructions)
+        _SCALAR_EXEC(mem, op, n, a, b, d, s)            # identical per element (same micro-instructions)
         return
     if a + n > N:
         raise VpuError(3)
