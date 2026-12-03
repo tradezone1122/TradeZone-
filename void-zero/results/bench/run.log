@@ -1,0 +1,6 @@
+qwen threads=1: 16.16 tok/s, TTFT 1.452 s, ppl 21.68, RSS 1.02 GB
+qwen threads=2: 26.72 tok/s, TTFT 0.481 s, ppl 21.68, RSS 1.02 GB
+qwen threads=4: 45.69 tok/s, TTFT 0.267 s, ppl 21.68, RSS 1.02 GB
+olmoe threads=1: 7.55 tok/s, TTFT 2.992 s, ppl 15.73, RSS 4.19 GB
+olmoe threads=2: 14.80 tok/s, TTFT 1.537 s, ppl 15.73, RSS 4.19 GB
+olmoe threads=4: 18.31 tok/s, TTFT 0.981 s, ppl 15.73, RSS 4.19 GB

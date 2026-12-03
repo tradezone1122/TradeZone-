@@ -1,0 +1,270 @@
+{
+ "backend": "cpu",
+ "label": "MEASURED: VOID runtime on this machine's CPU \u2014 not VOID hardware",
+ "model": "qwen",
+ "vzm": "/home/user/models/vzm/qwen2.5-0.5b-q4mix.vzm",
+ "prompt_len": 64,
+ "gen": 32,
+ "runs": 3,
+ "by_threads": {
+  "1": {
+   "tokens_per_s": {
+    "n": 3,
+    "median": 16.15525849631798,
+    "mean": 16.050415054546587,
+    "stdev": 0.7269520386516289,
+    "min": 15.276733910125984,
+    "max": 16.719252757195797,
+    "cv": 0.04529179065968801
+   },
+   "ttft_s": {
+    "n": 3,
+    "median": 1.451798248999694,
+    "mean": 1.2447359340000428,
+    "stdev": 0.38645041272262387,
+    "min": 0.7988777110003866,
+    "max": 1.4835318420000476,
+    "cv": 0.31046778852181073
+   },
+   "inter_token_latency_s": {
+    "n": 3,
+    "median": 0.061899349999748665,
+    "mean": 0.06238988449968019,
+    "stdev": 0.002855641551398341,
+    "min": 0.05981128549956338,
+    "max": 0.06545901799972853,
+    "cv": 0.045770906202158124
+   },
+   "throughput_tok_s": {
+    "n": 3,
+    "median": 9.145637131723474,
+    "mean": 9.61132679070812,
+    "stdev": 1.4016280966768546,
+    "min": 8.50181876884948,
+    "max": 11.186524471551403,
+    "cv": 0.14583086468685028
+   },
+   "memory_utilization_GB": 1.015556,
+   "model_accuracy_ppl": 21.677280380985085,
+   "warmup_run": 3.0281574139999066,
+   "memory_bandwidth_GBps": {
+    "status": "NOT_REPORTED",
+    "reason": "engine reported 0 bytes read in RAM mode; weights are resident, the counter covers storage reads only"
+   },
+   "power_w": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   },
+   "joules_per_token": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   },
+   "perf_per_watt": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   }
+  },
+  "2": {
+   "tokens_per_s": {
+    "n": 3,
+    "median": 26.71537056834573,
+    "mean": 27.747419696698074,
+    "stdev": 4.896737301645781,
+    "min": 23.448966911376218,
+    "max": 33.07792161037228,
+    "cv": 0.17647541123358904
+   },
+   "ttft_s": {
+    "n": 3,
+    "median": 0.48129890600012004,
+    "mean": 0.4569684549996964,
+    "stdev": 0.0444777205119602,
+    "min": 0.40563322199977847,
+    "max": 0.4839732369991907,
+    "cv": 0.09733214629003166
+   },
+   "inter_token_latency_s": {
+    "n": 3,
+    "median": 0.03743163499984803,
+    "mean": 0.0367696941664993,
+    "stdev": 0.006233493775578626,
+    "min": 0.03023164549995272,
+    "max": 0.04264580199969714,
+    "cv": 0.16952802890751084
+   },
+   "throughput_tok_s": {
+    "n": 3,
+    "median": 19.077796885887324,
+    "mean": 19.492959146530243,
+    "stdev": 3.0605854265519046,
+    "min": 16.661146689929254,
+    "max": 22.739933863774148,
+    "cv": 0.15700979022965275
+   },
+   "memory_utilization_GB": 1.015744,
+   "model_accuracy_ppl": 21.677280380985085,
+   "warmup_run": 1.4878087949991823,
+   "memory_bandwidth_GBps": {
+    "status": "NOT_REPORTED",
+    "reason": "engine reported 0 bytes read in RAM mode; weights are resident, the counter covers storage reads only"
+   },
+   "power_w": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   },
+   "joules_per_token": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   },
+   "perf_per_watt": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   }
+  },
+  "4": {
+   "tokens_per_s": {
+    "n": 3,
+    "median": 45.68698630425682,
+    "mean": 46.7111365500474,
+    "stdev": 5.58770194747279,
+    "min": 41.70635112917991,
+    "max": 52.740072216705464,
+    "cv": 0.11962247892397129
+   },
+   "ttft_s": {
+    "n": 3,
+    "median": 0.26655441299953964,
+    "mean": 0.27513844666646037,
+    "stdev": 0.0403605298742368,
+    "min": 0.23976047300038772,
+    "max": 0.31910045399945375,
+    "cv": 0.14669171234787226
+   },
+   "inter_token_latency_s": {
+    "n": 3,
+    "median": 0.021888070999921183,
+    "mean": 0.021608716333048505,
+    "stdev": 0.002519765421688916,
+    "min": 0.01896091449953019,
+    "max": 0.023977163499694143,
+    "cv": 0.11660875097125373
+   },
+   "throughput_tok_s": {
+    "n": 3,
+    "median": 33.15926309093839,
+    "mean": 32.590303624001145,
+    "stdev": 3.069268825783917,
+    "min": 29.2763643729509,
+    "max": 35.33528340811414,
+    "cv": 0.09417736211342174
+   },
+   "memory_utilization_GB": 1.015792,
+   "model_accuracy_ppl": 21.677280380985085,
+   "warmup_run": 1.0071870379997563,
+   "memory_bandwidth_GBps": {
+    "status": "NOT_REPORTED",
+    "reason": "engine reported 0 bytes read in RAM mode; weights are resident, the counter covers storage reads only"
+   },
+   "power_w": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   },
+   "joules_per_token": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   },
+   "perf_per_watt": {
+    "status": "BLOCKED",
+    "reason": "no readable energy counter (RAPL powercap absent in this VM); not estimated from TDP"
+   }
+  }
+ },
+ "scaling_efficiency": {
+  "1": 1.0,
+  "2": 0.8268320365915084,
+  "4": 0.7069986889202292
+ },
+ "manifest": {
+  "time": "2026-12-03T16:59:17",
+  "machine": {
+   "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+   "logical_cpus": 4,
+   "ram_mb": 16087,
+   "kernel": "6.18.44-fc-v1157",
+   "hypervisor": "KVM",
+   "amx_int8": true,
+   "avx512_vnni": true,
+   "cgroup_memory_limit": "9223372036854771712"
+  },
+  "build": {
+   "cc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+   "cflags": "-O3 -march=native -fopenmp -Wall -Wextra -Wno-unused-parameter",
+   "libvoidzero_sha256": "e1694a11848266af5f98cedab8ded23145bb28c18cbf04b0e4fcd28eb9161739"
+  },
+  "git": {
+   "commit": "792429b048296407a53f2bfc0f12cb31b5da1f5b",
+   "dirty": false
+  },
+  "env": {},
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "files": {
+   "/home/user/models/vzm/qwen2.5-0.5b-q4mix.vzm": {
+    "size": 452440064,
+    "sha256": "350570d205a967d584f4d8e52200969fbe500d3fd3359751c7b4a073c576380b"
+   },
+   "/home/user/models/data/qwen_eval.npy": {
+    "size": 928,
+    "sha256": "d75b674a8a751f7361015cf63d4f307f9a92b6bcd73d4facb004729f985ecce6"
+   },
+   "/home/user/models/data/qwen_ppl1024.npy": {
+    "size": 4228,
+    "sha256": "cbdeb9c01adbfc3941e6ea0f8db8dbf3e4fde0c7adf5de4245e84e8b8078bd96"
+   }
+  },
+  "cache_policy": "system page cache NOT dropped; model weights warm in RAM unless stated",
+  "extra": {}
+ },
+ "other_backends": {
+  "sim": {
+   "cpu4_calibration": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 49.270838841620424,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "cpu4_kernel_curve": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 46.927187797651584,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "fpga_hbm_32t": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 995.3670547840034,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "void_pim_128t": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 9476.89149576316,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "cpu4_curve_host": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 39.48665626122916,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "cpu4_expert_parallel": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 39.48665626122916,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   }
+  },
+  "fpga": {
+   "status": "BLOCKED",
+   "reason": "no FPGA board / vendor tools (B1); the MOCK device is a software model"
+  },
+  "nvidia": {
+   "status": "BLOCKED",
+   "reason": "no NVIDIA GPU (B4): run tools/vz_nvidia_bench.py on a GPU host"
+  }
+ }
+}
