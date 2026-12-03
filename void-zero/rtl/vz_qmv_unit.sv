@@ -1,0 +1,289 @@
+// VOID ZERO RTL — A5: QMV unit. y = W x for a Q4G64 matrix in EXTERNAL memory and fp32 vectors in the on-chip data
+// memory (the SIMD VPU memory), driven by a descriptor. Contains: the activation quantiser (exactly src/vz_qgemm.c
+// quant_act), a weight fetcher (AXI4 read master, 256-bit, INCR bursts of <= 16 beats, never crossing 4 KB, up to OUTS
+// bursts outstanding) and a compute tile with the on-chip fp32 epilogue (rtl/vz_tile.sv EPI = 1; results bit-exact
+// with tools/vz_hdl.py epilogue_ref and with src/vz_fpga.c).
+//
+// Descriptor (11 words in the data memory, 32-bit word / byte addresses):
+//   0 codes  byte address of the codes, 32 B per (row, group), row-major [M][G]; byte j = code j | code j+32 << 4
+//   1 meta   byte address of the scale / min pairs, 4 B per (row, group): f16 scale | f16 min << 16, row-major
+//   2 M      rows            3 K   columns (multiple of 64, K / 64 <= 2^ACT_AW)
+//   4 x      word address of the fp32 input (K words)     5 y   word address of the fp32 output (M words)
+//   6 idx    word address of an expert index (0xFFFFFFFF = none): codes += idx * cstride, meta += idx * mstride
+//   7 cstride, 8 mstride (bytes)
+//   9 flags  bit 0: reuse the activations already quantised in the tile (same x as the previous QMV)
+//   10 blk   rows per tile pass (multiple of LANES; (blk / LANES) * G <= 2^BANK_AW, blk / LANES <= 2^OUT_AW)
+// Errors (err, done pulses): 1 geometry (M, K, blk), 2 alignment (codes / meta not 32-byte aligned), 3 AXI SLVERR /
+//   DECERR, 4 tile error. Memory port: one word per cycle, read latency 1 (the VPU is idle while this unit runs).
+// HDL simulation only: cycles are reported, no clock frequency or bandwidth is claimed.
+/* verilator lint_off UNUSEDSIGNAL */
+module vz_qmv_unit #(
+    parameter int LANES   = 16,
+    parameter int BANK_AW = 12,
+    parameter int ACT_AW  = 5,
+    parameter int OUT_AW  = 8,
+    parameter int OUTS    = 4
+) (
+    input  logic          clk,
+    input  logic          rst_n,
+    input  logic          start,
+    input  logic [31:0]   desc,
+    output logic          busy,
+    output logic          done,
+    output logic [3:0]    err,
+    // data memory port
+    output logic          mem_we,
+    output logic [31:0]   mem_wa,
+    output logic [31:0]   mem_wd,
+    output logic [31:0]   mem_ra,
+    input  logic [31:0]   mem_rd,
+    // AXI4 read master (weights)
+    output logic [31:0]   m_araddr,
+    output logic [7:0]    m_arlen,
+    output logic [2:0]    m_arsize,
+    output logic [1:0]    m_arburst,
+    output logic          m_arvalid,
+    input  logic          m_arready,
+    input  logic [255:0]  m_rdata,
+    input  logic [1:0]    m_rresp,
+    input  logic          m_rlast,
+    input  logic          m_rvalid,
+    output logic          m_rready,
+    // statistics
+    output logic [31:0]   n_beats,
+    output logic [31:0]   max_outstanding,
+    output logic [31:0]   tile_cycles
+);
+`include "vz_fp32.svh"
+`include "vz_fpdiv.svh"
+    localparam int LB = $clog2(LANES);
+    localparam logic [3:0] S_I = 4'd0, S_DESC = 4'd1, S_CHK = 4'd2, S_IDX = 4'd3, S_IDX2 = 4'd4, S_ARD = 4'd5,
+                           S_AQ = 4'd6, S_AW = 4'd7, S_WC = 4'd8, S_WM = 4'd9, S_QMV = 4'd10, S_QWT = 4'd11,
+                           S_RES = 4'd12, S_DONE = 4'd13;
+    assign m_arsize = 3'd5; assign m_arburst = 2'd1;
+
+    logic [3:0]  st;
+    logic [31:0] P [0:10];
+    logic [3:0]  ri;
+    logic        rv;
+    logic [31:0] cb, mb, M, G, r0, nb, id;
+    assign busy = (st != S_I);
+
+    // ---------------------------------------------------------------- tile (EPI = 1)
+    logic         t_wv, t_sel, t_meta, t_cv, t_cr, t_busy, t_done;
+    logic [15:0]  t_wa, t_ra, t_rows;
+    logic [511:0] t_wd;
+    logic [3:0]   t_err;
+    logic [31:0]  t_perf;
+    logic signed [31:0] t_rd;
+    vz_tile #(.EPI(1), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW)) tile(
+        .clk(clk), .rst_n(rst_n), .stall(1'b0), .wr_valid(t_wv), .wr_sel(t_sel), .wr_meta(t_meta), .wr_addr(t_wa),
+        .wr_data(t_wd), .cmd_valid(t_cv), .cmd_ready(t_cr), .cmd_op(4'd1), .cmd_wbase(16'd0), .cmd_rows(t_rows),
+        .cmd_groups(8'(G)), .busy(t_busy), .done(t_done), .err_code(t_err), .perf_cycles(t_perf), .rd_addr(t_ra),
+        .rd_data(t_rd));
+
+    // ---------------------------------------------------------------- activation quantiser state
+    logic [31:0] XB [0:63];
+    logic [6:0]  ak;                 // element counter
+    logic [7:0]  ag;                 // group
+    logic        av;                 // read data valid
+    logic [31:0] mx, inv, sxv;
+    logic signed [31:0] isum;
+    logic [7:0]  QB [0:63];
+
+    // ---------------------------------------------------------------- weight fetch state
+    logic [31:0] ar_addr, ar_left, r_left, outst;
+    logic [31:0] wi;                 // stream element index (code word / meta entry)
+    logic [31:0] rr, gg;             // row within the block, group
+    logic [255:0] MBUF;
+    logic [3:0]  mu;                 // meta unpack index
+    logic        mbv;
+    logic [31:0] tot;                // elements of this phase (codes: nb*G, meta: nb*G)
+    logic [8:0]  blen;
+    always_comb begin
+        // burst length: <= 16 beats, <= beats left, never across a 4 KB boundary (128 beats of 32 B)
+        logic [31:0] to4k;
+        to4k = (32'd4096 - (ar_addr & 32'hFFF)) >> 5;
+        blen = 9'(ar_left);
+        if (blen > 9'd16) blen = 9'd16;
+        if (32'(blen) > to4k) blen = 9'(to4k);
+    end
+    logic issue_ok;
+    assign issue_ok = (st == S_WC || st == S_WM) && ar_left != 0 && outst < 32'(OUTS);
+    assign m_rready = (st == S_WC) || (st == S_WM && !mbv);
+
+    // tile write address of stream element (rr, gg): lane = rr % LANES, word = (rr / LANES) * G + gg
+    logic [15:0] twa;
+    assign twa = 16'((32'(rr[LB-1:0]) << BANK_AW) | ((rr >> LB) * G + gg));
+
+    // ---------------------------------------------------------------- memory port
+    always_comb begin
+        mem_we = 1'b0; mem_wa = '0; mem_wd = '0; mem_ra = '0;
+        case (st)
+            S_DESC: mem_ra = desc + 32'(ri);
+            S_IDX:  mem_ra = P[6];
+            S_ARD:  mem_ra = P[4] + 32'(ag) * 32'd64 + 32'(ak);
+            default: ;
+        endcase
+        if (st == S_RES && rv) begin mem_we = 1'b1; mem_wa = P[5] + r0 + 32'(ri_res_q); mem_wd = t_rd; end
+    end
+    logic [31:0] ri_res, ri_res_q;
+    assign t_ra = 16'((32'(ri_res[LB-1:0]) << OUT_AW) | (ri_res >> LB));
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            st <= S_I; done <= 1'b0; err <= '0; ri <= '0; rv <= 1'b0; cb <= '0; mb <= '0; M <= '0; G <= '0; r0 <= '0;
+            nb <= '0; id <= '0; ak <= '0; ag <= '0; av <= 1'b0; mx <= '0; inv <= '0; sxv <= '0; isum <= '0;
+            ar_addr <= '0; ar_left <= '0; r_left <= '0; outst <= '0; wi <= '0; rr <= '0; gg <= '0; MBUF <= '0;
+            mu <= '0; mbv <= 1'b0; tot <= '0; m_arvalid <= 1'b0; m_araddr <= '0; m_arlen <= '0;
+            t_wv <= 1'b0; t_sel <= 1'b0; t_meta <= 1'b0; t_wa <= '0; t_wd <= '0; t_cv <= 1'b0; t_rows <= '0;
+            ri_res <= '0; ri_res_q <= '0; n_beats <= '0; max_outstanding <= '0; tile_cycles <= '0;
+            for (int k = 0; k < 11; k++) P[k] <= '0;
+        end else begin
+            done <= 1'b0; t_wv <= 1'b0; t_cv <= 1'b0;
+`ifdef DBG
+            if (t_wv) $display("TW sel=%0d meta=%0d addr=%h data=%h", t_sel, t_meta, t_wa, t_wd[255:0]);
+`endif
+            case (st)
+                S_I: if (start) begin ri <= '0; rv <= 1'b0; err <= '0; st <= S_DESC; end
+                S_DESC: begin
+                    rv <= (ri < 4'd11);
+                    if (rv) P[ri - 4'd1] <= mem_rd;
+                    if (ri < 4'd11) ri <= ri + 4'd1;
+                    else if (!rv) st <= S_CHK;
+                end
+                S_CHK: begin
+                    G <= P[3] >> 6; M <= P[2]; cb <= P[0]; mb <= P[1];
+                    if (P[2] == 0 || P[3] == 0 || P[3][5:0] != 0 || (P[3] >> 6) > 32'(1 << ACT_AW) || P[10] == 0 ||
+                        P[10][LB-1:0] != 0 || (P[10] >> LB) * (P[3] >> 6) > 32'(1 << BANK_AW) ||
+                        (P[10] >> LB) > 32'(1 << OUT_AW)) begin
+                        err <= 4'd1; st <= S_DONE;
+                    end else if (P[0][4:0] != 0 || P[1][4:0] != 0) begin
+                        err <= 4'd2; st <= S_DONE;
+                    end else st <= (P[6] != 32'hFFFFFFFF) ? S_IDX : ((P[9][0]) ? S_WC : S_ARD);
+                    ak <= '0; ag <= '0; av <= 1'b0; r0 <= '0; mx <= '0;
+                    nb <= (P[2] < P[10]) ? P[2] : P[10];
+                end
+                S_IDX: st <= S_IDX2;
+                S_IDX2: begin
+                    cb <= cb + mem_rd * P[7]; mb <= mb + mem_rd * P[8]; id <= mem_rd;
+                    st <= P[9][0] ? S_WC : S_ARD;
+                end
+                // ------------------------------------------------ activation quantiser: read one group
+                S_ARD: begin
+                    av <= (ak < 7'd64);
+                    if (av) begin
+                        XB[ak - 7'd1] <= mem_rd;
+                        if ({1'b0, mem_rd[30:0]} > {1'b0, mx[30:0]}) mx <= {1'b0, mem_rd[30:0]};
+                    end
+                    if (ak < 7'd64) ak <= ak + 7'd1;
+                    else if (!av) begin
+                        // s = mx / 127 ; inv = 1 / s   (s = 1 when mx = 0)
+                        sxv <= (mx[30:0] != 0) ? fp_div(mx, 32'h42FE0000) : 32'h0;
+                        inv <= fp_div(32'h3F800000, (mx[30:0] != 0) ? fp_div(mx, 32'h42FE0000) : 32'h3F800000);
+                        ak <= '0; isum <= '0; st <= S_AQ;
+                    end
+                end
+                S_AQ: begin                  // one element per cycle: q = lrintf(x * inv)
+                    logic signed [31:0] qv;
+                    qv = f2i_rne(fp_mul(XB[ak[5:0]], inv));
+                    QB[ak[5:0]] <= qv[7:0];
+                    isum <= isum + qv;
+                    if (ak == 7'd63) st <= S_AW;
+                    else ak <= ak + 7'd1;
+                end
+                S_AW: begin                  // two tile writes: the 64 int8, then sx / xs
+                    if (ak == 7'd63) begin
+                        t_wv <= 1'b1; t_sel <= 1'b1; t_meta <= 1'b0; t_wa <= 16'(ag);
+                        for (int k = 0; k < 64; k++) t_wd[8*k +: 8] <= QB[k];
+                        ak <= 7'd64;
+                    end else begin
+                        t_wv <= 1'b1; t_sel <= 1'b1; t_meta <= 1'b1; t_wa <= 16'(ag);
+                        t_wd <= {448'b0, fp_mul(sxv, i2f(isum)), sxv};
+                        ak <= '0; av <= 1'b0; mx <= '0;
+                        if (32'(ag) + 32'd1 == G) begin ag <= '0; st <= S_WC; end
+                        else begin ag <= ag + 8'd1; st <= S_ARD; end
+                    end
+                end
+                // ------------------------------------------------ weight codes
+                S_WC, S_WM: begin
+                    if (wi == 0 && ar_left == 0 && r_left == 0 && !m_arvalid && outst == 0 && !mbv && tot == 0) begin
+                        // phase start
+                        tot     <= nb * G;
+                        if (st == S_WC) begin
+                            ar_addr <= cb + r0 * G * 32'd32; ar_left <= nb * G; r_left <= nb * G;
+                        end else begin
+                            ar_addr <= mb + r0 * G * 32'd4; ar_left <= (nb * G + 32'd7) >> 3; r_left <= (nb * G + 32'd7) >> 3;
+                        end
+                        rr <= '0; gg <= '0;
+                    end
+                    // AR channel
+                    if (m_arvalid && m_arready) begin
+                        m_arvalid <= 1'b0;
+                    end else if (!m_arvalid && issue_ok && tot != 0) begin
+                        m_arvalid <= 1'b1; m_araddr <= ar_addr; m_arlen <= 8'(blen - 9'd1);
+                        ar_addr <= ar_addr + 32'(blen) * 32'd32; ar_left <= ar_left - 32'(blen);
+                    end
+                    begin
+                        logic [31:0] o;
+                        o = outst + 32'(!m_arvalid && issue_ok && tot != 0) - 32'(m_rvalid && m_rready && m_rlast);
+                        outst <= o;
+                        if (o > max_outstanding) max_outstanding <= o;
+                    end
+                    // R channel
+                    if (m_rvalid && m_rready) begin
+                        n_beats <= n_beats + 32'd1;
+                        r_left  <= r_left - 32'd1;
+                        if (m_rresp != 2'd0) err <= 4'd3;
+                        if (st == S_WC) begin
+                            t_wv <= 1'b1; t_sel <= 1'b0; t_meta <= 1'b0; t_wa <= twa; t_wd <= {256'b0, m_rdata};
+                            wi <= wi + 32'd1;
+                            if (gg + 32'd1 == G) begin gg <= '0; rr <= rr + 32'd1; end else gg <= gg + 32'd1;
+                        end else begin
+                            MBUF <= m_rdata; mbv <= 1'b1; mu <= '0;
+                        end
+                    end
+                    if (st == S_WM && mbv) begin
+                        t_wv <= 1'b1; t_sel <= 1'b0; t_meta <= 1'b1; t_wa <= twa;
+                        t_wd <= {480'b0, MBUF[32*mu +: 32]};
+                        wi <= wi + 32'd1;
+                        if (gg + 32'd1 == G) begin gg <= '0; rr <= rr + 32'd1; end else gg <= gg + 32'd1;
+                        if (mu == 4'd7 || wi + 32'd1 == tot) mbv <= 1'b0;
+                        mu <= mu + 4'd1;
+                    end
+                    // phase end
+                    if (tot != 0 && wi == tot && r_left == 0 && !mbv) begin
+                        wi <= '0; tot <= '0; outst <= '0;
+                        if (err != 4'd0) st <= S_DONE;
+                        else st <= (st == S_WC) ? S_WM : S_QMV;
+                    end
+                end
+                // ------------------------------------------------ tile QMV and results
+                S_QMV: begin
+                    t_rows <= 16'(nb); t_cv <= 1'b1;
+                    if (t_cv && t_cr) begin t_cv <= 1'b0; st <= S_QWT; end
+                end
+                S_QWT: if (t_done) begin
+                    tile_cycles <= tile_cycles + t_perf;
+                    if (t_err != 4'd0) begin err <= 4'd4; st <= S_DONE; end
+                    else begin ri_res <= '0; rv <= 1'b0; st <= S_RES; end
+                end
+                S_RES: begin                 // tile read latency 1
+                    rv <= (ri_res < nb); ri_res_q <= ri_res;
+                    if (ri_res < nb) ri_res <= ri_res + 32'd1;
+                    else if (!rv) begin
+                        r0 <= r0 + nb;
+                        if (r0 + nb >= M) st <= S_DONE;
+                        else begin
+                            nb <= (M - r0 - nb < P[10]) ? (M - r0 - nb) : P[10];
+                            st <= S_WC;
+                        end
+                    end
+                end
+                S_DONE: begin done <= 1'b1; st <= S_I; end
+                default: st <= S_I;
+            endcase
+        end
+    end
+endmodule
+/* verilator lint_on UNUSEDSIGNAL */
