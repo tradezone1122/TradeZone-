@@ -1,17 +1,11 @@
 /home/user/TradeZone-/void-zero/tests/test_void_prefetch.py:30: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/olmoe.void' mode='r' encoding='utf-8'>
   src = open(os.path.join(ROOT, "lang", "olmoe.void")).read()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidpf__0mpcn43/olmoe_pf.vzx.json' mode='w' encoding='utf-8'>
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidpf_mrzrk6xg/olmoe_pf.vzx.json' mode='w' encoding='utf-8'>
   json.dump(meta, open(out + ".json", "w"), indent=1)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidpf__0mpcn43/olmoe.vzx.json' mode='w' encoding='utf-8'>
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidpf_mrzrk6xg/olmoe.vzx.json' mode='w' encoding='utf-8'>
   json.dump(meta, open(out + ".json", "w"), indent=1)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-test_bit_identical_and_same_predictions_as_engine (__main__.TestVoidPrefetch.test_bit_identical_and_same_predictions_as_engine) ... /home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidpf__0mpcn43/olmoe_pf.vzx'>
-  data = open(path, "rb").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
-test_hint_is_noop_without_prefetch_or_on_ram (__main__.TestVoidPrefetch.test_hint_is_noop_without_prefetch_or_on_ram) ... /home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidpf__0mpcn43/olmoe_pf.vzx'>
-  data = open(path, "rb").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-Killed
+test_bit_identical_and_same_predictions_as_engine (__main__.TestVoidPrefetch.test_bit_identical_and_same_predictions_as_engine) ... ok
+test_hint_is_noop_without_prefetch_or_on_ram (__main__.TestVoidPrefetch.test_hint_is_noop_without_prefetch_or_on_ram) ... Killed

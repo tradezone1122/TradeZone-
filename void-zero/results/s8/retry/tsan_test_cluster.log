@@ -1,0 +1,54 @@
+/home/user/TradeZone-/void-zero/tests/test_vz.py:186: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/cluster_fkkuppan/olmoe/config.json' mode='w' encoding='utf-8'>
+  json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_import.py:663: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/cluster_fkkuppan/olmoe/config.json' mode='r' encoding='utf-8'>
+  cfg = json.load(open(os.path.join(model_dir, "config.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/cluster_fkkuppan/olmoe/olmoe.vzm: 0.5 MB, weights=q4g64 (0.8s)
+[import] quantisation error (rel RMS) over 58 matrices: mean=0.0825 max=0.0844 (blk.0.exp.5.w_down)
+/home/user/TradeZone-/void-zero/tests/test_vz.py:151: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/cluster_fkkuppan/qwen2/config.json' mode='w' encoding='utf-8'>
+  json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_import.py:663: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/cluster_fkkuppan/qwen2/config.json' mode='r' encoding='utf-8'>
+  cfg = json.load(open(os.path.join(model_dir, "config.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] qwen2: 26 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/cluster_fkkuppan/qwen2/qwen2.vzm: 0.2 MB, weights=q4g64 (0.2s)
+[import] quantisation error (rel RMS) over 15 matrices: mean=0.0826 max=0.0836 (blk.0.wk)
+/home/user/TradeZone-/void-zero/tests/test_vz.py:269: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/cluster_fkkuppan/olmo/config.json' mode='w' encoding='utf-8'>
+  json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_import.py:663: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/cluster_fkkuppan/olmo/config.json' mode='r' encoding='utf-8'>
+  cfg = json.load(open(os.path.join(model_dir, "config.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] olmo: 16 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/cluster_fkkuppan/olmo/olmo.vzm: 1.7 MB, weights=f32 (0.0s)
+test_bit_identical_two_processes (__main__.TestCluster.test_bit_identical_two_processes)
+the tiny fixtures have 2 layers -> 2 stages; 3 stages are checked on the real model below ... ok
+test_device_root_confinement (__main__.TestCluster.test_device_root_confinement) ... ok
+test_failure_recovery (__main__.TestCluster.test_failure_recovery) ... /home/user/TradeZone-/void-zero/tools/vz_cluster.py:404: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 45706)>
+  self.recover()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_http_frontend (__main__.TestCluster.test_http_frontend) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=5, family=2, type=1, proto=0, laddr=('127.0.0.1', 43667)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_placement_balanced (__main__.TestCluster.test_placement_balanced) ... ok
+test_real_qwen_three_processes (__main__.TestCluster.test_real_qwen_three_processes) ... ok
+test_stage_source_compiles_like_full (__main__.TestCluster.test_stage_source_compiles_like_full) ... /home/user/TradeZone-/void-zero/tools/vz_cluster.py:88: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/olmoe.void' mode='r' encoding='utf-8'>
+  src = open(lang_path).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_cluster.py:88: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/qwen2.void' mode='r' encoding='utf-8'>
+  src = open(lang_path).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 66.922s
+
+OK

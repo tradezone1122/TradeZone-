@@ -1,25 +1,16 @@
 /home/user/TradeZone-/void-zero/tests/test_void_stream.py:41: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/olmoe.void' mode='r' encoding='utf-8'>
   _, meta, _ = compile_source(open(os.path.join(ROOT, "lang", src + ".void")).read(), out, entry=entry, model_override=vzm)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidstream_l7rkn7rf/olmoe.vzx.json' mode='w' encoding='utf-8'>
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidstream_cpmkwxcn/olmoe.vzx.json' mode='w' encoding='utf-8'>
   json.dump(meta, open(out + ".json", "w"), indent=1)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidstream_l7rkn7rf/moe7.vzx.json' mode='w' encoding='utf-8'>
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidstream_cpmkwxcn/moe7.vzx.json' mode='w' encoding='utf-8'>
   json.dump(meta, open(out + ".json", "w"), indent=1)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 /home/user/TradeZone-/void-zero/tests/test_void_stream.py:41: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/user/TradeZone-/void-zero/lang/qwen2.void' mode='r' encoding='utf-8'>
   _, meta, _ = compile_source(open(os.path.join(ROOT, "lang", src + ".void")).read(), out, entry=entry, model_override=vzm)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidstream_l7rkn7rf/qwen.vzx.json' mode='w' encoding='utf-8'>
+/home/user/TradeZone-/void-zero/tools/voidc/voidc.py:57: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/voidstream_cpmkwxcn/qwen.vzx.json' mode='w' encoding='utf-8'>
   json.dump(meta, open(out + ".json", "w"), indent=1)
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-test_bit_exact_under_several_plans (__main__.TestVoidStream.test_bit_exact_under_several_plans) ... /home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidstream_l7rkn7rf/olmoe.vzx'>
-  data = open(path, "rb").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidstream_l7rkn7rf/olmoe.vzx'>
-  data = open(path, "rb").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/user/TradeZone-/void-zero/tools/voidc/vzx.py:101: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/voidstream_l7rkn7rf/olmoe.vzx'>
-  data = open(path, "rb").read()
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-Killed
+test_bit_exact_under_several_plans (__main__.TestVoidStream.test_bit_exact_under_several_plans) ... Killed

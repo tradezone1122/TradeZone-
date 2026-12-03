@@ -1,0 +1,10 @@
+mkdir -p build/tsan
+cc -O1 -g -march=native -Wno-unknown-pragmas -fsanitize=thread -fno-omit-frame-pointer -fPIC -shared -o build/tsan/libvoidzero.so src/vz_llm.c src/vz_qgemm.c src/vz_ndp.c src/vz_rt.c src/vz_fpga.c src/vz_ops2.c -lm -lpthread
+== tests/test_void_stream.py (TSan)
+   exit 137, races reported: 0
+== tests/test_void_prefetch.py (TSan)
+   exit 137, races reported: 0
+== tests/test_cluster.py (TSan)
+Ran 7 tests in 66.922s
+OK
+   exit 0, races reported: 0
