@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import vz_lib  # noqa: E402
-from sim import PRESETS, Sim, summarize  # noqa: E402
+from sim import PRESETS, Sim, host_presets, summarize  # noqa: E402
 from voidc.voidc import compile_source  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -66,13 +66,23 @@ def main():
     ap.add_argument("--programs", nargs="+", default=list(PROGRAMS))
     ap.add_argument("--presets", nargs="+", default=list(PRESETS))
     ap.add_argument("--out", required=True)
+    ap.add_argument("--curve", help="S2: kernel curve measured on this host (adds cpu4_curve_host, cpu4_expert_parallel)")
+    ap.add_argument("--repeat", type=int, default=1, help="measure the CPU run this many times (all runs are kept)")
     a = ap.parse_args()
+    if a.curve:
+        PRESETS.update(host_presets(a.curve))
+        if a.presets == list(PRESETS)[:4]:
+            a.presets = list(PRESETS)
     res = dict(label="Timing fields per preset are SIMULATED. measured_cpu_* are MEASURED wall times of the same runs.",
                programs={})
     for p in a.programs:
-        r = run_program(p)
-        entry = dict(correct_vs_engine=r["identical"], measured_cpu_prefill_s=r["measured_cpu_prefill_s"],
+        runs = [run_program(p) for _ in range(max(1, a.repeat))]
+        r = runs[0]
+        dec = sorted(x["measured_cpu_decode_ms_per_token"] for x in runs)
+        entry = dict(correct_vs_engine=all(x["identical"] for x in runs), measured_cpu_prefill_s=r["measured_cpu_prefill_s"],
                      measured_cpu_decode_ms_per_token=r["measured_cpu_decode_ms_per_token"],
+                     measured_cpu_decode_ms_per_token_all_runs=dec,
+                     measured_cpu_decode_ms_per_token_median=dec[len(dec) // 2],
                      trace_records=r["trace_records"], simulated={})
         for name in a.presets:
             arch = PRESETS[name]

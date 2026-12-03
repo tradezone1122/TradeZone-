@@ -132,5 +132,54 @@ class TestKernelCurve(unittest.TestCase):
         self.assertIn("cpu4_kernel_curve", sim.PRESETS)
 
 
+
+class TestExpertParallel(unittest.TestCase):
+    """S2: expert-parallel dispatch model (one expert per worker, measured contention table)"""
+    CURVE = os.path.join(ROOT, "results", "s2", "cpu_kernel_curve.json")
+
+    def setUp(self):
+        from sim import host_presets
+        if not os.path.exists(self.CURVE):
+            self.fail("results/s2/cpu_kernel_curve.json missing (tools/void_sim/measure_cpu.py)")
+        self.ps = host_presets(self.CURVE)
+
+    def region(self, n_exp, rows=1):
+        recs = []
+        for e in range(n_exp):
+            for pc, (M, K) in enumerate(((1024, 2048), (1024, 2048), (2048, 1024))):
+                recs.append(dict(op=3, flags=1, expert=e, layer=0, pc=100 + pc, rows=rows, in_cols=K, out_cols=M,
+                                 w_dtype=2, w_M=M, w_K=K, w_bytes=M * K // 2 + M * K // 16, o=[0] * 6, ctx=0, n_assign=0))
+            recs.append(dict(op=4, flags=1, expert=e, layer=-1, pc=110, rows=rows, in_cols=1024, out_cols=1024, w_dtype=-1,
+                             w_M=0, w_K=0, w_bytes=0, o=[0] * 6, ctx=0, n_assign=0))
+        dsp = dict(op=10, flags=0, expert=-1, layer=0, pc=5, rows=1, in_cols=2048, out_cols=2048, w_dtype=-1, w_M=0,
+                   w_K=0, w_bytes=0, o=[1, 2, 3, 4, 0xFFFF, 0xFFFF], ctx=0, n_assign=8 * rows)
+        return recs + [dsp]
+
+    def test_rounds_of_four(self):
+        """8 equal experts on 4 workers take 2 rounds; 4 experts take 1 round; serial (no EP) takes 8 expert times"""
+        sim = Sim(self.ps["cpu4_expert_parallel"])
+        t8 = sim.run(self.region(8))["cycles"]
+        t4 = Sim(self.ps["cpu4_expert_parallel"]).run(self.region(4))["cycles"]
+        self.assertAlmostEqual(t8 / t4, 2.0, delta=0.15)
+        ser = Sim(self.ps["cpu4_curve_host"]).run(self.region(8))["cycles"]
+        self.assertGreater(ser, t8)
+
+    def test_large_T_falls_back_to_serial(self):
+        """above par_t the runtime runs experts one after another: the model must too"""
+        a = dataclasses.replace(self.ps["cpu4_expert_parallel"], par_t=0)
+        b = self.ps["cpu4_curve_host"]
+        self.assertEqual(Sim(a).run(self.region(8))["cycles"], Sim(b).run(self.region(8))["cycles"])
+
+    def test_s2_acceptance_recorded(self):
+        """the S2 run (results/s2/sim_programs_s2.json): OLMoE decode error <= 15 % vs the measured median, without
+        any parameter taken from model-level runs"""
+        import json
+        d = json.load(open(os.path.join(ROOT, "results", "s2", "sim_programs_s2.json")))
+        e = d["programs"]["olmoe"]
+        self.assertTrue(e["correct_vs_engine"])
+        med = e["measured_cpu_decode_ms_per_token_median"]
+        sim = e["simulated"]["cpu4_expert_parallel"]["decode"]["simulated_ms_per_token"]
+        self.assertLessEqual(abs(sim / med - 1), 0.15)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

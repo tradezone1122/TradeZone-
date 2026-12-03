@@ -29,7 +29,8 @@ import math
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 
-OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS", "PF"]
+OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS", "PF",
+       "LATT", "MLA", "SATT", "SROUTE"]
 VEC_COST = {"NORM": 4, "MAP": 3, "ROPE": 6, "CLIP": 1, "BIAS": 1, "EMB": 2, "ROUTE": 10}   # FP32 ops per element
 
 
@@ -58,6 +59,9 @@ class Arch:
     notes: str = ""
     kernel_curve: dict = field(default=None)   # optional measured matmul cost (see kernel_curve_us); replaces the
                                                # peak-rate x efficiency model for matrix instructions
+    expert_parallel: int = 0        # S2: >0 = number of workers that each run one whole expert at a time (the CPU
+                                    # runtime's expert-parallel dispatch); needs kernel_curve["conc_us"]
+    par_t: int = 128                # expert-parallel only while T <= par_t (VZ_RT_PAR_T default)
 
     def cycles_to_s(self, c):
         return c / (self.clock_ghz * 1e9)
@@ -113,6 +117,45 @@ def kernel_curve_us(curve, dtype, T, M, K):
     return max(curve["floor_us"], _pw(curve["size_us"][dtype], size)) * ratio
 
 
+def load_curve(path):
+    """S2: a curve measured by tools/void_sim/measure_cpu.py (JSON keys -> numbers)."""
+    j = json.load(open(path))
+    c = dict(shape_elems=j["shape_elems"], floor_us=j["floor_us"], source=path, cpu=j.get("cpu"))
+    c["size_us"] = {int(d): [tuple(p) for p in v] for d, v in j["size_us"].items()}
+    c["us"] = {int(d): {int(t): u for t, u in v.items()} for d, v in j["us"].items()}
+    c["conc_us"] = {int(d): {sh: {int(n): {int(t): u for t, u in tv.items()} for n, tv in nv.items()}
+                             for sh, nv in v.items()} for d, v in j.get("conc_us", {}).items()}
+    return c
+
+
+def _logT(tab, T):
+    ts = sorted(tab)
+    T = max(1, T)
+    if T >= ts[-1]:
+        t0, t1 = ts[-2], ts[-1]
+        return tab[t1] + (tab[t1] - tab[t0]) / (t1 - t0) * (T - t1)
+    hi = next(t for t in ts if t >= T)
+    lo = max(t for t in ts if t <= T)
+    f = 0.0 if hi == lo else (math.log(T) - math.log(lo)) / (math.log(hi) - math.log(lo))
+    return tab[lo] + f * (tab[hi] - tab[lo])
+
+
+def conc_us(curve, dtype, T, M, K, n):
+    """S2: time [us] of one single-threaded matmul while n threads run such matmuls at once (measured table; an
+    unmeasured shape is scaled by its element count from the measured shape of the same orientation)."""
+    tabs = curve["conc_us"].get(dtype) or curve["conc_us"][2]
+    key = f"{M}x{K}"
+    if key not in tabs:
+        key = min(tabs, key=lambda k: abs(int(k.split("x")[0]) / int(k.split("x")[1]) - M / max(1, K)))
+    m0, k0 = (int(x) for x in key.split("x"))
+    nt = tabs[key]
+    n = max(1, min(n, max(nt)))
+    scale = (M * max(1, K)) / (m0 * k0)
+    if dtype not in curve["conc_us"]:              # dtype without a contention table: scale by its 1-thread size ratio
+        scale *= kernel_curve_us(curve, dtype, 1, M, K) / kernel_curve_us(curve, 2, 1, M, K)
+    return max(1.0, _logT(nt[n], T) * scale)
+
+
 # --------------------------------------------------------------------------------------- architecture presets
 PRESETS = {
     # calibration: the 4-core CPU of this machine expressed in the same model (rates from measurements in
@@ -134,6 +177,18 @@ PRESETS = {
                           10, 100, kernel_efficiency=0.8,
                           notes="design point of docs/15: compute next to every bank; capacity 8 GB on chip"),
 }
+
+
+def host_presets(curve_path):
+    """S2: CPU presets built from a curve measured on the host that runs the check (measure_cpu.py). The rates other
+    than the matmul curve are the ones of cpu4_kernel_curve (phase 11/17), unchanged."""
+    import dataclasses
+    c = load_curve(curve_path)
+    base = PRESETS["cpu4_kernel_curve"]
+    return {"cpu4_curve_host": dataclasses.replace(base, name="cpu4_curve_host", kernel_curve=c,
+                                                  notes="cpu4_kernel_curve with the curve measured on this host"),
+            "cpu4_expert_parallel": dataclasses.replace(base, name="cpu4_expert_parallel", kernel_curve=c, expert_parallel=4,
+                                                       notes="S2: + experts one per thread under measured contention")}
 
 
 class Sim:
@@ -176,6 +231,48 @@ class Sim:
         parts = dict(compute=compute, bank=bank, dma=dma, noc=noc_in + noc_out, issue=a.issue_cycles)
         body = max(compute, bank)
         return parts, macs, resident, body
+
+    # ------------------------------------------------------------------ S2: expert-parallel dispatch region
+    def dispatch_expert_parallel(self, region, dsp, t0, stats):
+        """Experts of one dispatch on `expert_parallel` workers, one expert per worker at a time, in expert order with
+        dynamic assignment (OpenMP schedule(dynamic,1) as in vz_rt.c). Each expert's matmuls cost the measured
+        single-thread time under contention of min(workers, experts) concurrent threads; its element-wise work runs on
+        one worker. The ordered reduction runs on all workers afterwards."""
+        a = self.a
+        W = a.expert_parallel
+        by_e = defaultdict(list)
+        for q in region:
+            by_e[q["expert"]].append(q)
+        experts = sorted(by_e)
+        n_conc = min(W, len(experts))
+        hz = a.clock_ghz * 1e9
+        workers = [t0] * W
+        red_bytes = 0.0
+        for e in experts:
+            w = min(range(W), key=lambda i: workers[i])
+            t = workers[w]
+            rows = 0
+            for q in by_e[e]:
+                qop = OPS[q["op"]]
+                if qop == "QMV":
+                    us = conc_us(a.kernel_curve, int(q["w_dtype"]), int(q["rows"]), int(q["w_M"]), int(q["w_K"]), n_conc)
+                    c = us * 1e-6 * hz
+                    t += c + a.issue_cycles
+                    stats["macs"] += float(q["rows"]) * q["w_M"] * max(1, q["w_K"])
+                    stats["weight_bytes_bank"] += q["w_bytes"]
+                    stats["busy_tile_cycles"] += c
+                    stats["limiter"]["expert-parallel matmul"] += c
+                    rows = q["rows"]
+                else:
+                    n = q["rows"] * q["out_cols"]
+                    t += n * VEC_COST.get(qop, 3) / a.vec_ops_per_cycle
+                    stats["vec_ops"] += n * VEC_COST.get(qop, 3)
+            workers[w] = t
+            red_bytes += rows * dsp["out_cols"] * 4
+            stats["expert_invocations"] += 1
+        red = dsp["n_assign"] * dsp["out_cols"] * 2 / (a.vec_ops_per_cycle * a.tiles)
+        stats["noc_bytes"] += red_bytes
+        return max(workers) + red, red
 
     # ------------------------------------------------------------------ run a trace
     def run(self, trace, kvd_hint=None):
@@ -240,6 +337,20 @@ class Sim:
                 by_exp = defaultdict(list)
                 for q in pending_region:
                     by_exp[(q["layer"], q["expert"])].append(q)
+                T_dsp = r["n_assign"] // max(1, a.top_k)
+                if a.expert_parallel and a.kernel_curve and len({q["expert"] for q in pending_region}) > 1 and T_dsp <= a.par_t:
+                    end, red = self.dispatch_expert_parallel(pending_region, r, start0 + dispatch, stats)
+                    end += a.sync_cycles
+                    occupy_all(end)
+                    stats["limiter"]["dispatch+reduce+sync"] += dispatch + red + a.sync_cycles
+                    pending_region = []
+                    dur = end - start0
+                    start = start0
+                    if o[0] != 0xFFFF:
+                        reg_ready[o[0]] = end
+                    stats["by_op"][op] += end - start
+                    t_end = max(t_end, end)
+                    continue
                 ends, red_bytes = [], 0.0
                 for (layer, e), recs in by_exp.items():
                     g = self.group_of(layer, e)
