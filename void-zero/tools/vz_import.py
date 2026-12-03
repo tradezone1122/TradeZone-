@@ -373,6 +373,103 @@ def quant_q4_aw(w, imp, alpha=1.0):
     return blob, deq
 
 
+def quant_q4_gptq(w, H, imp=None, damp=0.01, alpha=1.0):
+    """S7: error-feedback Q4G64 (GPTQ-style), SAME storage format and kernel as quant_q4.
+    Columns are quantised left to right; the rounding error of column j, divided by the j-th diagonal of the upper
+    Cholesky factor U of H^-1, is fed back into the not-yet-quantised columns (W[:, j+1:] -= e U[j, j+1:]), which
+    minimises ||X (W - W^)^T||^2 for the calibration inputs X with H = X^T X / n. Each 64-group's f16 scale/min is
+    chosen when the group is reached (on the error-updated weights) by the weighted fit of quant_q4_aw with clipping
+    search (shrink 1.0 .. 0.7), weights = the input mean squares `imp` (expert-specific when given) else diag(H)."""
+    M, K = w.shape
+    W = w.astype(np.float64).copy()
+    H = np.asarray(H, dtype=np.float64).copy()
+    dead = np.diag(H) <= 0
+    H[dead, dead] = 1.0
+    W[:, dead] = 0.0
+    H += np.eye(K) * damp * float(np.mean(np.diag(H)))
+    U = np.linalg.cholesky(np.linalg.inv(H)).T                       # upper: H^-1 = U^T U
+    wdiag = np.asarray(imp if imp is not None else np.diag(H), dtype=np.float64) ** alpha
+    wdiag = wdiag / max(float(wdiag.mean()), 1e-30) + 1e-3
+    Q = np.zeros((M, K), np.uint8)
+    S = np.zeros((M, K // GROUP), np.float32)
+    Mn = np.zeros((M, K // GROUP), np.float32)
+    deq = np.zeros((M, K), np.float32)
+    for g0 in range(0, K, GROUP):
+        g1 = g0 + GROUP
+        gw = W[:, g0:g1].astype(np.float32)[:, None, :]
+        wt = wdiag[g0:g1].astype(np.float32)[None, None, :]
+        mn, mx = gw.min(axis=2, keepdims=True), gw.max(axis=2, keepdims=True)
+        best = None
+        for shrink in (1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7):
+            c, hh = (mx + mn) / 2, (mx - mn) / 2 * shrink
+            s0, m0 = 2 * hh / 15.0, c - hh
+            sc, mm, _, err = _q4_fit_w(gw, wt, np.where(s0 > 0, s0, 0.0), m0)
+            if best is None:
+                best = [sc, mm, err]
+            else:
+                sel = err < best[2]
+                best = [np.where(sel, sc, best[0]), np.where(sel, mm, best[1]), np.where(sel, err, best[2])]
+        sc, mm = best[0][:, 0, 0].astype(np.float64), best[1][:, 0, 0].astype(np.float64)
+        S[:, g0 // GROUP], Mn[:, g0 // GROUP] = sc, mm
+        E = np.zeros((M, GROUP))
+        for j in range(g0, g1):
+            col = W[:, j]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                q = np.where(sc > 0, np.rint((col - mm) / sc), 0.0)
+            q = np.clip(q, 0, 15)
+            dq = q * sc + mm
+            Q[:, j], deq[:, j] = q.astype(np.uint8), dq
+            e = (col - dq) / U[j, j]
+            E[:, j - g0] = e
+            if j + 1 < g1:
+                W[:, j + 1:g1] -= np.outer(e, U[j, j + 1:g1])
+        if g1 < K:
+            W[:, g1:] -= E @ U[g0:g1, g1:]
+    qg = Q.reshape(M, K // GROUP, GROUP)
+    lo, hi = qg[:, :, :32], qg[:, :, 32:]
+    packed = (lo | (hi << 4)).astype(np.uint8).reshape(M, K // 2)
+    blob = pad64(packed.tobytes()) + pad64(S.astype(np.float16).tobytes()) + pad64(Mn.astype(np.float16).tobytes())
+    return blob, deq
+
+
+class GptqStats:
+    """S7: maps a VZM matrix name to (Gram matrix H, per-column weights) from tools/vz_calib_hess.py (None -> AWQ/plain)"""
+
+    def __init__(self, path, min_rows=32, skip=("lm_head",)):
+        z = np.load(path)
+        self.H = {k[:-2]: z[k] for k in z.files if k.endswith("|H")}
+        self.ms = {k[:-3]: z[k] for k in z.files if k.endswith("|ms")}
+        self.n = {k[:-2]: int(z[k]) for k in z.files if k.endswith("|n")}
+        self.min_rows, self.skip = min_rows, set(skip)
+
+    def __call__(self, vz):
+        if vz in self.skip or not vz.startswith("blk."):
+            return None
+        p = vz.split(".")
+        l = p[1]
+        if p[2] in ("wq", "wk", "wv"):
+            return self.H.get(f"blk.{l}.attn_in"), None
+        if p[2] == "wo":
+            return self.H.get(f"blk.{l}.wo_in"), None
+        if p[2] in ("w_gate", "w_up"):
+            return self.H.get(f"blk.{l}.ffn_in"), None
+        if p[2] == "w_down":
+            return self.H.get(f"blk.{l}.down_in"), None
+        if p[2] == "exp":
+            e = p[3]
+            Hk, dk = (f"blk.{l}.ffn_in", f"blk.{l}.exp.{e}.x") if p[4] in ("w_gate", "w_up") else (f"blk.{l}.exph", f"blk.{l}.exp.{e}.h")
+            Hm = self.H.get(Hk)
+            if Hm is None:
+                return None
+            imp = None
+            if dk in self.ms:                       # expert-specific diagonal, blended with H's when few rows
+                n = self.n.get(dk, 0)
+                a = n / (n + self.min_rows)
+                imp = a * self.ms[dk] + (1 - a) * np.diag(Hm)
+            return Hm, imp
+        return None
+
+
 class AwqStats:
     """maps a VZM matrix name to the mean-square vector of its input (None -> plain quant_q4)"""
 
@@ -553,7 +650,7 @@ def checksum(buf: bytes) -> int:
         return h
 
 
-def build(model_dir, out, wtype, verify, simulate=None, overrides=(), awq=None):
+def build(model_dir, out, wtype, verify, simulate=None, overrides=(), awq=None, gptq=None):
     t0 = time.time()
     cfg = json.load(open(os.path.join(model_dir, "config.json")))
     mt = cfg.get("model_type")
@@ -628,6 +725,11 @@ def build(model_dir, out, wtype, verify, simulate=None, overrides=(), awq=None):
                 # diagnostic: float32 weights equal to dequant(quant(w)) -> isolates weight-only error
                 _, deq = (quant_q8 if q_t == DT_Q8 or simulate == "q8" else quant_q4)(w)
                 blob = pad64(np.ascontiguousarray(deq, dtype="<f4").tobytes())
+            elif dt == DT_Q4 and gptq is not None and gptq(vz) is not None:
+                Hm, imp = gptq(vz)
+                blob, deq = quant_q4_gptq(w, Hm, imp, alpha=0.5 if vz.endswith("w_down") else 1.0)
+                meta.setdefault("gptq_tensors", 0)
+                meta["gptq_tensors"] += 1
             elif dt == DT_Q4 and awq is not None and awq(vz) is not None:
                 blob, deq = quant_q4_aw(w, awq(vz), awq.alpha(vz))
                 meta.setdefault("awq_tensors", 0)
@@ -678,6 +780,50 @@ def build(model_dir, out, wtype, verify, simulate=None, overrides=(), awq=None):
     if verify:
         verify_file(out, model_dir)
     return report
+
+
+def add_tensors(src, dst, extra):
+    """S4/S5: copy VZM `src` to `dst` with extra F32 tensors appended (name -> numpy array, 1-D or 2-D [M][K]; layer -1).
+    Used for test fixtures of operations whose weights the importer's adapters do not produce yet (e.g. MLA W_UK /
+    W_UV, sigmoid-routing bias). Every original tensor and its offset stay unchanged."""
+    import shutil
+    shutil.copyfile(src, dst)
+    with open(dst, "r+b") as f:
+        hdr = bytearray(f.read(4096))
+        v = list(struct.unpack_from(HDR_FMT, hdr))
+        data_offset, table_end, json_len, n = v[2], v[3], v[4], v[7]
+        f.seek(4096)
+        table = bytearray(f.read(n * ENTRY))
+        meta = json.loads(f.read(json_len))
+        f.seek(0, 2)
+        cur = f.tell()
+        cur += (-cur) % 4096
+        for name, arr in extra.items():
+            a = np.ascontiguousarray(arr, dtype="<f4")
+            if a.ndim not in (1, 2):
+                raise ValueError(f"{name}: 1-D or 2-D only")
+            blob = pad64(a.tobytes())
+            ck = checksum(blob)
+            shp = list(a.shape) + [0] * (4 - a.ndim)
+            table += struct.pack("<64sIIQQQQiIQQQ", name.encode()[:63], DT_F32, a.ndim, *shp, -1, 0, cur, len(blob), ck)
+            table += b"\0" * (ENTRY - (len(table) % ENTRY or ENTRY))
+            meta["tensors"].append({"name": name, "hf": None, "dtype": "f32", "shape": list(a.shape), "layer": -1,
+                                    "offset": cur, "nbytes": len(blob), "fnv64": f"{ck:016x}"})
+            f.seek(cur)
+            f.write(blob)
+            cur += len(blob)
+            cur += (-cur) % 4096
+        f.truncate(cur)
+        js = json.dumps(meta, indent=1).encode()
+        if 4096 + len(table) + len(js) > data_offset:
+            raise ValueError("metadata region of the VZM is too small for the extra tensors")
+        v[3], v[4], v[7] = 4096 + len(table), len(js), n + len(extra)
+        struct.pack_into(HDR_FMT, hdr, 0, *v)
+        f.seek(0)
+        f.write(bytes(hdr))
+        f.seek(4096)
+        f.write(bytes(table))
+        f.write(js)
 
 
 def read_vzm(path):
@@ -740,6 +886,7 @@ if __name__ == "__main__":
     ap.add_argument("--wtype", choices=["f32", "q8", "q4", "mxfp4"], default="q4")
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--simulate", choices=["q8", "q4"], help="store dequantised weights as f32 (diagnostic)")
+    ap.add_argument("--gptq-stats", help="S7: Gram matrices (tools/vz_calib_hess.py): error-feedback Q4 (same format)")
     ap.add_argument("--awq-stats", help="activation statistics (tools/vz_calib_awq.py): activation-aware Q4 scale/min choice")
     ap.add_argument("--override", action="append", default=[], metavar="REGEX=TYPE",
                     help="per-tensor weight type, e.g. 'tok_embd=q8' (mixed precision)")
@@ -748,4 +895,4 @@ if __name__ == "__main__":
     if a.simulate and a.wtype != "f32":
         sys.exit("--simulate requires --wtype f32")
     build(a.model_dir, a.out, a.wtype, a.verify and not a.simulate, a.simulate, ovr,
-          awq=AwqStats(a.awq_stats) if a.awq_stats else None)
+          awq=AwqStats(a.awq_stats) if a.awq_stats else None, gptq=GptqStats(a.gptq_stats) if a.gptq_stats else None)

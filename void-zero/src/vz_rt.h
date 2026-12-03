@@ -24,7 +24,8 @@
 
 #define VZX_MAGIC 0x3058585AU          /* "ZXX0" */
 #define VZX_VERSION 0                  /* version written for programs that only use v0 opcodes */
-#define VZX_VERSION_MAX 1              /* v1 = v0 + VPF (phase 10E); a v1 runtime runs every v0 program unchanged */
+#define VZX_VERSION_MAX 2              /* v1 = v0 + VPF (phase 10E); v2 = v1 + LATT/MLA/SATT/SROUTE (S4); every older
+                                          program runs unchanged */
 
 enum vzx_dtype { VZX_F32 = 0, VZX_I32 = 1 };
 enum vzx_rows {                        /* how many rows a register has at run time */
@@ -56,6 +57,20 @@ enum vzx_op {
                        and start loading layer imm0+lookahead's experts. A pure hint: never changes any result; no-op
                        when prefetch is off, the model is RAM-resident, T != 1, or the backend has no expert cache.
                        ops: a                    imm0=layer */
+    /* ---- VZX v2 (S4): operations of recent model families; CPU reference kernels in vz_ops2.c ---- */
+    VOP_LATT = 13,  /* linear attention, state per layer kept across runs (reset at pos 0; runs must be contiguous)
+                       ops: a=o[T][H*dv] b=q[T][H*dk] c=k[T][H*dk] d=v[T][H*dv] e=g(log decay)[T][H*dk]|-1 f=beta[T][H]|-1
+                       imm0=layer imm1=H imm2=dk|dv<<16 imm3=mode (0 linear, 1 gated delta rule) */
+    VOP_MLA = 14,   /* multi-head latent attention: appends (c, kr) to the layer's latent KV cache, then attends
+                       (absorbed form) ops: a=out[T][H*dv] b=q[T][H*(dn+dr)] c=c_kv[T][r] d=k_rope[T][dr]|-1
+                       imm0=layer imm1=H|dv<<16 imm2=dn|dr<<16 imm3=W_UK|W_UV<<16 (f32 [H*dn][r], [H*dv][r]) */
+    VOP_SATT = 15,  /* DSA sparse attention: appends kI to the layer's index-key cache, selects top-k positions by the
+                       indexer score, attends over them in the KV written by KVW
+                       ops: a=out b=q c=qI[T][HI*dI] d=wI[T][HI] e=kI[T][dI]
+                       imm0=layer imm1=nh|nkv<<16 imm2=hd|dI<<16 imm3=topk|HI<<16 */
+    VOP_SROUTE = 16,/* sigmoid routing (+ bias correction, group-limited top-k); output feeds DSP like ROUTE
+                       ops: a=ids(i32) b=w c=logits  imm0=k imm1=bias weight|-1 imm2=scale(f32 bits)
+                       imm3=n_group|topk_group<<8|norm<<16 */
     VOP_N
 };
 enum vzx_map { VMAP_ADD = 0, VMAP_SILU_MUL = 1, VMAP_COPY = 2, VMAP_MUL = 3, VMAP_SILU = 4 };

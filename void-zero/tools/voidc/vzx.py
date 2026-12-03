@@ -7,8 +7,10 @@ MAGIC, VERSION = 0x3058585A, 0
 F32, I32 = 0, 1
 ROWS_FIXED, ROWS_T, ROWS_TK, ROWS_N, ROWS_OUT = 0, 1, 2, 3, 4
 HOST, BANK = 0, 1
-OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS", "PF"]
+OPS = ["END", "EMB", "NORM", "QMV", "MAP", "CLIP", "ROPE", "KVW", "ATT", "ROUTE", "DSP", "BIAS", "PF",
+       "LATT", "MLA", "SATT", "SROUTE"]
 V1_OPS = {"PF"}                      # opcodes that need VZX version 1
+V2_OPS = {"LATT", "MLA", "SATT", "SROUTE"}   # S4: opcodes that need VZX version 2
 OP = {n: i for i, n in enumerate(OPS)}
 MAP_FN = {"add": 0, "silu_mul": 1, "copy": 2, "mul": 3, "silu": 4}
 NORM_KIND = {"rms": 0, "layer_noaffine": 1}
@@ -75,7 +77,8 @@ class Program:
         return [lo, hi]
 
     def to_bytes(self):
-        ver = self.version if self.version is not None else (1 if any(OPS[i[0]] in V1_OPS for i in self.insts) else VERSION)
+        used = {OPS[i[0]] for i in self.insts}
+        ver = self.version if self.version is not None else (2 if used & V2_OPS else 1 if used & V1_OPS else VERSION)
         b = bytearray(HDR.pack(MAGIC, ver, len(self.regs), len(self.weights), len(self.insts), len(self.strs),
                                self.in_reg, self.out_reg, self.topk, *([0] * 7)))
         b += self.strs
@@ -98,7 +101,8 @@ class Program:
 
 
 def read(path):
-    data = open(path, "rb").read()
+    with open(path, "rb") as f:
+        data = f.read()
     h = HDR.unpack_from(data, 0)
     assert h[0] == MAGIC, "not a VZX file"
     nr, nw, ni, ns = h[2:6]

@@ -1,0 +1,33 @@
+{
+ "label": "speed MEASURED (scalar reference kernels, 1 thread, this CPU); memory = arithmetic from the Kimi config",
+ "ops": {
+  "LATT_delta_T1": {
+   "seconds": 0.00459007199970074,
+   "us_per_token": 4590.07199970074
+  },
+  "LATT_delta_T256": {
+   "seconds": 0.8261601260001044,
+   "us_per_token": 3227.1879921879076
+  },
+  "MLA_decode_ctx1024": {
+   "seconds": 0.05630480100035129
+  },
+  "DSA_select_ctx8192_top2048": {
+   "seconds": 0.025194136999743932
+  },
+  "SATT_attend_top2048_8heads": {
+   "seconds": 0.004354159999820695
+  },
+  "SROUTE_896_top16": {
+   "seconds": 0.0008427520001532685,
+   "us_per_token": 13.16800000239482
+  }
+ },
+ "memory": {
+  "LATT state per KDA layer (96x128x128 f32, constant in context)": 6291456,
+  "MLA latent cache per token per layer ((512 + 64) f32)": 2304,
+  "equivalent full MHA KV per token per layer (96 x (192 + 128) f32)": 122880,
+  "DSA index-key cache per token per layer (128 f32)": 512,
+  "Kimi totals at 128k context, f32: 69 KDA states + 24 MLA latent + 24 index caches": 9292480512
+ }
+}

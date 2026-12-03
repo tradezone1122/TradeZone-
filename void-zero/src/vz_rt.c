@@ -11,6 +11,7 @@
 #include <omp.h>
 #endif
 #include "vz_rt.h"
+#include "vz_ops2.h"
 #include "vz_ndp.h"
 #include "vz_fpga.h"
 
@@ -33,6 +34,10 @@ struct vz_rt {
     size_t *cap;                       /* capacity in elements */
     float **kv_k, **kv_v;              /* [layer] -> [max_seq][kvd] */
     int *kv_dim, n_layers;
+    /* S4 (VZX v2) per-layer state: linear-attention state, MLA latent cache, DSA index-key cache */
+    float **lin_S; int *lin_pos; size_t *lin_n;
+    float **mla_c, **mla_r; uint32_t *mla_dims;
+    float **ik; int *ik_dim;
     int backend, par;
     void *ndp;
     vz_fdev *fdev;                     /* H1.6: VZ_BK_FPGA device (real driver: none; or the labelled MOCK model) */
@@ -178,6 +183,54 @@ static const char *check_inst(const vz_rt *rt, const vzx_inst *in, int in_region
                   return NULL;
     case VOP_BIAS: REQ(0); F32(0); return check_weight(rt, NULL, in->imm[0], in_region);
     case VOP_PF: if (in_region) return "PF in a region"; REQ(0); F32(0); return NULL;
+    case VOP_LATT: {
+        if (in_region) return "LATT in a region";
+        REQ(0); REQ(1); REQ(2); REQ(3); F32(0); F32(1); F32(2); F32(3); SAME(1, 2);
+        const uint32_t H = in->imm[1], dk = in->imm[2] & 0xFFFF, dv = in->imm[2] >> 16;
+        if (in->imm[0] >= VZX_MAX_LAYERS || !H || !dk || !dv || H > 1024 || in->imm[3] > 1) return "linear attention geometry";
+        if ((uint64_t)H * dk != R[in->o[1]].cols || (uint64_t)H * dv != R[in->o[3]].cols || R[in->o[0]].cols != R[in->o[3]].cols) return "linear attention shapes";
+        if ((uint64_t)H * dk * dv > (64u << 20)) return "linear attention state too large";
+        if (R[in->o[0]].rows != R[in->o[1]].rows || R[in->o[3]].rows != R[in->o[1]].rows) return "linear attention rows";
+        if (in->o[4] != 0xFFFF) { REQ(4); F32(4); SAME(4, 1); }
+        if (in->imm[3] == 1 && in->o[5] == 0xFFFF) return "delta rule needs beta";
+        if (in->o[5] != 0xFFFF) { REQ(5); F32(5); if (R[in->o[5]].cols != H || R[in->o[5]].rows != R[in->o[1]].rows) return "beta shape"; }
+        return NULL;
+    }
+    case VOP_MLA: {
+        if (in_region) return "MLA in a region";
+        REQ(0); REQ(1); REQ(2); F32(0); F32(1); F32(2);
+        const uint32_t H = in->imm[1] & 0xFFFF, dv = in->imm[1] >> 16, dn = in->imm[2] & 0xFFFF, dr = in->imm[2] >> 16;
+        if (in->imm[0] >= VZX_MAX_LAYERS || !H || !dv || !dn) return "MLA geometry";
+        if ((uint64_t)H * (dn + dr) != R[in->o[1]].cols || (uint64_t)H * dv != R[in->o[0]].cols) return "MLA shapes";
+        if (R[in->o[2]].cols == 0 || R[in->o[2]].cols > 65535) return "MLA latent width";
+        if (R[in->o[0]].rows != R[in->o[1]].rows || R[in->o[2]].rows != R[in->o[1]].rows) return "MLA rows";
+        if (dr) { REQ(3); F32(3); if (R[in->o[3]].cols != dr || R[in->o[3]].rows != R[in->o[1]].rows) return "MLA rope key shape"; }
+        else if (in->o[3] != 0xFFFF) return "MLA rope key without rope dims";
+        const char *e = check_weight(rt, NULL, in->imm[3] & 0xFFFF, 0);
+        return e ? e : check_weight(rt, NULL, in->imm[3] >> 16, 0);
+    }
+    case VOP_SATT: {
+        if (in_region) return "SATT in a region";
+        for (int k = 0; k < 5; k++) { REQ(k); F32(k); }
+        SAME(0, 1);
+        const uint32_t nh = in->imm[1] & 0xFFFF, nkv = in->imm[1] >> 16, hd = in->imm[2] & 0xFFFF, dI = in->imm[2] >> 16;
+        const uint32_t topk = in->imm[3] & 0xFFFF, HI = in->imm[3] >> 16;
+        if (in->imm[0] >= VZX_MAX_LAYERS || !nh || !nkv || nh % nkv || !hd || !dI || !topk || !HI) return "sparse attention geometry";
+        if ((uint64_t)nh * hd != R[in->o[1]].cols || (uint64_t)HI * dI != R[in->o[2]].cols || R[in->o[3]].cols != HI ||
+            R[in->o[4]].cols != dI) return "sparse attention shapes";
+        for (int k = 2; k < 5; k++) if (R[in->o[k]].rows != R[in->o[1]].rows) return "sparse attention rows";
+        return NULL;
+    }
+    case VOP_SROUTE: {
+        if (in_region) return "SROUTE in a region";
+        REQ(0); REQ(1); REQ(2); F32(1); F32(2);
+        if (R[in->o[0]].dtype != VZX_I32) return "SROUTE ids must be i32";
+        const uint32_t ng = in->imm[3] & 0xFF, tg = (in->imm[3] >> 8) & 0xFF, E = R[in->o[2]].cols;
+        if (in->imm[0] == 0 || (int)in->imm[0] != rt->topk || E > 4096 || in->imm[0] > E ||
+            R[in->o[0]].cols != in->imm[0] || R[in->o[1]].cols != in->imm[0] || (in->imm[3] >> 17)) return "sigmoid routing geometry";
+        if (ng > 1 && (E % ng || !tg || tg > ng || E / ng < 2 || in->imm[0] > tg * (E / ng))) return "sigmoid routing groups";
+        return in->imm[1] == 0xFFFFFFFFu ? NULL : check_weight(rt, NULL, in->imm[1], 0);
+    }
     default: return "unknown opcode";
     }
 #undef REQ
@@ -195,6 +248,7 @@ static const char *validate_insts(const vz_rt *rt, uint32_t *bad) {
         *bad = i;
         if (in->op >= VOP_N) return "unknown opcode";
         if (in->op == VOP_PF && h->version < 1) return "v1 opcode in a v0 program";
+        if (in->op >= VOP_LATT && h->version < 2) return "v2 opcode in a v0/v1 program";
         const int in_region = i > end;
         const char *e = check_inst(rt, in, in_region);
         if (e) return e;
@@ -307,7 +361,8 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
         for (uint32_t i = 0; i < h->n_insts; i++)
             /* KV slots for every layer a KVW writes OR an ATT reads (S8, libFuzzer: an ATT on a layer above every KVW
              * read past kv_k[]); an ATT on a layer without written KV is refused at run time (err 6) */
-            if ((rt->ins[i].op == VOP_KVW || rt->ins[i].op == VOP_ATT) && (int)rt->ins[i].imm[0] + 1 > rt->n_layers)
+            if ((rt->ins[i].op == VOP_KVW || rt->ins[i].op == VOP_ATT || rt->ins[i].op == VOP_LATT || rt->ins[i].op == VOP_MLA ||
+                 rt->ins[i].op == VOP_SATT) && (int)rt->ins[i].imm[0] + 1 > rt->n_layers)
                 rt->n_layers = (int)rt->ins[i].imm[0] + 1;
     }
     /* streaming: which layer's weights each main-program instruction needs; layers must be visited in order */
@@ -341,6 +396,12 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
             else need += (double)rows_cap(rt, &rt->regs[r]) * rt->regs[r].cols * 4;
         }
         need += region_row * rt->max_t * rt->topk * 4;
+        for (uint32_t i = 0; i < h->n_insts; i++) {          /* S4: per-layer state / caches of the v2 opcodes */
+            const vzx_inst *q = &rt->ins[i];
+            if (q->op == VOP_LATT) need += 4.0 * q->imm[1] * (q->imm[2] & 0xFFFF) * (q->imm[2] >> 16);
+            if (q->op == VOP_MLA) need += 4.0 * rt->max_seq * (rt->regs[q->o[2]].cols + (q->imm[2] >> 16));
+            if (q->op == VOP_SATT) need += 4.0 * rt->max_seq * (q->imm[2] >> 16);
+        }
         const char *lim_s = getenv("VZ_RT_REG_LIMIT_MB");
         const double lim = (lim_s && atof(lim_s) > 0 ? atof(lim_s) : 2048.0) * 1048576.0;
         const uint32_t kvd = mh->n_kv * mh->head_dim;
@@ -361,6 +422,11 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
     rt->cap = calloc(h->n_regs, sizeof(size_t));
     rt->kv_k = calloc(rt->n_layers + 1, sizeof(float *)); rt->kv_v = calloc(rt->n_layers + 1, sizeof(float *));
     rt->kv_dim = calloc(rt->n_layers + 1, sizeof(int));
+    rt->lin_S = calloc(rt->n_layers + 1, sizeof(float *)); rt->lin_pos = calloc(rt->n_layers + 1, sizeof(int));
+    rt->lin_n = calloc(rt->n_layers + 1, sizeof(size_t));
+    rt->mla_c = calloc(rt->n_layers + 1, sizeof(float *)); rt->mla_r = calloc(rt->n_layers + 1, sizeof(float *));
+    rt->mla_dims = calloc(rt->n_layers + 1, sizeof(uint32_t));
+    rt->ik = calloc(rt->n_layers + 1, sizeof(float *)); rt->ik_dim = calloc(rt->n_layers + 1, sizeof(int));
     if (!rt->buf || !rt->cap || !rt->kv_k || !rt->kv_v || !rt->kv_dim) {
         snprintf(g_err, sizeof g_err, "%s: out of memory", path); vz_rt_close(rt); return NULL;
     }
@@ -379,6 +445,13 @@ void vz_rt_close(vz_rt *rt) {
     if (rt->buf) for (uint32_t r = 0; r < rt->h.n_regs; r++) free(rt->buf[r]);
     if (rt->w) for (uint32_t i = 0; i < rt->h.n_weights; i++) free(rt->w[i].et);
     for (int l = 0; l < rt->n_layers && rt->kv_k; l++) { free(rt->kv_k[l]); free(rt->kv_v[l]); }
+    for (int l = 0; l < rt->n_layers; l++) {
+        if (rt->lin_S) free(rt->lin_S[l]);
+        if (rt->mla_c) { free(rt->mla_c[l]); free(rt->mla_r[l]); }
+        if (rt->ik) free(rt->ik[l]);
+    }
+    free(rt->lin_S); free(rt->lin_pos); free(rt->lin_n); free(rt->mla_c); free(rt->mla_r); free(rt->mla_dims);
+    free(rt->ik); free(rt->ik_dim);
     free(rt->kv_k); free(rt->kv_v); free(rt->kv_dim); free(rt->inst_layer); free(rt->tr);
     free(rt->buf); free(rt->cap); free(rt->w); free(rt->str); free(rt->regs); free(rt->ins); free(rt);
 }
@@ -841,6 +914,89 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             if (in_region) { err = 8; break; }
             err = op_dsp(c, in);
             break;
+        case VOP_LATT: {                                   /* S4 */
+            const int l = (int)in->imm[0], H = (int)in->imm[1], dk = (int)(in->imm[2] & 0xFFFF), dv = (int)(in->imm[2] >> 16);
+            const int T = nrows(c, &rt->regs[in->o[1]]);
+            const size_t n = (size_t)H * dk * dv;
+            if (!rt->lin_S || !rt->lin_S[l]) {
+                if (!rt->lin_S) { err = 10; break; }
+                rt->lin_S[l] = calloc(n, sizeof(float));
+                if (!rt->lin_S[l]) { err = 5; break; }
+                rt->lin_n[l] = n; rt->st[17] += 4.0 * n;
+            }
+            if (rt->lin_n[l] != n) { err = 10; break; }
+            if (rt->pos == 0) { memset(rt->lin_S[l], 0, n * sizeof(float)); rt->lin_pos[l] = 0; }
+            if (rt->lin_pos[l] != rt->pos) {               /* a recurrent state cannot be rewound or skipped */
+                snprintf(rt->err, sizeof rt->err, "linear attention layer %d: state is at position %d, run asks %d", l, rt->lin_pos[l], rt->pos);
+                return -24;
+            }
+            const int r = vz_linattn(H, dk, dv, (int)in->imm[3], rt->lin_S[l], B[in->o[1]], B[in->o[2]], B[in->o[3]],
+                                     in->o[4] != 0xFFFF ? B[in->o[4]] : NULL, in->o[5] != 0xFFFF ? B[in->o[5]] : NULL, T, B[in->o[0]]);
+            if (r) {
+                snprintf(rt->err, sizeof rt->err, "linear attention layer %d: %s", l, r == -3 ? "state not finite" : "kernel error");
+                memset(rt->lin_S[l], 0, n * sizeof(float)); rt->lin_pos[l] = -1;
+                return -25;
+            }
+            rt->lin_pos[l] = rt->pos + T;
+            break;
+        }
+        case VOP_MLA: {
+            const int l = (int)in->imm[0], H = (int)(in->imm[1] & 0xFFFF), dv = (int)(in->imm[1] >> 16);
+            const int dn = (int)(in->imm[2] & 0xFFFF), dr = (int)(in->imm[2] >> 16), r = (int)rt->regs[in->o[2]].cols;
+            const int T = nrows(c, &rt->regs[in->o[1]]);
+            const vz_tensor *Wk = weight_of(c, in->imm[3] & 0xFFFF, &err);
+            if (err) break;
+            const vz_tensor *Wv = weight_of(c, in->imm[3] >> 16, &err);
+            if (err) break;
+            if (Wk->dtype != VZ_DT_F32 || Wv->dtype != VZ_DT_F32 || Wk->M != H * dn || Wk->K != r || Wv->M != H * dv || Wv->K != r) { err = 3; break; }
+            const uint32_t dims = (uint32_t)r | (uint32_t)dr << 16;
+            if (!rt->mla_c[l]) {
+                rt->mla_c[l] = calloc((size_t)rt->max_seq * r, 4);
+                rt->mla_r[l] = calloc((size_t)rt->max_seq * (dr ? dr : 1), 4);
+                if (!rt->mla_c[l] || !rt->mla_r[l]) { free(rt->mla_c[l]); free(rt->mla_r[l]); rt->mla_c[l] = rt->mla_r[l] = NULL; err = 5; break; }
+                rt->mla_dims[l] = dims; rt->st[17] += 4.0 * rt->max_seq * (r + dr);
+            }
+            if (rt->mla_dims[l] != dims || rt->pos + T > rt->max_seq) { err = 5; break; }
+            memcpy(rt->mla_c[l] + (size_t)rt->pos * r, B[in->o[2]], sizeof(float) * (size_t)T * r);
+            if (dr) memcpy(rt->mla_r[l] + (size_t)rt->pos * dr, B[in->o[3]], sizeof(float) * (size_t)T * dr);
+            if (vz_mla(H, dn, dr, dv, r, B[in->o[1]], rt->mla_c[l], rt->mla_r[l], (const float *)Wk->w, (const float *)Wv->w,
+                       rt->pos, T, 1.0f / sqrtf((float)(dn + dr)), B[in->o[0]])) err = 6;
+            break;
+        }
+        case VOP_SATT: {
+            const int l = (int)in->imm[0], nh = (int)(in->imm[1] & 0xFFFF), nkv = (int)(in->imm[1] >> 16);
+            const int hd = (int)(in->imm[2] & 0xFFFF), dI = (int)(in->imm[2] >> 16), topk = (int)(in->imm[3] & 0xFFFF), HI = (int)(in->imm[3] >> 16);
+            const int T = nrows(c, &rt->regs[in->o[1]]);
+            if (rt->kv_engine || !rt->kv_k[l] || rt->kv_dim[l] != nkv * hd) { err = 6; break; }
+            if (!rt->ik[l]) {
+                rt->ik[l] = calloc((size_t)rt->max_seq * dI, 4);
+                if (!rt->ik[l]) { err = 5; break; }
+                rt->ik_dim[l] = dI; rt->st[17] += 4.0 * rt->max_seq * dI;
+            }
+            if (rt->ik_dim[l] != dI || rt->pos + T > rt->max_seq) { err = 5; break; }
+            memcpy(rt->ik[l] + (size_t)rt->pos * dI, B[in->o[4]], sizeof(float) * (size_t)T * dI);
+            int32_t *sel = malloc(sizeof(int32_t) * (size_t)T * topk), *ns = malloc(sizeof(int32_t) * (size_t)(T ? T : 1));
+            if (!sel || !ns) { free(sel); free(ns); err = 5; break; }
+            if (vz_dsa_select(HI, dI, B[in->o[2]], B[in->o[3]], rt->ik[l], rt->pos, T, topk, sel, ns) ||
+                vz_sparse_attend(nh, nkv, hd, B[in->o[1]], rt->kv_k[l], rt->kv_v[l], sel, ns, topk, T, B[in->o[0]])) err = 6;
+            free(sel); free(ns);
+            break;
+        }
+        case VOP_SROUTE: {
+            const int K = (int)in->imm[0], T = nrows(c, &rt->regs[in->o[2]]), E = (int)rt->regs[in->o[2]].cols;
+            const float *bias = NULL;
+            if (in->imm[1] != 0xFFFFFFFFu) {
+                const vz_tensor *W = weight_of(c, in->imm[1], &err);
+                if (err) break;
+                if (W->dtype != VZ_DT_F32 || W->K != 0 || W->M != E) { err = 3; break; }
+                bias = (const float *)W->w;
+            }
+            float scale;
+            memcpy(&scale, &in->imm[2], 4);
+            if (vz_route_sigmoid(T, E, K, B[in->o[2]], bias, (int)(in->imm[3] & 0xFF), (int)((in->imm[3] >> 8) & 0xFF),
+                                 (int)((in->imm[3] >> 16) & 1), scale, B[in->o[0]], B[in->o[1]])) err = 7;
+            break;
+        }
         case VOP_BIAS: {
             const vz_tensor *W = weight_of(c, in->imm[0], &err);
             if (err) break;
