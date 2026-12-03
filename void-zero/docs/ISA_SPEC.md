@@ -82,3 +82,36 @@ A program that violates any rule is **rejected with a reason**; nothing is execu
 | HDL simulation (`tools/vz_hdl.py`) | RTL prototype, outside the runtime | integer part of `QMV` (Q4G64) |
 A backend reports via `vz_rt_backend_info` which opcodes it executes; anything else falls back to the CPU reference.
 No backend may report hardware execution when it ran on the CPU or in a simulator.
+
+## 7. VZX-H v2 — hardware sequencer ISA (rtl/vz_engine2.sv, model tools/vz_a5.py `seq2_exec`)
+
+Separate from VZX v0/v1 (the software runtime format). 128-bit instructions held in the engine's instruction memory
+(2^IAW entries, IAW = 9 by default):
+
+`[127:120] op  [119:112] sub  [111:96] len  [95:80] a  [79:64] b  [63:48] d  [47:32] s  [31:16] x0  [15:0] x1`
+
+| op | name | operands |
+|---|---|---|
+| 0 | END | halt, done with err 0 |
+| 1 | VPU | SIMD command `sub` on `len` words at a / b → d, scalar s (16-bit word addresses) |
+| 2 | ATT | H4 per-row attention (kept for compatibility, 16-bit addresses) |
+| 3 | ROUTE | MoE routing (H5): logits a, bias b, scale s, weights → d, ids → x0, scratch x1, `len` experts, k = sub[4:0] |
+| 4 | COMB | MoE combine (H5) |
+| 5 | NORM | RMSNorm as a fixed 6-command VPU sequence |
+| 6 | ATTD | descriptor at word `a` (rtl/vz_attn2.sv: GQA, KV stride, 32-bit addresses) |
+| 7 | QMVD | descriptor at word `a` (rtl/vz_qmv_unit.sv: Q4G64 weights streamed over AXI, optional expert index) |
+| 8 | DMAD | descriptor at word `a`: dir, external byte address (32 bit), local word address (32 bit), words |
+| 9 | VPUD | descriptor at word `a`: op, len, a, b, d, s, rows, stride (all 32 bit) |
+
+### 7.1 Address width (A-item "VZX-H address width")
+- **Instruction fields are 16 bit.** Ops 1–5 therefore address only the first 64 K words of the local memory.
+- **Descriptor ops (6–9) carry 32-bit word addresses**, so any local memory size up to 2^32 words is addressable; the
+  RTL parameter `AW` sets the implemented size (AW = 18 → 256 K words = 1 MiB in the OLMoE layer program). A descriptor
+  itself must lie in the first 64 K words (its address is the 16-bit field `a`), and `a + 8 <= 2^AW` (error 15).
+- **External addresses are 32-bit byte addresses** (AXI): 4 GiB per master. The weight image of one OLMoE layer
+  (225.5 MiB) fits; a whole model does not have to, because the host / runtime re-bases the external window per layer.
+  Wider external addresses (AXI 40/48-bit) are a parameter change of the AXI address ports — NOT IMPLEMENTED.
+- **DMA local window:** rtl/vz_dma.sv has a 16-bit local address; the engine adds the upper bits
+  (`loc & 0xFFFF0000`) so a DMAD may target any 64 K-word page, but one transfer must not cross a page (error 14).
+- Errors are never silent: 9 illegal op, 10 parameter, 11 pc range, 12 host write while running / len > DMAX,
+  13 QMV (+qmv_err), 14 DMA (+dma_err) or page crossing, 15 descriptor beyond memory.

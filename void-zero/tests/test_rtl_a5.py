@@ -89,6 +89,29 @@ class TestQmvUnit(unittest.TestCase):
         # expert 2 really used: differs from expert 0
         self.assertFalse((ref[3003:3003 + M] == ref[2001:2001 + M]).all())
 
+    def test_long_burst_stream(self):
+        """regression: 512+ beats left in one phase (codes 64 x 32 groups = 2048 beats, meta 256 beats). Before the
+        fix 9'(ar_left) wrapped to 0 -> ARLEN 255 across 4 KB and a hang (found by the OLMoE layer run)."""
+        rng = np.random.default_rng(9)
+        M, K = 64, 2048
+        c, m = rand_q4(rng, M, K)
+        img = A.ExtImage()
+        co, mo = img.add(c), img.add(m)
+        ext = os.path.join(TMP, "qmv_long.bin")
+        img.write(ext)
+        extb = A.read_bytes(ext)
+        mem = np.zeros(1 << 16, np.uint32)
+        mem[1000:1000 + K] = f32w(rng.standard_normal(K).astype(np.float32))
+        mem[100:111] = np.array(A.qmv_desc(co, mo, M, K, 1000, 5000, blk=M), np.uint32)
+        ref = mem.copy()
+        A.qmv_exec(ref, extb, 100, {})
+        out, res, _ = A.run_tb_qmv(mem, [100], ext)
+        self.assertEqual([r["err"] for r in res], [0])
+        self.assertTrue((out == ref).all(), "QMV unit != model (long stream)")
+        self.assertLessEqual(max(r["max_outstanding"] for r in res), 4)
+        self.assertEqual(res[0]["beats"], M * K // 64 + M * K // 64 // 8)
+        REC["qmv_unit_long_stream_regression"] = dict(bit_exact=True, runs=res)
+
     def test_errors(self):
         rng = np.random.default_rng(6)
         img = A.ExtImage()

@@ -115,8 +115,9 @@ module vz_qmv_unit #(
         // burst length: <= 16 beats, <= beats left, never across a 4 KB boundary (128 beats of 32 B)
         logic [31:0] to4k;
         to4k = (32'd4096 - (ar_addr & 32'hFFF)) >> 5;
-        blen = 9'(ar_left);
-        if (blen > 9'd16) blen = 9'd16;
+        // compare at full width BEFORE narrowing: 9'(ar_left) wrapped to 0 for ar_left = 512, 1024, ... (A5 OLMoE run:
+        // arlen = 255, a burst across 4 KB and a hang; found by tools/vz_a5_olmoe.py, regression in tests/test_rtl_a5.py)
+        blen = (ar_left > 32'd16) ? 9'd16 : 9'(ar_left);
         if (32'(blen) > to4k) blen = 9'(to4k);
     end
     logic issue_ok;

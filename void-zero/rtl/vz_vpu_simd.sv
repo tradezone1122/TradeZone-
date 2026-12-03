@@ -439,14 +439,14 @@ module vz_vpu_simd #(
     end
 `ifdef FORMAL
     // A-item formal (rtl/formal/fv_vpu_simd.ys, small parameters): control properties of the SIMD VPU.
-    logic f_past, f_busy;
+    logic f_past, f_busy, f_done;
     initial f_past = 1'b0;
-    always_ff @(posedge clk) begin f_past <= 1'b1; f_busy <= busy; end
+    always_ff @(posedge clk) begin f_past <= 1'b1; f_busy <= busy; f_done <= done && !done_err; end
     always_comb begin
         assert (st <= S_DONE);                                          // legal state
         if (done_err) assert (done && err_code != 4'd0);                // contract used by rtl/vz_engine2.sv's proof
         if (done) assert (st == S_IDLE);                                // done only on return to idle
-        if (f_past && rst_n && done && !done_err) assert (f_busy);      // a successful done ends an accepted command
+        if (f_past && rst_n && done && !done_err) assert (f_busy || f_done);  // ends an accepted command (held by stall)
         if (st != S_IDLE) assert (n != 16'd0);                          // an accepted command has a length
     end
 `endif
