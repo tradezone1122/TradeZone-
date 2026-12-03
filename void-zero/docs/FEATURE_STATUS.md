@@ -1,6 +1,8 @@
 # VOID ZERO — Feature Status
 
-**Superseded by docs/FINAL_FEATURE_MATRIX.md (final acceptance audit).** Kept for history.
+**Superseded by docs/FINAL_FEATURE_MATRIX.md (final acceptance audit).** Kept for history; the rows below are NOT
+updated. Current status of S2–S7 and H2–H9: docs/FINAL_FEATURE_MATRIX.md, docs/H2_H9_RTL.md,
+docs/ARCHITECTURE_REVIEW.md and VOID_ZERO_COMPLETE_DEVELOPMENT_REPORT.md.
 
 Human-readable view of `docs/completion_inventory.json` (machine-readable source). Legend: **COMPLETE** = implemented and tested on this machine; **PARTIAL** = works with a stated limitation; **SIMULATED** = cycle model only; **RTL PROTOTYPE** = RTL verified in HDL simulation, not hardware; **DESIGN** = specified, not built; **NOT IMPLEMENTED** = absent; **BLOCKED** = cannot be done here; dependency named.
 

@@ -9,9 +9,10 @@ as evidence of VOID hardware acceleration anywhere in this report.
   compiler → VOID ISA (VZX) → runtime → kernels — on a general-purpose CPU, for 3 real models (Qwen2.5-0.5B, OLMo-1B,
   OLMoE-1B-7B), bit-exact against the engine and checked against PyTorch. No GPU is involved at any point. This is
   **software GPU independence on a CPU**, which is COMPLETE for those models.
-* **On VOID hardware: BLOCKED.** No VOID chip and no FPGA exists. What exists is the RTL of the operation that
-  dominates inference (the 4-bit matrix-vector product, now with its fp32 epilogue), verified bit-exactly in HDL
-  simulation on real model weights. **GPU independence on VOID hardware is not demonstrated** and is not claimed.
+* **On VOID hardware: BLOCKED.** No VOID chip and no FPGA exists. What exists is RTL, verified in HDL simulation (not hardware):
+  the operation that dominates inference (Q4 / Q8 / FP32 matrix-vector lanes with the fp32 epilogue, bit-exact on
+  real model weights) plus a vector unit, attention, MoE routing, a VZX-H sequencer, an AXI4 DMA and a 2-D mesh
+  (H2–H8; formal proofs for the mesh, DMA and lanes, H9). **GPU independence on VOID hardware is not demonstrated** and is not claimed.
 
 ## 2. Where the work is (MEASURED on this CPU, `results/final/op_share.json`)
 Decode, 16 tokens, VOID runtime (CPU reference backend):
@@ -27,12 +28,14 @@ every token round-trips to a host.
 ## 3. Requirement-by-requirement status
 | Requirement | Exists | Status | Evidence | Missing |
 |---|---|---|---|---|
-| Independent compute units (matrix) | QMV lane + 4-lane tile, multiplier-free INT4×INT8, on-tile fp32 epilogue | **PARTIAL** (RTL, HDL simulation) | bit-exact on OLMoE wq / wo / expert matrices; 1027–1028 cycles for 1024 ideal | Q8/F32 lanes; timing closure; silicon/FPGA |
+| Independent compute units (matrix) | QMV lane + 4-lane tile, multiplier-free INT4×INT8, on-tile fp32 epilogue | **PARTIAL** (RTL, HDL simulation) | bit-exact on OLMoE wq / wo / expert matrices; 1027–1028 cycles for 1024 ideal | timing closure; silicon/FPGA (Q8 + FP32 lanes now exist: H2) |
 | Matrix multiplication units | as above, 256 MAC/cycle/tile | **PARTIAL** | `docs/HARDWARE_DESIGN.md` | batched (T > 1) mode, MXFP4 |
-| Vector processing (NORM, MAP, ROPE, softmax) | CPU only | **NOT IMPLEMENTED** in hardware | — | vector unit RTL |
-| Attention | CPU only (paged KV) | **NOT IMPLEMENTED** in hardware | — | attention unit / KV banks |
+| Vector processing (NORM, MAP, ROPE, softmax) | microcoded fp32 VPU (`rtl/vz_vpu.sv`, 16 ops) | **PARTIAL** (RTL, HDL simulation) | bit-exact vs Python model; exp 0.74 / rsqrt 1.29 ulp | scalar: ~11.5 cycles per n·D in attention (A1 SIMD) |
+| Attention | attention engine on the VPU (`rtl/vz_attn.sv`) | **PARTIAL** (RTL, HDL simulation) | bit-exact; rel 1.7e-7 vs float64 | performance (A2: MAC-array attention); KV banks / paging |
+| MoE routing | softmax / sigmoid+bias, top-k, combine; E ≤ 1024, k ≤ 31 (`rtl/vz_moe.sv`) | **PARTIAL** (RTL, HDL simulation) | Kimi dims (896/16) bit-exact, 74,703 cycles | sequential top-k (A3) |
+| Instruction sequencing | VZX-H sequencer + VZX→VZX-H translator (`rtl/vz_engine.sv`) | **PARTIAL** | real VZX programs vs C runtime, rel 1.1e-7 | QMV / DMA ops in VZX-H (A5) |
 | Memory bandwidth | design: weights resident next to compute (near-bank); RTL: on-chip SRAM banks, conflict-free | **PARTIAL** | simulator: decode is 91–98% weight-bandwidth bound (docs/PHASE11) | HBM/DDR controller, real bandwidth measurement (BLOCKED) |
-| Data movement | ring NoC, network interface, host DMA port; on-tile reduction | **PARTIAL** | cluster bit-exact through the NoC; finding: one host port = 25× compute time | DMA engine, resident weights, mesh, multiple ports |
+| Data movement | ring NoC, network interface, host DMA port; on-tile reduction | **PARTIAL** | cluster bit-exact through the NoC; finding: one host port = 25× compute time | resident weights, multiple ports (AXI4 DMA H7 and 2-D mesh H8 now exist, RTL + formal) |
 | Compute tile architecture | tile = lanes + banks + decoder/FSM + errors + counters + epilogue | **PARTIAL** | 9 RTL tests | VZX sequencer in hardware |
 | Distributed memory | per-tile banks; software: experts over banks of an emulated NDP device | **PARTIAL** (single device) | test_ndp | multi-device memory |
 | Parallel execution | software: OpenMP, expert-parallel; hardware: lanes and tiles in lock-step / in parallel | **COMPLETE** (software) / **PARTIAL** (RTL) | test_void_parallel, test_rtl cluster | — |
@@ -54,17 +57,18 @@ Evidence ladder (each level needs the one before):
 |---|---|---|---|
 | 0 | Models run without a GPU on VOID's own software stack | **REACHED** (3 models, CPU) | bit-exact programs, regression suite |
 | 1 | Hardware-neutral ISA + runtime + backend interface | **REACHED** | 13 opcodes, validation, CPU + emulated NDP backends, FPGA refuses honestly |
-| 2 | Architecture model (cycle simulator) checked against something real | **PARTIAL** | vs this CPU: −7% / +4% / +26% (OLMoE expert parallelism not modelled); never checked against VOID hardware |
+| 2 | Architecture model (cycle simulator) checked against something real | **PARTIAL** | vs this CPU: −7% / +4% / −3.2% (OLMoE after S2 expert-parallel model); never checked against VOID hardware |
 | 3 | RTL of the dominant operation, verified | **REACHED for `VQMV` (Q4) incl. epilogue**, HDL simulation only | bit-exact on real OLMoE weights; synthesis estimates, no timing |
-| 4 | RTL of a complete layer (all instruction classes) | **NOT REACHED** | vector/attention/router units, sequencer, memory controller missing |
+| 4 | RTL of a complete layer (all instruction classes) | **PARTIAL** | all unit classes exist in RTL (H2–H8, HDL-SIM); the sequencer does not yet drive QMV/DMA, so a whole layer has not run in HDL (A5); no memory controller |
 | 5 | FPGA prototype running a model | **NOT STARTED — BLOCKED** | no board / tools |
 | 6 | Measured advantage (speed, energy) vs GPUs | **NOT STARTED — BLOCKED** | needs level 5 + GPU measurement |
 | 7 | Custom silicon | **NOT STARTED** | needs team, PDK, tape-out, funding |
 
 **Honest summary:** VOID ZERO is a complete, verified *software* architecture that already runs real models without
 any GPU, plus a verified RTL prototype of the one operation that accounts for ~95% of decode time on these models. It is **not yet
-hardware**: nothing has run on an FPGA or a chip, no hardware speed or energy has been measured, and the remaining
-~5% of operations, the memory controller, the instruction sequencer and all physical implementation work
-are still missing. The next milestone that would change this answer is level 5 — the tile running `VQMV` on an FPGA
+hardware**: nothing has run on an FPGA or a chip, no hardware speed or energy has been measured, RTL for the remaining ~5% of operations (vector unit, attention,
+MoE routing), a sequencer, an AXI DMA and a mesh now exist and are verified in HDL simulation (some formally), but the
+architecture review (docs/ARCHITECTURE_REVIEW.md) shows they are not yet fast enough (scalar VPU) and not yet wired
+into one layer; the memory controller and all physical implementation work are still missing. The next milestone that would change this answer is level 5 — the tile running `VQMV` on an FPGA
 board with measured throughput — which requires hardware the owner has to decide on. No percentage of completion is
 given because the remaining levels are not comparable units of work.

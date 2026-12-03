@@ -2,6 +2,7 @@
 # H9: formal proofs with Yosys' built-in SAT solver (sat -tempinduct: base case from reset + k-induction).
 # Results -> results/h9/formal_<name>.txt ("PROVEN" / "FAILED" / "TIMEOUT").
 # Usage: rtl/formal/run_formal.sh [lanes | lanes-only]   (lanes: 64 elements x 2 lanes, ~30 s each)
+#        resume a lane run: FV_TOPS="fv_q8_lane" FV_EL_FROM=40 rtl/formal/run_formal.sh lanes-only
 cd "$(dirname "$0")"
 OUT=../../results/h9
 mkdir -p "$OUT"
@@ -20,8 +21,8 @@ done
 run dma_axi fv_dma.ys
 fi
 if [ "$1" = "lanes" ] || [ "$1" = "lanes-only" ]; then
-    for top in fv_q4_lane fv_q8_lane; do
-        for el in $(seq 0 63); do
+    for top in ${FV_TOPS:-fv_q4_lane fv_q8_lane}; do
+        for el in $(seq ${FV_EL_FROM:-0} 63); do
             sed "s/ELV/$el/; s/TOPV/$top/g" fv_lane.ys > "$T/l.ys"
             run "${top}_el$el" "$T/l.ys"
         done

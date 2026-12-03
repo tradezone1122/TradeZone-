@@ -10,7 +10,7 @@ Research code base: no installer, no GUI, nothing installed system-wide. **No GP
 | Python 3 + numpy | 3.13 / numpy 2.x | compiler, tools, tests |
 | safetensors, torch (CPU) | optional | importing Hugging Face checkpoints, reference checks |
 | llama-cpp-python | optional | GGUF comparisons only |
-| Icarus Verilog 12, Verilator 5.020, Yosys 0.33 | optional | RTL simulation, lint, synthesis estimates |
+| Icarus Verilog 12, Verilator 5.020, Yosys 0.33 | optional | RTL simulation, lint, synthesis estimates, formal (Yosys SAT); FP32-lane synthesis needs > 13 GB RAM |
 `scripts/check_env.sh` reports what a machine has (changes nothing).
 
 ## 2. Install and build (from a clean clone)
@@ -32,6 +32,8 @@ python3 tools/vz_import.py /path/Qwen2.5-0.5B  /home/user/models/vzm/qwen2.5-0.5
 python3 tools/vz_import.py /path/OLMoE-1B-7B   /home/user/models/vzm/olmoe-1b-7b-q4.vzm  --wtype q4 --override tok_embd=q8 --override lm_head=q8
 python3 tools/vz_calib_awq.py --vzm /home/user/models/vzm/olmoe-1b-7b-q4.vzm --out results/phase17/awq_stats_olmoe.npz
 python3 tools/vz_import.py /path/OLMoE-1B-7B   /home/user/models/vzm/olmoe-1b-7b-q4aw.vzm --wtype q4 --override tok_embd=q8 --override lm_head=q8 --awq-stats results/phase17/awq_stats_olmoe.npz
+python3 tools/vz_calib_hess.py --vzm /home/user/models/vzm/olmoe-1b-7b-q8.vzm --out /home/user/models/calib/hess_olmoe.npz   # S7 Gram matrices (~0.9 GB)
+python3 tools/vz_import.py /path/OLMoE-1B-7B   /home/user/models/vzm/olmoe-1b-7b-q4gptq.vzm --wtype q4 --override tok_embd=q8 --override lm_head=q8 --gptq-stats /home/user/models/calib/hess_olmoe.npz   # S7 (~1.5 h on 4 vCPU)
 ```
 OLMo: see docs/10A. Token data: `/home/user/models/data/*.npy`.
 
@@ -60,6 +62,13 @@ python3 tests/test_fpga_backend.py    # VZ_BK_FPGA backend against the MOCK devi
 python3 tests/test_fpga_flow.py       # FPGA flow templates consistent with the RTL (templates are never run here)
 scripts/asan_check.sh                 # ASan/UBSan: synthetic, security, session/batching and FPGA-backend tests
 rtl/synth.sh                          # synthesis estimates (Yosys)
+python3 tests/test_rtl_engine.py      # H2-H8: Q8/FP32 lanes, VPU, attention, MoE, VZX-H sequencer, DMA, mesh (HDL-SIM)
+rtl/synth_h2h9.sh                     # H2-H9 SYNTH-EST (Yosys synth_xilinx; memory-capped)
+rtl/formal/run_formal.sh [lanes|lanes-only]   # H9 formal (Yosys SAT k-induction) -> results/h9/
+python3 tests/test_e2e_stack.py       # text -> tokenizer -> voidc -> VZX -> runtime -> text (Qwen vs PyTorch, OLMoE), cluster HTTP
+python3 tests/test_cluster.py         # S6 multi-process runtime (CPU processes, not devices)
+python3 tools/vz_bench.py run --model qwen --threads 1 2 4 --runs 3 --out results/bench/qwen.json   # MEASURED-CPU benchmark
+python3 tools/vz_bench.py compare results/bench/a.json results/bench/b.json   # refuses unfair comparisons
 python3 tools/vz_final_matrix.py      # regenerate docs/FINAL_FEATURE_MATRIX.md + final_feature_matrix.json
 python3 tools/vz_final_opshare.py --out results/final/op_share.json   # per-instruction time share (MEASURED, CPU)
 ```
