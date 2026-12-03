@@ -1,0 +1,4 @@
+Warning: Replacing memory \plane with list of registers. See ../vz_qmv_lane.sv:48
+Warning: Replacing memory \part with list of registers. See ../vz_qmv_lane.sv:31
+Warning: Replacing memory \plane with list of registers. See ../vz_q8_lane.sv:40
+Warning: Replacing memory \part with list of registers. See ../vz_q8_lane.sv:24
