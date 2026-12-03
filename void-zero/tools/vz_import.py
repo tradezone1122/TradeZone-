@@ -391,7 +391,8 @@ def quant_q4_gptq(w, H, imp=None, damp=0.01, alpha=1.0):
         dead = np.diag(Hd) <= 0
         Hd[dead, dead] = 1.0
         Hd += np.eye(K) * damp * float(np.mean(np.diag(Hd)))
-        _GPTQ_U.clear()
+        if len(_GPTQ_U) >= 4:              # gate/up and down of the same layer alternate: keep a few factors
+            _GPTQ_U.pop(next(iter(_GPTQ_U)))
         _GPTQ_U[key] = (np.linalg.cholesky(np.linalg.inv(Hd)).T, dead, np.diag(Hd).copy(), H)   # upper: H^-1 = U^T U
     U, dead, hdiag, _ = _GPTQ_U[key]
     W[:, dead] = 0.0

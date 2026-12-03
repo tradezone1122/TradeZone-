@@ -1,0 +1,5 @@
+olmoe_en_wiki_calib.npy: 512 tokens, 198s
+olmoe_code_calib.npy: 1024 tokens, 352s
+olmoe_ar_wiki_calib.npy: 1536 tokens, 499s
+olmoe_chat_calib.npy: 2048 tokens, 699s
+65 Gram matrices, 2046 diagonals from 2048 calibration tokens -> /home/user/models/calib/hess_olmoe.npz

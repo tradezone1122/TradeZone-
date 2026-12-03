@@ -1,0 +1,7 @@
+read_verilog -sv -formal -I.. ../vz_qmv_lane.sv ../vz_q8_lane.sv fv_lanes.sv
+chparam -set EL ELV TOPV
+prep -top TOPV
+async2sync
+flatten
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -timeout 1200 -verify
