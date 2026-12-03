@@ -1,0 +1,45 @@
+{
+ "label": "SYNTH-EST: yosys synth_xilinx -family xcup, no P&R, no timing",
+ "designs": {
+  "vz_dma_mo_outs4": {
+   "LUT": 451,
+   "FF": 360,
+   "DSP": 0,
+   "BRAM36_equiv": 0.0,
+   "LUTRAM": 0,
+   "CARRY8": 0
+  },
+  "vz_fmt_dec": {
+   "LUT": 151,
+   "FF": 0,
+   "DSP": 0,
+   "BRAM36_equiv": 0.0,
+   "LUTRAM": 0,
+   "CARRY8": 0
+  },
+  "vz_fmul_pipe": {
+   "LUT": 182,
+   "FF": 181,
+   "DSP": 2,
+   "BRAM36_equiv": 0.0,
+   "LUTRAM": 0,
+   "CARRY8": 0
+  },
+  "vz_qmv_unit_l2": {
+   "LUT": 58370,
+   "FF": 6510,
+   "DSP": 33,
+   "BRAM36_equiv": 10.0,
+   "LUTRAM": 42,
+   "CARRY8": 0
+  },
+  "vz_vpu_simd_l2": {
+   "LUT": 12167,
+   "FF": 2302,
+   "DSP": 16,
+   "BRAM36_equiv": 0.0,
+   "LUTRAM": 64,
+   "CARRY8": 0
+  }
+ }
+}

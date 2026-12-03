@@ -1,0 +1,27 @@
+
+3. Printing statistics.
+
+=== vz_fmt_dec ===
+
+   Number of wires:                190
+   Number of wire bits:            674
+   Number of public wires:           7
+   Number of public wire bits:      82
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                295
+     CARRY4                         14
+     IBUF                           26
+     INV                            14
+     LUT1                            5
+     LUT2                           41
+     LUT3                           25
+     LUT4                           18
+     LUT5                           25
+     LUT6                           37
+     MUXF7                          36
+     MUXF8                          16
+     MUXF9                           6
+     OBUF                           32
+

@@ -1,0 +1,20 @@
+{
+ "label": "HDL-SIM (Icarus); no timing claim (see synth estimate)",
+ "results": {
+  "stall0": {
+   "n": 20400,
+   "mismatches_vs_fp_mul": 0
+  },
+  "stall40": {
+   "n": 20400,
+   "mismatches_vs_fp_mul": 0
+  },
+  "vs_numpy_ieee": {
+   "compared_normal": 17502,
+   "mismatches": 0,
+   "overflow_cases_inf": 1252,
+   "excluded_ftz_or_special": 1646,
+   "latency_cycles": 3
+  }
+ }
+}

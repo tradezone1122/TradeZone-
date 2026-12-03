@@ -1,0 +1,17 @@
+#!/bin/sh
+# A-items: Yosys resource ESTIMATES (synth_xilinx -family xcup; no place & route, no timing, no vendor tools).
+# Small parameters where the full design does not fit this machine's memory limit (stated in each report name).
+# Reports -> results/a_items/hdl/synth_xcup_<name>.txt ; an over-limit or failed run is reported FAILED, never hidden.
+cd "$(dirname "$0")"
+ulimit -v 6000000
+OUT=../results/a_items/hdl
+mkdir -p "$OUT"
+syn() {  # name top "sources" "chparam"
+    timeout 3600 yosys -q -p "read_verilog -sv -I. $3; $4 synth_xilinx -family xcup -top $2; tee -q -o $OUT/synth_xcup_$1.txt stat" \
+        > "$OUT/synth_xcup_$1.log" 2>&1 && echo "$1 done" || echo "$1 FAILED (see $OUT/synth_xcup_$1.log)"
+}
+syn vz_fmt_dec vz_fmt_dec "vz_fmt_dec.sv" ""
+syn vz_fmul_pipe vz_fmul_pipe "vz_fmul_pipe.sv" ""
+syn vz_dma_mo_outs4 vz_dma_mo "vz_dma_mo.sv" ""
+syn vz_qmv_unit_l2 vz_qmv_unit "vz_qmv_lane.sv vz_epi_lane.sv vz_epi_pipe.sv vz_epi_prod.sv vz_fadd_pipe.sv vz_tile.sv vz_qmv_unit.sv" "chparam -set LANES 2 -set BANK_AW 8 vz_qmv_unit;"
+syn vz_vpu_simd_l2 vz_vpu_simd "vz_vpu_simd.sv" "chparam -set L 2 -set AW 8 -set DMAX 16 vz_vpu_simd;"

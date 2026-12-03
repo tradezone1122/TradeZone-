@@ -288,7 +288,9 @@ module vz_vpu_simd #(
                 for (int k = 0; k < 16; k++) R[i][k] <= '0;
             end
         end else begin
-            if (err_clr) begin err_code <= '0; nonfinite <= 1'b0; end
+            // err_clr acknowledges: a done / done_err held by a stall is cleared with the code (A-item formal found
+            // done_err visible with err_code 0 otherwise). With stall = 0 (rtl/vz_engine2.sv) behaviour is unchanged.
+            if (err_clr) begin err_code <= '0; nonfinite <= 1'b0; done <= 1'b0; done_err <= 1'b0; end
             if (wr_en && st != S_IDLE)                 err_code <= 4'd7;     // checked during stalls too
             else if (wr_en && wr_addr >= 32'(N))       err_code <= 4'd8;
             if (en) begin
@@ -435,5 +437,18 @@ module vz_vpu_simd #(
             end
         end
     end
+`ifdef FORMAL
+    // A-item formal (rtl/formal/fv_vpu_simd.ys, small parameters): control properties of the SIMD VPU.
+    logic f_past, f_busy;
+    initial f_past = 1'b0;
+    always_ff @(posedge clk) begin f_past <= 1'b1; f_busy <= busy; end
+    always_comb begin
+        assert (st <= S_DONE);                                          // legal state
+        if (done_err) assert (done && err_code != 4'd0);                // contract used by rtl/vz_engine2.sv's proof
+        if (done) assert (st == S_IDLE);                                // done only on return to idle
+        if (f_past && rst_n && done && !done_err) assert (f_busy);      // a successful done ends an accepted command
+        if (st != S_IDLE) assert (n != 16'd0);                          // an accepted command has a length
+    end
+`endif
 endmodule
 /* verilator lint_on UNUSEDSIGNAL */

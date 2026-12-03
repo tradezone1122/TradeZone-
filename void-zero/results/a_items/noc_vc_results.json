@@ -1,0 +1,37 @@
+{
+ "label": "HDL-SIM (Icarus), one router, random traffic; cycles only",
+ "results": {
+  "class0_blocked_at_local_output": {
+   "vc2": {
+    "cycles": 4000,
+    "injected": 5988,
+    "local_class1_delivered": 2255,
+    "local_class0_delivered": 0,
+    "other_ports_delivered": 3712
+   },
+   "single_fifo": {
+    "cycles": 4000,
+    "injected": 36,
+    "local_class1_delivered": 0,
+    "local_class0_delivered": 0,
+    "other_ports_delivered": 16
+   }
+  },
+  "vc2_acc100": {
+   "injected": 8120,
+   "delivered": 8118
+  },
+  "vc2_acc50": {
+   "injected": 6563,
+   "delivered": 6536
+  },
+  "single_fifo_acc100": {
+   "injected": 7858,
+   "delivered": 7849
+  },
+  "single_fifo_acc50": {
+   "injected": 4259,
+   "delivered": 4240
+  }
+ }
+}

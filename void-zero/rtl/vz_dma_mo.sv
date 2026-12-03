@@ -117,7 +117,7 @@ module vz_dma_mo #(
                         m_arvalid <= 1'b0; n_bursts <= n_bursts + 32'd1;
                         ea <= ea + {14'b0, blen, 2'b00}; left <= left - blen;
                         bl_q[wp_q] <= blen; wp_q <= wp_q + 1'b1;
-                    end else if (!m_arvalid && left != 16'd0 && !rerr && 32'(outst) < 32'(OUTS)) begin
+                    end else if (!m_arvalid && left != 16'd0 && !rerr && !(m_rvalid && m_rresp[1]) && 32'(outst) < 32'(OUTS)) begin
                         m_araddr <= ea; m_arlen <= 8'(nb - 16'd1); m_arvalid <= 1'b1; blen <= nb;
                     end
                     outst <= outst + OW'(m_arvalid && m_arready) - OW'(m_rvalid && m_rlast);
@@ -163,4 +163,55 @@ module vz_dma_mo #(
             endcase
         end
     end
+`ifdef FORMAL
+    // A-item formal (rtl/formal/fv_dma_mo.ys): AXI master properties as rtl/vz_dma.sv H9, plus the outstanding-burst
+    // bound, for any slave that only returns R beats for accepted bursts (assumption below; AXI requires it).
+    logic        f_past, f_arv, f_arr, f_awv, f_awr, f_wv, f_wr, f_wl;
+    logic [31:0] f_ara, f_awa, f_wd;
+    logic [7:0]  f_arl, f_awl;
+    initial f_past = 1'b0;
+    always_ff @(posedge clk) begin
+        f_past <= 1'b1;
+        f_arv <= m_arvalid; f_arr <= m_arready; f_ara <= m_araddr; f_arl <= m_arlen;
+        f_awv <= m_awvalid; f_awr <= m_awready; f_awa <= m_awaddr; f_awl <= m_awlen;
+        f_wv <= m_wvalid; f_wr <= m_wready; f_wd <= m_wdata; f_wl <= m_wlast;
+    end
+    always_comb begin
+        assume (!m_rvalid || (st == AR && outst != '0));                // slave: R only for an accepted burst
+        if (f_past && rst_n) begin
+            if (f_arv && !f_arr) assert (m_arvalid && m_araddr == f_ara && m_arlen == f_arl);
+            if (f_awv && !f_awr) assert (m_awvalid && m_awaddr == f_awa && m_awlen == f_awl);
+            if (f_wv && !f_wr)   assert (m_wvalid && m_wdata == f_wd && m_wlast == f_wl);
+            if (m_arvalid && !f_arv) assert (!rerr && 32'(outst) < OUTS);   // no new burst after an error / when full
+        end
+        if (m_arvalid) begin
+            assert (32'(m_arlen) < MAXB);
+            assert (32'(m_araddr[11:0]) + (32'(m_arlen) + 1) * 4 <= 32'h1000);
+            assert (m_araddr[1:0] == 2'b00);
+            assert (st == AR && 16'(m_arlen) + 16'd1 == blen && blen <= left);
+        end
+        if (m_awvalid) begin
+            assert (32'(m_awlen) < MAXB);
+            assert (32'(m_awaddr[11:0]) + (32'(m_awlen) + 1) * 4 <= 32'h1000);
+            assert (st == AW && m_awaddr == ea && 16'(m_awlen) + 16'd1 == blen && blen <= left);
+        end
+        if (m_wvalid) assert (st == WD && beat < blen && m_wlast == (beat + 16'd1 == blen));
+        assert (32'(outst) <= OUTS);                                    // at most OUTS bursts in flight
+        if (st != AR) assert (outst == '0);
+        if (l_we) assert (st == AR && !stopw);                          // local writes only while reading, never after
+        if (st != I) assert (ea[1:0] == 2'b00);
+        if (st == AW) assert (nb != 16'd0 && left != 16'd0);
+        if (st == WR || st == WD || st == B) assert (blen != 16'd0 && blen <= left && 32'(blen) <= MAXB);
+        if (st == WR || st == WD) assert (beat < blen);
+        if (st == B) assert (beat == blen);
+        // helper invariants: in-order queue of outstanding burst lengths
+        assert (2'(wp_q - rp_q) == 2'(outst) && (outst != 3'd4 || wp_q == rp_q));
+        if (m_arvalid) assert (blen != 16'd0 && 32'(blen) <= MAXB && m_araddr == ea);
+        if (m_arvalid) assert (32'(outst) < OUTS);
+        if (stopw || bad) assert (rerr);
+        if (st == AR && left != 16'd0) assert (nb != 16'd0);
+        assert (!(m_arvalid && m_awvalid));
+        assert (st <= B && st != 3'd2);
+    end
+`endif
 endmodule

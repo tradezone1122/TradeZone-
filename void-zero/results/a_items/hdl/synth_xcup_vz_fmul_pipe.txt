@@ -1,0 +1,31 @@
+
+3. Printing statistics.
+
+=== vz_fmul_pipe ===
+
+   Number of wires:                175
+   Number of wire bits:           1228
+   Number of public wires:          22
+   Number of public wire bits:     275
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                518
+     BUFG                            1
+     CARRY4                         25
+     DSP48E2                         2
+     FDCE                            3
+     FDRE                          169
+     FDSE                            9
+     IBUF                           68
+     INV                             4
+     LUT2                           62
+     LUT3                           42
+     LUT4                           12
+     LUT5                           12
+     LUT6                           54
+     MUXF7                          14
+     MUXF8                           7
+     MUXF9                           1
+     OBUF                           33
+

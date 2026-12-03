@@ -1,0 +1,30 @@
+{
+ "label": "HDL-SIM (Icarus), exhaustive, bit-exact",
+ "results": {
+  "fp8_e4m3": {
+   "codes": 256,
+   "mismatches": 0,
+   "nan_codes": 2,
+   "reference": "ml_dtypes 0.7.0"
+  },
+  "fp8_e5m2": {
+   "codes": 256,
+   "mismatches": 0,
+   "nan_codes": 6,
+   "reference": "ml_dtypes 0.7.0"
+  },
+  "bf16": {
+   "codes": 65536,
+   "mismatches": 0,
+   "nan_codes": 254,
+   "reference": "ml_dtypes 0.7.0"
+  },
+  "mxfp4_e2m1_e8m0": {
+   "codes": 4096,
+   "mismatches": 0,
+   "nan_codes": 16,
+   "reference": "src/vz_qgemm.c decode",
+   "overflow_to_inf": 12
+  }
+ }
+}
