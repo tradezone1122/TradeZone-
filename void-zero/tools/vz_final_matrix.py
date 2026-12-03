@@ -79,6 +79,10 @@ M = [
     ("Memory", "Latent (MLA) KV cache and recurrent linear-attention state (S4)", "COMPLETE", "docs/S4_ADVANCED_OPS.md", "test_ops2", "—"),
     # ---------------------------------------------------------------- quantisation
     ("Quantisation", "Q4G64, Q8G64, mixed per tensor", "COMPLETE", "tools/vz_import.py", "test_vz, test_void_dense", "—"),
+    ("Quantisation", "Error-feedback (GPTQ-style) Q4G64, same format and kernel (S7)", "PARTIAL",
+     "OLMoE held-out ppl gap to Q8 = 29.5% of plain Q4's (gate <= 50%: PASS; per file 16-48%); NOT better than "
+     "phase-17 AW (27.9%); greedy agreement with Q8 worse than AW (results/s7/gptq_eval.json)", "test_quant_gptq",
+     "only OLMoE; AW + error feedback combined not built"),
     ("Quantisation", "Activation-aware Q4G64 (all matrices incl. wo and experts)", "COMPLETE",
      "OLMoE held-out ppl gap to Q8 +1.3…3.6% (was +5.1…10.6%), better than llama.cpp q4_0", "test_quant_awq",
      "measured on OLMoE only"),
@@ -164,8 +168,9 @@ M = [
      "docs/SECURITY_AUDIT.md; ASan/UBSan of the synthetic, security, serve, FPGA, MXFP4, threads suites clean",
      "test_security", "—"),
     ("Engineering", "ThreadSanitizer audit of explicit threads (S8)", "PARTIAL",
-     "found and fixed a data race on statistics shared by I/O / prefetch workers; 0 races on 5 suites (results/s8/)",
-     "test_threads_tiny", "real-model stream/prefetch suites killed by memory under TSan; OpenMP regions not "
+     "found and fixed a data race on statistics shared by I/O / prefetch workers; 0 races on 5 suites (results/s8/); "
+     "retry: test_cluster 7/7, 0 races (results/s8/retry/)",
+     "test_threads_tiny", "real-model stream/prefetch suites killed by memory under TSan again on retry (needs >= 64 GB host); OpenMP regions not "
      "covered (libgomp not instrumented)"),
     ("Engineering", "Coverage-guided fuzzing of the VZM / VZX loaders (libFuzzer + ASan/UBSan) (S8)", "COMPLETE",
      "10⁶ executions per loader, 0 crashes after fixing 3 VZX runtime defects the fuzzer found (input-register "

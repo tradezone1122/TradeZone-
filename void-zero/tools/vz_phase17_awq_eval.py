@@ -135,6 +135,10 @@ def main():
     if "prefill_tok_s" in q4 and "prefill_tok_s" in aw:
         res["speed_q4_vs_q4aw"] = dict(prefill=vz_repro.compare(q4["prefill_tok_s"], aw["prefill_tok_s"]),
                                        decode=vz_repro.compare(q4["decode_tok_s"], aw["decode_tok_s"]))
+    gq = res["models"].get("q4gptq", {})
+    if "prefill_tok_s" in q4 and "prefill_tok_s" in gq:
+        res["speed_q4_vs_q4gptq"] = dict(prefill=vz_repro.compare(q4["prefill_tok_s"], gq["prefill_tok_s"]),
+                                         decode=vz_repro.compare(q4["decode_tok_s"], gq["decode_tok_s"]))
     for r in res["models"].values():
         r.pop("logits_file", None)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)

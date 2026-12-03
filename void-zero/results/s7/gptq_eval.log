@@ -1,0 +1,80 @@
+q8_reference {"ppl": {"olmoe_ppl1024.npy": 18.045940280686303, "olmoe_ar_wiki_eval.npy": 6.246941868404338, "olmoe_chat_eval.npy": 7.1198074486806275, "olmoe_long_eval.npy": 18.950702699355293, "olmoe_en_wiki_eval.npy": 18.045940280686303, "olmoe_code_eval.npy": 6.1730322124936166}}
+q4 {"ppl": {"olmoe_ppl1024.npy": 19.830143538084684, "olmoe_ar_wiki_eval.npy": 6.911261990690663, "olmoe_chat_eval.npy": 7.558599436961698, "olmoe_long_eval.npy": 19.924102899539058, "olmoe_en_wiki_eval.npy": 19.830143538084684, "olmoe_code_eval.npy": 6.498495570403914}}
+q4aw {"ppl": {"olmoe_ppl1024.npy": 18.30709706785208, "olmoe_ar_wiki_eval.npy": 6.4690389019002605, "olmoe_chat_eval.npy": 7.212122004451756, "olmoe_long_eval.npy": 19.453525982367804, "olmoe_en_wiki_eval.npy": 18.30709706785208, "olmoe_code_eval.npy": 6.350668918843505}}
+q4gptq {"ppl": {"olmoe_ppl1024.npy": 18.450152604400667, "olmoe_ar_wiki_eval.npy": 6.354719597439228, "olmoe_chat_eval.npy": 7.282825422942505, "olmoe_long_eval.npy": 19.413849301822726, "olmoe_en_wiki_eval.npy": 18.450152604400667, "olmoe_code_eval.npy": 6.171397911175839}}
+{
+ "q8_reference": {
+  "ppl": {
+   "olmoe_ppl1024.npy": 18.045940280686303,
+   "olmoe_ar_wiki_eval.npy": 6.246941868404338,
+   "olmoe_chat_eval.npy": 7.1198074486806275,
+   "olmoe_long_eval.npy": 18.950702699355293,
+   "olmoe_en_wiki_eval.npy": 18.045940280686303,
+   "olmoe_code_eval.npy": 6.1730322124936166
+  },
+  "vs_q8": null
+ },
+ "q4": {
+  "ppl": {
+   "olmoe_ppl1024.npy": 19.830143538084684,
+   "olmoe_ar_wiki_eval.npy": 6.911261990690663,
+   "olmoe_chat_eval.npy": 7.558599436961698,
+   "olmoe_long_eval.npy": 19.924102899539058,
+   "olmoe_en_wiki_eval.npy": 19.830143538084684,
+   "olmoe_code_eval.npy": 6.498495570403914
+  },
+  "vs_q8": {
+   "positions": 256,
+   "vocab_compared": 50304,
+   "logits_rel_l2_mean": 0.11856813716454784,
+   "logits_rel_l2_max": 1.1969583953883205,
+   "top1_agreement": 0.8671875,
+   "kl_mean": 0.2210875254517149,
+   "greedy_same_prefix": 64,
+   "greedy_same_total": 64,
+   "greedy_len": 64
+  }
+ },
+ "q4aw": {
+  "ppl": {
+   "olmoe_ppl1024.npy": 18.30709706785208,
+   "olmoe_ar_wiki_eval.npy": 6.4690389019002605,
+   "olmoe_chat_eval.npy": 7.212122004451756,
+   "olmoe_long_eval.npy": 19.453525982367804,
+   "olmoe_en_wiki_eval.npy": 18.30709706785208,
+   "olmoe_code_eval.npy": 6.350668918843505
+  },
+  "vs_q8": {
+   "positions": 256,
+   "vocab_compared": 50304,
+   "logits_rel_l2_mean": 0.08015597464791836,
+   "logits_rel_l2_max": 0.3745140107435223,
+   "top1_agreement": 0.90625,
+   "kl_mean": 0.03174363285885938,
+   "greedy_same_prefix": 64,
+   "greedy_same_total": 64,
+   "greedy_len": 64
+  }
+ },
+ "q4gptq": {
+  "ppl": {
+   "olmoe_ppl1024.npy": 18.450152604400667,
+   "olmoe_ar_wiki_eval.npy": 6.354719597439228,
+   "olmoe_chat_eval.npy": 7.282825422942505,
+   "olmoe_long_eval.npy": 19.413849301822726,
+   "olmoe_en_wiki_eval.npy": 18.450152604400667,
+   "olmoe_code_eval.npy": 6.171397911175839
+  },
+  "vs_q8": {
+   "positions": 256,
+   "vocab_compared": 50304,
+   "logits_rel_l2_mean": 0.08423563677080884,
+   "logits_rel_l2_max": 0.5005186594985966,
+   "top1_agreement": 0.875,
+   "kl_mean": 0.03833212485633879,
+   "greedy_same_prefix": 6,
+   "greedy_same_total": 9,
+   "greedy_len": 64
+  }
+ }
+}

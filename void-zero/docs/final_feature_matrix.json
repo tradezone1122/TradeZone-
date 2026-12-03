@@ -235,6 +235,14 @@
   },
   {
    "area": "Quantisation",
+   "feature": "Error-feedback (GPTQ-style) Q4G64, same format and kernel (S7)",
+   "status": "PARTIAL",
+   "evidence": "OLMoE held-out ppl gap to Q8 = 29.5% of plain Q4's (gate <= 50%: PASS; per file 16-48%); NOT better than phase-17 AW (27.9%); greedy agreement with Q8 worse than AW (results/s7/gptq_eval.json)",
+   "tests": "test_quant_gptq",
+   "remaining": "only OLMoE; AW + error feedback combined not built"
+  },
+  {
+   "area": "Quantisation",
    "feature": "Activation-aware Q4G64 (all matrices incl. wo and experts)",
    "status": "COMPLETE",
    "evidence": "OLMoE held-out ppl gap to Q8 +1.3…3.6% (was +5.1…10.6%), better than llama.cpp q4_0",
@@ -549,9 +557,9 @@
    "area": "Engineering",
    "feature": "ThreadSanitizer audit of explicit threads (S8)",
    "status": "PARTIAL",
-   "evidence": "found and fixed a data race on statistics shared by I/O / prefetch workers; 0 races on 5 suites (results/s8/)",
+   "evidence": "found and fixed a data race on statistics shared by I/O / prefetch workers; 0 races on 5 suites (results/s8/); retry: test_cluster 7/7, 0 races (results/s8/retry/)",
    "tests": "test_threads_tiny",
-   "remaining": "real-model stream/prefetch suites killed by memory under TSan; OpenMP regions not covered (libgomp not instrumented)"
+   "remaining": "real-model stream/prefetch suites killed by memory under TSan again on retry (needs >= 64 GB host); OpenMP regions not covered (libgomp not instrumented)"
   },
   {
    "area": "Engineering",
@@ -628,7 +636,7 @@
  ],
  "status_counts": {
   "COMPLETE": 48,
-  "PARTIAL": 18,
+  "PARTIAL": 19,
   "NOT IMPLEMENTED": 4,
   "BLOCKED": 7,
   "FAILED": 0
