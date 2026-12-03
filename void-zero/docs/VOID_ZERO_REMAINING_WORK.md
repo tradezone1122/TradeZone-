@@ -8,7 +8,7 @@ available in this environment) · **needs ASIC resources**. Blocker numbers B1�
 
 | # | Item | What exactly | Why not done in this session |
 |---|---|---|---|
-| R1 | A7 completion: MXFP4 in the QMV unit | epilogue for two E8M0 scales per 64-group (`y += (dot_lo·2^(e0−128) + dot_hi·2^(e1−128))·sx`, exact ldexp in fp32), a `fmt` flag in the QMVD descriptor, MX weight image (codes + E8M0 bytes), reference in `tools/vz_a5.py`, gate test vs `VZ_DT_MXFP4` | the lane is built and verified (`rtl/vz_mx_lane.sv`); the epilogue / unit / model changes touch four files and a new test — out of time |
+| R1 | A7 completion: MXFP4 in the QMV unit | epilogue for two E8M0 scales per 64-group (`y += (dot_lo·2^(e0−128) + dot_hi·2^(e1−128))·sx`), a `fmt` flag in the QMVD descriptor, MX weight image (codes repacked from the VZM layout — adjacent pairs per byte — to the lane layout, + E8M0 bytes), reference in `tools/vz_a5.py`. **Gate conflict found:** the CPU kernel `VZ_DT_MXFP4` (`src/vz_qgemm.c` matmul_mxfp4) multiplies by **fp32 activations without quantisation**, while the engine's MAC path uses int8-quantised activations, so "bit-exact vs `VZ_DT_MXFP4`" is unreachable through the int8 MAC; it needs either an fp32-activation MX datapath or a changed gate (decision D2) | lane built and verified (`rtl/vz_mx_lane.sv`); the gate conflict needs a decision first |
 | R2 | A4 gate (≥ 32 B/cycle) | second write port into the tile banks (meta arrives 8 entries per beat but the tile writes one per cycle → the port idles 7/8 of the meta phase) and double-buffered tile memories so fetch of pass i+1 overlaps compute of pass i; 256-bit local DMA port | design analysed (`docs/VOID_ZERO_HARDWARE_READINESS.md` §3); a tile memory restructure plus re-verification of the A5 and E2E runs |
 | R3 | A3 total gate | ROUTE spends 2,908 of 3,867 cycles in the VPU computing sigmoid + bias over 896 logits; fusing the score computation into the streaming top-k (score per logit as it streams) or a wider VPU would bring the total under 2,000 | selection part (959) already meets the gate |
 | R4 | A2 K/V streaming | ATTD over K/V chunks fetched by DMA with the online-softmax state carried between chunks (running max, sum, accumulator) | needs an ATTD state-carry mode and a translator change |
@@ -23,7 +23,7 @@ available in this environment) · **needs ASIC resources**. Blocker numbers B1�
 | # | Decision | Options |
 |---|---|---|
 | D1 | Target board class (B2) | mid-range UltraScale+ for one tile (R1 of `docs/H1_BOARD_REQUIREMENTS.md`) vs. HBM part for weight streaming |
-| D2 | Precision to prioritise in silicon | Q4G64 (done) + MXFP4 (R1) vs. FP8 |
+| D2 | MXFP4 in silicon (R1) | (a) int8-activation MX path (reuses the MAC; gate becomes "bit-exact vs a reference with int8 activations", accuracy measured against `VZ_DT_MXFP4`), or (b) fp32-activation MX datapath (bit-exact vs `VZ_DT_MXFP4`; far more area). The gate in `docs/FINAL_ROADMAP.md` is **not** changed without this decision |
 | D3 | Patent review | supply US 2023/0118662 A1 (the PDF) and decide whether a patent attorney is engaged (`docs/VOID_ZERO_PATENT_REVIEW.md`) |
 
 ## 3. Needs hardware or files (cannot be finished here)

@@ -72,5 +72,5 @@ output slot) was fixed in the translator before the test passed.
 | A4 DMA | AXI formal re-proven; ≥ 32 B/cycle | **PARTIAL** — `vz_dma_mo` wired into engine2 and PROVEN; 2,048 words at latency 100: 3,842 cycles vs 14,848 lower bound for one outstanding; local port 32-bit → gate not met | **new**: wiring + test |
 | A5 OLMoE layer | bit-exact program in HDL-SIM | **DONE** (and now also generated from VOID LANG, §1) | **new**: E2E path |
 | A6 VC mesh | formal + random tests, mesh uses VCs | **DONE** pending the formal results in `results/a_items/formal/` (see FINAL_REGRESSION) | **new**: `vz_mesh_vc`, mesh tests, router properties |
-| A7 MXFP4 into QMV | bit-exact vs `VZ_DT_MXFP4` CPU kernel | **PARTIAL** — integer MX lane built, simulated, formally checked per element; E8M0 epilogue and unit wiring **not done** | **new**: `vz_mx_lane` |
+| A7 MXFP4 into QMV | bit-exact vs `VZ_DT_MXFP4` CPU kernel | **PARTIAL** — integer MX lane built, simulated, formally checked per element; E8M0 epilogue and unit wiring **not done**; gate conflict (CPU kernel uses fp32 activations) needs decision D2 | **new**: `vz_mx_lane` |
 | A8 ASIC prep | PDK / macros / DFT / UPF / CDC | **BLOCKED (B7)** — inventory and audits in `docs/REPORT_ASIC_READINESS.md` | none |

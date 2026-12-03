@@ -1,6 +1,7 @@
 // VOID ZERO RTL — A7: MXFP4 (OCP MX v1.0, E2M1 elements, block 32) lane for the QMV path.
-//   codes : 32 bytes in the VZM Q4 packing: byte j = {code[j+32], code[j]}  ->  MX block 0 = low nibbles (k 0..31),
-//           MX block 1 = high nibbles (k 32..63); one 64-element group = two MX blocks with their own E8M0 scales.
+//   codes : 32 bytes in the lane layout of the Q4 lanes: byte j = {code[j+32], code[j]} -> MX block 0 = low nibbles
+//           (k 0..31), MX block 1 = high nibbles (k 32..63); one 64-element group = two MX blocks, own E8M0 scales.
+//           (VZM's MXFP4 tensors pack adjacent pairs per byte; a weight-image builder must repack — not written yet.)
 //   act   : 64 x int8 (the same quantised activations as the Q4 / Q8 lanes)
 //   dot_lo = sum_{k<32}  v[k] * act[k],  dot_hi = sum_{k>=32} v[k] * act[k],  v = 2 * e2m1(code) in -12 .. 12 (exact
 //           integer: e2m1 values are multiples of 0.5). The fp32 decode of one element is rtl/vz_fmt_dec.sv fmt 3; this
@@ -8,8 +9,8 @@
 // Multiplier-free, as rtl/vz_qmv_lane.sv: v is decoded to 5-bit two's complement and summed by bit plane
 // (planes 0..3 weight +2^b, plane 4 weight -16). Two pipeline stages (latency 2), stall input `en`.
 // |dot_lo|, |dot_hi| <= 32 * 12 * 127 = 48768.
-// NOT yet wired: the epilogue for two E8M0 scales per group (rtl/vz_epi_lane.sv takes one f16 scale / min) — see
-// docs/VOID_ZERO_REMAINING_WORK.md. Tests: tests/test_rtl_mx_lane.py (HDL-SIM), rtl/formal/fv_mx_lane.ys (formal).
+// NOT yet wired: the epilogue for two E8M0 scales per group (rtl/vz_epi_lane.sv takes one f16 scale / min). Note: the CPU
+// kernel VZ_DT_MXFP4 uses fp32 activations, this lane int8 ones — see docs/VOID_ZERO_REMAINING_WORK.md R1 / D2. Tests: tests/test_rtl_mx_lane.py (HDL-SIM), rtl/formal/fv_mx_lane.ys (formal).
 module vz_mx_lane (
     input  logic                clk,
     input  logic                rst_n,
