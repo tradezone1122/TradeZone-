@@ -44,4 +44,4 @@ Supersedes docs/ROADMAP.md (kept for history). Every step has a measurable gate 
 | S5 | Kimi K3.1 Pro adapter + VOID LANG program | acceptance test docs/MODEL_SUPPORT.md §3 (needs B3 for the weights) |
 | S6 | Multi-device runtime (expert / layer placement over devices), network serving front end | 2-process test bit-exact vs single process |
 | S7 | Further 4-bit quality (clipping search, error feedback) | ppl gap to Q8 halved at the same kernel cost |
-| S8 | Coverage-guided fuzzing, ThreadSanitizer | 0 crashes in 10⁶ executions; 0 TSan reports — see results/s8/ (TSan: 1 race found and fixed, then 0 on 5 suites; 2 real-model suites killed by memory) |
+| S8 | Coverage-guided fuzzing, ThreadSanitizer | 0 crashes in 10⁶ executions; 0 TSan reports — **fuzzing PASS** (10⁶ per loader, 0 crashes after 3 VZX fixes); **TSan PARTIAL** (1 race found and fixed, then 0 on 5 suites; the 2 real-model streaming suites were killed by memory under TSan) |

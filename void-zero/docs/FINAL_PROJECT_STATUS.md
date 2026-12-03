@@ -38,7 +38,7 @@ Full matrix with evidence and tests: **docs/FINAL_FEATURE_MATRIX.md** (`docs/fin
 | AI compute engine | `src/vz_llm.c` (2 033 lines) + `vz_qgemm.c`: Q4/Q8/F32 VNNI kernels, OpenMP, expert-parallel | COMPLETE |
 | Memory architecture / planner / streaming / expert cache / prefetch / KV | engine + `tools/vz_planner.py`, budget, adaptive, VPF | COMPLETE |
 | KV sessions + scheduler (new) | `vz_llm_kv_session_*`, `tools/vz_serve.py` | COMPLETE (sessions) / PARTIAL (concurrency without batching) |
-| Quantisation | Q4G64, Q8G64, mixed, activation-aware Q4G64; MXFP4 absent | COMPLETE / NOT IMPLEMENTED (MXFP4) |
+| Quantisation | Q4G64, Q8G64, mixed, activation-aware Q4G64; MXFP4 (S3: bit-exact dequantisation, CPU kernel 1.25–1.4× slower than Q4G64, no real checkpoint) | COMPLETE / PARTIAL (MXFP4) |
 | NDP architecture | spec + emulated device process with banks | PARTIAL |
 | Compute tiles / memory banks / NoC (RTL) | 960 lines of SystemVerilog incl. 5 testbenches | COMPLETE as verified RTL for Q4 `VQMV`; PARTIAL as a processor |
 | Hardware simulator | `tools/void_sim` (348-line core): OLMo −7%, Qwen +4%, OLMoE +26% vs this CPU | PARTIAL |

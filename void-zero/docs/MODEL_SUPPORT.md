@@ -18,7 +18,7 @@ model (the engine works on ids).
 | Feature | Status |
 |---|---|
 | Other architectures (Llama, Mistral, Mixtral, DeepSeek, …) | NOT IMPLEMENTED — an adapter in `tools/vz_import.py` + a VOID LANG program each; most building blocks exist |
-| MXFP4 / FP8 / NF4 weight formats | NOT IMPLEMENTED (only F32 / Q8G64 / Q4G64) |
+| MXFP4 / FP8 / NF4 weight formats | MXFP4: PARTIAL (S3: VZM dtype, CPU kernel, importer quantiser and a blocks/scales repack; bit-exact dequantisation; no real MXFP4 checkpoint imported, no RTL lane). FP8 / NF4: NOT IMPLEMENTED |
 | MLA, sliding-window, sparse / indexer-based attention | NOT IMPLEMENTED (only full causal GQA attention) |
 | Shared experts, expert groups, auxiliary-loss-free routing biases | NOT IMPLEMENTED |
 | Multimodal encoders (vision / audio) | NOT IMPLEMENTED |
@@ -49,7 +49,7 @@ attention / shared parts (57 B BF16 parameters = 115 GB in total, read per token
 | Requirement | VOID ZERO today | Status | What is needed |
 |---|---|---|---|
 | Checkpoint format (safetensors, BF16) | importer reads BF16/F16/F32 safetensors | PARTIAL | an adapter for the `kimi_k31` tensor names |
-| MXFP4 (E2M1, group 32, E8M0 scale) | Q4G64 / Q8G64 only | NOT IMPLEMENTED | native MXFP4 `VQMV` dtype + CPU kernel + RTL lane (E2M1 × int8 is not the unsigned-code bit-plane form); re-quantising to Q4G64 would change the weights (quality to be measured) |
+| MXFP4 (E2M1, group 32, E8M0 scale) | `VZ_DT_MXFP4` (S3): VZM dtype, `VQMV` on the CPU, bit-exact dequantisation | PARTIAL | reader for this checkpoint's `compressed-tensors` packing (not verified: no shard downloaded); RTL lane (E2M1 × int8 is not the unsigned-code bit-plane form) |
 | Kimi Delta Attention (linear, recurrent state, short conv, gates) | full causal softmax attention only | NOT IMPLEMENTED | new ISA ops (state update / scan, depthwise conv), a recurrent-state cache instead of KV, kernels |
 | MLA (low-rank q/kv, decoupled RoPE, output gate) | GQA only | NOT IMPLEMENTED | MLA program in VOID LANG (mostly `VQMV` + norms) + latent KV cache (576 values / token / layer) |
 | DSA sparse attention (indexer, top-2048) | — | NOT IMPLEMENTED | indexer + top-k selection + sparse `VATT` variant |

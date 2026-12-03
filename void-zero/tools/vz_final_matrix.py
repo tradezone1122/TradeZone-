@@ -154,9 +154,10 @@ M = [
      "found and fixed a data race on statistics shared by I/O / prefetch workers; 0 races on 5 suites (results/s8/)",
      "test_threads_tiny", "real-model stream/prefetch suites killed by memory under TSan; OpenMP regions not "
      "covered (libgomp not instrumented)"),
-    ("Engineering", "Coverage-guided fuzzing of the VZM / VZX loaders (libFuzzer + ASan/UBSan) (S8)", "PARTIAL",
-     "fuzz/vz_fuzz_loader.c, scripts/fuzz_check.sh; result of the 10⁶-run pass: results/s8/", "—",
-     "see results/s8/fuzz_summary.txt"),
+    ("Engineering", "Coverage-guided fuzzing of the VZM / VZX loaders (libFuzzer + ASan/UBSan) (S8)", "COMPLETE",
+     "10⁶ executions per loader, 0 crashes after fixing 3 VZX runtime defects the fuzzer found (input-register "
+     "over-read, unbounded register memory, ATT layer out of bounds); cases kept in results/s8/fuzz_cases",
+     "test_security", "fuzz the instruction execution paths with real model weights"),
     ("Engineering", "Benchmark reproducibility protocol", "COMPLETE", "tools/vz_repro.py, docs/PHASE14", "test_void_sim", "—"),
     ("Engineering", "Regression suite (tools/run_tests.py)", "COMPLETE", "docs/FINAL_TEST_RESULTS.md", "all", "—"),
     ("Engineering", "Documentation set", "COMPLETE", "docs/", "—", "—"),

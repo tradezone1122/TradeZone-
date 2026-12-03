@@ -484,10 +484,10 @@
   {
    "area": "Engineering",
    "feature": "Coverage-guided fuzzing of the VZM / VZX loaders (libFuzzer + ASan/UBSan) (S8)",
-   "status": "PARTIAL",
-   "evidence": "fuzz/vz_fuzz_loader.c, scripts/fuzz_check.sh; result of the 10⁶-run pass: results/s8/",
-   "tests": "—",
-   "remaining": "see results/s8/fuzz_summary.txt"
+   "status": "COMPLETE",
+   "evidence": "10⁶ executions per loader, 0 crashes after fixing 3 VZX runtime defects the fuzzer found (input-register over-read, unbounded register memory, ATT layer out of bounds); cases kept in results/s8/fuzz_cases",
+   "tests": "test_security",
+   "remaining": "fuzz the instruction execution paths with real model weights"
   },
   {
    "area": "Engineering",
@@ -547,8 +547,8 @@
   }
  ],
  "status_counts": {
-  "COMPLETE": 38,
-  "PARTIAL": 11,
+  "COMPLETE": 39,
+  "PARTIAL": 10,
   "NOT IMPLEMENTED": 12,
   "BLOCKED": 6,
   "FAILED": 0

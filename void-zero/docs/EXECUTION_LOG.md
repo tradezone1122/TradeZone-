@@ -85,6 +85,39 @@ device (device mutex → 0 fallbacks); K = 4864 rows counted separately as unsup
 Why model logits through the MOCK device are not bit-identical to the CPU path: each VQMV row agrees to ~1e-7, but the
 next instruction's int8 activation quantisation can flip one rounding; greedy tokens are identical.
 
-**Resume point:** S3 (MXFP4 import + kernel + VQMV dtype, gate: bit-exact dequantisation vs reference), then S8
-(coverage-guided fuzzing to 10⁶ executions + TSan), then S2 (expert-parallel simulator, OLMoE error ≤ 15%), S4, H2+.
-Hardware steps H1.4 (board choice), H1.5 (P&R), H1.7 (real-board acceptance) wait for the owner (blockers B1/B2).
+
+## Master directive — S3 (MXFP4) and S8 (fuzzing, ThreadSanitizer)
+
+| Step | What | Verification |
+|---|---|---|
+| S3 | `VZ_DT_MXFP4` (OCP MX: FP4 E2M1 + E8M0 per 32): loader size/validation, `vz_dequant_row`, AVX-512 kernel, runtime, VOID LANG dtype, importer `--wtype mxfp4`, checkpoint blocks/scales repack | test_mxfp4 7/7 (also ASan, TSan); results/s3/kernel_speed.json |
+| S8 TSan | `make tsan`, scripts/tsan_check.sh (no OpenMP: libgomp is not instrumented) | results/s8/tsan_*.log |
+| S8 fuzz | fuzz/vz_fuzz_loader.c + scripts/fuzz_check.sh (libFuzzer + ASan + UBSan, VZM and VZX loaders incl. one run) | results/s8/fuzz_*.log, results/s8/fuzz_cases |
+
+Results:
+* MXFP4 dequantisation bit-exact vs the numpy reference for all 16 codes × 256 scales (subnormals, NaN scale, −0);
+  quantiser codes identical to an independent scalar implementation; a tiny model in MXFP4 equals an F32 model of the
+  same dequantised weights to rel 2.8e-7, VOID runtime == engine bit-identical. Kernel (this CPU): first version 3–4.5×
+  slower than Q4G64; after optimisation (4 accumulator chains, scale table, one decode per 4 tokens) 1.27–1.4× slower
+  at T = 1, 1.25–1.3× at T = 8. Quantisation error on random weights: rel RMS 0.109 (MXFP4) vs 0.083 (Q4G64).
+  No real MXFP4 checkpoint was available: the repack follows the transformers gpt-oss convention, NOT verified on one.
+* TSan found a real data race: the byte / read statistics were updated by the I/O worker (under `mu`), the prefetch
+  worker (under `pfmu`) and the main thread (no lock). Fixed with a dedicated statistics mutex taken last.
+  After the fix: 0 races on test_void_tiny, test_threads_tiny (I/O workers and prefetch workers asserted active),
+  test_mxfp4, test_fpga_backend, test_serve. test_void_stream and test_void_prefetch (real OLMoE, ~4 GB) were
+  KILLED by memory under TSan (exit 137) — not covered by TSan.
+* libFuzzer: VZM loader 10⁶ executions, 0 crashes. VZX: three defects found and fixed, each kept as a case that
+  test_security requires to be REJECTED:
+  1. token ids copied into an input register declared wider than [T][1] (over-read; SIGSEGV with the pre-fix library);
+  2. a program could make the loader allocate 4.3 GB of registers, and allocations were not checked
+     (now bounded by VZ_RT_REG_LIMIT_MB, default 2048 — shipped programs need ≤ 0.33 GB at max_t 512);
+  3. ATT on a layer above every KVW read past `kv_k[]` (heap overflow).
+  A first version of fix 1 (at load time) broke valid ISA test programs that feed `in_reg` with vz_rt_set_input; it was
+  moved to run time so VZX compatibility is kept. Final pass: 10⁶ VZX executions, 0 crashes.
+* The session moved to a host with a different CPU (clang now reports avx10 feature warnings; silenced in the fuzz
+  script). Measurements in results/s1 and results/s3 were taken on the earlier host.
+
+**Resume point:** S2 (expert-parallel model in tools/void_sim, gate OLMoE error ≤ 15% without fitting), then S4
+(linear attention / MLA / sparse attention / sigmoid routing / shared experts as ISA ops with numpy-reference tests),
+then S6 (two-process multi-device runtime), S7, H2 (Q8 / F32 lanes in RTL). Hardware steps H1.4 (board choice),
+H1.5 (P&R), H1.7 (real-board acceptance) wait for the owner (blockers B1/B2).
