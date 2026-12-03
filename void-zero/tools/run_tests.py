@@ -9,6 +9,7 @@ import argparse
 import glob
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -47,14 +48,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", required=True)
     ap.add_argument("--md")
+    ap.add_argument("--suite-timeout", type=int, default=2400, help="seconds per suite; exceeded = FAIL (TIMEOUT)")
     a = ap.parse_args()
     out = dict(time=time.strftime("%Y-%m-%dT%H:%M:%S"), suites={}, blocked=BLOCKED)
     for f in sorted(glob.glob(os.path.join(ROOT, "tests", "test_*.py"))):
         mod = os.path.basename(f)[:-3]
         t0 = time.time()
-        p = subprocess.run([sys.executable, "-W", "ignore", "-c", DRIVER, mod, ROOT], capture_output=True, text=True)
-        line = next((l for l in p.stdout.splitlines() if l.startswith("@@RESULTS@@")), None)
-        tests = json.loads(line[len("@@RESULTS@@"):]) if line else [(mod, "FAIL", "suite crashed: " + p.stderr[-600:])]
+        # A hung suite (e.g. a simulator stuck in delta cycles) is killed with its children and counted as FAIL
+        # (TIMEOUT), never skipped: before this limit existed one hang blocked the whole regression silently.
+        pr = subprocess.Popen([sys.executable, "-W", "ignore", "-c", DRIVER, mod, ROOT], stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, start_new_session=True)
+        try:
+            so, se = pr.communicate(timeout=a.suite_timeout)
+            line = next((l for l in so.splitlines() if l.startswith("@@RESULTS@@")), None)
+            tests = json.loads(line[len("@@RESULTS@@"):]) if line else [(mod, "FAIL", "suite crashed: " + se[-600:])]
+        except subprocess.TimeoutExpired:
+            os.killpg(pr.pid, signal.SIGKILL)
+            pr.communicate()
+            tests = [(mod, "FAIL", f"TIMEOUT: suite exceeded {a.suite_timeout} s and was killed")]
         out["suites"][mod] = dict(seconds=time.time() - t0, tests=tests)
         c = {k: sum(1 for t in tests if t[1] == k) for k in ("PASS", "FAIL", "SKIPPED")}
         print(f"{mod:24s} PASS {c['PASS']:3d}  FAIL {c['FAIL']:2d}  SKIPPED {c['SKIPPED']:2d}  ({time.time() - t0:.0f}s)", flush=True)
