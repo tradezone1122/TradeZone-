@@ -239,7 +239,7 @@ items above, an SRAM compiler, a PDK and a foundry agreement (B7, which needs ap
 
 ## 12. What changes are needed to scale VOID to a multi-unit AI processor?
 
-In priority order. Each is open; none is claimed done.
+In priority order. **Status update:** see `docs/REPORT_ARCHITECTURE_COMPLETION.md` (A1 DONE, A5 DONE; A2, A4, A6, A7 PARTIAL; A3 NOT DONE; A8 BLOCKED). The text below is the original review.
 
 1. **SIMD VPU (8–16 lanes)** and **pipelined fp units**. These fix §7 and part of §6, and are needed for ASIC
    timing anyway.
@@ -260,10 +260,10 @@ In priority order. Each is open; none is claimed done.
 |---|---|---|
 | MoE engine limited to E ≤ 64, k ≤ 8 (Kimi impossible) | high | **fixed** (E ≤ 1024, k ≤ 31), compatible encoding, Kimi-scale test |
 | Top-k is a sequential 2·E·k scan | high (Kimi) | documented, measured (HDL-SIM), open item §12.3 |
-| Scalar VPU runs attention at ~11.5 cycles per n·D | high | documented, open item §12.1–2 |
-| 16-bit VZX-H addresses | high (large models) | documented, open item §12.5 |
-| Sequencer cannot drive QMV / DMA | medium | documented, open item §12.5 |
-| No MXFP4 / FP8 / BF16 in RTL | medium (Kimi) | documented, open item §12.7 |
+| Scalar VPU runs attention at ~11.5 cycles per n·D | high | **fixed (A1)**: SIMD VPU 0.16 cycles per n·D (L16), bit-exact |
+| 16-bit VZX-H addresses | high (large models) | **fixed (A5)**: VZX-H v2, 48-bit external addresses |
+| Sequencer cannot drive QMV / DMA | medium | **fixed (A5)**: `vz_engine2` QMVD / DMAD; full OLMoE layer in HDL-SIM |
+| No MXFP4 / FP8 / BF16 in RTL | medium (Kimi) | **partial (A7)**: decoder exhaustive-verified, not wired into the datapath |
 | Ring NoC does not scale | medium | **mesh added** (H8, formal) |
 | Flop memories, single-cycle fp | ASIC blocker | documented, §11 |
 | Mesh router `% 5` arbiter = 176 k cells | high (area) | **fixed** (5.3 k cells), same behaviour, re-verified |

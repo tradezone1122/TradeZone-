@@ -68,7 +68,7 @@ S2 → S4 → **S6 قبل S5** → S5 → S7 → H2…H9 → H1.7 → المرا
 | H8 | 2-D mesh NoC | كل packet بتوصل مرة واحدة وبالترتيب؛ 6 مواقع router PROVEN؛ 5.3 k cells | HDL-SIM / FORMAL / SYNTH-EST |
 | H9 | formal | mesh ×6، DMA، Q4 lane 64/64، Q8 lane 64/64 PROVEN | FORMAL |
 | H1.7 | أداة إعادة معايرة الـ FPGA preset (fit، قبول عند خطأ ≤ 20%، وبترفض توسم بيانات مش hardware على إنها measured) | 2/2؛ التشغيل الحقيقي BLOCKED (B1) | — |
-| المراجعة | الـ 12 سؤال (`docs/ARCHITECTURE_REVIEW.md`) | 3 عيوب اتصلحت، 8 بنود مفتوحة (A1–A8) | — |
+| المراجعة | الـ 12 سؤال (`docs/ARCHITECTURE_REVIEW.md`) | 3 عيوب اتصلحت، 8 بنود (A1–A8): A1 و A5 خلصوا، A2/A4/A6/A7 جزئي، A3 لسه، A8 BLOCKED — `docs/REPORT_ARCHITECTURE_COMPLETION.md` | HDL-SIM |
 | E2E | نص → tokenizer → voidc → VZX → runtime → نص؛ cluster عبر HTTP | Qwen مقابل PyTorch FP32 top-1 **95.8%**؛ OLMoE Q4-AW مقابل Q8 **93%** (الـ gate ≥ 80% اتحدد قبل التشغيل)؛ HTTP = process واحد | MEASURED-CPU |
 | Benchmark | `tools/vz_bench.py`: 11 metric، أوسمة، comparison guard | Qwen 4 threads **45.7 tok/s** decode، OLMoE Q4-AW **18.3 tok/s**؛ الطاقة و J/token **BLOCKED** (مفيش RAPL في الـ VM)؛ الـ bandwidth NOT_REPORTED؛ أول تشغيل فشل بـ bug في الأداة واتحفظ كدليل (`results/bench/failed_run1`) | MEASURED-CPU / BLOCKED |
 | TSan | إعادة محاولة | `test_cluster` 0 races؛ suites الـ stream والـ prefetch بموديل حقيقي **اتقتلت بسبب الذاكرة تاني** | MEASURED-CPU |
@@ -369,6 +369,35 @@ python3 tests/test_rtl_engine.py
 ```
 
 ده خط الأساس. وبعده تبدأ A1 في `rtl/vz_vpu.sv` و `tools/vz_vpu.py`، حسب gate البند A1 في `docs/FINAL_ROADMAP.md`.
+
+## ملحق: البنود A وطبقة OLMoE في الـ RTL (الجزء الأخير من الجلسة)
+
+| البند | الحالة | الدليل |
+|---|---|---|
+| A1 SIMD VPU | **DONE** — attention بـ 0.16 cycle لكل n·D (L16) بدل 11.9، bit-exact | `results/a1a2/attn_cycles.json` |
+| A2 attention n = 1024 | **PARTIAL** — bit-exact، بس الـ K/V لسه مقيمة في الذاكرة المحلية (مفيش streaming من الخارج) | نفس الملف |
+| A3 top-k متوازي | **NOT DONE** (74,703 cycle عند حجم Kimi) | H5 |
+| A4 DMA | **PARTIAL** — `vz_dma_mo` بأربع bursts معلّقة، PROVEN formally، أسرع 3.9× عند latency 100؛ بس عرضه 32-bit، والـ gate ≥ 32 B/cycle **ماتحققش** | `results/a_items/dma_mo_results.json` |
+| A5 VZX-H v2 + طبقة OLMoE كاملة | **DONE** — طبقة 3، تلات positions، bit-exact مع الـ model، والفرق مع الـ C runtime ≤ 1.6e-7، والـ experts متطابقين | `docs/REPORT_RTL_INTEGRATION.md` |
+| A6 NoC VCs | **PARTIAL** — الاختبارات العشوائية بتثبت عزل الـ classes؛ مفيش formal، ومش متوصّل في `vz_mesh` | `results/a_items/noc_vc_results.json` |
+| A7 MXFP4/FP8/BF16 | **PARTIAL** — decoder اتفحص exhaustively (70,144 code، 0 اختلاف)؛ مش متوصّل في الـ datapath | `results/a_items/fmt_dec_results.json` |
+| A8 ASIC | **BLOCKED (B7)** — مفيش PDK | `docs/REPORT_ASIC_READINESS.md` |
+
+**Bugs حقيقية اتلقت واتصلحت:**
+- `vz_qmv_unit`: الـ burst length بيلف عند 512 beat فاضلة، وده كان بيعمل hang. لقاه تشغيل طبقة OLMoE.
+- `vz_vpu_simd`: `err_clr` تحت stall كان بيسيب `done_err` والـ code صفر. لقاه الـ formal.
+- `vz_dma_mo`: كان بيبدأ burst جديد في نفس الـ cycle اللي جه فيه الـ error. لقاه الـ formal.
+
+**Formal:**
+- engine2 sequencer اتثبت (PROVEN) مهما كان سلوك الوحدات.
+- `vz_dma_mo` و VPU control اتثبتوا (PROVEN).
+- إثباتات H9 اتعادت على الـ RTL الحالي: 6 mesh + DMA، كلهم PROVEN.
+
+**التقارير السبعة:** `docs/REPORT_ARCHITECTURE_COMPLETION.md`، `REPORT_RTL_INTEGRATION.md`، `REPORT_FORMAL_VERIFICATION.md`، `REPORT_KIMI_COMPATIBILITY.md`، `REPORT_FPGA_READINESS.md`، `REPORT_ASIC_READINESS.md`، `REPORT_FINAL_REGRESSION.md`.
+
+**لسه زي ما هو:**
+- Kimi ماشتغلش، لأن مفيش checkpoint على الجهاز (1.56 TB).
+- مفيش FPGA ولا timing.
 
 ---
 
