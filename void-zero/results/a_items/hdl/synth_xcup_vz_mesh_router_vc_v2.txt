@@ -1,0 +1,31 @@
+
+4. Printing statistics.
+
+=== vz_mesh_router_vc ===
+
+   Number of wires:             245528
+   Number of wire bits:         921493
+   Number of public wires:         197
+   Number of public wire bits:    6981
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:             357994
+     BUFG                            1
+     CARRY4                      32343
+     DSP48E2                        50
+     FDCE                          112
+     FDRE                         2560
+     IBUF                          337
+     INV                         46322
+     LUT1                        30674
+     LUT2                        24175
+     LUT3                        35268
+     LUT4                         3934
+     LUT5                        12269
+     LUT6                        56166
+     MUXF7                       72878
+     MUXF8                       29523
+     MUXF9                       11015
+     OBUF                          367
+

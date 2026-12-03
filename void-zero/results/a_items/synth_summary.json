@@ -25,6 +25,14 @@
    "LUTRAM": 0,
    "CARRY8": 0
   },
+  "vz_mesh_router_vc_v2": {
+   "LUT": 162486,
+   "FF": 2672,
+   "DSP": 50,
+   "BRAM36_equiv": 0.0,
+   "LUTRAM": 0,
+   "CARRY8": 0
+  },
   "vz_qmv_unit_l2": {
    "LUT": 58794,
    "FF": 6510,
