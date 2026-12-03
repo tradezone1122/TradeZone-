@@ -1,0 +1,6 @@
+qwen threads=1: FAIL
+qwen threads=2: FAIL
+qwen threads=4: FAIL
+olmoe threads=1: FAIL
+olmoe threads=2: FAIL
+olmoe threads=4: FAIL

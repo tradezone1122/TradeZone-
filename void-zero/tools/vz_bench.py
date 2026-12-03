@@ -45,10 +45,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-MODELS = {  # name: (lang program, entry, vzm, eval tokens)
-    "qwen": ("qwen2", None, "/home/user/models/vzm/qwen2.5-0.5b-q4mix.vzm", "/home/user/models/data/qwen_eval.npy"),
-    "olmoe": ("olmoe", "olmoe", "/home/user/models/vzm/olmoe-1b-7b-q4aw.vzm", "/home/user/models/data/olmoe_en_wiki_eval.npy"),
+MODELS = {  # name: (lang program, entry, vzm, prompt tokens, perplexity tokens)
+    "qwen": ("qwen2", None, "/home/user/models/vzm/qwen2.5-0.5b-q4mix.vzm", "/home/user/models/data/qwen_eval.npy",
+             "/home/user/models/data/qwen_ppl1024.npy"),
+    "olmoe": ("olmoe", "olmoe", "/home/user/models/vzm/olmoe-1b-7b-q4aw.vzm", "/home/user/models/data/olmoe_en_wiki_eval.npy",
+              "/home/user/models/data/olmoe_ppl1024.npy"),
 }
+PPL_WINDOWS = (0, 128)   # two 128-token windows of the perplexity file
 SIM_FILE = os.path.join(ROOT, "results", "s2", "sim_programs_s2.json")
 SIM_NAME = {"qwen": "qwen2", "olmoe": "olmoe"}
 METRICS = ["tokens_per_s", "ttft_s", "inter_token_latency_s", "throughput_tok_s", "memory_bandwidth_GBps",
@@ -73,7 +76,7 @@ def worker(model, prompt_len, gen, runs):
     """runs in a subprocess (thread count fixed by OMP_NUM_THREADS before the library loads)"""
     import vz_lib
     from voidc.voidc import compile_source
-    lang, entry, vzm, data = MODELS[model]
+    lang, entry, vzm, data, ppl_data = MODELS[model]
     vzx = os.path.join(tempfile.mkdtemp(prefix="bench_"), "p.vzx")
     compile_source(open(os.path.join(ROOT, "lang", lang + ".void")).read(), vzx, model_override=vzm,
                    **(dict(entry=entry) if entry else {}))
@@ -85,6 +88,8 @@ def worker(model, prompt_len, gen, runs):
     res = []
     for r in range(runs + 1):                      # run 0 = warm-up, reported separately
         prompt = ids[r * 7:r * 7 + prompt_len]
+        if len(prompt) != prompt_len:
+            raise ValueError(f"prompt {r} has {len(prompt)} tokens, need {prompt_len}")
         e0 = int(open(ec).read()) if ec else None
         t0 = time.perf_counter()
         lg = rt.run(prompt, pos=0)[0]
@@ -103,8 +108,11 @@ def worker(model, prompt_len, gen, runs):
         res.append(dict(ttft_s=ttft, step_s=steps, wall_s=wall, bytes_per_token=b_dec / gen,
                         energy_j=(e1 - e0) / 1e6 if ec else None))
     nll, n = 0.0, 0
-    for s in (0, 128):
-        w = ids[1000 + s:1000 + s + 128]
+    pids = np.load(ppl_data).tolist()
+    for s in PPL_WINDOWS:
+        w = pids[s:s + 128]
+        if len(w) != 128:
+            raise ValueError(f"perplexity window at {s} has {len(w)} tokens (file {ppl_data} too short)")
         nll += _nll(rt.run(w, pos=0, out_all=True)[:-1], np.array(w[1:]))
         n += 127
     rt.close()
@@ -157,7 +165,7 @@ def run(a):
         rec["scaling_efficiency"] = {str(t): v["tokens_per_s"]["median"] / (t * base) for t, v in sorted(ok.items())}
     else:
         rec["scaling_efficiency"] = dict(status="NOT_MEASURED", reason="1-thread run missing")
-    rec["manifest"] = vz_repro.manifest(models=[MODELS[a.model][2]], datasets=[MODELS[a.model][3]])
+    rec["manifest"] = vz_repro.manifest(models=[MODELS[a.model][2]], datasets=list(MODELS[a.model][3:5]))
     # the other backends, recorded with their real status (never filled with numbers)
     sim = {}
     if os.path.exists(SIM_FILE):

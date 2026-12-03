@@ -1,0 +1,106 @@
+{
+ "backend": "cpu",
+ "label": "MEASURED: VOID runtime on this machine's CPU \u2014 not VOID hardware",
+ "model": "olmoe",
+ "vzm": "/home/user/models/vzm/olmoe-1b-7b-q4aw.vzm",
+ "prompt_len": 64,
+ "gen": 32,
+ "runs": 3,
+ "by_threads": {
+  "1": {
+   "status": "FAIL",
+   "stderr": "Traceback (most recent call last):\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 241, in <module>\n    sys.exit(main())\n             ~~~~^^\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 221, in main\n    r = worker(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]))\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 108, in worker\n    nll += _nll(rt.run(w, pos=0, out_all=True)[:-1], np.array(w[1:]))\n                ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/TradeZone-/void-zero/tools/vz_lib.py\", line 452, in run\n    raise RuntimeError(f\"vz_rt_run failed ({rc}): \" + self.L.vz_rt_error(self.ptr).decode())\nRuntimeError: vz_rt_run failed (-1): bad T/pos\n"
+  },
+  "2": {
+   "status": "FAIL",
+   "stderr": "Traceback (most recent call last):\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 241, in <module>\n    sys.exit(main())\n             ~~~~^^\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 221, in main\n    r = worker(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]))\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 108, in worker\n    nll += _nll(rt.run(w, pos=0, out_all=True)[:-1], np.array(w[1:]))\n                ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/TradeZone-/void-zero/tools/vz_lib.py\", line 452, in run\n    raise RuntimeError(f\"vz_rt_run failed ({rc}): \" + self.L.vz_rt_error(self.ptr).decode())\nRuntimeError: vz_rt_run failed (-1): bad T/pos\n"
+  },
+  "4": {
+   "status": "FAIL",
+   "stderr": "Traceback (most recent call last):\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 241, in <module>\n    sys.exit(main())\n             ~~~~^^\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 221, in main\n    r = worker(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]))\n  File \"/home/user/TradeZone-/void-zero/tools/vz_bench.py\", line 108, in worker\n    nll += _nll(rt.run(w, pos=0, out_all=True)[:-1], np.array(w[1:]))\n                ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/TradeZone-/void-zero/tools/vz_lib.py\", line 452, in run\n    raise RuntimeError(f\"vz_rt_run failed ({rc}): \" + self.L.vz_rt_error(self.ptr).decode())\nRuntimeError: vz_rt_run failed (-1): bad T/pos\n"
+  }
+ },
+ "scaling_efficiency": {
+  "status": "NOT_MEASURED",
+  "reason": "1-thread run missing"
+ },
+ "manifest": {
+  "time": "2026-12-03T16:58:08",
+  "machine": {
+   "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+   "logical_cpus": 4,
+   "ram_mb": 16087,
+   "kernel": "6.18.44-fc-v1157",
+   "hypervisor": "KVM",
+   "amx_int8": true,
+   "avx512_vnni": true,
+   "cgroup_memory_limit": "9223372036854771712"
+  },
+  "build": {
+   "cc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+   "cflags": "-O3 -march=native -fopenmp -Wall -Wextra -Wno-unused-parameter",
+   "libvoidzero_sha256": "e1694a11848266af5f98cedab8ded23145bb28c18cbf04b0e4fcd28eb9161739"
+  },
+  "git": {
+   "commit": "c9b6743f534409aa0009c2707d46e5ce15bebe18",
+   "dirty": true
+  },
+  "env": {},
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "files": {
+   "/home/user/models/vzm/olmoe-1b-7b-q4aw.vzm": {
+    "size": 4004646912,
+    "sha256": "a8a84d893c60a62de8db753f384ecc77df7e89a0c2e41f4414cc1d83cfcd2f5c"
+   },
+   "/home/user/models/data/olmoe_en_wiki_eval.npy": {
+    "size": 4224,
+    "sha256": "a618813dadf05e0dc8832c6148357705ea6514e9efd034e190963b233658921f"
+   }
+  },
+  "cache_policy": "system page cache NOT dropped; model weights warm in RAM unless stated",
+  "extra": {}
+ },
+ "other_backends": {
+  "sim": {
+   "cpu4_calibration": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 19.189105218498618,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "cpu4_kernel_curve": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 18.086716001040788,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "fpga_hbm_32t": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 269.6285563821329,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "void_pim_128t": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 1532.0104797863664,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "cpu4_curve_host": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 15.464769098398978,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   },
+   "cpu4_expert_parallel": {
+    "label": "SIMULATED \u2014 not measured hardware",
+    "simulated_tokens_per_s": 23.94446577072969,
+    "note": "trace of the Q4 (not Q4-AW) VZM; see results/s2/sim_programs_s2.json"
+   }
+  },
+  "fpga": {
+   "status": "BLOCKED",
+   "reason": "no FPGA board / vendor tools (B1); the MOCK device is a software model"
+  },
+  "nvidia": {
+   "status": "BLOCKED",
+   "reason": "no NVIDIA GPU (B4): run tools/vz_nvidia_bench.py on a GPU host"
+  }
+ }
+}
