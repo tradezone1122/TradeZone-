@@ -1,0 +1,7 @@
+read_verilog -sv -formal -I.. ../vz_mx_lane.sv fv_mx_lane.sv
+chparam -set EL ELV fv_mx_lane
+prep -top fv_mx_lane
+async2sync
+flatten
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -timeout 1200 -verify

@@ -1,0 +1,9 @@
+read_verilog -sv -formal -I.. -DFORMAL ../vz_mesh_router_vc.sv
+chparam -set FW 12 -set DA 2 -set V 2 -set X 3 -set Y 3 -set MX MXV -set MY MYV vz_mesh_router_vc
+prep -top vz_mesh_router_vc
+async2sync
+memory -nomap
+memory_map
+flatten
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set rst_n 1 -seq 1 -maxsteps 12 -verify

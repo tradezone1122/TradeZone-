@@ -6,6 +6,7 @@ epilogue_ref, bit-exact with rtl/vz_tile.sv EPI = 1 and src/vz_fpga.c). Device w
 like the FPGA backend): codes [M][G][32 B], meta [M][G] (f16 scale | f16 min << 16).
 Every number here is an HDL-SIMULATION reference; nothing is hardware.
 """
+import atexit
 import os
 import re
 import subprocess
@@ -252,12 +253,14 @@ def compile_engine2(AW=18, L=16, DMAX=2048, tool=None):
     tool = tool or ("verilator" if shutil.which("verilator") else "icarus")
     if tool == "verilator":
         tmp = tempfile.mkdtemp(prefix="eng2v_")
+        atexit.register(shutil.rmtree, tmp, True)      # ~160 MB of objects per build; the binary lives per process
         subprocess.run(["verilator", "--binary", "--timing", "-j", "4", "-O3", "-Wno-fatal", "-Wno-lint", "-Wno-style",
                         "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", "tb_engine2", f"-GAW={AW}", f"-GL={L}",
                         f"-GDMAX={DMAX}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
                        [os.path.join(RTL, "tb", "tb_engine2.sv")], check=True, capture_output=True, text=True)
         return os.path.join(tmp, "sim")
     tmp = tempfile.mkdtemp(prefix="eng2c_")
+    atexit.register(shutil.rmtree, tmp, True)
     exe = os.path.join(tmp, "sim.vvp")
     subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe, f"-Ptb_engine2.AW={AW}", f"-Ptb_engine2.L={L}",
                     f"-Ptb_engine2.DMAX={DMAX}"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +

@@ -1,0 +1,49 @@
+{
+ "label": "HDL-SIM (Icarus) rtl/vz_mesh_vc.sv, 2 VCs; cycles only",
+ "results": {
+  "isolation_4x4": {
+   "vc0_flits": 480,
+   "vc0_delivered": 480,
+   "vc0_to_stalled_node": 33,
+   "vc1_to_stalled_node": 38,
+   "vc1_delivered": 174,
+   "cycles": 40051
+  },
+  "2x2_n60_bad0": {
+   "flits": 480,
+   "delivered": 480,
+   "dropped": 0,
+   "cycles": 326
+  },
+  "2x2_n60_bad3": {
+   "flits": 480,
+   "delivered": 477,
+   "dropped": 3,
+   "cycles": 313
+  },
+  "3x3_n40_bad0": {
+   "flits": 720,
+   "delivered": 720,
+   "dropped": 0,
+   "cycles": 237
+  },
+  "3x3_n40_bad3": {
+   "flits": 720,
+   "delivered": 717,
+   "dropped": 3,
+   "cycles": 229
+  },
+  "4x4_n30_bad0": {
+   "flits": 960,
+   "delivered": 960,
+   "dropped": 0,
+   "cycles": 198
+  },
+  "4x4_n30_bad3": {
+   "flits": 960,
+   "delivered": 957,
+   "dropped": 3,
+   "cycles": 202
+  }
+ }
+}

@@ -131,4 +131,49 @@ module vz_mesh_router_vc #(
             dropped <= dropped + 32'($countones(drop));
         end
     end
+`ifdef FORMAL
+    // A6 properties (rtl/formal/fv_mesh_vc.ys), k-induction for arbitrary inputs / ready on every port and VC
+    logic [7:0] f_in, f_out, f_drop, f_occ;
+    initial begin f_in = 0; f_out = 0; f_drop = 0; end
+    always_ff @(posedge clk) begin
+        f_in   <= f_in + 8'($countones(f_acc));
+        f_out  <= f_out + 8'($countones(gv));
+        f_drop <= f_drop + 8'($countones(drop));
+    end
+    logic [4:0] f_acc;
+    always_comb
+        for (int i = 0; i < 5; i++) f_acc[i] = in_valid[i] && 32'(ivc[i]) < V && !full[i*V + 32'(ivc[i])];
+    logic [DA:0] f_n [0:R-1];
+    always_comb begin
+        f_occ = 0;
+        for (int r = 0; r < R; r++) begin
+            f_n[r] = wp[r] - rp[r];
+            assert (32'(f_n[r]) <= D);                                          // no FIFO over- / under-flow
+            f_occ = f_occ + 8'(f_n[r]);
+        end
+        for (int i = 1; i < 5; i++)                                             // neighbours forward in-mesh flits only
+            if (in_valid[i]) assume (32'(in_flit[i*FW + FW - 4 +: 4]) < X && 32'(in_flit[i*FW + FW - 8 +: 4]) < Y);
+        assert (f_in == f_out + f_drop + f_occ);                               // no flit lost or duplicated
+        for (int o = 0; o < 5; o++)
+            if (out_valid[o]) begin
+                assert (!empty[gsel[o]] && !bad[gsel[o]] && want[gsel[o]] == 3'(o));       // XY port only
+                assert (out_ready[o*V + 32'(vc_of(out_flit[o*FW +: FW]))]);                // its VC has space
+                assert (32'(gsel[o]) % V == 32'(vc_of(out_flit[o*FW +: FW])));             // stays in its VC
+            end
+        if (MX == 0)     assert (!out_valid[4]);
+        if (MX == X - 1) assert (!out_valid[2]);
+        if (MY == 0)     assert (!out_valid[1]);
+        if (MY == Y - 1) assert (!out_valid[3]);
+        for (int r = 0; r < R; r++) if (pop[r]) assert (!empty[r]);
+        for (int r = V; r < R; r++)
+            for (int sl = 0; sl < D; sl++)
+                if (32'(DA'(sl - 32'(rp[r][DA-1:0]))) < 32'(f_n[r])) begin
+                    assert (32'(q[r][sl][FW-1 -: 4]) < X && 32'(q[r][sl][FW-5 -: 4]) < Y);  // bad flits only at local
+                    assert (32'(vc_of(q[r][sl])) == r % V);                                 // FIFO r holds VC r % V
+                end
+        for (int r = 0; r < V; r++)
+            for (int sl = 0; sl < D; sl++)
+                if (32'(DA'(sl - 32'(rp[r][DA-1:0]))) < 32'(f_n[r])) assert (32'(vc_of(q[r][sl])) == r % V);
+    end
+`endif
 endmodule

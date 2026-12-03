@@ -13,3 +13,16 @@ run() {   # name script
 run engine2_sequencer fv_engine2.ys
 run dma_mo_axi fv_dma_mo.ys
 run vpu_simd_control fv_vpu_simd.ys
+# A7: MXFP4 lane, compositional over the 64 element positions (one proof per position; all must be PROVEN)
+mxl() {
+    s=$(date +%s); T=$(mktemp -d); ok=0; bad=""
+    for el in $(seq 0 63); do
+        sed "s/ELV/$el/" fv_mx_lane.ys > "$T/l.ys"
+        if timeout 1300 yosys -q -s "$T/l.ys" > "$T/o.log" 2>&1; then ok=$((ok + 1)); else bad="$bad $el"; cat "$T/o.log" >> "$OUT/formal_mx_lane.log"; fi
+    done
+    rm -rf "$T"
+    if [ -z "$bad" ]; then r=PROVEN; else r="FAILED(positions$bad)"; fi
+    echo "mx_lane_64_positions $r ($ok/64) $(( $(date +%s) - s ))s" | tee "$OUT/formal_mx_lane.txt"
+}
+if [ "${1:-}" = "mx" ]; then : > "$OUT/formal_mx_lane.log"; mxl; exit; fi
+: > "$OUT/formal_mx_lane.log"; mxl
