@@ -78,7 +78,7 @@
    "rel_dev_vs_f64": 1.6512544161196415e-07,
    "rel_c_vs_f64": 2.239614662278255e-08,
    "max_abs_dev_vs_c": 7.62939453125e-06,
-   "sim_seconds": 32.0,
+   "sim_seconds": 31.7,
    "model_seconds": 0.5
   },
   {
@@ -150,7 +150,7 @@
    "rel_dev_vs_f64": 1.2659220661587904e-07,
    "rel_c_vs_f64": 9.058494908698032e-08,
    "max_abs_dev_vs_c": 1.4901161193847656e-08,
-   "sim_seconds": 30.2,
+   "sim_seconds": 30.5,
    "model_seconds": 0.6
   },
   {
@@ -222,7 +222,7 @@
    "rel_dev_vs_f64": 7.754146862107734e-08,
    "rel_c_vs_f64": 6.753857234417436e-08,
    "max_abs_dev_vs_c": 1.4901161193847656e-08,
-   "sim_seconds": 31.0,
+   "sim_seconds": 30.4,
    "model_seconds": 0.5
   }
  ]
