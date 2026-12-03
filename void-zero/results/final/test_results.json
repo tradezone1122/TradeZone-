@@ -1,8 +1,8 @@
 {
- "time": "2026-12-02T20:12:04",
+ "time": "2026-12-03T08:44:23",
  "suites": {
   "test_amx": {
-   "seconds": 13.025267124176025,
+   "seconds": 10.709953546524048,
    "tests": [
     [
      "test_amx.TestAMX.test_accuracy_like_reference",
@@ -22,7 +22,7 @@
    ]
   },
   "test_external": {
-   "seconds": 10.023940324783325,
+   "seconds": 18.781750202178955,
    "tests": [
     [
      "test_external.TestExternalStorage.test_changed_file_refused_after_reconnection",
@@ -81,8 +81,133 @@
     ]
    ]
   },
+  "test_fpga_backend": {
+   "seconds": 6.411527395248413,
+   "tests": [
+    [
+     "test_fpga_backend.TestDiscovery.test_mock_is_labelled",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestDiscovery.test_no_real_device_and_refusal",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestOlmoeRegions.test_expert_regions_through_one_device",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestQmv.test_chunked_bit_exact",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestQmv.test_real_olmoe_matrix",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestQmv.test_threads_share_one_device",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestQmv.test_unsupported_shapes_refused",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestRegisterLevel.test_load_submit_wait_readback_bit_exact",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestRegisterLevel.test_tile_error_codes_and_misuse",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestRuntimeBackend.test_all_rows_fall_back_bit_identical",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestRuntimeBackend.test_injected_error_and_hang",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_backend.TestRuntimeBackend.test_model_on_mock_fpga",
+     "PASS",
+     ""
+    ]
+   ]
+  },
+  "test_fpga_flow": {
+   "seconds": 0.07543206214904785,
+   "tests": [
+    [
+     "test_fpga_flow.TestFpgaFlow.test_no_result_claims_in_templates",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_flow.TestFpgaFlow.test_sources_cover_wrapper_hierarchy",
+     "PASS",
+     ""
+    ],
+    [
+     "test_fpga_flow.TestFpgaFlow.test_templates_consistent",
+     "PASS",
+     ""
+    ]
+   ]
+  },
+  "test_mxfp4": {
+   "seconds": 0.38960838317871094,
+   "tests": [
+    [
+     "test_mxfp4.TestMxfp4.test_checkpoint_repack_equals_quantise",
+     "PASS",
+     ""
+    ],
+    [
+     "test_mxfp4.TestMxfp4.test_dequant_bit_exact_all_codes_and_scales",
+     "PASS",
+     ""
+    ],
+    [
+     "test_mxfp4.TestMxfp4.test_kernel_vs_reference_and_batch_invariance",
+     "PASS",
+     ""
+    ],
+    [
+     "test_mxfp4.TestMxfp4.test_quantiser_exact_ties_saturation",
+     "PASS",
+     ""
+    ],
+    [
+     "test_mxfp4.TestMxfp4.test_quantiser_matches_scalar_reference",
+     "PASS",
+     ""
+    ],
+    [
+     "test_mxfp4.TestMxfp4Model.test_loader_refuses_mxfp4_head",
+     "PASS",
+     ""
+    ],
+    [
+     "test_mxfp4.TestMxfp4Model.test_model_runs_and_matches_dequantised_f32",
+     "PASS",
+     ""
+    ]
+   ]
+  },
   "test_ndp": {
-   "seconds": 81.742103099823,
+   "seconds": 43.0763475894928,
    "tests": [
     [
      "test_ndp.TestExpertParallel.test_bit_identical_ram_and_stream",
@@ -117,7 +242,7 @@
    ]
   },
   "test_nvidia_harness": {
-   "seconds": 35.86270260810852,
+   "seconds": 128.7299885749817,
    "tests": [
     [
      "test_nvidia_harness.TestHarnessPreflight.test_broken_driver",
@@ -147,7 +272,7 @@
    ]
   },
   "test_quant_awq": {
-   "seconds": 0.2554030418395996,
+   "seconds": 0.4969320297241211,
    "tests": [
     [
      "test_quant_awq.TestAwq.test_engine_kernel_reads_awq_blob",
@@ -177,10 +302,20 @@
    ]
   },
   "test_rtl": {
-   "seconds": 89.73379921913147,
+   "seconds": 191.56667041778564,
    "tests": [
     [
+     "test_rtl.TestRTL.test_axi_wrapper",
+     "PASS",
+     ""
+    ],
+    [
      "test_rtl.TestRTL.test_cluster_noc_bit_exact",
+     "PASS",
+     ""
+    ],
+    [
+     "test_rtl.TestRTL.test_cluster_noc_epilogue_bit_exact",
      "PASS",
      ""
     ],
@@ -210,6 +345,16 @@
      ""
     ],
     [
+     "test_rtl.TestRTL.test_real_weights_tile_epilogue_pipelined",
+     "PASS",
+     ""
+    ],
+    [
+     "test_rtl.TestRTL.test_tile_epilogue_pipelined_stall_reset",
+     "PASS",
+     ""
+    ],
+    [
      "test_rtl.TestRTL.test_tile_epilogue_random_bit_exact",
      "PASS",
      ""
@@ -227,7 +372,7 @@
    ]
   },
   "test_security": {
-   "seconds": 18.35525369644165,
+   "seconds": 18.827234983444214,
    "tests": [
     [
      "test_security.TestSecurity.test_bad_instruction_operands_rejected",
@@ -246,6 +391,11 @@
     ],
     [
      "test_security.TestSecurity.test_huge_header_counts_rejected",
+     "PASS",
+     ""
+    ],
+    [
+     "test_security.TestSecurity.test_libfuzzer_findings_rejected",
      "PASS",
      ""
     ],
@@ -277,10 +427,20 @@
    ]
   },
   "test_serve": {
-   "seconds": 1.754000186920166,
+   "seconds": 3.6715402603149414,
    "tests": [
     [
      "test_serve.TestServe.test_admission",
+     "PASS",
+     ""
+    ],
+    [
+     "test_serve.TestServe.test_batched_equals_alone",
+     "PASS",
+     ""
+    ],
+    [
+     "test_serve.TestServe.test_forward_batch_logits_bit_identical",
      "PASS",
      ""
     ],
@@ -307,7 +467,7 @@
    ]
   },
   "test_storage_safety": {
-   "seconds": 2.6881330013275146,
+   "seconds": 2.404448986053467,
    "tests": [
     [
      "test_storage_safety.TestFreeSpacePolicy.test_default_margin_applied_without_option",
@@ -416,8 +576,28 @@
     ]
    ]
   },
+  "test_threads_tiny": {
+   "seconds": 1.3117482662200928,
+   "tests": [
+    [
+     "test_threads_tiny.TestThreadsTiny.test_fpga_mock_concurrent_callers",
+     "PASS",
+     ""
+    ],
+    [
+     "test_threads_tiny.TestThreadsTiny.test_prefetch_workers",
+     "PASS",
+     ""
+    ],
+    [
+     "test_threads_tiny.TestThreadsTiny.test_stream_io_workers",
+     "PASS",
+     ""
+    ]
+   ]
+  },
   "test_void_dense": {
-   "seconds": 72.74307155609131,
+   "seconds": 238.54322123527527,
    "tests": [
     [
      "test_void_dense.TestVoidDense.test_compile_reports_and_mixed_dtypes",
@@ -452,7 +632,7 @@
    ]
   },
   "test_void_isa": {
-   "seconds": 7.94883394241333,
+   "seconds": 2.542760133743286,
    "tests": [
     [
      "test_void_isa.TestVoidISA.test_disasm_roundtrip",
@@ -492,7 +672,7 @@
    ]
   },
   "test_void_kv": {
-   "seconds": 23.918957710266113,
+   "seconds": 15.777770042419434,
    "tests": [
     [
      "test_void_kv.TestVoidKV.test_allocates_only_written_positions",
@@ -522,7 +702,7 @@
    ]
   },
   "test_void_model": {
-   "seconds": 61.356481075286865,
+   "seconds": 41.82205009460449,
    "tests": [
     [
      "test_void_model.TestVoidModel.test_failure_recovery",
@@ -552,7 +732,7 @@
    ]
   },
   "test_void_moe": {
-   "seconds": 32.06371212005615,
+   "seconds": 14.955435752868652,
    "tests": [
     [
      "test_void_moe.TestVoidMoE.test_cpu_expert_parallel_bit_exact",
@@ -587,7 +767,7 @@
    ]
   },
   "test_void_parallel": {
-   "seconds": 66.79522848129272,
+   "seconds": 54.08607721328735,
    "tests": [
     [
      "test_void_parallel.TestDeterministicParallel.test_thread_counts_and_thresholds",
@@ -597,7 +777,7 @@
    ]
   },
   "test_void_prefetch": {
-   "seconds": 51.24048638343811,
+   "seconds": 37.947603702545166,
    "tests": [
     [
      "test_void_prefetch.TestVoidPrefetch.test_bit_identical_and_same_predictions_as_engine",
@@ -627,7 +807,7 @@
    ]
   },
   "test_void_sim": {
-   "seconds": 9.190477848052979,
+   "seconds": 6.740807771682739,
    "tests": [
     [
      "test_void_sim.TestKernelCurve.test_curve_matches_measurements",
@@ -667,7 +847,7 @@
    ]
   },
   "test_void_stream": {
-   "seconds": 62.38750457763672,
+   "seconds": 50.033578395843506,
    "tests": [
     [
      "test_void_stream.TestVoidStream.test_bit_exact_under_several_plans",
@@ -717,7 +897,7 @@
    ]
   },
   "test_void_tiny": {
-   "seconds": 0.6059503555297852,
+   "seconds": 0.4623227119445801,
    "tests": [
     [
      "test_void_tiny.TestVoidTiny.test_all_fixtures",
@@ -727,7 +907,7 @@
    ]
   },
   "test_voidc": {
-   "seconds": 5.1212546825408936,
+   "seconds": 2.4654879570007324,
    "tests": [
     [
      "test_voidc.TestCompiler.test_bank_region_must_be_executable_by_bank",
@@ -777,7 +957,7 @@
    ]
   },
   "test_vz": {
-   "seconds": 12.64051079750061,
+   "seconds": 65.55383157730103,
    "tests": [
     [
      "test_vz.TestAdaptiveMonitor.test_resize_does_not_flush",
@@ -989,9 +1169,9 @@
    "docs/10C"
   ],
   [
-   "FPGA backend (VZ_BK_FPGA) executing VQMV/VDSP",
-   "no FPGA board; vendor specs UNVERIFIED",
-   "docs/PHASE12"
+   "FPGA backend (VZ_BK_FPGA) on a REAL board (test_fpga_backend against hardware, measured cycles/row, H1.7)",
+   "no FPGA board / driver; only the MOCK software model runs here",
+   "docs/H1_BOARD_REQUIREMENTS.md"
   ],
   [
    "NVIDIA GPU benchmark (llama.cpp CUDA)",

@@ -27,7 +27,9 @@ VOID hardware (none exists).** Component-level detail: docs/FEATURE_STATUS.md an
 | J | Energy | **BLOCKED** | no energy counters in this VM; no power model for the RTL | — | measurement on real hardware; RTL power estimation | hardware / vendor power tools |
 
 ## Tests
-Full regression (`tools/run_tests.py`, 21 suites): **158 PASS, 6 FAIL, 0 SKIPPED**; 7 hardware / external acceptance
+Latest full regression (master directive, 25 suites): **207 PASS, 0 FAIL, 0 SKIPPED** (docs/FINAL_TEST_RESULTS.md). Earlier record kept below.
+
+Phase-17 regression (`tools/run_tests.py`, 21 suites): **158 PASS, 6 FAIL, 0 SKIPPED**; 7 hardware / external acceptance
 tests BLOCKED (docs/TEST_RESULTS.md). The 6 FAIL are all `test_storage_safety`, all caused by the storage tools'
 free-space safety margin (12.6 GiB required, 5.9 GiB free after the phase-17 model files); the tools and tests are
 unchanged since phase 16 (18/18 PASS). They stay FAIL until disk space is freed (owner decision).

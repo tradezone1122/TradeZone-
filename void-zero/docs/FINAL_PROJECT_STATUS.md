@@ -47,7 +47,7 @@ Full matrix with evidence and tests: **docs/FINAL_FEATURE_MATRIX.md** (`docs/fin
 | Tests and documentation | `tools/run_tests.py` (21 suites), docs/ (this set + phase reports) | COMPLETE |
 
 ## 3. Verified functionality (actual runs, final audit) — docs/FINAL_TEST_RESULTS.md
-* Regression (`tools/run_tests.py`, 21 suites): **175 PASS, 0 FAIL, 0 SKIPPED**; 7 hardware / external acceptance tests BLOCKED.
+* Regression (`tools/run_tests.py`, 25 suites, after the master-directive work): **207 PASS, 0 FAIL, 0 SKIPPED**; 7 hardware / external acceptance tests BLOCKED.
 * Compiler, runtime, model execution (3 models, bit-exact VZX vs engine), memory management, streaming, quantisation, parallel execution, simulator, RTL (lint + 5 testbenches), security: covered by the suites above.
 * Extra runs: fp32 unit, tile epilogue on real weights, scheduler, ASan, reproducible build, instruction time share — table in docs/FINAL_TEST_RESULTS.md §3.
 
