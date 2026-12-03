@@ -27,7 +27,7 @@ Supersedes docs/ROADMAP.md (kept for history). Every step has a measurable gate 
 | # | Step | Needs | Gate |
 |---|---|---|---|
 | 2 (H2/H3/H5) | Q8 lane, vector unit (NORM / MAP / softmax), router; whole `VDSP` of one expert in HDL simulation | here | outputs vs engine within documented float tolerance — **PARTIAL PASS**: Q8 + FP32 lanes, VPU (16 ops), MoE routing / combine bit-exact vs model and accurate vs f64 (docs/H2_H9_RTL.md). ROPE and the whole VDSP of one expert in one RTL run: **not done** (sequencer cannot drive QMV tiles) |
-| 3 (H4/H6) | Attention unit + KV banks; VZX sequencer (control core) | here | a full OLMoE layer in HDL simulation, bit-exact vs a reference model — **PARTIAL**: attention head + VZX-H sequencer bit-exact; real VZX programs (NORM / MAP / SROUTE) translated and run vs the C runtime. A full OLMoE layer: **not done** (needs A5 below) |
+| 3 (H4/H6) | Attention unit + KV banks; VZX sequencer (control core) | here | a full OLMoE layer in HDL simulation, bit-exact vs a reference model — **PARTIAL**: attention head + VZX-H sequencer bit-exact; real VZX programs (NORM / MAP / SROUTE) translated and run vs the C runtime. A full OLMoE layer: **DONE in HDL-SIM** (A5, layer 3, 3 positions, rel ≤ 1.6e-7 vs C runtime) |
 | 4 (H7/H8/H9) | External memory controller + DMA engine, resident weights, mesh NoC | here (RTL) + B1 (run) | bytes/token and tokens/s on the board — **RTL PASS** (AXI DMA, mesh, formal proofs); memory controller = vendor IP (B1/B7); board numbers BLOCKED (B1) |
 | 5 | Whole model on the FPGA prototype | B1 | tokens/s, ppl identical to the CPU path |
 | 6 | Energy per token | B5 | J/token measured |
@@ -45,6 +45,8 @@ Supersedes docs/ROADMAP.md (kept for history). Every step has a measurable gate 
 | A6 | Mesh with 2 virtual channels | request/response traffic deadlock-free (formal + random tests) |
 | A7 | MXFP4 / FP8 decode front-end to the int8 MAC, BF16 activations | bit-exact vs `VZ_DT_MXFP4` CPU kernel |
 | A8 | ASIC preparation: SRAM macros, DFT, UPF, CDC | needs PDK / memory compiler (B7) |
+
+Status (docs/REPORT_ARCHITECTURE_COMPLETION.md): A1 DONE · A2 PARTIAL (K/V still resident) · A3 NOT DONE · A4 PARTIAL (outstanding bursts done + proven; 32-bit DMA, < 32 B/cycle) · A5 DONE · A6 PARTIAL (no formal, not wired) · A7 PARTIAL (decoder exhaustive, not wired) · A8 BLOCKED (B7).
 
 ## Software (here, no hardware)
 | # | Step | Gate |

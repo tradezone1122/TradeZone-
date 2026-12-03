@@ -58,7 +58,7 @@ S2 → S4 → **S6 قبل S5** → S5 → S7 → H2…H9 → H1.7 → المرا
 | S4 | VZX v2: `LATT` (linear attention / gated delta rule)، `MLA` (latent KV)، `SATT` (DSA sparse)، `SROUTE` (sigmoid routing) + shared experts | 17/17 ضد صيغ float64 مستقلة؛ برامج v0/v1 من غير تغيير | MEASURED-CPU |
 | S6 | multi-device runtime: كل device عبارة عن process على CPU، TCP، placement، recovery بإعادة تشغيل الـ KV، HTTP، monitoring | 7/7؛ Qwen الحقيقي على 3 processes **bit-identical**؛ قتل process وعمل recovery بيدّي نفس الـ tokens | MEASURED-CPU |
 | S5 | Kimi K3.1 Pro adapter على مستوى الـ metadata | 9/9؛ **الموديل ماتشغّلش** | — |
-| S7 | Q4 بـ error-feedback (GPTQ-style)، بنفس الـ format ونفس الـ kernel | ⟨S7_SHORT⟩ | MEASURED-CPU |
+| S7 | Q4 بـ error-feedback (GPTQ-style)، بنفس الـ format ونفس الـ kernel | فجوة الـ held-out = **29.5%** من فجوة Q4 (الـ gate ≤ 50%) → **PASS**؛ كل ملف لوحده ≤ 50% (long_eval 48%)؛ Q4-AW (المرحلة 17) 27.9% أحسن شوية؛ نفس الحجم 4,004,646,912 byte | MEASURED-CPU |
 | H2 | Q8 lane، FP32 lane | Q8 مطابق تمامًا (منها 100 group حقيقية من OLMoE) + FORMAL لكل element؛ FP32 bit-exact على صفوف router حقيقية | HDL-SIM / FORMAL |
 | H3 | VPU بـ microcode (16 عملية fp32) | bit-exact؛ exp 0.74 / rsqrt 1.29 / recip 1.23 ulp | HDL-SIM |
 | H4 | attention engine | bit-exact؛ rel 1.7e-7 مقابل f64 | HDL-SIM |
@@ -66,11 +66,11 @@ S2 → S4 → **S6 قبل S5** → S5 → S7 → H2…H9 → H1.7 → المرا
 | H6 | VZX-H sequencer + مترجم VZX → VZX-H | برامج VZX حقيقية مقابل الـ C runtime: rel 1.1e-7، والـ ids متطابقة | HDL-SIM |
 | H7 | AXI4 DMA | 0 مخالفات protocol؛ خصائص AXI PROVEN مع أي slave | HDL-SIM / FORMAL |
 | H8 | 2-D mesh NoC | كل packet بتوصل مرة واحدة وبالترتيب؛ 6 مواقع router PROVEN؛ 5.3 k cells | HDL-SIM / FORMAL / SYNTH-EST |
-| H9 | formal | mesh ×6، DMA، Q4 lane 64/64، Q8 lane ⟨Q8_FORMAL⟩ | FORMAL |
+| H9 | formal | mesh ×6، DMA، Q4 lane 64/64، Q8 lane 64/64 PROVEN | FORMAL |
 | H1.7 | أداة إعادة معايرة الـ FPGA preset (fit، قبول عند خطأ ≤ 20%، وبترفض توسم بيانات مش hardware على إنها measured) | 2/2؛ التشغيل الحقيقي BLOCKED (B1) | — |
 | المراجعة | الـ 12 سؤال (`docs/ARCHITECTURE_REVIEW.md`) | 3 عيوب اتصلحت، 8 بنود مفتوحة (A1–A8) | — |
 | E2E | نص → tokenizer → voidc → VZX → runtime → نص؛ cluster عبر HTTP | Qwen مقابل PyTorch FP32 top-1 **95.8%**؛ OLMoE Q4-AW مقابل Q8 **93%** (الـ gate ≥ 80% اتحدد قبل التشغيل)؛ HTTP = process واحد | MEASURED-CPU |
-| Benchmark | `tools/vz_bench.py`: 11 metric، أوسمة، comparison guard | ⟨BENCH_SHORT⟩ | MEASURED-CPU / BLOCKED |
+| Benchmark | `tools/vz_bench.py`: 11 metric، أوسمة، comparison guard | Qwen 4 threads **45.7 tok/s** decode، OLMoE Q4-AW **18.3 tok/s**؛ الطاقة و J/token **BLOCKED** (مفيش RAPL في الـ VM)؛ الـ bandwidth NOT_REPORTED؛ أول تشغيل فشل بـ bug في الأداة واتحفظ كدليل (`results/bench/failed_run1`) | MEASURED-CPU / BLOCKED |
 | TSan | إعادة محاولة | `test_cluster` 0 races؛ suites الـ stream والـ prefetch بموديل حقيقي **اتقتلت بسبب الذاكرة تاني** | MEASURED-CPU |
 
 ## 3. كل الاختبارات ونتائجها
@@ -145,7 +145,7 @@ S2 → S4 → **S6 قبل S5** → S5 → S7 → H2…H9 → H1.7 → المرا
 | S4 | PASS |
 | S5 | PARTIAL (metadata)، والتشغيل BLOCKED (B3، B6) |
 | S6 | PASS (CPU processes) |
-| S7 | ⟨S7_STATUS⟩ |
+| S7 | PASS (gap ratio 29.5%، `results/s7/gptq_eval.json`) |
 | S8 | fuzzing PASS؛ TSan PARTIAL |
 | H1.1–H1.3 | PASS |
 | H1.4 | وثيقة متطلبات (B2) |
@@ -280,13 +280,22 @@ S2 → S4 → **S6 قبل S5** → S5 → S7 → H2…H9 → H1.7 → المرا
 ## 12. قياسات الأداء: الحقيقية والمحاكاة، كل واحدة لوحدها
 
 **MEASURED-CPU (الـ VOID runtime على الـ CPU. ده مش VOID hardware):**
-⟨BENCH_TABLE⟩
+| الموديل | threads | decode tok/s (median، min–max، 3 runs) | TTFT s | ITL ms | RSS GB | PPL |
+|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B Q4mix | 1 | 16.16 (15.28–16.72) | 1.452 | 61.9 | 1.02 | 21.68 |
+| Qwen2.5-0.5B Q4mix | 2 | 26.72 (23.45–33.08) | 0.481 | 37.4 | 1.02 | 21.68 |
+| Qwen2.5-0.5B Q4mix | 4 | 45.69 (41.71–52.74) | 0.267 | 21.9 | 1.02 | 21.68 |
+| OLMoE-1B-7B Q4-AW | 1 | 7.55 (7.43–9.89) | 2.992 | 132.4 | 4.19 | 15.73 |
+| OLMoE-1B-7B Q4-AW | 2 | 14.80 (13.84–15.56) | 1.537 | 67.6 | 4.19 | 15.73 |
+| OLMoE-1B-7B Q4-AW | 4 | 18.31 (17.54–20.35) | 0.981 | 54.6 | 4.19 | 15.73 |
+
+prompt 64 token، 32 token توليد؛ `results/bench/{qwen,olmoe}.json`. الطاقة و J/token: **BLOCKED** (مفيش energy counter). مفيش مقارنة مع NVIDIA: مفيش GPU هنا.
 
 **SIMULATED (simulator، `results/s2/sim_programs_s2.json`):**
 
 | الـ preset | decode Qwen | decode OLMoE |
 |---|---|---|
-| `fpga_hbm_32t` | ⟨SIM_QWEN⟩ tok/s | ⟨SIM_OLMOE⟩ tok/s |
+| `fpga_hbm_32t` | 995.4 tok/s | 269.6 tok/s |
 
 ده تقدير لمعمارية مش موجودة، **مش قياس**.
 

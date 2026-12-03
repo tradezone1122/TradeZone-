@@ -3,8 +3,8 @@
 
 === $paramod$16c8b0078e5f3b4ed3260c5ca0282c65ab22ddbe\vz_tile ===
 
-   Number of wires:               1338
-   Number of wire bits:           6497
+   Number of wires:               1339
+   Number of wire bits:           6500
    Number of public wires:          78
    Number of public wire bits:    2503
    Number of memories:               0
@@ -33,8 +33,8 @@
 
 === vz_epi_lane ===
 
-   Number of wires:               2122
-   Number of wire bits:          12789
+   Number of wires:               2119
+   Number of wire bits:          12786
    Number of public wires:         112
    Number of public wire bits:    2455
    Number of memories:               0
@@ -59,7 +59,7 @@
 === vz_qmv_lane ===
 
    Number of wires:              10223
-   Number of wire bits:          26406
+   Number of wire bits:          26405
    Number of public wires:          44
    Number of public wire bits:    1200
    Number of memories:               0
@@ -81,31 +81,31 @@
 
 === vz_qmv_unit ===
 
-   Number of wires:              56554
-   Number of wire bits:         219006
+   Number of wires:              56857
+   Number of wire bits:         219375
    Number of public wires:         278
    Number of public wire bits:    6524
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:              85745
+   Number of cells:              85942
      $paramod$16c8b0078e5f3b4ed3260c5ca0282c65ab22ddbe\vz_tile      1
      BUFG                            1
-     CARRY4                       6749
+     CARRY4                       6751
      DSP48E2                        20
      FDCE                         1918
      FDRE                         2560
      IBUF                          328
-     INV                          9642
-     LUT1                        10309
-     LUT2                         5236
-     LUT3                         7831
-     LUT4                         1136
-     LUT5                         1525
-     LUT6                        10117
-     MUXF7                       16837
-     MUXF8                        7977
-     MUXF9                        3312
+     INV                          9644
+     LUT1                        10434
+     LUT2                         5279
+     LUT3                         7966
+     LUT4                         1076
+     LUT5                         1508
+     LUT6                        10315
+     MUXF7                       16760
+     MUXF8                        7926
+     MUXF9                        3209
      OBUF                          246
 
 === design hierarchy ===
@@ -115,31 +115,31 @@
        vz_epi_lane                   2
        vz_qmv_lane                   2
 
-   Number of wires:              82582
-   Number of wire bits:         303893
+   Number of wires:              82880
+   Number of wire bits:         304257
    Number of public wires:         668
    Number of public wire bits:   16337
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:             123160
+   Number of cells:             123357
      BUFG                            1
-     CARRY4                       8685
+     CARRY4                       8687
      DSP48E2                        33
      FDCE                         2836
      FDRE                         3638
      FDSE                           36
      IBUF                          328
-     INV                         11789
-     LUT1                        16853
-     LUT2                         8690
-     LUT3                        11428
-     LUT4                         2760
-     LUT5                         4481
-     LUT6                        14158
-     MUXF7                       22335
-     MUXF8                       10598
-     MUXF9                        4211
+     INV                         11791
+     LUT1                        16978
+     LUT2                         8733
+     LUT3                        11563
+     LUT4                         2700
+     LUT5                         4464
+     LUT6                        14356
+     MUXF7                       22258
+     MUXF8                       10547
+     MUXF9                        4108
      OBUF                          246
      RAM32M16                       42
      RAMB18E2                        4

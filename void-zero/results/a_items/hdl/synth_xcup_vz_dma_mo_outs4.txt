@@ -3,28 +3,27 @@
 
 === vz_dma_mo ===
 
-   Number of wires:                635
-   Number of wire bits:           2689
+   Number of wires:                629
+   Number of wire bits:           2681
    Number of public wires:          62
    Number of public wire bits:     617
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:               1622
+   Number of cells:               1615
      BUFG                            1
      CARRY4                         66
      FDCE                          296
      FDRE                           64
      IBUF                          142
      INV                           331
-     LUT1                            3
      LUT2                          209
      LUT3                          121
-     LUT4                           23
-     LUT5                           20
-     LUT6                           75
-     MUXF7                          13
-     MUXF8                           6
-     MUXF9                           2
+     LUT4                           22
+     LUT5                           19
+     LUT6                           77
+     MUXF7                          11
+     MUXF8                           5
+     MUXF9                           1
      OBUF                          250
 

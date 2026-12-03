@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A5: one complete OLMoE-1B-7B decoder layer (layer 3, real q4aw weights, all 64 experts in external memory) executed by
-the VZX-H v2 engine (rtl/vz_engine2.sv) in HDL simulation (Icarus Verilog), position by position (decode), with the KV
+the VZX-H v2 engine (rtl/vz_engine2.sv) in HDL simulation (Verilator; Icarus is ~150x slower for this size), position by position (decode), with the KV
 cache of the layer kept in the engine's data memory between positions.
 
 Input of position t = the C runtime's residual stream after layers 0..2 (VOID LANG entry olmoe_h3, C engine).
@@ -304,7 +304,7 @@ def main(T=3):
         say(json.dumps(row))
         rows.append(row)
         mem = out.copy()
-    res = dict(label="HDL-SIM (Icarus Verilog, rtl/vz_engine2.sv); cycles only, no clock frequency, not hardware",
+    res = dict(label="HDL-SIM (Verilator 5.020, rtl/vz_engine2.sv); cycles only, no clock frequency, not hardware",
                model=os.path.basename(VZM), layer=LAYER, tokens=[int(v) for v in tokens], ext_image_bytes=len(extb),
                positions=rows)
     with open(os.path.join(OUTD, "olmoe_layer.json"), "w") as f:

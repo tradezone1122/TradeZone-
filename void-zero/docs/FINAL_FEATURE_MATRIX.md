@@ -44,7 +44,7 @@ Counts: COMPLETE 48 · PARTIAL 19 · NOT IMPLEMENTED 4 · BLOCKED 7 · FAILED 0
 | External SSD support (detect, index, fingerprint, disconnect handling) | **COMPLETE** | docs/10C | test_external | — |
 | Storage benchmark safety (never touches user files) | **COMPLETE** | free-space margin now explicit in tests; default policy max(1 GiB, 5 %) unchanged and tested | test_storage_safety | — |
 | 5 TB physical external SSD acceptance run | **BLOCKED** | procedure ready (docs/10C) | — | the physical SSD |
-| DMA instruction (VDMA) / hardware DMA engine | **PARTIAL** | AXI4 DMA in RTL (H7, formal); no VDMA ISA op yet (roadmap A5) | test_rtl_engine | VZX-H DMA op |
+| DMA instruction (VDMA) / hardware DMA engine | **PARTIAL** | AXI4 DMA in RTL (H7, formal); VZX-H v2 DMAD op (A5); multi-outstanding `vz_dma_mo` proven, not wired | test_rtl_engine | VZX-H DMA op |
 | Distributed memory across devices / nodes | **PARTIAL** | S6: layer ranges and their KV on separate device processes | test_cluster | expert-level distribution |
 | Latent (MLA) KV cache and recurrent linear-attention state (S4) | **COMPLETE** | docs/S4_ADVANCED_OPS.md | test_ops2 | — |
 
@@ -85,7 +85,7 @@ Counts: COMPLETE 48 · PARTIAL 19 · NOT IMPLEMENTED 4 · BLOCKED 7 · FAILED 0
 | Q8 lane and FP32 lane (H2) | **COMPLETE** | Q8 exact incl. 100 real OLMoE groups (formal per element); FP32 bit-exact on real router rows | test_rtl_engine | FP32 lane synthesis FAILED (Yosys out of memory) |
 | Vector unit VPU (16 microcoded fp32 ops) (H3) | **COMPLETE** | bit-exact; exp 0.74 / rsqrt 1.29 / recip 1.23 ulp | test_rtl_engine | scalar (A1); RoPE not yet |
 | Attention engine (H4) and MoE routing / combine engine (H5) | **COMPLETE** | bit-exact; Kimi geometry 896/16 routing | test_rtl_engine | performance: A2, A3 |
-| VZX-H sequencer + VZX → VZX-H translation (H6) | **PARTIAL** | programs bit-exact; real VZX programs vs C runtime rel 1.1e-7 | test_rtl_engine | no QMV / DMA ops, 16-bit addresses (A5) |
+| VZX-H sequencer + VZX → VZX-H translation (H6) | **PARTIAL** | v2 (`vz_engine2`): QMV / DMA ops, 48-bit external addresses; full OLMoE layer rel ≤ 1.6e-7 vs C runtime | test_rtl_engine, test_rtl_a5 | whole model not run; no board |
 | 2-D mesh NoC (H8) | **COMPLETE** | 2×2..4×4 traffic exactly-once and in order; 6 router positions PROVEN; 5.3 k cells | test_rtl_engine | virtual channels (A6) |
 | Formal verification (H9) | **PARTIAL** | mesh ×6, DMA AXI, Q4 / Q8 lanes per element PROVEN (results/h9/) | rtl/formal/run_formal.sh | VPU / engine not formal |
 | Synthesis resource estimates (Yosys, no timing) | **COMPLETE** | results/phase17/hdl/synth_*.txt, results/final/hdl/ | — | vendor-tool utilisation and timing (BLOCKED) |

@@ -1,0 +1,26 @@
+Warning: Replacing memory \DP with list of registers. See ../vz_engine2.sv:233
+Warning: Replacing memory \bd1 with list of registers. See ../vz_vpu_simd.sv:108
+Warning: Replacing memory \bd0 with list of registers. See ../vz_vpu_simd.sv:107
+Warning: Replacing memory \T with list of registers. See ../vz_vpu_simd.sv:395
+Warning: Replacing memory \BUF with list of registers. See ../vz_vpu_simd.sv:369
+Warning: Replacing memory \R with list of registers. See ../vz_vpu_simd.sv:288
+Warning: Replacing memory \ACC with list of registers. See ../vz_vpu_simd.sv:287
+Warning: Replacing memory \m2 with list of registers. See ../vz_vpu_simd.sv:287
+Warning: Replacing memory \P with list of registers. See ../vz_vpu_simd.sv:287
+Warning: Replacing memory \act with list of registers. See ../vz_vpu_simd.sv:287
+Warning: Replacing memory \tj with list of registers. See ../vz_vpu_simd.sv:285
+Warning: Replacing memory \tv with list of registers. See ../vz_vpu_simd.sv:285
+Warning: Replacing memory \p1_wd with list of registers. See ../vz_vpu_simd.sv:240
+Warning: Replacing memory \TT with list of registers. See ../vz_vpu_simd.sv:224
+Warning: Replacing memory \AS with list of registers. See ../vz_vpu_simd.sv:221
+Warning: Replacing memory \AB with list of registers. See ../vz_vpu_simd.sv:221, ../vz_vpu_simd.sv:220
+Warning: Replacing memory \PP with list of registers. See ../vz_vpu_simd.sv:219
+Warning: Replacing memory \TRS with list of registers. See ../vz_vpu_simd.sv:185
+Warning: Replacing memory \Y with list of registers. See ../vz_vpu_simd.sv:178
+Warning: Replacing memory \rotB with list of registers. See ../vz_vpu_simd.sv:115
+Warning: Replacing memory \rotA with list of registers. See ../vz_vpu_simd.sv:114
+Warning: Replacing memory \P with list of registers. See ../vz_attn2.sv:66
+Warning: Replacing memory \sel with list of registers. See ../vz_moe.sv:129
+Warning: Replacing memory \QB with list of registers. See ../vz_qmv_unit.sv:200
+Warning: Replacing memory \XB with list of registers. See ../vz_qmv_unit.sv:188
+Warning: Replacing memory \P with list of registers. See ../vz_qmv_unit.sv:153
