@@ -216,11 +216,12 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048):
 
 
 SEQ2_SRCS = ["vz_vpu_simd.sv", "vz_attn.sv", "vz_attn2.sv", "vz_moe.sv", "vz_tile.sv", "vz_epi_lane.sv", "vz_epi_pipe.sv",
-             "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_qmv_unit.sv", "vz_dma.sv", "vz_engine2.sv",
+             "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_qmv_unit.sv", "vz_dma_mo.sv", "vz_engine2.sv",
              "tb/axi_mem_file.sv"]
 
 
-def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=None, ndump=None, hwe_at=-1, exe=None, maxcyc=200000000):
+def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=None, ndump=None, hwe_at=-1, exe=None, maxcyc=200000000,
+                   lat=0):
     """Returns (memory after (ndump words), status dict, DMA writes {byte address: word}, stdout).
     exe: a compiled simulator from compile_engine2 (re-used between runs)."""
     tmp = tempfile.mkdtemp(prefix="eng2_")
@@ -233,7 +234,8 @@ def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=Non
     cmd = ["vvp", "-n", exe] if exe.endswith(".vvp") else [exe]
     p = subprocess.run(cmd + [f"+MEM={tmp}/mem.hex", f"+PROG={tmp}/prog.hex", f"+NPROG={len(prog)}",
                         f"+OUT={tmp}/out.hex", f"+WOUT={tmp}/w.txt", f"+EXT={ext_path}", f"+GAP={gap}",
-                        f"+NLOAD={nload}", f"+NDUMP={ndump}", f"+HWE_AT={hwe_at}", f"+MAXCYC={maxcyc}"],
+                        f"+NLOAD={nload}", f"+NDUMP={ndump}", f"+HWE_AT={hwe_at}", f"+MAXCYC={maxcyc}",
+                        f"+LAT={lat}"],
                        capture_output=True, text=True, timeout=6 * 3600)
     line = next((ln for ln in p.stdout.splitlines() if ln.startswith("RESULT")), None)
     if line is None:

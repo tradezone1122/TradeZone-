@@ -162,6 +162,26 @@ class TestEngine2(unittest.TestCase):
         out, st, wr, so = A.run_tb_engine2(mem, prog, self.ext, AW=self.AW, L=self.L, DMAX=self.DMAX, exe=self.exe, **kw)
         return ref, m, out, st, wr, so
 
+    def test_dma_multi_outstanding_in_engine(self):
+        """A4: the engine's DMAD uses rtl/vz_dma_mo.sv (4 read bursts outstanding). 2,048 words from external memory
+        with a 100-cycle memory latency (testbench model, +LAT): memory == model, and the cycles beat the bound of a
+        one-burst-at-a-time DMA (bursts x (latency + 16 beats)). HDL-SIM; the latency is a model, not a measurement."""
+        N = 1 << self.AW
+        res = {}
+        for lat in (0, 100):
+            mem = np.zeros(N, np.uint32)
+            mem[100:104] = [0, 0, 4096, 2048]                 # image start: codes / meta bytes as data
+            P = [A.h2_ins("DMAD", a=100), A.h2_ins("END")]
+            ref, m, out, st, _, _ = self.run_both(mem, P, lat=lat)
+            self.assertEqual(st["err"], 0)
+            self.assertTrue(np.array_equal(out, ref))
+            res[lat] = st["cycles"]
+        bursts = 2048 // 16
+        one_outstanding_bound = bursts * (100 + 16)
+        self.assertLess(res[100], one_outstanding_bound // 2)
+        REC["engine2_dmad_latency"] = dict(words=2048, cycles_lat0=res[0], cycles_lat100=res[100],
+                                           one_outstanding_lower_bound_lat100=one_outstanding_bound)
+
     def test_full_program(self):
         rng = np.random.default_rng(12)
         N = 1 << self.AW

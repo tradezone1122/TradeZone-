@@ -10,7 +10,8 @@
 //   7 QMVD  a = descriptor (rtl/vz_qmv_unit.sv: Q4G64 weights streamed from AXI, exact activation quantisation,
 //           optional expert index -> data-dependent weight address)
 //   8 DMAD  a = descriptor: 0 dir (0 ext -> local, 1 local -> ext)  1 ext byte address  2 local word address  3 words
-//           (the local range must not cross a 64 K-word boundary: rtl/vz_dma.sv has a 16-bit local window)
+//           (the local range must not cross a 64 K-word boundary: the DMA has a 16-bit local window). DMA unit: rtl/vz_dma_mo.sv
+//           (up to 4 read bursts outstanding, A4; same ports and error semantics as rtl/vz_dma.sv)
 //   9 VPUD  a = descriptor: 0 op 1 len 2 a 3 b 4 d 5 s 6 rows 7 stride   (any SIMD command, 32-bit addresses, MV / VM)
 // WIDE ADDRESSES: descriptors carry 32-bit word / byte addresses, so programs are not limited to 64 K words.
 // Errors (err_code; the program halts, nothing is dropped silently): VPU codes 1..8 and 12, 9 illegal instruction,
@@ -161,7 +162,7 @@ module vz_engine2 #(
     logic [31:0] d_ext;
     logic [15:0] d_loc, d_len, d_moved, dl_wa, dl_ra;
     logic [31:0] dl_wd, d_nb, d_hi;
-    vz_dma #(.MAXB(16), .LAW(16)) dma(.clk(clk), .rst_n(rst_n), .start(d_start), .dir(d_dir), .ext(d_ext), .loc(d_loc),
+    vz_dma_mo #(.OUTS(4), .MAXB(16), .LAW(16)) dma(.clk(clk), .rst_n(rst_n), .start(d_start), .dir(d_dir), .ext(d_ext), .loc(d_loc),
         .len(d_len), .busy(d_busy), .done(d_done), .err(d_e), .moved(d_moved), .n_bursts(d_nb), .l_we(dl_we),
         .l_wa(dl_wa), .l_wd(dl_wd), .l_ra(dl_ra), .l_rd(v_rd), .m_araddr(d_araddr), .m_arlen(d_arlen),
         .m_arsize(d_arsize), .m_arburst(d_arburst), .m_arvalid(d_arvalid), .m_arready(d_arready), .m_rdata(d_rdata),
