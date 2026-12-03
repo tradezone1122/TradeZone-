@@ -1,0 +1,30 @@
+
+4. Printing statistics.
+
+=== vz_fp32_lane ===
+
+   Number of wires:               2028
+   Number of wire bits:           8657
+   Number of public wires:          54
+   Number of public wire bits:    1046
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               3456
+     BUFG                            1
+     CARRY4                        150
+     DSP48E2                         4
+     FDCE                          132
+     IBUF                          134
+     INV                           197
+     LUT1                          258
+     LUT2                          587
+     LUT3                          407
+     LUT4                          230
+     LUT5                          181
+     LUT6                          413
+     MUXF7                         463
+     MUXF8                         190
+     MUXF9                          76
+     OBUF                           33
+

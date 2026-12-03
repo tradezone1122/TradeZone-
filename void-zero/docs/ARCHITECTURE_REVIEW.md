@@ -220,9 +220,10 @@ addresses. The 128-bit form stays decodable as "v1".
 * **Area surprise found and fixed:** the mesh router's round-robin used `(rr + k) % 5` on 32 bits, which
   synthesised 25 dividers (176,300 cells). Rewritten as a 4-bit add/subtract with the same behaviour: **5,301
   cells, 33× smaller**, tests and formal re-run (all 6 router positions PROVEN again).
-* **FP32 lane synthesis:** the original loop-based adder tree ran Yosys out of memory (12.8 GB). It was rewritten
-  as an explicit generate tree with one shared accumulate adder (functionally identical, tests PASS). The result is
-  in `results/h2_h9/hdl/synth_xcup_vz_fp32_lane.txt`, or FAILED if still out of memory (see `docs/H2_H9_RTL.md`).
+* **FP32 lane synthesis:** Yosys runs out of memory on the NE = 4 lane. That was 12.8 GB for the original loop-based
+  adder tree, and the generate-tree rewrite (functionally identical, tests PASS) still fails under 6 GB and 9 GB caps.
+  NE = 1 and NE = 2 synthesise (1,790 and 3,456 cells). The NE = 4 result is recorded as FAILED (tool memory); the
+  ≈ 6.8 k-cell figure is an extrapolation only.
 * **Timing:** fp32 add and multiply are single-cycle combinational (`rtl/vz_fp32.svh`). At ASIC clocks of 1 GHz or
   more they need 3–4 pipeline stages, and the VPU microcode scheduler must handle the latency.
 * **Asynchronous reset everywhere:** acceptable, but needs a reset-synchroniser strategy.

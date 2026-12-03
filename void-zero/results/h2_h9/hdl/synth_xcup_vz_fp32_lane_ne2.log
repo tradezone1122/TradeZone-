@@ -1,0 +1,2 @@
+Warning: Replacing memory \tr with list of registers. See vz_fp32_lane.sv:44
+Warning: Replacing memory \p with list of registers. See vz_fp32_lane.sv:30

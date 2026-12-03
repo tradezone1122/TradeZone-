@@ -17,7 +17,7 @@ Three separate things are reported separately and never mixed:
 | `rtl/vz_tile_node.sv` | 104 | network interface (WR_BANK, WR_ACT, CMD, RDBK, DONE, RESULT; drops unknown packets) | yes | through the cluster | clean |
 | `rtl/vz_cluster.sv` | 40 | 4 tiles + host port on the ring | estimate only (sum of blocks: ~139 k LUT, 480 BRAM36); flat synthesis needs > 15 GB | real OLMoE expert 12 w_up / w_down, random | clean |
 | `rtl/vz_q8_lane.sv` (H2) | 52 | Q8 lane: 64 × (u8 code × int8), bit-plane | yes (27.5 k cells) | 300 groups exact incl. 100 real OLMoE Q8; **formal** per element | clean |
-| `rtl/vz_fp32_lane.sv` (H2) | 74 | fp32 dot lane (router, small matrices) | synthesis **FAILED (out of memory)** in Yosys on this 15 GB VM | bit-exact vs model, real OLMoE router rows | clean |
+| `rtl/vz_fp32_lane.sv` (H2) | 74 | fp32 dot lane (router, small matrices) | NE 4: synthesis **FAILED (Yosys out of memory, up to 12.8 GB)**; NE 1 / 2: 1.8 k / 3.5 k cells | bit-exact vs model, real OLMoE router rows | clean |
 | `rtl/vz_vpu.sv` + `vz_vpu_ucode.svh` (H3) | 213 + 302 | microcoded scalar fp32 vector unit, 16 ops | yes (6.6 k cells, 3 BRAM36, 2 DSP at AW 10) | all ops + errors bit-exact; ≤ 1.3 ulp | clean |
 | `rtl/vz_attn.sv` (H4) | 81 | attention head engine (drives the VPU) | inside `vz_engine` | bit-exact; rel 1.7e-7 vs f64 | clean |
 | `rtl/vz_moe.sv` (H5) | 182 | MoE routing (softmax / sigmoid + bias, top-k E ≤ 1024, k ≤ 31) + combine | inside `vz_engine` | bit-exact; Kimi geometry 896/16 | clean |

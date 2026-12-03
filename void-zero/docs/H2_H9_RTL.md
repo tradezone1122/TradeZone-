@@ -90,7 +90,8 @@ A monolithic 64-element equivalence proof of the Q4 lane timed out after 26 minu
 | `vz_mesh_router` (FW 64, DA 2) | **5,301** (was 176,300 before the arbiter fix) | 103 | 77 FDCE + 1,280 FDRE | 708 | — |
 | `vz_vpu` (AW 10) | 6,567 | 194 | 706 FDCE | 800 | 3 RAMB36E2, 2 DSP48E2 |
 | `vz_engine` (AW 10, IAW 6) | 6,320 | 194 | 706 FDCE | 831 | 3 RAMB36E2, 2 DSP48E2 |
-| `vz_fp32_lane` (NE 4) | see `synth_xcup_vz_fp32_lane.txt` (the first attempt was **FAILED: out of memory** at 12.8 GB; re-run after the generate-tree rewrite) | | | | |
+| `vz_fp32_lane` NE 1 / NE 2 | 1,790 / 3,456 | 75 / 150 | — | 185 / 413 | 2 / 4 DSP48E2 |
+| `vz_fp32_lane` NE 4 (the tested configuration) | **FAILED: Yosys out of memory** at 12.8 GB (original), and with 6 GB and 9 GB caps (generate-tree version). A linear extrapolation from NE 1 / 2 gives ≈ 6.8 k cells: **EXTRAPOLATION, not a synthesis result** | | | | |
 
 For comparison (phase 17): the Q4 lane is 14,109 cells and the ring NoC 30,553.
 

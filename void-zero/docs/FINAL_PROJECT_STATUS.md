@@ -11,12 +11,15 @@ percentage is given.
   VOID LANG → compiler → VOID ISA / VZX → runtime → kernels — with no GPU, bit-exact against the engine and validated
   against PyTorch; memory streaming, expert cache, prefetch, KV, quantisation (4-bit within +1.3…3.6% of Q8) and now
   multi-request KV sessions all work and are tested.
-* **Hardware: the dominant operation exists as verified RTL; nothing exists as hardware.** The 4-bit matrix-vector
+* **Hardware: every functional unit of a decode step now exists as verified RTL; nothing exists as hardware.** The 4-bit matrix-vector
   product, which is ~95% of decode time and ≥ 99.9% of weight bytes on these models (measured,
   `results/final/op_share.json`), is implemented in SystemVerilog — lanes, conflict-free banks, a tile with error
   handling, a ring NoC, a 4-tile cluster and (new) the fp32 epilogue — and is **bit-exact on real OLMoE weights in HDL
-  simulation**. Vector, attention and routing units, an instruction sequencer, a memory controller, timing closure and
-  any FPGA or silicon implementation are missing.
+  simulation**. Since H2–H9 there are also Q8 / FP32 lanes, a microcoded vector unit, attention and MoE engines, a
+  VZX-H sequencer, an AXI DMA and a 2-D mesh, with formal proofs for the mesh router, the DMA and the lanes. The
+  architecture review (docs/ARCHITECTURE_REVIEW.md) found that these units are **functionally correct but not yet
+  scalable** (scalar VPU, sequential top-k, 16-bit VZX-H addresses, 32-bit DMA): roadmap A1–A8. A memory controller,
+  timing closure and any FPGA or silicon implementation are missing.
 * **Therefore GPU independence on VOID hardware is BLOCKED, not demonstrated.** The next milestone that changes this
   is H1: the tile computing a real model matrix on an FPGA board with measured throughput (docs/FINAL_ROADMAP.md) —
   it needs a board and vendor tools (docs/FINAL_BLOCKERS.md B1). Full reasoning: docs/FINAL_GPU_INDEPENDENCE_REPORT.md.
@@ -57,11 +60,11 @@ Full matrix with evidence and tests: **docs/FINAL_FEATURE_MATRIX.md** (`docs/fin
 | Concurrent inference | **PARTIAL** | many independent sequences on one loaded model (KV sessions, ≤ 63 concurrent, memory-accounted); time-sliced or batched (S1), results bit-identical to running alone; single process, single machine |
 | Request scheduling | **PARTIAL** | round-robin scheduler, queue beyond `max_active`, admission control on context length (`tools/vz_serve.py`); no priorities / deadlines / preemption |
 | Batched multi-request decoding | **COMPLETE (S1, CPU)** | `vz_llm_forward_batch`; bit-identical logits; 8×32 tokens: 87–91 vs 40 tok/s (Qwen), 31 vs 17 (OLMo), 26 vs 19 (OLMoE) on this host (results/s1/) |
-| Multi-device execution / model distribution | NOT IMPLEMENTED (across devices) / PARTIAL (experts over the banks of one emulated device) | expert/layer placement over devices, transport, synchronisation |
-| Load balancing | NOT IMPLEMENTED | request routing across replicas; expert load balancing across devices |
-| Distributed memory | NOT IMPLEMENTED across devices | — |
+| Multi-device execution / model distribution | **PARTIAL (S6)** | layer ranges on separate device processes (CPU, TCP), bit-identical to one process (real Qwen, 3 processes); failure → restart + KV replay; devices are CPU processes, not VOID hardware |
+| Load balancing | PARTIAL | placement balanced by per-layer weight bytes; no runtime rebalancing / replicas |
+| Distributed memory | PARTIAL | each device holds its layers' weights and KV |
 | Fault tolerance | PARTIAL | device failure → CPU fallback, read retries, checksums, storage disconnect handling; no multi-node failover |
-| Multi-user AI service | NOT IMPLEMENTED | network API, authentication, isolation, quotas, monitoring |
+| Multi-user AI service | PARTIAL | HTTP JSON API with input bounds, health and metrics (S6); one request at a time; no authentication / quotas |
 **No claim is made about serving many users (let alone millions): nothing beyond a single process on one machine has
 been demonstrated.**
 
@@ -80,6 +83,26 @@ H1.1 pipelined epilogue, H1.2 epilogue through the NoC, H1.3 AXI board wrapper, 
 templates, H1.6 `VZ_BK_FPGA` against a MOCK device (software model, NOT hardware), S1 batched decoding. Details and
 measurements: docs/EXECUTION_LOG.md (last section), docs/HARDWARE_DESIGN.md §6a. H1.7 (real-board acceptance) is
 BLOCKED (B1).
+
+## 5b. Master directive (complete development): S2, S4–S7, H2–H9
+See docs/EXECUTION_LOG.md (last section), docs/S2_*, S4_*, S5_*, S6_*, S7_*, docs/H2_H9_RTL.md,
+docs/ARCHITECTURE_REVIEW.md, and `VOID_ZERO_COMPLETE_DEVELOPMENT_REPORT.md`.
+
+## 7. Acceptance levels (master directive §16) — reported separately, never combined into one percentage
+| Level | Status | Executed tests / evidence | Missing | Blocker |
+|---|---|---|---|---|
+| 1 Software correctness | **PASS (here)** | full regression (docs/FINAL_TEST_RESULTS.md), fuzzing 10⁶/loader, ASan/UBSan, TSan PARTIAL | TSan on the real-model streaming suites (killed by memory) | RAM |
+| 2 Model execution on CPU | **PASS** | Qwen2.5-0.5B, OLMo-1B, OLMoE-1B-7B vs PyTorch; end-to-end text tests (95.8 % / 93 % top-1) | Kimi K3.1 Pro | B3, B6 |
+| 3 Compiler / runtime integration | **PASS** | VOID LANG → voidc → VZX v0–v2 → runtime, bit-exact vs engine; multi-process runtime + HTTP | VOID LANG syntax for v2 ops; Kimi program | — |
+| 4 Complete VOID RTL architecture | **PARTIAL** | all decode units exist as RTL (tile, lanes, VPU, attention, MoE, sequencer, DMA, mesh) | QMV / DMA control in the sequencer, SIMD VPU, parallel top-k, MXFP4, wide DMA (A1–A7) | — |
+| 5 RTL simulation + formal | **PARTIAL** | 20 RTL tests bit-exact (test_rtl 9, test_rtl_engine 11); formal mesh ×6, DMA, lanes | formal for VPU / engine; full-layer simulation | — |
+| 6 FPGA synthesis, P&R, timing | **PARTIAL / BLOCKED** | Yosys estimates only (FP32 lane: out of memory) | vendor synthesis, P&R, timing closure | B1, B2 |
+| 7 Real FPGA execution | **BLOCKED** | MOCK backend + recalibration workflow ready | everything on a board | B1 |
+| 8 Real VOID ASIC silicon | **NOT STARTED / BLOCKED** | ASIC prerequisites listed (review §11) | PDK, SRAM, DFT, tape-out | B7 |
+| 9 Real AI model on VOID hardware | **BLOCKED** | — | needs level 7 | B1 |
+| 10 Energy and performance characterisation | **PARTIAL** | CPU performance MEASURED (tools/vz_bench.py), simulator SIMULATED | energy (no counter), hardware performance | B5, B1 |
+| 11 Reproducible NVIDIA comparison | **BLOCKED** | harness + preflight ready; comparison guard | a GPU measurement | B4 |
+| 12 Competitive / superior performance | **NOT DEMONSTRATED** | no claim made | levels 7, 9, 10, 11 | B1, B4, B5 |
 
 ## 6. Deliverables
 Final documents: FINAL_PROJECT_STATUS, FINAL_FEATURE_MATRIX, FINAL_TEST_RESULTS, FINAL_HARDWARE_READINESS,
