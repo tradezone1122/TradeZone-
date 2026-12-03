@@ -33,6 +33,14 @@
    "LUTRAM": 0,
    "CARRY8": 0
   },
+  "vz_mx_lane": {
+   "LUT": 9962,
+   "FF": 478,
+   "DSP": 0,
+   "BRAM36_equiv": 0.0,
+   "LUTRAM": 0,
+   "CARRY8": 0
+  },
   "vz_qmv_unit_l2": {
    "LUT": 58794,
    "FF": 6510,

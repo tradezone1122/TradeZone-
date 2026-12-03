@@ -1,0 +1,3 @@
+Warning: Replacing memory \plane with list of registers. See vz_mx_lane.sv:61
+Warning: Replacing memory \part with list of registers. See vz_mx_lane.sv:43
+Warning: Replacing memory \v with list of registers. See vz_mx_lane.sv:35

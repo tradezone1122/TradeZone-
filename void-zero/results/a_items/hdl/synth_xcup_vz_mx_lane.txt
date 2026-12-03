@@ -1,0 +1,29 @@
+
+3. Printing statistics.
+
+=== vz_mx_lane ===
+
+   Number of wires:              12643
+   Number of wire bits:          39306
+   Number of public wires:         186
+   Number of public wire bits:    1958
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              16948
+     BUFG                            1
+     CARRY4                       1010
+     FDCE                          478
+     IBUF                          772
+     INV                           478
+     LUT1                         3520
+     LUT2                         1510
+     LUT3                         1408
+     LUT4                          890
+     LUT5                          770
+     LUT6                         1864
+     MUXF7                        2582
+     MUXF8                        1068
+     MUXF9                         532
+     OBUF                           65
+

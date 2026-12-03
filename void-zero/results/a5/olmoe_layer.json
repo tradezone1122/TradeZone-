@@ -20,10 +20,10 @@
     "dma_err": 0,
     "pc": 133,
     "exec": 134,
-    "cycles": 2607336,
+    "cycles": 2589994,
     "vpu_cycles": 54655,
     "qmv_cycles": 2403248,
-    "dma_cycles": 147456,
+    "dma_cycles": 131080,
     "att_cycles": 2656,
     "qmv_beats": 1179648,
     "max_outstanding": 4,
@@ -78,7 +78,7 @@
    "rel_dev_vs_f64": 1.6512544161196415e-07,
    "rel_c_vs_f64": 2.239614662278255e-08,
    "max_abs_dev_vs_c": 7.62939453125e-06,
-   "sim_seconds": 31.7,
+   "sim_seconds": 32.0,
    "model_seconds": 0.5
   },
   {
@@ -92,7 +92,7 @@
     "dma_err": 0,
     "pc": 129,
     "exec": 130,
-    "cycles": 2460092,
+    "cycles": 2459126,
     "vpu_cycles": 54927,
     "qmv_cycles": 2403248,
     "dma_cycles": 0,
@@ -150,7 +150,7 @@
    "rel_dev_vs_f64": 1.2659220661587904e-07,
    "rel_c_vs_f64": 9.058494908698032e-08,
    "max_abs_dev_vs_c": 1.4901161193847656e-08,
-   "sim_seconds": 30.5,
+   "sim_seconds": 30.3,
    "model_seconds": 0.6
   },
   {
@@ -164,7 +164,7 @@
     "dma_err": 0,
     "pc": 129,
     "exec": 130,
-    "cycles": 2460364,
+    "cycles": 2459398,
     "vpu_cycles": 55199,
     "qmv_cycles": 2403248,
     "dma_cycles": 0,
@@ -222,8 +222,8 @@
    "rel_dev_vs_f64": 7.754146862107734e-08,
    "rel_c_vs_f64": 6.753857234417436e-08,
    "max_abs_dev_vs_c": 1.4901161193847656e-08,
-   "sim_seconds": 30.4,
-   "model_seconds": 0.5
+   "sim_seconds": 31.2,
+   "model_seconds": 0.6
   }
  ]
 }

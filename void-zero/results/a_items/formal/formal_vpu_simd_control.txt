@@ -1,1 +1,1 @@
-vpu_simd_control PROVEN 19s
+vpu_simd_control PROVEN 18s

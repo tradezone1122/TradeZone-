@@ -1,1 +1,1 @@
-dma_mo_axi PROVEN 16s
+dma_mo_axi PROVEN 13s
