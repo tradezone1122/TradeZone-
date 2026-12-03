@@ -32,5 +32,26 @@
   "devices": 2,
   "tokens_equal_single_process": true,
   "text": " Paris. It is the seat of the French government and the"
- }
+ },
+ "olmoe_q4aw_vs_q8_engine": [
+  {
+   "prompt": "The capital of France is",
+   "void_text": " Paris.\n\nThe capital of the United States is Washington, D.C.\n\nThe capital of the United",
+   "top1_agreement": 1.0,
+   "first_disagreement": 24
+  },
+  {
+   "prompt": "def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n",
+   "void_text": "    if n == 0:\n        return 0\n    if n == 1:\n        return 1\n    return",
+   "top1_agreement": 0.9583333333333334,
+   "first_disagreement": 3
+  },
+  {
+   "prompt": "Photosynthesis is the process by which",
+   "void_text": " plants, algae, and certain bacteria use the energy from sunlight to produce glucose, a simple sugar. The process is the",
+   "top1_agreement": 0.8333333333333334,
+   "first_disagreement": 5
+  }
+ ],
+ "olmoe_mean_agreement": 0.9305555555555557
 }

@@ -1,1 +1,6 @@
-test_olmoe_full_stack_vs_q8_engine (__main__.TestE2EOlmoe.test_olmoe_full_stack_vs_q8_engine) ... 
+test_olmoe_full_stack_vs_q8_engine (__main__.TestE2EOlmoe.test_olmoe_full_stack_vs_q8_engine) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 968.747s
+
+OK
