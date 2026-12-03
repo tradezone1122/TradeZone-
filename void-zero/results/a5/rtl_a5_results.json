@@ -1,6 +1,76 @@
 {
  "label": "HDL-SIM (Icarus Verilog); cycles, no clock frequency",
  "results": {
+  "qmv_unit_errors": [
+   1,
+   1,
+   2,
+   3
+  ],
+  "qmv_unit_long_stream_regression": {
+   "bit_exact": true,
+   "runs": [
+    {
+     "err": 0,
+     "cycles": 8800,
+     "beats": 2304,
+     "max_outstanding": 4,
+     "tile_cycles": 132
+    }
+   ]
+  },
+  "qmv_unit_gap0": {
+   "bit_exact": true,
+   "runs": [
+    {
+     "err": 0,
+     "cycles": 1298,
+     "beats": 324,
+     "max_outstanding": 4,
+     "tile_cycles": 32
+    },
+    {
+     "err": 0,
+     "cycles": 755,
+     "beats": 648,
+     "max_outstanding": 4,
+     "tile_cycles": 60
+    },
+    {
+     "err": 0,
+     "cycles": 1266,
+     "beats": 972,
+     "max_outstanding": 4,
+     "tile_cycles": 84
+    }
+   ]
+  },
+  "qmv_unit_gap35": {
+   "bit_exact": true,
+   "runs": [
+    {
+     "err": 0,
+     "cycles": 1467,
+     "beats": 324,
+     "max_outstanding": 4,
+     "tile_cycles": 32
+    },
+    {
+     "err": 0,
+     "cycles": 926,
+     "beats": 648,
+     "max_outstanding": 4,
+     "tile_cycles": 60
+    },
+    {
+     "err": 0,
+     "cycles": 1423,
+     "beats": 972,
+     "max_outstanding": 4,
+     "tile_cycles": 84
+    }
+   ]
+  },
   "engine2_errors": {
    "illegal op 10": {
     "err": 9,
@@ -83,76 +153,6 @@
    },
    "model_vpu_cycles": 950,
    "qmv_bytes": 11520
-  },
-  "qmv_unit_errors": [
-   1,
-   1,
-   2,
-   3
-  ],
-  "qmv_unit_long_stream_regression": {
-   "bit_exact": true,
-   "runs": [
-    {
-     "err": 0,
-     "cycles": 8800,
-     "beats": 2304,
-     "max_outstanding": 4,
-     "tile_cycles": 132
-    }
-   ]
-  },
-  "qmv_unit_gap0": {
-   "bit_exact": true,
-   "runs": [
-    {
-     "err": 0,
-     "cycles": 1298,
-     "beats": 324,
-     "max_outstanding": 4,
-     "tile_cycles": 32
-    },
-    {
-     "err": 0,
-     "cycles": 755,
-     "beats": 648,
-     "max_outstanding": 4,
-     "tile_cycles": 60
-    },
-    {
-     "err": 0,
-     "cycles": 1266,
-     "beats": 972,
-     "max_outstanding": 4,
-     "tile_cycles": 84
-    }
-   ]
-  },
-  "qmv_unit_gap35": {
-   "bit_exact": true,
-   "runs": [
-    {
-     "err": 0,
-     "cycles": 1467,
-     "beats": 324,
-     "max_outstanding": 4,
-     "tile_cycles": 32
-    },
-    {
-     "err": 0,
-     "cycles": 926,
-     "beats": 648,
-     "max_outstanding": 4,
-     "tile_cycles": 60
-    },
-    {
-     "err": 0,
-     "cycles": 1423,
-     "beats": 972,
-     "max_outstanding": 4,
-     "tile_cycles": 84
-    }
-   ]
   }
  }
 }
