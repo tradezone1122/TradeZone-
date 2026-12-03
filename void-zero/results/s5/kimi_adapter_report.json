@@ -1,0 +1,235 @@
+{
+ "label": "metadata-level adapter report: the model was NOT converted or run",
+ "layers": {
+  "total": 93,
+  "kda": 69,
+  "mla": 24,
+  "dsa": 24,
+  "dense_ffn": 1,
+  "moe": 92,
+  "mla_layers_0based": [
+   3,
+   7,
+   11,
+   15,
+   19,
+   23,
+   27,
+   31,
+   35,
+   39,
+   43,
+   47,
+   51,
+   55,
+   59,
+   63,
+   67,
+   71,
+   75,
+   79,
+   83,
+   87,
+   91,
+   92
+  ]
+ },
+ "experts": {
+  "routed": 896,
+  "per_token": 16,
+  "shared": 2,
+  "router": "sigmoid",
+  "renormalise": true,
+  "latent_width": 3584,
+  "expert_ff": 3072
+ },
+ "plan_entries": 249876,
+ "memory": {
+  "categories": {
+   "embedding + head": {
+    "params": 2348810240,
+    "bytes_checkpoint": 4697620480
+   },
+   "other (BF16 in the checkpoint)": {
+    "params": 54573363968,
+    "bytes_checkpoint": 109168972800
+   },
+   "routed experts (MXFP4)": {
+    "params": 2722740830208,
+    "bytes_checkpoint": 1446456066048
+   }
+  },
+  "total_params": 2779663004416,
+  "total_checkpoint_bytes": 1560322659328,
+  "routed_expert_params_read_per_token": 48620371968,
+  "routed_expert_bytes_read_per_token_mxfp4": 25829572608,
+  "kda_state_bytes_f32": 434110464,
+  "kda_conv_state_bytes_f32": 30523392,
+  "cache_bytes_per_token_f32": 67584,
+  "cache_and_state_bytes_f32": {
+   "4096": 741457920,
+   "131072": 9323003904,
+   "1048576": 71331594240
+  }
+ },
+ "program_plan": {
+  "kda_layer": [
+   [
+    "NORM rms (input_layernorm)",
+    "AVAILABLE"
+   ],
+   [
+    "QMV q/k/v projections",
+    "AVAILABLE"
+   ],
+   [
+    "short causal depthwise conv k=4 + SiLU on q/k/v (rolling state)",
+    "MISSING"
+   ],
+   [
+    "KDA gate: g = -exp(A_log) * softplus(f_b(f_a(x)) + dt_bias), per key channel",
+    "MISSING"
+   ],
+   [
+    "beta = sigmoid(b_proj x)",
+    "MISSING (MAP sigmoid)"
+   ],
+   [
+    "q/k L2 norm per head",
+    "MISSING"
+   ],
+   [
+    "LATT mode 1 (gated delta rule, per-channel decay)",
+    "AVAILABLE"
+   ],
+   [
+    "o_norm (RMS per head) * sigmoid(g_proj x) output gate",
+    "MISSING"
+   ],
+   [
+    "QMV o_proj",
+    "AVAILABLE"
+   ],
+   [
+    "attention-residual mixing (attn_res_proj / attn_res_norm, block size 12)",
+    "MISSING (semantics unreviewed)"
+   ]
+  ],
+  "mla_dsa_layer": [
+   [
+    "NORM rms",
+    "AVAILABLE"
+   ],
+   [
+    "QMV q_a, NORM q_a_norm, QMV q_b",
+    "AVAILABLE"
+   ],
+   [
+    "QMV kv_a_proj_with_mqa -> c_kv (512) | k_rope (64)",
+    "AVAILABLE"
+   ],
+   [
+    "NORM kv_a_norm",
+    "AVAILABLE"
+   ],
+   [
+    "ROPE on q_rope / k_rope (YaRN-scaled? not reviewed)",
+    "AVAILABLE (plain RoPE)"
+   ],
+   [
+    "split kv_b_proj into W_UK / W_UV (import time)",
+    "AVAILABLE (importer step)"
+   ],
+   [
+    "MLA (absorbed, latent KV cache)",
+    "AVAILABLE"
+   ],
+   [
+    "DSA indexer: QMV wq_b / wk / weights_proj, layernorm k",
+    "AVAILABLE (QMV, NORM layer needs affine+bias: MISSING)"
+   ],
+   [
+    "SATT (indexer top-2048 + sparse attention) over the LATENT cache",
+    "MISSING (SATT attends over KVW K/V, not the MLA latent cache)"
+   ],
+   [
+    "output gate sigmoid(g_proj x)",
+    "MISSING"
+   ],
+   [
+    "QMV o_proj",
+    "AVAILABLE"
+   ]
+  ],
+  "moe_ffn": [
+   [
+    "NORM rms (post_attention_layernorm)",
+    "AVAILABLE"
+   ],
+   [
+    "QMV router (F32) + SROUTE sigmoid + bias, top-16, renorm, scale",
+    "AVAILABLE"
+   ],
+   [
+    "QMV routed_expert_down_proj 7168 -> 3584, NORM routed_expert_norm",
+    "AVAILABLE"
+   ],
+   [
+    "DSP over 896 experts, MXFP4 QMV (w1, w3, w2) in 3584 space",
+    "AVAILABLE"
+   ],
+   [
+    "situ activation inside the experts (instead of SiLU)",
+    "MISSING (definition in Moonshot's modelling code, not available)"
+   ],
+   [
+    "QMV routed_expert_up_proj 3584 -> 7168",
+    "AVAILABLE"
+   ],
+   [
+    "shared experts: dense gate/up/down (6144) + MAP add",
+    "AVAILABLE (with SiLU; situ MISSING)"
+   ]
+  ],
+  "dense_ffn_layer0": [
+   [
+    "QMV gate/up/down 33792",
+    "AVAILABLE"
+   ],
+   [
+    "situ activation",
+    "MISSING"
+   ]
+  ]
+ },
+ "index_check": {
+  "planned": 497172,
+  "in_index": 497172,
+  "missing": [],
+  "n_missing": 0,
+  "extra": [],
+  "n_extra": 0
+ },
+ "header_checks": {
+  "model-00001-of-000096.header.json": {
+   "checked": 23,
+   "mismatches": [],
+   "n_mismatches": 0
+  },
+  "model-00002-of-000096.header.json": {
+   "checked": 5404,
+   "mismatches": [],
+   "n_mismatches": 0
+  },
+  "model-00004-of-000096.header.json": {
+   "checked": 5403,
+   "mismatches": [],
+   "n_mismatches": 0
+  },
+  "model-00094-of-000096.header.json": {
+   "checked": 5,
+   "mismatches": [],
+   "n_mismatches": 0
+  }
+ }
+}

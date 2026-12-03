@@ -373,6 +373,9 @@ def quant_q4_aw(w, imp, alpha=1.0):
     return blob, deq
 
 
+_GPTQ_U = {}
+
+
 def quant_q4_gptq(w, H, imp=None, damp=0.01, alpha=1.0):
     """S7: error-feedback Q4G64 (GPTQ-style), SAME storage format and kernel as quant_q4.
     Columns are quantised left to right; the rounding error of column j, divided by the j-th diagonal of the upper
@@ -382,13 +385,17 @@ def quant_q4_gptq(w, H, imp=None, damp=0.01, alpha=1.0):
     search (shrink 1.0 .. 0.7), weights = the input mean squares `imp` (expert-specific when given) else diag(H)."""
     M, K = w.shape
     W = w.astype(np.float64).copy()
-    H = np.asarray(H, dtype=np.float64).copy()
-    dead = np.diag(H) <= 0
-    H[dead, dead] = 1.0
+    key = (id(H), damp)
+    if key not in _GPTQ_U:                 # experts of one layer share H: factor it once
+        Hd = np.asarray(H, dtype=np.float64).copy()
+        dead = np.diag(Hd) <= 0
+        Hd[dead, dead] = 1.0
+        Hd += np.eye(K) * damp * float(np.mean(np.diag(Hd)))
+        _GPTQ_U.clear()
+        _GPTQ_U[key] = (np.linalg.cholesky(np.linalg.inv(Hd)).T, dead, np.diag(Hd).copy(), H)   # upper: H^-1 = U^T U
+    U, dead, hdiag, _ = _GPTQ_U[key]
     W[:, dead] = 0.0
-    H += np.eye(K) * damp * float(np.mean(np.diag(H)))
-    U = np.linalg.cholesky(np.linalg.inv(H)).T                       # upper: H^-1 = U^T U
-    wdiag = np.asarray(imp if imp is not None else np.diag(H), dtype=np.float64) ** alpha
+    wdiag = np.asarray(imp if imp is not None else hdiag, dtype=np.float64) ** alpha
     wdiag = wdiag / max(float(wdiag.mean()), 1e-30) + 1e-3
     Q = np.zeros((M, K), np.uint8)
     S = np.zeros((M, K // GROUP), np.float32)
@@ -799,15 +806,19 @@ def add_tensors(src, dst, extra):
         cur = f.tell()
         cur += (-cur) % 4096
         for name, arr in extra.items():
-            a = np.ascontiguousarray(arr, dtype="<f4")
-            if a.ndim not in (1, 2):
-                raise ValueError(f"{name}: 1-D or 2-D only")
-            blob = pad64(a.tobytes())
+            if isinstance(arr, tuple):              # (dtype, blob bytes, shape): an already-encoded matrix (e.g. MXFP4)
+                dt, blob, shape = arr
+                shape = tuple(shape)
+            else:
+                a = np.ascontiguousarray(arr, dtype="<f4")
+                if a.ndim not in (1, 2):
+                    raise ValueError(f"{name}: 1-D or 2-D only")
+                dt, blob, shape = DT_F32, pad64(a.tobytes()), a.shape
             ck = checksum(blob)
-            shp = list(a.shape) + [0] * (4 - a.ndim)
-            table += struct.pack("<64sIIQQQQiIQQQ", name.encode()[:63], DT_F32, a.ndim, *shp, -1, 0, cur, len(blob), ck)
+            shp = list(shape) + [0] * (4 - len(shape))
+            table += struct.pack("<64sIIQQQQiIQQQ", name.encode()[:63], dt, len(shape), *shp, -1, 0, cur, len(blob), ck)
             table += b"\0" * (ENTRY - (len(table) % ENTRY or ENTRY))
-            meta["tensors"].append({"name": name, "hf": None, "dtype": "f32", "shape": list(a.shape), "layer": -1,
+            meta["tensors"].append({"name": name, "hf": None, "dtype": DT_NAMES[dt], "shape": list(shape), "layer": -1,
                                     "offset": cur, "nbytes": len(blob), "fnv64": f"{ck:016x}"})
             f.seek(cur)
             f.write(blob)
