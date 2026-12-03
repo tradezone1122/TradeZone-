@@ -87,5 +87,9 @@ The A-item units are verified **standalone**; the engine still uses the earlier 
 - `vz_mesh_router_vc` is not used by `vz_mesh` (NOT DONE).
 - Only one OLMoE layer (layer 3) and three positions were run on the engine; a whole model was not.
 - Simulator note: Verilator 5.020 mis-simulated fp function calls nested inside clocked loops; the RTL was rewritten to
-  one call per continuous assignment (results bit-exact in both simulators afterwards). The Icarus regression covers
-  the shared units after that rewrite (REPORT_FINAL_REGRESSION.md).
+  move those calls into combinational logic. **That first rewrite (commit 175af8c) used `always_comb` loops that write
+  arrays element by element, which made Icarus loop forever in delta cycles: every Icarus test of `vz_vpu_simd` /
+  `vz_attn2` (`tests/test_rtl_simd.py`) hung from that commit on.** This was only found by the final regression
+  (an earlier statement here that both simulators agreed was wrong — it had not been re-checked in Icarus). Fixed with
+  generate blocks and continuous assigns; now `test_rtl_simd` (Icarus, 8/8) and the engine2 tests (Verilator, 16/16)
+  pass on the same RTL, and the VPU formal proof was re-run (PROVEN).

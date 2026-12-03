@@ -180,10 +180,14 @@ module vz_vpu_simd #(
     // reduction tree stage (combinational; registered in S_TREE). Kept out of the clocked loop: Verilator 5.020 mis-evaluated
     // fp_add called inside that always_ff loop (reductions read 0), Icarus did not; this form is equivalent and simulates
     // identically on both.
+    // Continuous assigns in generate blocks (not always_comb loops): Icarus makes an always_comb that writes an array
+    // element by element sensitive to the whole array and loops forever in delta cycles (found by the final regression).
     logic [31:0] TRS [0:L/2-1];
-    always_comb for (int i = 0; i < L / 2; i++)
-        TRS[i] = (op == 5'd12) ? ((fkey(R[2*i][4]) > fkey(R[2*i+1][4])) ? R[2*i][4] : R[2*i+1][4])
-                               : fp_add(R[2*i][4], R[2*i+1][4]);
+    genvar gt;
+    generate for (gt = 0; gt < L / 2; gt++) begin : g_trs
+        assign TRS[gt] = (op == 5'd12) ? ((fkey(R[2*gt][4]) > fkey(R[2*gt+1][4])) ? R[2*gt][4] : R[2*gt+1][4])
+                                       : fp_add(R[2*gt][4], R[2*gt+1][4]);
+    end endgenerate
 
     // ================================================================ MV / VM pipelines
     logic [31:0] BUF [0:CM-1][0:L-1];
@@ -215,15 +219,24 @@ module vz_vpu_simd #(
     // MAC datapath (combinational; registered by the S_MV / S_VM stages): L multipliers and L adders shared by MV and VM,
     // the MV tree and the scale multiplier. One function call per lane / node outside the clocked loops (see TRS).
     logic [31:0] PP [0:L-1], AB [0:L-1], AS [0:L-1], TT [0:LW][0:L-1], YS;
-    always_comb for (int i = 0; i < L; i++) begin
-        PP[i] = (st == S_VM) ? fp_mul(Preg, rotA[i]) : fp_mul(rotA[i], BUF[c1][i]);
-        AB[i] = (st == S_VM) ? (f2 ? ZERO : BUF[c2][i]) : ((c2 == '0) ? ZERO : ACC[i]);
-        AS[i] = m2[i] ? fp_add(AB[i], P[i]) : AB[i];
-    end
-    always_comb begin
-        for (int k = 0; k <= LW; k++) for (int i = 0; i < L; i++) TT[k][i] = '0;
-        for (int k = 1; k <= LW; k++) for (int i = 0; i < (L >> k); i++) TT[k][i] = fp_add(T[k-1][2*i], T[k-1][2*i+1]);
-    end
+    genvar gm, gk;
+    generate
+        for (gm = 0; gm < L; gm++) begin : g_mac
+            assign PP[gm] = (st == S_VM) ? fp_mul(Preg, rotA[gm]) : fp_mul(rotA[gm], BUF[c1][gm]);
+            assign AB[gm] = (st == S_VM) ? (f2 ? ZERO : BUF[c2][gm]) : ((c2 == '0) ? ZERO : ACC[gm]);
+            assign AS[gm] = m2[gm] ? fp_add(AB[gm], P[gm]) : AB[gm];
+            assign TT[0][gm] = '0;
+        end
+        for (gk = 1; gk <= LW; gk++) begin : g_tt
+            for (gm = 0; gm < L; gm++) begin : g_n
+                if (gm < (L >> gk)) begin : g_add
+                    assign TT[gk][gm] = fp_add(T[gk-1][2*gm], T[gk-1][2*gm+1]);
+                end else begin : g_zero
+                    assign TT[gk][gm] = '0;
+                end
+            end
+        end
+    endgenerate
     assign YS = fp_mul(T[LW][0], Sreg);
     always_comb begin
         pipe_busy = v1 || v2 || yv;
