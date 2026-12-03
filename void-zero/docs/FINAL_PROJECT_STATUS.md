@@ -23,7 +23,7 @@ percentage is given.
 
 | Final objective | Status | Evidence |
 |---|---|---|
-| A. Run complete AI models on VOID hardware without NVIDIA GPUs | **BLOCKED** | complete models run without GPU on the VOID software stack (CPU); VOID hardware does not exist (B1, B6) |
+| A. Run complete AI models on VOID hardware without NVIDIA GPUs | **BLOCKED** | complete models run without GPU on the VOID software stack (CPU); VOID hardware does not exist (B1 FPGA, B7 ASIC) |
 | B. Compete with / outperform NVIDIA | **BLOCKED** | no VOID hardware, no GPU measurement; no claim is made |
 
 ## 2. Component audit (implementation inspected, not taken from earlier reports)

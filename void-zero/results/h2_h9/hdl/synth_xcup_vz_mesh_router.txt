@@ -3,28 +3,28 @@
 
 === vz_mesh_router ===
 
-   Number of wires:               5772
-   Number of wire bits:          11925
+   Number of wires:               2844
+   Number of wire bits:           7577
    Number of public wires:          51
    Number of public wire bits:    2044
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:               8161
+   Number of cells:               5301
      BUFG                            1
      CARRY4                        103
      FDCE                           77
      FDRE                         1280
      IBUF                          332
      INV                           128
-     LUT1                         1761
-     LUT2                           84
-     LUT3                          584
-     LUT4                           63
-     LUT5                          166
-     LUT6                          888
-     MUXF7                        1440
-     MUXF8                         625
-     MUXF9                         267
+     LUT1                          455
+     LUT2                           71
+     LUT3                          564
+     LUT4                           85
+     LUT5                          138
+     LUT6                          708
+     MUXF7                         670
+     MUXF8                         306
+     MUXF9                          21
      OBUF                          362
 

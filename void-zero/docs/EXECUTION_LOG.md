@@ -121,3 +121,39 @@ Results:
 (linear attention / MLA / sparse attention / sigmoid routing / shared experts as ISA ops with numpy-reference tests),
 then S6 (two-process multi-device runtime), S7, H2 (Q8 / F32 lanes in RTL). Hardware steps H1.4 (board choice),
 H1.5 (P&R), H1.7 (real-board acceptance) wait for the owner (blockers B1/B2).
+
+## Master directive (complete development) — S2, S4, S6, S5, S7, H2–H9, review, end-to-end, benchmark
+Order actually executed: S2 → S4 → **S6 before S5** (no dependency between them; S6 was ready to test first) → S5 →
+S7 (GPTQ build long-running, evaluated last) → H2 … H9 → H1.7 workflow → architecture review → end-to-end stack →
+benchmark framework → TSan retry → regression. Commits: 4dfb90d (S4), fc8750c (S6), 9e488af (S5), f287e96 / 8e52132 /
+caff77a (H2–H9), then the final commits.
+
+| Phase | What | Result | Evidence |
+|---|---|---|---|
+| S2 | expert-parallel dispatch model in the simulator (no fitting; contention curve measured with `vz_compute_bench conc`) | OLMoE decode error **−3.2 %** (−7.8 … +2.9 % over 3 runs), gate ≤ 15 % **PASS**; Qwen +17 % (no experts; documented) | docs/S2_EXPERT_PARALLEL_SIM.md, results/s2/ |
+| S4 | VZX v2: LATT (linear attention / gated delta rule), MLA (latent KV), SATT (DSA sparse), SROUTE (sigmoid routing), shared experts | 17/17 tests vs independent float64 numpy forms; v0/v1 programs unchanged | docs/S4_ADVANCED_OPS.md, tests/test_ops2.py |
+| S6 | multi-device runtime over CPU processes, TCP exchange, failure recovery with KV replay, HTTP frontend | 7/7; real Qwen2.5-0.5B in 3 processes bit-identical; kill + recover gives identical tokens | docs/S6_MULTI_DEVICE_RUNTIME.md, tests/test_cluster.py |
+| S5 | Kimi K3.1 Pro adapter at metadata level (config / index / 4 real headers / MXFP4 repack / Kimi-shaped MoE block) | 9/9; **model NOT run** (1.56 TB, B3/B6) | docs/S5_KIMI_ADAPTER.md, results/s5/ |
+| S7 | GPTQ-style Q4 (Hessian from 2 048 calibration tokens) | see docs/S7_QUANTIZATION.md | results/s7/ |
+| H2 | Q8 lane, FP32 lane | exact / bit-exact incl. real OLMoE data; Q8 lane formal per element | docs/H2_H9_RTL.md |
+| H3 | microcoded fp32 VPU (16 ops) | bit-exact; exp 0.74, rsqrt 1.29, recip 1.23 ulp | idem |
+| H4 | attention engine | bit-exact; rel 1.7e-7 vs f64 | idem |
+| H5 | MoE engine, raised to E ≤ 1024 / k ≤ 31 | Kimi geometry 896 / 16 bit-exact, 74 703 cycles | idem |
+| H6 | VZX-H sequencer + VZX → VZX-H translator | real VZX programs vs C runtime rel 1.1e-7, ids identical | idem |
+| H7 | AXI4 DMA | 0 protocol violations; AXI properties PROVEN for any slave | idem |
+| H8 | 2-D mesh NoC | delivery exactly once, order kept; 6 router positions PROVEN | idem |
+| H9 | formal (Yosys SAT k-induction) | mesh ×6, DMA, lane per-element proofs | results/h9/ |
+| H1.7 | recalibration workflow (fit, 20 % acceptance, refuses non-hardware as measured) | 2/2; real run BLOCKED (B1) | tools/void_sim/recalibrate_fpga.py |
+| Review | 12 architecture questions | 3 defects fixed (MoE limit, router area, FP32 lane synthesis structure); 8 open items A1–A8 | docs/ARCHITECTURE_REVIEW.md |
+| E2E | text → tokenizer → voidc → VZX → runtime → text; HTTP cluster | Qwen vs PyTorch FP32 top-1 **95.8 %**, OLMoE Q4-AW vs Q8 engine **93 %** (gate ≥ 80 %, fixed before the run); cluster tokens identical | tests/test_e2e_stack.py, results/e2e/ |
+| Bench | unified framework, 11 metrics, labels, comparison guard | see results/bench/ | tools/vz_bench.py |
+
+Problems met and how they were handled (nothing hidden):
+* rsqrt 39 ulp with 2 Newton steps → 3 steps (1.29 ulp).
+* Q4-lane monolithic equivalence proof TIMEOUT (26 min) → per-element compositional proofs.
+* Router / DMA induction failures → true invariants added.
+* The first arbiter rewrite failed induction for unreachable rr values → made exact for all values; log kept
+  (`results/h9/formal_mesh_router_x0_y0_failed_before_fix.*`).
+* Yosys OOM on the FP32 lane (12.8 GB, then again under a 6 GB cap after restructuring) → recorded FAILED (memory).
+* A worker restart killed the GPTQ build at 1 600 / 3 219 tensors → partial output (my own) removed, restarted;
+  log kept as `build_q4gptq_interrupted.log`.

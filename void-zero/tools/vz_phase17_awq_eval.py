@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DD = "/home/user/models/data/"
 VZM = "/home/user/models/vzm/"
 MODELS = {"q8_reference": VZM + "olmoe-1b-7b-q8.vzm", "q4": VZM + "olmoe-1b-7b-q4.vzm",
-          "q4aw": VZM + "olmoe-1b-7b-q4aw.vzm", "gguf_q4_0": "/home/user/models/gguf/olmoe-1b-7b-0924-q4_0.gguf"}
+          "q4aw": VZM + "olmoe-1b-7b-q4aw.vzm", "q4gptq": VZM + "olmoe-1b-7b-q4gptq.vzm", "gguf_q4_0": "/home/user/models/gguf/olmoe-1b-7b-0924-q4_0.gguf"}
 HELD_OUT = ["olmoe_ppl1024.npy", "olmoe_ar_wiki_eval.npy", "olmoe_chat_eval.npy", "olmoe_long_eval.npy"]
 SELECTION = ["olmoe_en_wiki_eval.npy", "olmoe_code_eval.npy"]
 

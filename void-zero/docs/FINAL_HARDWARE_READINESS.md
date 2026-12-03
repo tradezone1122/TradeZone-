@@ -16,39 +16,50 @@ Three separate things are reported separately and never mixed:
 | `rtl/vz_noc_ring.sv` | 44 | unidirectional ring NoC, 556-bit flits, deflection, no loss | yes (11.1 k LUT for 5 nodes) | through the cluster | clean |
 | `rtl/vz_tile_node.sv` | 104 | network interface (WR_BANK, WR_ACT, CMD, RDBK, DONE, RESULT; drops unknown packets) | yes | through the cluster | clean |
 | `rtl/vz_cluster.sv` | 40 | 4 tiles + host port on the ring | estimate only (sum of blocks: ~139 k LUT, 480 BRAM36); flat synthesis needs > 15 GB | real OLMoE expert 12 w_up / w_down, random | clean |
-| `rtl/tb/*.sv` | 5 testbenches | lane, fp, tile, tile EPI, cluster | — | `tests/test_rtl.py` (9 tests) | — |
+| `rtl/vz_q8_lane.sv` (H2) | 52 | Q8 lane: 64 × (u8 code × int8), bit-plane | yes (27.5 k cells) | 300 groups exact incl. 100 real OLMoE Q8; **formal** per element | clean |
+| `rtl/vz_fp32_lane.sv` (H2) | 74 | fp32 dot lane (router, small matrices) | synthesis **FAILED (out of memory)** in Yosys on this 15 GB VM | bit-exact vs model, real OLMoE router rows | clean |
+| `rtl/vz_vpu.sv` + `vz_vpu_ucode.svh` (H3) | 213 + 302 | microcoded scalar fp32 vector unit, 16 ops | yes (6.6 k cells, 3 BRAM36, 2 DSP at AW 10) | all ops + errors bit-exact; ≤ 1.3 ulp | clean |
+| `rtl/vz_attn.sv` (H4) | 81 | attention head engine (drives the VPU) | inside `vz_engine` | bit-exact; rel 1.7e-7 vs f64 | clean |
+| `rtl/vz_moe.sv` (H5) | 182 | MoE routing (softmax / sigmoid + bias, top-k E ≤ 1024, k ≤ 31) + combine | inside `vz_engine` | bit-exact; Kimi geometry 896/16 | clean |
+| `rtl/vz_engine.sv` (H6) | 170 | VZX-H sequencer (VPU / ATT / ROUTE / COMB / NORM) | yes (6.3 k cells) | programs bit-exact; real VZX vs C runtime | clean |
+| `rtl/vz_dma.sv` (H7) | 194 | AXI4 master DMA, 4 KB rule, error reporting | yes (1.4 k cells) | random-latency slave, 0 violations; **formal** AXI properties | clean |
+| `rtl/vz_mesh_router.sv`, `vz_mesh.sv` (H8) | 125 + 71 | 2-D mesh NoC, XY routing | yes (router 5.3 k cells) | 2×2..4×4 traffic; **formal** ×6 positions | clean |
+| `rtl/formal/*` (H9) | — | Yosys SAT k-induction proofs | — | results/h9/ | — |
+| `rtl/tb/*.sv` | 10 testbenches | lane, fp, tile, tile EPI, cluster, VPU, lanes, engine, DMA, mesh | — | `tests/test_rtl.py` (9) + `tests/test_rtl_engine.py` (11) | — |
 Synthesis numbers: Yosys 0.33 `synth_xilinx -family xcup`, pre-placement cell counts, **no timing / Fmax**.
 Raw: `results/phase17/hdl/`, `results/final/hdl/`.
 
-## 2. Checklist requested by the audit
+## 2. Checklist requested by the audit (updated after H2–H9)
 | Question | Answer | Status |
 |---|---|---|
-| A complete Compute Tile? | The tile executes the 4-bit matrix-vector product end to end, now including scales, mins and group reduction (one fp32 per row). It does **not** execute Q8/F32 matrices, vector ops, attention or routing. | **PARTIAL** |
-| Working processing units? | QMV lanes + epilogue lanes, bit-exact on real OLMoE weights in HDL simulation | **COMPLETE** (for Q4 `VQMV`, simulation only) |
-| Memory controllers? | On-chip SRAM banks with a conflict-free layout and bounds checks: yes. External DRAM/HBM controller, DMA engine: **no** | **NOT IMPLEMENTED** (external) |
-| Interconnect? | Ring NoC + network interface + 4-tile cluster, bit-exact through the NoC, incl. epilogue metadata packets (H1.2). Mesh, multiple host ports: no | **PARTIAL** |
-| Instruction execution? | The tile executes QMV **commands** (NOP / QMV / CLRERR) with error handling; **VZX programs are not decoded in hardware** (no sequencer) | **PARTIAL** |
-| Testbenches? | 5 self-checking testbenches, driven by real model data, in the regression | **COMPLETE** |
-| Synthesis-ready modules? | Every module synthesises with Yosys; lint clean with Verilator `-Wall` | **COMPLETE** (estimates only) |
-| FPGA-ready implementation? | Pipelined epilogue (H1.1, register path 32 vs 124 cells — logic depth, not timing); generic AXI4-Lite/Stream wrapper `vz_axi_tile` (H1.3); constraint / Vivado / Quartus **templates** never run (H1.5); runtime backend code against a MOCK device (H1.6). No board top, no vendor-tool run, no timing closure | **BLOCKED** (board + vendor tools) |
+| A complete Compute Tile? | Q4 tile end to end with epilogue; Q8 and FP32 lanes exist as units but are not yet wired into a tile variant; vector / attention / routing live in the separate VPU-based engine | **PARTIAL** |
+| Working processing units? | Q4 / Q8 / FP32 lanes, VPU, attention, MoE: bit-exact in HDL simulation | **COMPLETE in HDL simulation** (not hardware) |
+| Memory controllers? | On-chip banks: yes. AXI4 DMA master: yes (H7, formal). DRAM/HBM controller: vendor IP, not written | **PARTIAL** |
+| Interconnect? | Ring (phase 17) + 2-D mesh with XY routing (H8, formal) | **PARTIAL** (no virtual channels) |
+| Instruction execution? | VZX-H sequencer runs VPU / ATT / ROUTE / COMB / NORM programs; real VZX programs translate and match the C runtime. It does not yet drive QMV tiles or DMA | **PARTIAL** |
+| Testbenches? | 10 self-checking testbenches, real model data | **COMPLETE** |
+| Formal? | mesh router (6 positions), DMA AXI properties, Q4 / Q8 lanes per-element equivalence | **PARTIAL** (VPU / engine simulation only) |
+| Synthesis-ready modules? | all except the FP32 lane (Yosys out of memory) synthesise; lint clean | **PARTIAL** (estimates only) |
+| FPGA-ready implementation? | as before + new units; no board top, no vendor-tool run, no timing closure | **BLOCKED** (B1, B2) |
+| Scalable to a multi-unit ASIC? | see docs/ARCHITECTURE_REVIEW.md: scalar VPU, sequential top-k, 16-bit VZX-H addresses, 32-bit DMA, single-cycle fp are the open items (roadmap A1–A8) | **NOT YET** |
 
 ## 3. Every missing hardware component
 | Missing | Why it matters | Status |
 |---|---|---|
 | Pipelined fp32 epilogue (timing) | combinational fp add in a feedback loop limits clock frequency | **DONE (H1.1)**, RTL simulation |
 | Epilogue through the NoC (meta packets in `vz_tile_node`) | the cluster still returns group results | **DONE (H1.2)**, RTL simulation |
-| Q8 / F32 matrix lanes; MXFP4 lane | Q8 heads/embeddings; Kimi K3.1 Pro uses MXFP4 | NOT IMPLEMENTED |
+| Q8 / F32 matrix lanes; MXFP4 lane | Q8 heads/embeddings; Kimi K3.1 Pro uses MXFP4 | Q8 + FP32 **DONE (H2)**, HDL sim; MXFP4 NOT IMPLEMENTED (A7) |
 | Batched (T > 1) mode in RTL | prefill and multi-request batching (software batching S1 is done on the CPU) | NOT IMPLEMENTED |
-| Vector unit (RMSNorm/LayerNorm, SiLU·mul, add, RoPE, softmax) | ~2–4% of time but required on-device | NOT IMPLEMENTED |
-| Attention unit + KV banks | 1.7–2.4% of decode time today, grows with context | NOT IMPLEMENTED |
-| Router (top-k) unit | MoE | NOT IMPLEMENTED |
-| VZX sequencer / control core | run programs without host issue per command | NOT IMPLEMENTED |
-| External memory controller (HBM/DDR) + DMA engine | weights must stay resident near compute (cluster finding: host port = 25× compute time) | NOT IMPLEMENTED |
-| Mesh NoC, multiple host/DMA ports | scaling beyond a few tiles | NOT IMPLEMENTED |
+| Vector unit (RMSNorm/LayerNorm, SiLU·mul, add, RoPE, softmax) | ~2–4% of time but required on-device | **DONE (H3)** scalar VPU (RoPE: not yet); SIMD = A1 |
+| Attention unit + KV banks | 1.7–2.4% of decode time today, grows with context | **DONE (H4)** functional, ~11.5 cycles per n·D (A2) |
+| Router (top-k) unit | MoE | **DONE (H5)**, sequential top-k (A3) |
+| VZX sequencer / control core | run programs without host issue per command | **PARTIAL (H6)**: no QMV / DMA ops (A5) |
+| External memory controller (HBM/DDR) + DMA engine | weights must stay resident near compute (cluster finding: host port = 25× compute time) | DMA **DONE (H7)** 32-bit; controller = vendor IP (B1) |
+| Mesh NoC, multiple host/DMA ports | scaling beyond a few tiles | mesh **DONE (H8)**; VCs (A6) |
 | Clocking, reset, IO, constraints for a board | FPGA bring-up | generic wrapper + templates done; board top needs a chosen board |
 | Place & route, timing closure, bitstream | FPGA | BLOCKED (board + vendor tools) |
 | Power model / measurement | energy per token | BLOCKED |
-| Formal verification, coverage closure | sign-off quality | NOT IMPLEMENTED |
+| Formal verification, coverage closure | sign-off quality | **PARTIAL (H9)**; coverage closure not done |
 | Silicon (PDK, physical design, tape-out) | a VOID processor | NOT IMPLEMENTED (team, funding) |
 
 ## 4. Exact next milestone toward a physical VOID ZERO processor

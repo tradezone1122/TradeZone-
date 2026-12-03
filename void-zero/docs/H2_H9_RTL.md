@@ -72,8 +72,8 @@ Recorded numbers: `results/h2_h9/rtl_test_results.json`. Test log: `results/h2_h
 
 | Proof | Properties | Result |
 |---|---|---|
-| `mesh_router_x{0,1,2}_y{0,1,2}` (6 positions in a 3×3 mesh: corners, edges, centre) | FIFO occupancy ≤ depth; conservation in = out + dropped + occupancy; a flit leaves only on its XY port; never towards a missing neighbour; pop only when non-empty | see `results/h9/formal_mesh_router_*.txt` (re-run after the arbiter rewrite) |
-| `dma_axi` | for **any** slave: AR/AW/W VALID held and payload stable until READY; burst length ≤ MAXB; no 4 KB crossing; aligned; WLAST exactly on the last beat; one burst at a time | `results/h9/formal_dma_axi.txt` |
+| `mesh_router_x{0,1,2}_y{0,1,2}` (6 positions in a 3×3 mesh: corners, edges, centre) | FIFO occupancy ≤ depth; conservation in = out + dropped + occupancy; a flit leaves only on its XY port; never towards a missing neighbour; pop only when non-empty | **PROVEN** ×6 (final RTL, after the arbiter rewrite) |
+| `dma_axi` | for **any** slave: AR/AW/W VALID held and payload stable until READY; burst length ≤ MAXB; no 4 KB crossing; aligned; WLAST exactly on the last beat; one burst at a time | **PROVEN** |
 | `fv_q4_lane_el0..63`, `fv_q8_lane_el0..63` | lane output = reference dot for element `EL` (others 0): by linearity, per-element equivalence for all inputs means the lane equals the sum for all inputs | `results/h9/formal_fv_*_lane_el*.txt` |
 
 A monolithic 64-element equivalence proof of the Q4 lane timed out after 26 minutes. That is why the per-element
@@ -87,7 +87,7 @@ A monolithic 64-element equivalence proof of the Q4 lane timed out after 26 minu
 |---|---|---|---|---|---|
 | `vz_q8_lane` | 27,549 | 1,378 | 728 FDCE | 1,621 | — |
 | `vz_dma` (MAXB 16) | 1,439 | 61 | 269 FDCE | 34 | — |
-| `vz_mesh_router` (FW 64, DA 2) | **8,161** (was 176,300 before the arbiter fix) | 103 | 77 FDCE + 1,280 FDRE | 888 | — |
+| `vz_mesh_router` (FW 64, DA 2) | **5,301** (was 176,300 before the arbiter fix) | 103 | 77 FDCE + 1,280 FDRE | 708 | — |
 | `vz_vpu` (AW 10) | 6,567 | 194 | 706 FDCE | 800 | 3 RAMB36E2, 2 DSP48E2 |
 | `vz_engine` (AW 10, IAW 6) | 6,320 | 194 | 706 FDCE | 831 | 3 RAMB36E2, 2 DSP48E2 |
 | `vz_fp32_lane` (NE 4) | see `synth_xcup_vz_fp32_lane.txt` (the first attempt was **FAILED: out of memory** at 12.8 GB; re-run after the generate-tree rewrite) | | | | |
@@ -101,7 +101,7 @@ not close at high clocks.
 
 * **rsqrt accuracy:** 39 ulp with 2 Newton steps (seed error 3.4%). Fixed to 3 steps, now 1.29 ulp.
 * **MoE limits:** E ≤ 64, k ≤ 8 raised to E ≤ 1024, k ≤ 31 (Kimi: 896 / 16), with a compatible encoding.
-* **Mesh router area:** a `% 5` in the arbiter created 25 dividers. Replaced by add/subtract: 176,300 → 8,161 cells
+* **Mesh router area:** a `% 5` in the arbiter created 25 dividers. Replaced by add/subtract: 176,300 → 5,301 cells (8,161 for the intermediate version)
   (simulation PASS). The **first rewrite then FAILED formal induction**: it was exact only for rr ≤ 4, and induction
   starts from arbitrary (unreachable) states with rr = 5..7. The log is kept as
   `results/h9/formal_mesh_router_x0_y0_failed_before_fix.*`. The final form is exact for every 3-bit rr (checked

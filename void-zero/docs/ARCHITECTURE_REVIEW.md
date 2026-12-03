@@ -218,8 +218,8 @@ addresses. The 128-bit form stays decodable as "v1".
   is 6,320 cells). The router FIFOs and the engine instruction memory stay in flops (1,280 FDRE per router). An ASIC
   needs SRAM macros from a memory compiler for all of them.
 * **Area surprise found and fixed:** the mesh router's round-robin used `(rr + k) % 5` on 32 bits, which
-  synthesised 25 dividers (176,300 cells). Rewritten as a 4-bit add/subtract with the same behaviour: **8,161
-  cells, 21.6× smaller**, tests and formal re-run.
+  synthesised 25 dividers (176,300 cells). Rewritten as a 4-bit add/subtract with the same behaviour: **5,301
+  cells, 33× smaller**, tests and formal re-run (all 6 router positions PROVEN again).
 * **FP32 lane synthesis:** the original loop-based adder tree ran Yosys out of memory (12.8 GB). It was rewritten
   as an explicit generate tree with one shared accumulate adder (functionally identical, tests PASS). The result is
   in `results/h2_h9/hdl/synth_xcup_vz_fp32_lane.txt`, or FAILED if still out of memory (see `docs/H2_H9_RTL.md`).
@@ -265,7 +265,7 @@ In priority order. Each is open; none is claimed done.
 | No MXFP4 / FP8 / BF16 in RTL | medium (Kimi) | documented, open item §12.7 |
 | Ring NoC does not scale | medium | **mesh added** (H8, formal) |
 | Flop memories, single-cycle fp | ASIC blocker | documented, §11 |
-| Mesh router `% 5` arbiter = 176 k cells | high (area) | **fixed** (8.2 k cells), same behaviour, re-verified |
+| Mesh router `% 5` arbiter = 176 k cells | high (area) | **fixed** (5.3 k cells), same behaviour, re-verified |
 
 No architectural defect is hidden by a software workaround. The runtime runs these models on the CPU backend, which
 is not a statement about the RTL.

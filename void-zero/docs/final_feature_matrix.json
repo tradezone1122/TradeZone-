@@ -15,7 +15,7 @@
    "status": "COMPLETE",
    "evidence": "lang/qwen2.void, olmo.void, olmoe.void, expert.void compile (voidc) and run bit-exact vs the engine",
    "tests": "test_voidc, test_void_model, test_void_dense, test_void_tiny",
-   "remaining": "constructs for new architectures (linear / sparse attention, shared experts)"
+   "remaining": "VOID LANG syntax for the v2 ops (programs use the assembler, tools/voidc/vzx.py)"
   },
   {
    "area": "Software stack",
@@ -35,11 +35,19 @@
   },
   {
    "area": "Software stack",
-   "feature": "VOID ISA v0 (12 opcodes) + v1 (VPF)",
+   "feature": "VOID ISA v0 (12 opcodes) + v1 (VPF) + v2 (LATT, MLA, SATT, SROUTE) (S4)",
    "status": "COMPLETE",
-   "evidence": "src/vz_rt.h, docs/ISA_SPEC.md; per-opcode load-time validation",
-   "tests": "test_void_isa, test_security",
-   "remaining": "MXFP4, linear/sparse attention, sigmoid routing ops"
+   "evidence": "src/vz_rt.h, src/vz_ops2.c, docs/ISA_SPEC.md, docs/S4_ADVANCED_OPS.md; per-opcode load-time validation; v2 ops vs independent float64 forms",
+   "tests": "test_void_isa, test_security, test_ops2",
+   "remaining": "KDA conv1d / gates, DSA over the latent cache (S5 list)"
+  },
+  {
+   "area": "Software stack",
+   "feature": "End-to-end stack: text → tokenizer → voidc → VZX → runtime → text; HTTP serving",
+   "status": "COMPLETE",
+   "evidence": "Qwen2.5-0.5B Q4 vs PyTorch FP32 top-1 95.8 %; OLMoE Q4-AW vs Q8 engine 93 % (gate ≥ 80 % fixed before running); 2-process cluster over HTTP = single process (results/e2e/)",
+   "tests": "test_e2e_stack",
+   "remaining": "built-in tokenizer (uses the HF tokenizer.json)"
   },
   {
    "area": "Software stack",
@@ -196,18 +204,26 @@
   {
    "area": "Memory",
    "feature": "DMA instruction (VDMA) / hardware DMA engine",
-   "status": "NOT IMPLEMENTED",
-   "evidence": "design only (docs/MEMORY_ARCHITECTURE.md)",
-   "tests": "—",
-   "remaining": "—"
+   "status": "PARTIAL",
+   "evidence": "AXI4 DMA in RTL (H7, formal); no VDMA ISA op yet (roadmap A5)",
+   "tests": "test_rtl_engine",
+   "remaining": "VZX-H DMA op"
   },
   {
    "area": "Memory",
    "feature": "Distributed memory across devices / nodes",
-   "status": "NOT IMPLEMENTED",
-   "evidence": "—",
-   "tests": "—",
-   "remaining": "multi-device runtime"
+   "status": "PARTIAL",
+   "evidence": "S6: layer ranges and their KV on separate device processes",
+   "tests": "test_cluster",
+   "remaining": "expert-level distribution"
+  },
+  {
+   "area": "Memory",
+   "feature": "Latent (MLA) KV cache and recurrent linear-attention state (S4)",
+   "status": "COMPLETE",
+   "evidence": "docs/S4_ADVANCED_OPS.md",
+   "tests": "test_ops2",
+   "remaining": "—"
   },
   {
    "area": "Quantisation",
@@ -251,11 +267,19 @@
   },
   {
    "area": "Architecture",
-   "feature": "Cycle-aware hardware simulator",
+   "feature": "Cycle-aware hardware simulator (+ expert-parallel model, S2)",
    "status": "PARTIAL",
-   "evidence": "vs measured CPU: OLMo −7%, Qwen +4%, OLMoE +26% (expert-parallel execution not modelled)",
+   "evidence": "vs measured CPU on this host: OLMoE −3.2 % (gate ≤ 15 %), OLMo +2 %, Qwen +17 % (docs/S2_EXPERT_PARALLEL_SIM.md)",
    "tests": "test_void_sim",
-   "remaining": "expert-parallel model; calibration against real VOID/FPGA hardware (BLOCKED)"
+   "remaining": "calibration against real VOID/FPGA hardware (BLOCKED, workflow ready: H1.7)"
+  },
+  {
+   "area": "Architecture",
+   "feature": "Architecture review for ASIC scalability (12 questions)",
+   "status": "COMPLETE",
+   "evidence": "docs/ARCHITECTURE_REVIEW.md: 3 defects fixed, 8 open items A1–A8 in the roadmap",
+   "tests": "—",
+   "remaining": "A1–A8"
   },
   {
    "area": "RTL",
@@ -339,27 +363,67 @@
   },
   {
    "area": "RTL",
-   "feature": "External memory controller (HBM / DDR) and DMA engine",
-   "status": "NOT IMPLEMENTED",
-   "evidence": "host port stands in",
-   "tests": "—",
-   "remaining": "—"
+   "feature": "AXI4 DMA engine (H7)",
+   "status": "COMPLETE",
+   "evidence": "random-latency slave, 0 violations; AXI properties PROVEN (any slave)",
+   "tests": "test_rtl_engine",
+   "remaining": "32-bit, 1 burst outstanding (A4)"
   },
   {
    "area": "RTL",
-   "feature": "Q8 / F32 lanes, vector unit (NORM, MAP, ROPE), attention unit, router",
+   "feature": "External memory controller (HBM / DDR)",
    "status": "NOT IMPLEMENTED",
-   "evidence": "ISA executes them on the CPU",
+   "evidence": "vendor IP",
    "tests": "—",
-   "remaining": "—"
+   "remaining": "B1 / B7"
   },
   {
    "area": "RTL",
-   "feature": "VZX instruction decoder / sequencer in hardware",
-   "status": "NOT IMPLEMENTED",
-   "evidence": "the tile executes QMV commands, not VZX programs",
-   "tests": "—",
-   "remaining": "—"
+   "feature": "Q8 lane and FP32 lane (H2)",
+   "status": "COMPLETE",
+   "evidence": "Q8 exact incl. 100 real OLMoE groups (formal per element); FP32 bit-exact on real router rows",
+   "tests": "test_rtl_engine",
+   "remaining": "FP32 lane synthesis FAILED (Yosys out of memory)"
+  },
+  {
+   "area": "RTL",
+   "feature": "Vector unit VPU (16 microcoded fp32 ops) (H3)",
+   "status": "COMPLETE",
+   "evidence": "bit-exact; exp 0.74 / rsqrt 1.29 / recip 1.23 ulp",
+   "tests": "test_rtl_engine",
+   "remaining": "scalar (A1); RoPE not yet"
+  },
+  {
+   "area": "RTL",
+   "feature": "Attention engine (H4) and MoE routing / combine engine (H5)",
+   "status": "COMPLETE",
+   "evidence": "bit-exact; Kimi geometry 896/16 routing",
+   "tests": "test_rtl_engine",
+   "remaining": "performance: A2, A3"
+  },
+  {
+   "area": "RTL",
+   "feature": "VZX-H sequencer + VZX → VZX-H translation (H6)",
+   "status": "PARTIAL",
+   "evidence": "programs bit-exact; real VZX programs vs C runtime rel 1.1e-7",
+   "tests": "test_rtl_engine",
+   "remaining": "no QMV / DMA ops, 16-bit addresses (A5)"
+  },
+  {
+   "area": "RTL",
+   "feature": "2-D mesh NoC (H8)",
+   "status": "COMPLETE",
+   "evidence": "2×2..4×4 traffic exactly-once and in order; 6 router positions PROVEN; 5.3 k cells",
+   "tests": "test_rtl_engine",
+   "remaining": "virtual channels (A6)"
+  },
+  {
+   "area": "RTL",
+   "feature": "Formal verification (H9)",
+   "status": "PARTIAL",
+   "evidence": "mesh ×6, DMA AXI, Q4 / Q8 lanes per element PROVEN (results/h9/)",
+   "tests": "rtl/formal/run_formal.sh",
+   "remaining": "VPU / engine not formal"
   },
   {
    "area": "RTL",
@@ -395,11 +459,19 @@
   },
   {
    "area": "Models",
-   "feature": "Kimi K3.1 Pro",
-   "status": "NOT IMPLEMENTED",
-   "evidence": "architecture read from the real config.json: hybrid linear/MLA/sparse attention, 896-expert latent MoE, MXFP4, 1 561 GB",
+   "feature": "Kimi K3.1 Pro — adapter (metadata level) (S5)",
+   "status": "PARTIAL",
+   "evidence": "real config / index (497 172 tensors, 0 missing) / 4 shard headers (10 835 tensors, 0 mismatches); MXFP4 repack bit-exact vs independent packer; Kimi-shaped MoE block in VZX v2 vs numpy",
+   "tests": "test_kimi_adapter",
+   "remaining": "KDA conv1d / gates, DSA over latent cache, situ, attn-res, full program"
+  },
+  {
+   "area": "Models",
+   "feature": "Kimi K3.1 Pro — execution",
+   "status": "BLOCKED",
+   "evidence": "not converted, not run (1 560 GB)",
    "tests": "—",
-   "remaining": "6 new capabilities (docs/MODEL_SUPPORT.md §3) AND ≥ 1.6 TB storage (BLOCKED)"
+   "remaining": "checkpoint (B3) + ≥ 1.6 TB storage (B6)"
   },
   {
    "area": "Models",
@@ -435,27 +507,27 @@
   },
   {
    "area": "Scalability",
-   "feature": "Multi-device execution / model distribution across devices",
-   "status": "NOT IMPLEMENTED",
-   "evidence": "single host; experts spread over banks of one emulated device",
-   "tests": "—",
-   "remaining": "—"
+   "feature": "Multi-device execution / model distribution across devices (S6)",
+   "status": "PARTIAL",
+   "evidence": "layer placement over CPU device processes (TCP); real Qwen in 3 processes bit-identical; failure + KV-replay recovery",
+   "tests": "test_cluster",
+   "remaining": "devices are CPU processes, not VOID hardware; expert-level placement"
   },
   {
    "area": "Scalability",
    "feature": "Load balancing across devices / servers",
-   "status": "NOT IMPLEMENTED",
-   "evidence": "—",
-   "tests": "—",
-   "remaining": "—"
+   "status": "PARTIAL",
+   "evidence": "placement balanced by per-layer weight bytes (S6)",
+   "tests": "test_cluster",
+   "remaining": "runtime rebalancing"
   },
   {
    "area": "Scalability",
    "feature": "Multi-user service (network API, authentication, isolation, quotas)",
-   "status": "NOT IMPLEMENTED",
-   "evidence": "—",
-   "tests": "—",
-   "remaining": "—"
+   "status": "PARTIAL",
+   "evidence": "HTTP JSON frontend with input bounds, health, metrics (S6)",
+   "tests": "test_cluster, test_e2e_stack",
+   "remaining": "authentication, quotas, concurrent requests"
   },
   {
    "area": "Engineering",
@@ -496,6 +568,14 @@
    "evidence": "tools/vz_repro.py, docs/PHASE14",
    "tests": "test_void_sim",
    "remaining": "—"
+  },
+  {
+   "area": "Engineering",
+   "feature": "Unified fair benchmark framework (11 metrics, labels, comparison guard)",
+   "status": "COMPLETE",
+   "evidence": "tools/vz_bench.py; CPU MEASURED, simulator SIMULATED, FPGA / NVIDIA / energy BLOCKED with reasons",
+   "tests": "test_bench",
+   "remaining": "hardware backends (B1, B4, B5)"
   },
   {
    "area": "Engineering",
@@ -547,10 +627,10 @@
   }
  ],
  "status_counts": {
-  "COMPLETE": 39,
-  "PARTIAL": 10,
-  "NOT IMPLEMENTED": 12,
-  "BLOCKED": 6,
+  "COMPLETE": 48,
+  "PARTIAL": 18,
+  "NOT IMPLEMENTED": 4,
+  "BLOCKED": 7,
   "FAILED": 0
  }
 }
