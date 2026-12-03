@@ -1,0 +1,64 @@
+{
+ "label": "E2E: VOID LANG -> voidc -> VZX -> vz_vzx2h2 -> VZX-H v2 -> rtl/vz_engine2.sv (HDL-SIM, Verilator); C runtime = MEASURED-CPU reference. Cycles only, no frequency, not hardware.",
+ "model": "olmoe-1b-7b-q4aw.vzm",
+ "layer": 3,
+ "tokens": [
+  535,
+  426,
+  6911
+ ],
+ "vzx_instructions": 22,
+ "vzx_ops": {
+  "NORM": 4,
+  "QMV": 8,
+  "ROPE": 2,
+  "KVW": 1,
+  "ATT": 1,
+  "MAP": 3,
+  "ROUTE": 1,
+  "DSP": 1,
+  "END": 1
+ },
+ "ext_image_bytes": 236453952,
+ "positions": [
+  {
+   "pos": 0,
+   "engine_instructions": 136,
+   "cycles": 2582851,
+   "vpu_cycles": 55943,
+   "qmv_cycles": 2394800,
+   "dma_cycles": 131080,
+   "att_cycles": 2656,
+   "bit_exact_vs_model": true,
+   "vpu_cycles_match_model": true,
+   "rel_vs_c_runtime_same_vzx": 1.4272929818576788e-07,
+   "rel_vs_c_full_model_h4": 1.4272929818576788e-07
+  },
+  {
+   "pos": 1,
+   "engine_instructions": 132,
+   "cycles": 2451983,
+   "vpu_cycles": 56215,
+   "qmv_cycles": 2394800,
+   "dma_cycles": 0,
+   "att_cycles": 2928,
+   "bit_exact_vs_model": true,
+   "vpu_cycles_match_model": true,
+   "rel_vs_c_runtime_same_vzx": 1.5930720482764554e-07,
+   "rel_vs_c_full_model_h4": 1.5930720482764554e-07
+  },
+  {
+   "pos": 2,
+   "engine_instructions": 132,
+   "cycles": 2452255,
+   "vpu_cycles": 56487,
+   "qmv_cycles": 2394800,
+   "dma_cycles": 0,
+   "att_cycles": 3200,
+   "bit_exact_vs_model": true,
+   "vpu_cycles_match_model": true,
+   "rel_vs_c_runtime_same_vzx": 1.2346151519379136e-07,
+   "rel_vs_c_full_model_h4": 1.2346151519379136e-07
+  }
+ ]
+}
