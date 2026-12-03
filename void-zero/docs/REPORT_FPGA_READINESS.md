@@ -32,7 +32,9 @@ same register protocol in software; it is never reported as FPGA. Labels below: 
 | `vz_dma_mo` | OUTS 4 | 448 | 360 | 0 | 0 |
 | `vz_fmul_pipe` | 3-stage | 182 | 181 | 2 | 0 |
 | `vz_fmt_dec` | combinational | 151 | 0 | 0 | 0 |
-| `vz_mesh_router_vc` | 2 VCs | see `results/a_items/synth_summary.json` (run at the end of this session) | | | |
+| `vz_mesh_router_vc` | 2 VCs, 3×3 position (1,1) | 7,681 | 2,672 | 0 | 0 |
+
+**Area defect found by this estimate (fixed):** the first VC-router synthesis gave **162,486 LUT and 50 DSP** — the round-robin arbiter used a 32-bit `%` and variable multiplied indices, synthesised as dividers and multipliers (the same defect the review had found in the original router). Rewritten with conditional subtracts and constant-index eligibility: 7,681 LUT, 0 DSP, same behaviour (`tests/test_rtl_noc_vc.py` PASS). The 162 k result is kept in git history (commit before the fix).
 
 These are Yosys generic-mapping counts. Vivado's own synthesis usually differs (often fewer LUTs, different DSP
 packing). They are good enough to choose a board class (`H1_BOARD_REQUIREMENTS.md` R1: a mid-range UltraScale+ part

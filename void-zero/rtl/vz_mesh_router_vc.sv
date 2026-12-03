@@ -63,15 +63,18 @@ module vz_mesh_router_vc #(
     function automatic logic [RB:0] arb(input logic [RB-1:0] start, input int o, input logic [R-1:0] emp,
                                         input logic [R-1:0] bd, input logic [3*R-1:0] wp_, input logic [R*VB-1:0] vcs,
                                         input logic [5*V-1:0] ordy);
+        logic [R-1:0] el;
+        for (int q = 0; q < R; q++)                         // constant indices: no multipliers in the netlist
+            el[q] = !emp[q] && !bd[q] && wp_[3*q +: 3] == 3'(o) && ordy[o*V + 32'(vcs[VB*q +: VB])];
         arb = '0;
         for (int k = R - 1; k >= 0; k--) begin              // last assignment = first in round-robin order
             int r;
-            // == (start + k) % R for start < 2^RB, k < R (sum < 3R): two conditional subtracts instead of a 32-bit
+            // == (start + k) % R for start < 2^RB, k < R (sum < 3R): conditional subtracts instead of a 32-bit
             // modulo, which Yosys synthesised as a divider per requester (162 k LUT, 50 DSP for 2 VCs).
             r = 32'(start) + k;
             if (r >= R) r = r - R;
             if (r >= R) r = r - R;
-            if (!emp[r] && !bd[r] && wp_[3*r +: 3] == 3'(o) && ordy[o*V + 32'(vcs[VB*r +: VB])]) arb = {1'b1, RB'(r)};
+            if (el[r]) arb = {1'b1, RB'(r)};
         end
     endfunction
     genvar gi, gr, go;

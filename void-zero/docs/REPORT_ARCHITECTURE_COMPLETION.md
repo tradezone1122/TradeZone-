@@ -28,6 +28,7 @@ descriptor, or a descriptor beyond memory, halt with a code (tested, and the hal
    full OLMoE layer run. Test: `TestQmvUnit.test_long_burst_stream` (hangs on the old RTL).
 2. **`vz_vpu_simd` error acknowledge** — `err_clr` under stall left `done_err` with code 0. Found by the formal proof.
 3. **`vz_dma_mo`** — a new burst was raised in the cycle an error beat arrived. Found by the formal proof.
+4. **`vz_mesh_router_vc` area** — 32-bit modulo / variable multiplies in the arbiter: 162,486 LUT + 50 DSP → 7,681 LUT, 0 DSP. Found by the synthesis estimate; tests re-run PASS.
 
 ## 4. What remains (next steps, in order)
 1. Wire `vz_dma_mo` into `vz_engine2` and widen it to 256 bit; double-buffer the QMV tile memories; analyse why the
