@@ -1,6 +1,6 @@
 # VOID ZERO — التقرير النهائي الشامل للتطوير (COMPLETE DEVELOPMENT REPORT)
 
-**الفرع:** `claude/void-zero-memory-computing-qcfhzy` · **نقطة البداية:** commit `85b0e5a` (archive `void-zero-85b0e5a.zip`) · **آخر commit:** ⟨LAST_COMMIT⟩
+**الفرع:** `claude/void-zero-memory-computing-qcfhzy` · **نقطة البداية:** commit `85b0e5a` (archive `void-zero-85b0e5a.zip`) · **آخر commit:** الـ commit اللي فيه التقرير ده (`git log -1`)، والـ hash القصير بتاعه هو نفسه اللي في اسم الأرشيف
 
 **قاعدة التقرير:** كل رقم هنا عليه واحد من الأوسمة دي، ومفيش رقم بيتنقل من وسم لوسم:
 
@@ -75,7 +75,26 @@ S2 → S4 → **S6 قبل S5** → S5 → S7 → H2…H9 → H1.7 → المرا
 
 ## 3. كل الاختبارات ونتائجها
 
-⟨REGRESSION⟩
+الـ regression الكامل النهائي (`python3 tools/run_tests.py`)، على الـ RTL والـ software النهائيين:
+
+- **40 suite، و 298 PASS، و 0 FAIL، و 0 SKIPPED** في 1,420 ثانية.
+- كل suite ليها حد 2,400 ثانية، واللي بتعدّيه بتتحسب FAIL (TIMEOUT).
+
+التفاصيل في `results/final_regression/TEST_RESULTS.md` و `docs/REPORT_FINAL_REGRESSION.md`.
+
+**الـ formal:**
+- H9: كل الـ 135 proof بقوا PROVEN (mesh ×6، DMA، Q4 ×64، Q8 ×64).
+- البنود A: كل الـ 3 proofs بقوا PROVEN.
+
+**مشاكل طلعت أثناء الـ regression نفسه، ومتسجّلة:**
+- أول محاولة علّقت أكتر من ساعتين. السبب إن Icarus كان بيلف على `vz_vpu_simd` من ساعة الـ workaround بتاع Verilator. اتصلحت، واتضاف حد زمني للـ runner، والـ log متحفوظ.
+
+**BLOCKED:**
+- SSD خارجي حقيقي.
+- FPGA حقيقي.
+- GPU NVIDIA.
+- الطاقة.
+- تشغيل Kimi.
 
 **اختبارات جديدة في الجلسة دي:**
 
@@ -401,6 +420,6 @@ python3 tests/test_rtl_engine.py
 
 ---
 
-**الأرشيف:** ⟨ARCHIVE⟩
+**الأرشيف:** `void-zero-<hash>.zip`، اتعمل بـ `scripts/package.sh` (`git archive` للملفات المتتبّعة بس: من غير موديلات، ولا build، ولا أسرار)
 
 **المستويات LEVEL 1–12:** `docs/FINAL_PROJECT_STATUS.md` §7. كل مستوى متقيّم لوحده، ومفيش نسبة إنجاز مجمّعة.
