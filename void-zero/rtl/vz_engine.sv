@@ -5,9 +5,9 @@
 //   0 END
 //   1 VPU   sub = VPU op, len, a, b, d, s                         (one VPU command)
 //   2 ATT   a = q, b = K, x0 = V, d = out, len = n, x1 = D, s = scale       (scratch n + 2 words at out + D)
-//   3 ROUTE a = logits, b = bias, len = E, sub = k | mode << 4 | no_renorm << 5, d = weights, x0 = ids,
+//   3 ROUTE a = logits, b = bias, len = E (<= 1024), sub = k (1..31) | mode << 6 | no_renorm << 7, d = weights, x0 = ids,
 //           x1 = scratch (2E + 2 words), s = scale
-//   4 COMB  a = Y, b = weights, sub = k, len = D, d = out
+//   4 COMB  a = Y, b = weights, sub = k (1..31), len = D, d = out
 //   5 NORM  RMSNorm: a = x, b = weight, d = out, len = D, s = eps, x0 = 1/D (fp32 constants in memory), x1 = scratch
 // tools/vz_vpu.py translates a supported subset of a real VZX program (MAP / NORM / SROUTE ...) into VZX-H.
 // Errors (err_code, the program halts; host memory writes while running are dropped):
@@ -82,8 +82,8 @@ module vz_engine #(
         .scale(f_s), .busy(a_busy), .done(a_done), .err(a_err), .m_valid(a_valid), .m_ready(v_ready), .m_op(a_op),
         .m_len(a_len), .m_a(a_a), .m_b(a_b), .m_d(a_d), .m_s(a_s), .m_done(v_done), .m_err(v_derr), .m_code(v_err));
     vz_moe moe(.clk(clk), .rst_n(rst_n), .start_route(e_route), .start_comb(e_comb), .logits(f_a), .bias(f_b), .scale(f_s),
-        .wout(f_d), .idout(f_x0), .scr(f_x1), .y(f_a), .wts(f_b), .out(f_d), .ne(f_len[6:0]), .kk(f_sub[3:0]),
-        .mode(f_sub[4]), .no_renorm(f_sub[5]), .dd(f_len), .busy(e_busy), .done(e_done), .err(e_err),
+        .wout(f_d), .idout(f_x0), .scr(f_x1), .y(f_a), .wts(f_b), .out(f_d), .ne(f_len[10:0]), .kk(f_sub[4:0]),
+        .mode(f_sub[6]), .no_renorm(f_sub[7]), .dd(f_len), .busy(e_busy), .done(e_done), .err(e_err),
         .m_valid(e_valid), .m_ready(v_ready), .m_op(e_op), .m_len(e_len), .m_a(e_a), .m_b(e_b), .m_d(e_d), .m_s(e_s),
         .m_done(v_done), .m_err(v_derr), .m_code(v_err), .mem_we(e_we), .mem_wa(e_wa), .mem_wd(e_wd), .mem_ra(e_ra),
         .mem_rd(v_rd));
@@ -144,9 +144,9 @@ module vz_engine #(
                         8'd1: begin s_valid <= 1'b1; st <= ISS; end
                         8'd5: begin is_norm <= 1'b1; s_valid <= 1'b1; st <= ISS; end
                         8'd2: begin a_start <= 1'b1; st <= WE; end
-                        8'd3: if (f_len == 16'd0 || f_len > 16'd64) begin err_code <= 4'd10; st <= HALT; end
+                        8'd3: if (f_len == 16'd0 || f_len > 16'd1024 || f_sub[5]) begin err_code <= 4'd10; st <= HALT; end
                               else begin e_route <= 1'b1; st <= WE; end
-                        8'd4: if (f_sub == 8'd0 || f_sub > 8'd15) begin err_code <= 4'd10; st <= HALT; end
+                        8'd4: if (f_sub == 8'd0 || f_sub > 8'd31) begin err_code <= 4'd10; st <= HALT; end
                               else begin e_comb <= 1'b1; st <= WE; end
                         default: begin err_code <= 4'd9; st <= HALT; end
                     endcase

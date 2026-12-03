@@ -329,7 +329,7 @@ def h_fields(w):
 
 def seq_exec(mem, prog):
     """Sequencer model. ATT: a=q b=k x0=v d=out ln=n x1=D s=scale sub=scratch base / 0 -> d + D.
-    ROUTE: a=logits b=bias ln=E sub=k | mode<<4 | renorm<<5 (bit 5 = 0 renorm on) d=weights x0=ids x1=scratch s=scale.
+    ROUTE: a=logits b=bias ln=E (<= 1024) sub=k (1..31) | mode<<6 | no_renorm<<7 d=weights x0=ids x1=scratch s=scale.
     COMB: a=Y b=w ln=D sub=k d=out.  NORM: a=x b=weight d=out ln=D s=eps x0=1/D x1=scratch.
     Returns ('done' | error code, executed instructions)."""
     for pc, w in enumerate(prog):
@@ -345,12 +345,12 @@ def seq_exec(mem, prog):
                     raise VpuError(10)
                 attn_exec(mem, f["a"], f["b"], f["x0"], f["ln"], f["x1"], f["d"], f["d"] + f["x1"], f["s"])
             elif op == 3:
-                k, mode, norm_off = f["sub"] & 15, (f["sub"] >> 4) & 1, (f["sub"] >> 5) & 1
-                if k == 0 or k > f["ln"] or f["ln"] > 64 or f["ln"] == 0:
+                k, mode, norm_off = f["sub"] & 31, (f["sub"] >> 6) & 1, (f["sub"] >> 7) & 1
+                if k == 0 or k > f["ln"] or f["ln"] > 1024 or f["ln"] == 0 or (f["sub"] >> 5) & 1:
                     raise VpuError(10)
                 moe_route(mem, f["a"], f["ln"], k, mode, f["b"], f["d"], f["x0"], f["x1"], f["s"], not norm_off)
             elif op == 4:
-                if f["sub"] == 0 or f["sub"] > 15 or f["ln"] == 0:
+                if f["sub"] == 0 or f["sub"] > 31 or f["ln"] == 0:
                     raise VpuError(10)
                 moe_combine(mem, f["a"], f["b"], f["sub"], f["ln"], f["d"])
             elif op == 5:
@@ -508,8 +508,8 @@ def run_tb_engine(mem, prog, AW=12):
 # ------------------------------------------------------------------ VZX -> VZX-H translation (H6 compatibility)
 def vzx_to_h(vzx_path, vzm_path, base=0, N=4096):
     """Translate a single-token (T = 1) VZX program to VZX-H for rtl/vz_engine.sv.
-    Supported: MAP add / mul / silu_mul / silu / copy, NORM rms (with weight), SROUTE without groups (E <= 64,
-    k <= 15), END. Everything else (EMB, QMV -> QMV tiles, ROPE, KVW, ATT with KV cache, DSP, LATT, MLA, SATT, ...)
+    Supported: MAP add / mul / silu_mul / silu / copy, NORM rms (with weight), SROUTE without groups (E <= 1024,
+    k <= 31), END. Everything else (EMB, QMV -> QMV tiles, ROPE, KVW, ATT with KV cache, DSP, LATT, MLA, SATT, ...)
     is reported in `unsupported` and NOT translated. Returns dict(prog, mem, reg_addr, unsupported)."""
     sys.path.insert(0, os.path.join(HERE))
     from voidc import vzx
@@ -566,7 +566,7 @@ def vzx_to_h(vzx_path, vzm_path, base=0, N=4096):
             eps = struct.unpack("<d", struct.pack("<II", im[2], im[3]))[0]
             prog.append(h_ins("NORM", ln=n, a=raddr[o[1]], b=wa, d=raddr[o[0]], s=const(eps), x0=const(1.0 / n),
                               x1=alloc(1)))
-        elif op == "SROUTE" and (im[3] & 0xFF) <= 1 and p["regs"][o[2]]["cols"] <= 64 and 0 < im[0] <= 15:
+        elif op == "SROUTE" and (im[3] & 0xFF) <= 1 and p["regs"][o[2]]["cols"] <= 1024 and 0 < im[0] <= 31:
             E = p["regs"][o[2]]["cols"]
             ba = weight(im[1])[0] if im[1] != 0xFFFFFFFF else None
             if ba is None:                     # no bias: a zero vector
@@ -574,7 +574,7 @@ def vzx_to_h(vzx_path, vzm_path, base=0, N=4096):
             sc = alloc(1)
             mem[sc] = im[2]
             norm = (im[3] >> 16) & 1
-            prog.append(h_ins("ROUTE", sub=im[0] | 16 | ((0 if norm else 1) << 5), ln=E, a=raddr[o[2]], b=ba,
+            prog.append(h_ins("ROUTE", sub=im[0] | 64 | ((0 if norm else 1) << 7), ln=E, a=raddr[o[2]], b=ba,
                               d=raddr[o[1]], x0=raddr[o[0]], x1=alloc(2 * E + 2), s=sc))
         else:
             unsup.append((k, op))

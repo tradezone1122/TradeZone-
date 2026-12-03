@@ -1,24 +1,27 @@
 // VOID ZERO RTL — H5 MoE engine: router post-processing (gating + top-k selection) and the weighted combine of the
 // selected experts' outputs, driving the VPU (bit-exact model: tools/vz_vpu.py moe_route / moe_combine).
 //
-// ROUTE (start_route): E <= 64 router logits at `logits`, k <= 15 (k <= E)
+// ROUTE (start_route): E <= MAXE (default 1024) router logits at `logits`, 1 <= k <= 31, k <= E
 //   mode 0: p = softmax(logits) (MAX/SUBS/EXP/SUM/RECIP/SCALE), key = value = p           (OLMoE, Qwen-MoE)
 //   mode 1: s = sigmoid(logits); key = s + bias (selection only), value = s                (DeepSeek-V3 / Kimi style)
-//   top-k: k scans over the E keys with a strict '>' in ascending order (ties -> lowest expert index), using a
-//   64-bit "already selected" mask; total order on fp32 bit patterns (as the VPU MAX).
+//   top-k: k scans over the E keys with a strict '>' in ascending order (ties -> lowest expert index), using an
+//   E-bit "already selected" mask; cost 2 cycles per key per selected expert (2*E*k: a bottleneck for large E,
+//   see docs/ARCHITECTURE_REVIEW.md); total order on fp32 bit patterns (as the VPU MAX).
 //   weights[j] = value[id_j]  -> wout ; ids (uint32) -> idout ; renorm (unless no_renorm): w /= sum(w);
 //   finally w *= mem[scale] (routed scaling factor; 1.0 for none).   scratch: 2E + 2 words at scr.
 // COMB (start_comb): out = sum_j w[j] * Y_j, Y_j at y + j*D (expert outputs, from QMV tiles): SCALE, then AXPY.
 // The expert FFNs themselves are QMV work (rtl/vz_tile.sv / vz_qmv_lane.sv / vz_q8_lane.sv), not this engine.
-// Errors: E = 0, E > 64, k = 0, k > E, k > 15 (ROUTE) or k = 0 / D = 0 (COMB) -> err 10; VPU errors are passed on.
-module vz_moe (
+// Errors: E = 0, E > MAXE, k = 0, k > E (ROUTE) or k = 0 / D = 0 (COMB) -> err 10; VPU errors are passed on.
+module vz_moe #(
+    parameter int MAXE = 1024
+) (
     input  logic         clk,
     input  logic         rst_n,
     input  logic         start_route,
     input  logic         start_comb,
     input  logic [15:0]  logits, bias, scale, wout, idout, scr, y, wts, out,
-    input  logic [6:0]   ne,
-    input  logic [3:0]   kk,
+    input  logic [10:0]  ne,
+    input  logic [4:0]   kk,
     input  logic         mode,
     input  logic         no_renorm,
     input  logic [15:0]  dd,
@@ -46,18 +49,18 @@ module vz_moe (
     localparam logic [1:0] PH_GATE = 2'd0, PH_NORM = 2'd1, PH_COMB = 2'd2;
     logic [3:0]  st;
     logic [1:0]  ph;
-    logic [4:0]  c;                  // command index inside a phase
+    logic [4:0]  c;                  // command index inside a phase (COMB: up to 31 experts)
     logic [15:0] L, B, SC, W, ID, R, Y, WT_, O, D, cp;
-    logic [6:0]  E;
-    logic [3:0]  K;
+    logic [10:0] E;
+    logic [4:0]  K;
     logic        md, nr;
-    logic [6:0]  e;                  // scan index
-    logic [3:0]  j;                  // selected-expert index
-    logic [63:0] used;
-    logic [6:0]  best;
+    logic [10:0] e;                  // scan index
+    logic [4:0]  j;                  // selected-expert index
+    logic [MAXE-1:0] used;
+    logic [10:0] best;
     logic        have;
     logic [31:0] bkey;
-    logic [6:0]  sel [0:15];
+    logic [10:0] sel [0:31];
     logic [15:0] keyb;
     assign busy = (st != I);
     assign keyb = md ? 16'(R + 16'(E) + 16'd2) : R;
@@ -116,26 +119,26 @@ module vz_moe (
         endcase
     end
 
-    logic [6:0] e_q;                 // index of the key on mem_rd (read issued the cycle before)
+    logic [10:0] e_q;                 // index of the key on mem_rd (read issued the cycle before)
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             st <= I; ph <= PH_GATE; c <= '0; done <= 1'b0; err <= '0; m_valid <= 1'b0;
             L <= '0; B <= '0; SC <= '0; W <= '0; ID <= '0; R <= '0; Y <= '0; WT_ <= '0; O <= '0; D <= '0; cp <= '0;
             E <= '0; K <= '0; md <= 1'b0; nr <= 1'b0; e <= '0; e_q <= '0; j <= '0; used <= '0; best <= '0; have <= 1'b0;
             bkey <= '0;
-            for (int t = 0; t < 16; t++) sel[t] <= '0;
+            for (int t = 0; t < 32; t++) sel[t] <= '0;
         end else begin
             done <= 1'b0;
             case (st)
                 I: if (start_route) begin
-                    if (ne == 7'd0 || ne > 7'd64 || kk == 4'd0 || 7'(kk) > ne) begin err <= 4'd10; done <= 1'b1; end
+                    if (ne == 11'd0 || 32'(ne) > MAXE || kk == 5'd0 || 11'(kk) > ne) begin err <= 4'd10; done <= 1'b1; end
                     else begin
                         L <= logits; B <= bias; SC <= scale; W <= wout; ID <= idout; R <= scr; E <= ne; K <= kk;
                         md <= mode; nr <= no_renorm; ph <= PH_GATE; c <= '0; used <= '0; j <= '0; err <= '0;
                         m_valid <= 1'b1; st <= ISS;
                     end
                 end else if (start_comb) begin
-                    if (kk == 4'd0 || dd == 16'd0) begin err <= 4'd10; done <= 1'b1; end
+                    if (kk == 5'd0 || dd == 16'd0) begin err <= 4'd10; done <= 1'b1; end
                     else begin
                         Y <= y; WT_ <= wts; O <= out; D <= dd; K <= kk; cp <= 16'(y + dd); ph <= PH_COMB; c <= '0;
                         err <= '0; m_valid <= 1'b1; st <= ISS;
@@ -159,17 +162,17 @@ module vz_moe (
                 // ---- top-k scan: issue read of key[e]; compare the key read in the previous cycle
                 SCA: begin e_q <= e; st <= SCD; end
                 SCD: begin
-                    if (!used[e_q[5:0]] && (!have || fkey(mem_rd) > fkey(bkey))) begin
+                    if (!used[e_q[$clog2(MAXE)-1:0]] && (!have || fkey(mem_rd) > fkey(bkey))) begin
                         best <= e_q; bkey <= mem_rd; have <= 1'b1;
                     end
-                    if (e + 7'd1 < E) begin e <= e + 7'd1; st <= SCA; end
+                    if (e + 11'd1 < E) begin e <= e + 11'd1; st <= SCA; end
                     else st <= COM;
                 end
-                COM: begin sel[j] <= best; used[best[5:0]] <= 1'b1; st <= WRA; end
+                COM: begin sel[j] <= best; used[best[$clog2(MAXE)-1:0]] <= 1'b1; st <= WRA; end
                 WRA: st <= WRD;                                      // read value[sel[j]]
                 WRD: st <= WRI;
                 WRI: begin
-                    if (j + 4'd1 < K) begin j <= j + 4'd1; e <= '0; have <= 1'b0; st <= SCA; end
+                    if (j + 5'd1 < K) begin j <= j + 5'd1; e <= '0; have <= 1'b0; st <= SCA; end
                     else begin ph <= PH_NORM; c <= '0; m_valid <= 1'b1; st <= ISS; end
                 end
                 default: st <= I;
