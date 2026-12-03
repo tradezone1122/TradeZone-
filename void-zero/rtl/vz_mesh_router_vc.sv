@@ -66,7 +66,11 @@ module vz_mesh_router_vc #(
         arb = '0;
         for (int k = R - 1; k >= 0; k--) begin              // last assignment = first in round-robin order
             int r;
-            r = (32'(start) + k) % R;
+            // == (start + k) % R for start < 2^RB, k < R (sum < 3R): two conditional subtracts instead of a 32-bit
+            // modulo, which Yosys synthesised as a divider per requester (162 k LUT, 50 DSP for 2 VCs).
+            r = 32'(start) + k;
+            if (r >= R) r = r - R;
+            if (r >= R) r = r - R;
             if (!emp[r] && !bd[r] && wp_[3*r +: 3] == 3'(o) && ordy[o*V + 32'(vcs[VB*r +: VB])]) arb = {1'b1, RB'(r)};
         end
     endfunction
