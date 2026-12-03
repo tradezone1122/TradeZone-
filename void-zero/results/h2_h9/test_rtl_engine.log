@@ -1,0 +1,26 @@
+test_h2_lanes (__main__.TestRtlEngine.test_h2_lanes) ... ok
+test_h3_accuracy (__main__.TestRtlEngine.test_h3_accuracy) ... ok
+test_h3_vpu_all_ops_and_errors (__main__.TestRtlEngine.test_h3_vpu_all_ops_and_errors) ... ok
+test_h456_engine_program (__main__.TestRtlEngine.test_h456_engine_program) ... ok
+test_h5_kimi_scale_routing (__main__.TestRtlEngine.test_h5_kimi_scale_routing)
+Kimi K3.1 router geometry: 896 experts, top-16, sigmoid + bias, renormalised, scaled (random logits and ... ok
+test_h6_errors (__main__.TestRtlEngine.test_h6_errors) ... ok
+test_h6_real_vzx_program_vs_c_runtime (__main__.TestRtlEngine.test_h6_real_vzx_program_vs_c_runtime) ... /home/user/TradeZone-/void-zero/tests/test_vz.py:186: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/vzxh_r2pi5vh9/m/config.json' mode='w' encoding='utf-8'>
+  json.dump(cfg, open(os.path.join(d, "config.json"), "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/TradeZone-/void-zero/tools/vz_import.py:663: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/vzxh_r2pi5vh9/m/config.json' mode='r' encoding='utf-8'>
+  cfg = json.load(open(os.path.join(model_dir, "config.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+[import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/vzxh_r2pi5vh9/b.vzm: 2.5 MB, weights=f32 (0.0s)
+ok
+test_h7_dma (__main__.TestRtlEngine.test_h7_dma) ... ok
+test_h8_mesh (__main__.TestRtlEngine.test_h8_mesh) ... ok
+test_lint (__main__.TestRtlEngine.test_lint) ... ok
+test_ucode_generated_is_current (__main__.TestRtlEngine.test_ucode_generated_is_current) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 13.082s
+
+OK

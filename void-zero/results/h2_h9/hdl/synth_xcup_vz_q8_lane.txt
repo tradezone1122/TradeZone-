@@ -1,0 +1,29 @@
+
+3. Printing statistics.
+
+=== vz_q8_lane ===
+
+   Number of wires:              20900
+   Number of wire bits:          56716
+   Number of public wires:          80
+   Number of public wire bits:    1864
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              27549
+     BUFG                            1
+     CARRY4                       1378
+     FDCE                          728
+     IBUF                         1028
+     INV                           728
+     LUT1                         6336
+     LUT2                         2523
+     LUT3                         1995
+     LUT4                         1452
+     LUT5                         2133
+     LUT6                         1621
+     MUXF7                        4561
+     MUXF8                        2261
+     MUXF9                         771
+     OBUF                           33
+

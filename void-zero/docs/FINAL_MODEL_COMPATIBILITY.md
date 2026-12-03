@@ -11,19 +11,18 @@ Details and the full Kimi analysis: `docs/MODEL_SUPPORT.md`.
 | OLMoE-1B-7B-0924 | MoE 64 experts top-8, q/k norm, SwiGLU | yes (RAM and streaming) | `lang/olmoe.void` | ≤ 2.4e-6 vs PyTorch, same experts; VZX bit-exact; Q4G64-AW ppl within +1.3…3.6% of Q8 | **COMPLETE** |
 Formats: F32, Q8G64, Q4G64, mixed, activation-aware Q4G64. KV: paged F32 / INT8. Tokenizer: external.
 
-## 2. Kimi K3.1 Pro — audit questions answered
-Source: the real `config.json` and file list of `moonshotai/Kimi-K3.1-Pro` (revision `80aff651e9b2`), saved in
-`results/final/`. **Weights were not downloaded** (1 561 GB; this VM has 6 GB of free disk).
+## 2. Kimi K3.1 Pro — status after S3 / S4 / S5 (details: `docs/S5_KIMI_ADAPTER.md`)
+Source: the real `config.json`, `model.safetensors.index.json`, tokenizer config, the headers of 4 shards and one
+64-row expert slice (HTTP range reads). **Weights were not downloaded** (1 560 GB; blocker B3 / B6).
 | Question | Answer | Status |
 |---|---|---|
-| Is its architecture supported? | No. It combines Kimi Delta Attention (linear attention, 69 layers), MLA with DSA sparse attention (24 layers), a latent MoE with 896 routed + 2 shared experts and sigmoid bias-corrected top-16 routing, and a custom `situ` activation. VOID ZERO implements full causal GQA attention and softmax top-k MoE only. | **NOT IMPLEMENTED** |
-| Is its model format supported? | Partly: safetensors + BF16 are read by the importer, but the `kimi_k31` tensor layout needs an adapter, and routed experts are MXFP4 (`compressed-tensors`, group 32, E8M0 scales), which VOID cannot read. | **PARTIAL / NOT IMPLEMENTED** |
-| Are its quantisation requirements supported? | MXFP4 now exists as a native dtype (S3: VZM, `VQMV` CPU kernel, bit-exact dequantisation, tests on synthetic weights). Not done: reading this checkpoint's `compressed-tensors` packing (no shard available to verify against), MXFP4 RTL lane. | **PARTIAL** |
-| Can its memory requirements be handled? | The mechanism exists (streaming, expert cache, predictive prefetch, memory limits; tested with a 27.7 GB file on 15 GB RAM), but a 1 561 GB checkpoint needs ≥ 1.6 TB of fast storage. ~26 GB of expert weights would be read per token without cache hits (derived from the config). | **BLOCKED** (storage) |
-| Is expert distribution implemented? | Within one host: experts are partitioned over the banks of one emulated NDP device and cached per layer. Across devices / servers: no. | **PARTIAL** |
-| Can the model be compiled and executed? | No: VOID LANG has no constructs for linear / MLA / sparse attention, sigmoid routing, shared experts; no checkpoint is present. | **NOT IMPLEMENTED** + **BLOCKED** |
-| What changes are required? | (1) MXFP4 dtype in importer, kernels, ISA and RTL; (2) linear-attention state ops + recurrent-state cache; (3) MLA program + latent KV cache; (4) DSA indexer + sparse attention instruction; (5) sigmoid + bias top-k routing, shared experts, latent expert projections; (6) `situ` in `VMAP`; (7) model adapter + VOID LANG program; (8) ≥ 1.6 TB storage; then the acceptance test in docs/MODEL_SUPPORT.md §3. | — |
-**Kimi K3.1 Pro is not compatible and no compatibility is claimed.** No test of it was run.
+| Is its architecture supported? | Building blocks now exist in VZX v2 (S4): linear-attention state update (`LATT`, core recurrence), `MLA` with latent KV cache, sparse attention `SATT`, sigmoid + bias routing `SROUTE`, shared experts. **Missing**: KDA conv1d / gate / q-k L2 norm / output gates, DSA over the latent cache, the `situ` activation (definition not available), attn-res projections, a full program. | **PARTIAL** |
+| Is its model format supported? | Adapter `tools/vz_kimi.py`: tensor plan covers the real index exactly (497 172 tensors, 0 missing / unexpected); 10 835 real header entries match (dtype + shape). MXFP4 compressed-tensors → `VZ_DT_MXFP4` repack equals an independent packer bit-for-bit; nibble order is a documented assumption. | **PARTIAL** (metadata level; no shard converted) |
+| Quantisation | MXFP4 native dtype in VZM + CPU kernel (S3). No MXFP4 RTL lane (architecture review §8). | **PARTIAL** |
+| Memory | 25.8 GB of routed-expert reads per token (MXFP4); cache + state 0.74 / 9.3 / 71 GB at 4k / 128k / 1M. Needs ≥ 1.6 TB storage. | **BLOCKED** (storage, B6) |
+| Expert distribution | S6 multi-process runtime places layer ranges on devices (CPU processes); S2 simulator models expert-parallel placement. RTL MoE engine handles E = 896, k = 16 routing (HDL simulation). | **PARTIAL** |
+| Compiled and executed? | A **Kimi-shaped** MoE block (random weights, SiLU standing in for `situ`) runs in VZX v2 and matches float64 numpy (rtol 2e-3). The real model: no. | **NOT RUN** |
+**Kimi K3.1 Pro is not supported and no support is claimed. No Kimi weights were executed.**
 
 ## 3. Other model families
 Llama / Mistral / DeepSeek / Mixtral-style models, multimodal encoders, a built-in tokenizer and multi-node models are

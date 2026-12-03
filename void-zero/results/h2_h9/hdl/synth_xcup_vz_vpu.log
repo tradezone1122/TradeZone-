@@ -1,0 +1,25 @@
+Warning: Replacing memory \R with list of registers. See vz_vpu.sv:160
+Warning: Resizing cell port vz_vpu.mem.0.0.ADDRARDADDR from 16 bits to 15 bits.
+Warning: Resizing cell port vz_vpu.mem.0.0.ADDRBWRADDR from 16 bits to 15 bits.
+Warning: Resizing cell port vz_vpu.mem.0.0.DINADIN from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.0.0.DINPADINP from 8 bits to 4 bits.
+Warning: Resizing cell port vz_vpu.mem.0.0.DOUTADOUT from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.0.0.DOUTBDOUT from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.0.0.DOUTPADOUTP from 8 bits to 4 bits.
+Warning: Resizing cell port vz_vpu.mem.0.0.DOUTPBDOUTP from 8 bits to 4 bits.
+Warning: Resizing cell port vz_vpu.mem.1.0.ADDRARDADDR from 16 bits to 15 bits.
+Warning: Resizing cell port vz_vpu.mem.1.0.ADDRBWRADDR from 16 bits to 15 bits.
+Warning: Resizing cell port vz_vpu.mem.1.0.DINADIN from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.1.0.DINPADINP from 8 bits to 4 bits.
+Warning: Resizing cell port vz_vpu.mem.1.0.DOUTADOUT from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.1.0.DOUTBDOUT from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.1.0.DOUTPADOUTP from 8 bits to 4 bits.
+Warning: Resizing cell port vz_vpu.mem.1.0.DOUTPBDOUTP from 8 bits to 4 bits.
+Warning: Resizing cell port vz_vpu.mem.2.0.ADDRARDADDR from 16 bits to 15 bits.
+Warning: Resizing cell port vz_vpu.mem.2.0.ADDRBWRADDR from 16 bits to 15 bits.
+Warning: Resizing cell port vz_vpu.mem.2.0.DINADIN from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.2.0.DINPADINP from 8 bits to 4 bits.
+Warning: Resizing cell port vz_vpu.mem.2.0.DOUTADOUT from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.2.0.DOUTBDOUT from 64 bits to 32 bits.
+Warning: Resizing cell port vz_vpu.mem.2.0.DOUTPADOUTP from 8 bits to 4 bits.
+Warning: Resizing cell port vz_vpu.mem.2.0.DOUTPBDOUTP from 8 bits to 4 bits.

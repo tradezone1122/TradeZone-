@@ -21,18 +21,30 @@ Supersedes docs/ROADMAP.md (kept for history). Every step has a measurable gate 
 | H1.4 | Choose the board from verified vendor data | **B2** | requirements written (docs/H1_BOARD_REQUIREMENTS.md); choice = owner, vendor data UNVERIFIED |
 | H1.5 | Place & route, timing closure, bitstream | **B1** | templates only (`fpga/`), never run |
 | H1.6 | `VZ_BK_FPGA` runtime backend for `VQMV` | here (code) + **B1** (run) | **code PASS against the MOCK model only** (test_fpga_backend 12/12); real-board run BLOCKED |
-| H1.7 | Recalibrate the simulator's FPGA preset with H1.6 | B1 | error ≤ 20% or the model is changed |
+| H1.7 | Recalibrate the simulator's FPGA preset with H1.6 | B1 | error ≤ 20% or the model is changed — **workflow PASS** (`tools/void_sim/recalibrate_fpga.py`, tests/test_h1_recal.py: least-squares fit, 20 % acceptance, refuses to label non-hardware data as measured; dry run on HDL-simulation tile cycles). Real recalibration BLOCKED (B1) |
 
 ## After H1
 | # | Step | Needs | Gate |
 |---|---|---|---|
-| 2 | Q8 lane, vector unit (NORM / MAP / ROPE / softmax), router; whole `VDSP` of one expert in HDL simulation | here | outputs vs engine within documented float tolerance |
-| 3 | Attention unit + KV banks; VZX sequencer (control core) | here | a full OLMoE layer in HDL simulation, bit-exact vs a reference model |
-| 4 | External memory controller + DMA engine, resident weights, mesh NoC | here (RTL) + B1 (run) | bytes/token and tokens/s on the board |
+| 2 (H2/H3/H5) | Q8 lane, vector unit (NORM / MAP / softmax), router; whole `VDSP` of one expert in HDL simulation | here | outputs vs engine within documented float tolerance — **PARTIAL PASS**: Q8 + FP32 lanes, VPU (16 ops), MoE routing / combine bit-exact vs model and accurate vs f64 (docs/H2_H9_RTL.md). ROPE and the whole VDSP of one expert in one RTL run: **not done** (sequencer cannot drive QMV tiles) |
+| 3 (H4/H6) | Attention unit + KV banks; VZX sequencer (control core) | here | a full OLMoE layer in HDL simulation, bit-exact vs a reference model — **PARTIAL**: attention head + VZX-H sequencer bit-exact; real VZX programs (NORM / MAP / SROUTE) translated and run vs the C runtime. A full OLMoE layer: **not done** (needs A5 below) |
+| 4 (H7/H8/H9) | External memory controller + DMA engine, resident weights, mesh NoC | here (RTL) + B1 (run) | bytes/token and tokens/s on the board — **RTL PASS** (AXI DMA, mesh, formal proofs); memory controller = vendor IP (B1/B7); board numbers BLOCKED (B1) |
 | 5 | Whole model on the FPGA prototype | B1 | tokens/s, ppl identical to the CPU path |
 | 6 | Energy per token | B5 | J/token measured |
 | 7 | NVIDIA comparison, levels 1–5 of docs/14 | B4 + step 5 | docs/14 rules; no claim before this |
 | 8 | Silicon | B7 | — |
+
+## Architecture follow-ups from docs/ARCHITECTURE_REVIEW.md (open, here, RTL)
+| # | Step | Gate |
+|---|---|---|
+| A1 | SIMD VPU (8–16 fp32 lanes), pipelined fp add / mul | HDL-SIM bit-exact vs model; attention cycles per n·D ≤ 1.5 (today 11.5) |
+| A2 | Attention QKᵀ / P·V on the MAC array, online softmax streaming | one OLMoE head at n = 1024 bit-exact; K/V never fully resident |
+| A3 | Parallel top-k unit | Kimi routing (E 896, k 16) ≤ 2 000 cycles (today 74 703) with identical ids |
+| A4 | 256/512-bit DMA, several outstanding bursts, double-buffered tile memories | AXI formal properties re-proven; ≥ 32 B/cycle in HDL-SIM |
+| A5 | VZX-H v2: QMV / DMA / WAIT / LOOP ops, 48-bit external addresses (v1 still decodable) | full OLMoE layer program in HDL-SIM bit-exact vs C runtime |
+| A6 | Mesh with 2 virtual channels | request/response traffic deadlock-free (formal + random tests) |
+| A7 | MXFP4 / FP8 decode front-end to the int8 MAC, BF16 activations | bit-exact vs `VZ_DT_MXFP4` CPU kernel |
+| A8 | ASIC preparation: SRAM macros, DFT, UPF, CDC | needs PDK / memory compiler (B7) |
 
 ## Software (here, no hardware)
 | # | Step | Gate |

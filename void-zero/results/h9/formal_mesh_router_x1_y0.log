@@ -1,0 +1,8 @@
+Warning: Replacing memory \f_n with list of registers. See ../vz_mesh_router.sv:103, ../vz_mesh_router.sv:102
+Warning: Replacing memory \q with list of registers. See ../vz_mesh_router.sv:78
+Warning: Replacing memory \rr with list of registers. See ../vz_mesh_router.sv:74
+Warning: Replacing memory \rp with list of registers. See ../vz_mesh_router.sv:74
+Warning: Replacing memory \wp with list of registers. See ../vz_mesh_router.sv:78, ../vz_mesh_router.sv:74
+Warning: Replacing memory \gsel with list of registers. See ../vz_mesh_router.sv:66, ../vz_mesh_router.sv:59
+Warning: Replacing memory \want with list of registers. See ../vz_mesh_router.sv:44
+Warning: Replacing memory \head with list of registers. See ../vz_mesh_router.sv:43, ../vz_mesh_router.sv:41

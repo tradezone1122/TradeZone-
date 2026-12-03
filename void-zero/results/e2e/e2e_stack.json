@@ -1,0 +1,36 @@
+{
+ "label": "CPU execution of the VOID runtime on real checkpoints; not VOID hardware",
+ "min_top1_agreement": 0.8,
+ "qwen2.5-0.5b_q4mix_vs_pytorch_fp32": [
+  {
+   "prompt": "The capital of France is",
+   "void_text": " Paris. It is the seat of the French government and the capital of France. It is the largest city in France and",
+   "top1_agreement": 0.9583333333333334,
+   "first_disagreement": 5,
+   "pytorch_greedy_text": " Paris. It is the largest city in Europe and the second largest in the world. It is also the capital of France",
+   "identical_greedy_prefix": 5
+  },
+  {
+   "prompt": "def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n",
+   "void_text": "    if n in (0, 1):\n        return n\n    return fibonacci(n - 1) + fibonacci",
+   "top1_agreement": 0.9583333333333334,
+   "first_disagreement": 3,
+   "pytorch_greedy_text": "    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n",
+   "identical_greedy_prefix": 3
+  },
+  {
+   "prompt": "Photosynthesis is the process by which",
+   "void_text": " plants, algae, and some bacteria convert light energy into chemical energy in the form of glucose. This process is essential for",
+   "top1_agreement": 0.9583333333333334,
+   "first_disagreement": 19,
+   "pytorch_greedy_text": " plants, algae, and some bacteria convert light energy into chemical energy in the form of glucose. The process is a chemical",
+   "identical_greedy_prefix": 19
+  }
+ ],
+ "qwen_mean_agreement": 0.9583333333333334,
+ "qwen_cluster_http": {
+  "devices": 2,
+  "tokens_equal_single_process": true,
+  "text": " Paris. It is the seat of the French government and the"
+ }
+}

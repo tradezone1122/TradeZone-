@@ -1,0 +1,138 @@
+
+7. Printing statistics.
+
+=== $paramod\vz_vpu\AW=s32'00000000000000000000000000001010 ===
+
+   Number of wires:               3971
+   Number of wire bits:          13664
+   Number of public wires:         125
+   Number of public wire bits:    2420
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               6320
+     CARRY4                        194
+     DSP48E2                         2
+     FDCE                          706
+     INV                           796
+     LUT1                          218
+     LUT2                          753
+     LUT3                          637
+     LUT4                          402
+     LUT5                          407
+     LUT6                          831
+     MUXF7                         899
+     MUXF8                         380
+     MUXF9                          92
+     RAMB36E2                        3
+
+=== vz_attn ===
+
+   Number of wires:                609
+   Number of wire bits:           2220
+   Number of public wires:          36
+   Number of public wire bits:     393
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1110
+     CARRY4                         59
+     FDCE                          168
+     INV                           174
+     LUT1                           96
+     LUT2                          157
+     LUT3                           59
+     LUT4                           41
+     LUT5                           42
+     LUT6                          168
+     MUXF7                         109
+     MUXF8                          37
+
+=== vz_engine ===
+
+   Number of wires:                658
+   Number of wire bits:           2940
+   Number of public wires:          79
+   Number of public wire bits:    1104
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1338
+     $paramod\vz_vpu\AW=s32'00000000000000000000000000001010      1
+     BUFG                            1
+     CARRY4                         24
+     FDCE                          225
+     IBUF                          213
+     INV                           233
+     LUT1                           22
+     LUT2                           19
+     LUT3                          111
+     LUT4                           51
+     LUT5                           90
+     LUT6                          127
+     MUXF7                          40
+     MUXF8                           9
+     OBUF                          151
+     RAM64M8                        19
+     vz_attn                         1
+     vz_moe                          1
+
+=== vz_moe ===
+
+   Number of wires:               3740
+   Number of wire bits:           9067
+   Number of public wires:          95
+   Number of public wire bits:    2047
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               7083
+     CARRY4                         56
+     FDCE                         1658
+     FDPE                            1
+     INV                          1674
+     LUT1                            2
+     LUT2                          223
+     LUT3                          106
+     LUT4                           55
+     LUT5                           77
+     LUT6                         1740
+     MUXF7                        1298
+     MUXF8                         129
+     MUXF9                          64
+
+=== design hierarchy ===
+
+   vz_engine                         1
+     $paramod\vz_vpu\AW=s32'00000000000000000000000000001010      1
+     vz_attn                         1
+     vz_moe                          1
+
+   Number of wires:               8978
+   Number of wire bits:          27891
+   Number of public wires:         335
+   Number of public wire bits:    5964
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              15848
+     BUFG                            1
+     CARRY4                        333
+     DSP48E2                         2
+     FDCE                         2757
+     FDPE                            1
+     IBUF                          213
+     INV                          2877
+     LUT1                          338
+     LUT2                         1152
+     LUT3                          913
+     LUT4                          549
+     LUT5                          616
+     LUT6                         2866
+     MUXF7                        2346
+     MUXF8                         555
+     MUXF9                         156
+     OBUF                          151
+     RAM64M8                        19
+     RAMB36E2                        3
+

@@ -33,27 +33,40 @@ module vz_fp32_lane #(
             for (int e = 0; e < NE; e++) p[e] <= fp_mul(wv[32*e +: 32], xv[32*e +: 32]);
         end
     end
-    // pairwise tree over NE (power of two) products
+    // pairwise tree over NE (power of two) products: level l has NE >> l nodes, node e = l-1 nodes 2e + 2e+1
+    localparam int LV = $clog2(NE);
+    /* verilator lint_off UNOPTFLAT */          // per-element acyclic tree; Verilator tracks the array as one signal
+    logic [31:0] tr [0:LV][0:NE-1];
+    /* verilator lint_on UNOPTFLAT */
+    genvar gl, ge;
+    generate
+        for (ge = 0; ge < NE; ge++) begin : g_l0
+            assign tr[0][ge] = p[ge];
+        end
+        for (gl = 1; gl <= LV; gl++) begin : g_lv
+            for (ge = 0; ge < NE; ge++) begin : g_nd
+                if (ge < (NE >> gl)) begin : g_add
+                    assign tr[gl][ge] = fp_add(tr[gl-1][2*ge], tr[gl-1][2*ge+1]);
+                end else begin : g_zero
+                    assign tr[gl][ge] = '0;
+                end
+            end
+        end
+    endgenerate
     logic [31:0] t;
-    always_comb begin
-        logic [31:0] lv [0:NE-1];
-        for (int e = 0; e < NE; e++) lv[e] = p[e];
-        for (int lvl = 0; lvl < $clog2(NE); lvl++)
-            for (int e = 0; e < NE / 2; e++)
-                if (e < (NE >> (lvl + 1))) lv[e] = fp_add(lv[2*e], lv[2*e+1]);
-        t = lv[0];
-    end
-    logic [31:0] acc;
+    assign t = tr[LV][0];
+    logic [31:0] acc, nxt;
+    assign nxt = f1 ? t : fp_add(acc, t);
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             acc <= '0; out_valid <= 1'b0; y <= '0;
         end else if (en) begin
             out_valid <= 1'b0;
             if (v1) begin
-                acc <= f1 ? t : fp_add(acc, t);
+                acc <= nxt;
                 if (l1) begin
                     out_valid <= 1'b1;
-                    y <= f1 ? t : fp_add(acc, t);
+                    y <= nxt;
                 end
             end
         end

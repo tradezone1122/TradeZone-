@@ -35,12 +35,38 @@ RTL = os.path.join(ROOT, "rtl")
 Q8VZM = "/home/user/models/vzm/olmoe-1b-7b-q8.vzm"
 
 
+REC = {"label": "Icarus Verilog HDL SIMULATION (not FPGA, not hardware); cycles = RTL clock cycles, no clock frequency claimed"}
+REC_PATH = os.path.join(ROOT, "results", "h2_h9", "rtl_test_results.json")
+
+
+def _clean(o):
+    if isinstance(o, dict):
+        return {str(k): _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    if isinstance(o, np.generic):
+        return o.item()
+    return o
+
+
 def f32(a):
     return np.asarray(a, np.float32).view(np.uint32)
 
 
 @unittest.skipUnless(shutil.which("iverilog") and shutil.which("vvp"), "BLOCKED: Icarus Verilog not installed")
 class TestRtlEngine(unittest.TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        import json
+        os.makedirs(os.path.dirname(REC_PATH), exist_ok=True)
+        old = {}
+        if os.path.exists(REC_PATH):
+            with open(REC_PATH) as fh:
+                old = json.load(fh)
+        old.update(_clean(REC))
+        with open(REC_PATH, "w") as fh:
+            json.dump(old, fh, indent=1, sort_keys=True)
+
     @unittest.skipUnless(shutil.which("verilator"), "BLOCKED: Verilator not installed")
     def test_lint(self):
         for top, srcs in (("vz_q8_lane", ["vz_q8_lane.sv"]), ("vz_fp32_lane", ["vz_fp32_lane.sv"]),
@@ -162,6 +188,8 @@ class TestRtlEngine(unittest.TestCase):
         got, st, _ = V.run_tb_engine(mem, P)
         self.assertEqual((st["err"], st["exec"], st["nonfinite"]), (0, 7, 0))
         self.assertTrue(np.array_equal(got, exp))
+        REC["h456_engine_program"] = dict(status="PASS bit-exact vs model", n_instructions=7, cycles=st["cycles"],
+                                          vpu_cycles=st.get("vpu_cycles"))
         F = lambda a, k: got[a:a + k].view(np.float32).astype(np.float64)  # noqa: E731
         s = K @ q / np.sqrt(D)
         p = np.exp(s - s.max())
@@ -291,6 +319,8 @@ class TestRtlEngine(unittest.TestCase):
         w = got[1950:1950 + k].view(np.float32).astype(np.float64)
         self.assertLess(np.abs(w - sg[sel] / sg[sel].sum() * 2.827).max(), 1e-6)
         self.assertGreater(st["cycles"], 2 * E * k)                    # the top-k scan cost (architecture review)
+        REC["h5_kimi_scale_routing"] = dict(status="PASS bit-exact, ids = independent selection", E=E, k=k,
+                                            cycles=st["cycles"], vpu_cycles=st.get("vpu_cycles"), scan_lower_bound=2 * E * k)
 
     # ---------------------------------------------------------------- H7
     def test_h7_dma(self):
@@ -310,6 +340,8 @@ class TestRtlEngine(unittest.TestCase):
             self.assertEqual([x[:3] for x in res], want)
             self.assertTrue(np.array_equal(ge, em))
             self.assertTrue(np.array_equal(gl, lm))
+            REC.setdefault("h7_dma", {})[f"seed{seed}"] = dict(status="PASS", protocol_violations=viol,
+                                                               results=[list(x) for x in res])
         self.assertEqual([w[0] for w in want], [0, 0, 0, 0, 0, 0, 1, 2, 5, 6, 3, 3, 0, 4])
         self.assertEqual(want[0], (0, 100, 7))                        # 5 + 6 x 16 + ... : split at the 4 KB boundary
 
@@ -319,6 +351,8 @@ class TestRtlEngine(unittest.TestCase):
             res = V.run_tb_mesh(X, Y, n, seed=X * 10 + n, inj=inj, ej=ej, n_bad=bad)
             self.assertEqual(res["n_errors"], 0, res["errors"])
             self.assertEqual((res["delivered"], res["dropped"]), (res["expected"], res["expected_dropped"]))
+            REC.setdefault("h8_mesh", {})[f"{X}x{Y}_n{n}_bad{bad}_inj{inj}_ej{ej}"] = {
+                k: res[k] for k in res if k not in ("errors",) and not isinstance(res[k], (list, np.ndarray))}
             if inj == 100 and ej == 100:
                 for hops, lat in res["min_latency_by_hops"].items():
                     if hops < X + Y - 3:

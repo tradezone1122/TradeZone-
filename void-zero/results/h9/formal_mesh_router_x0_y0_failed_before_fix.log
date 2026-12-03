@@ -1,0 +1,9 @@
+Warning: Replacing memory \f_n with list of registers. See ../vz_mesh_router.sv:105, ../vz_mesh_router.sv:104
+Warning: Replacing memory \q with list of registers. See ../vz_mesh_router.sv:80
+Warning: Replacing memory \rr with list of registers. See ../vz_mesh_router.sv:76
+Warning: Replacing memory \rp with list of registers. See ../vz_mesh_router.sv:76
+Warning: Replacing memory \wp with list of registers. See ../vz_mesh_router.sv:80, ../vz_mesh_router.sv:76
+Warning: Replacing memory \gsel with list of registers. See ../vz_mesh_router.sv:68, ../vz_mesh_router.sv:59
+Warning: Replacing memory \want with list of registers. See ../vz_mesh_router.sv:44
+Warning: Replacing memory \head with list of registers. See ../vz_mesh_router.sv:43, ../vz_mesh_router.sv:41
+ERROR: Called with -verify and proof did fail!

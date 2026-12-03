@@ -1,0 +1,29 @@
+
+3. Printing statistics.
+
+=== vz_dma ===
+
+   Number of wires:                554
+   Number of wire bits:           2425
+   Number of public wires:          51
+   Number of public wire bits:     525
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1439
+     BUFG                            1
+     CARRY4                         61
+     FDCE                          269
+     IBUF                          142
+     INV                           300
+     LUT1                            1
+     LUT2                          225
+     LUT3                           77
+     LUT4                           29
+     LUT5                           12
+     LUT6                           34
+     MUXF7                          25
+     MUXF8                          10
+     MUXF9                           3
+     OBUF                          250
+

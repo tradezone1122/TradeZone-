@@ -1,0 +1,31 @@
+
+4. Printing statistics.
+
+=== vz_vpu ===
+
+   Number of wires:               4048
+   Number of wire bits:          14064
+   Number of public wires:         125
+   Number of public wire bits:    2426
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               6567
+     BUFG                            1
+     CARRY4                        194
+     DSP48E2                         2
+     FDCE                          706
+     IBUF                          154
+     INV                           793
+     LUT1                          227
+     LUT2                          747
+     LUT3                          718
+     LUT4                          363
+     LUT5                          395
+     LUT6                          800
+     MUXF7                         892
+     MUXF8                         378
+     MUXF9                          89
+     OBUF                          105
+     RAMB36E2                        3
+

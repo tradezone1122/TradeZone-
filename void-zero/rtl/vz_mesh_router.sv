@@ -58,8 +58,10 @@ module vz_mesh_router #(
         for (int o = 0; o < 5; o++) begin
             gv[o] = 1'b0; gsel[o] = 3'd0;
             for (int k = 0; k < 5; k++) begin
+                logic [3:0] t;
                 logic [2:0] i;
-                i = 3'((32'(rr[o]) + k) % 5);
+                t = 4'(rr[o]) + 4'(k);                               // (rr + k) mod 5 without a divider:
+                i = (t >= 4'd10) ? 3'(t - 4'd10) : (t >= 4'd5) ? 3'(t - 4'd5) : 3'(t);   // exact for every 3-bit rr
                 if (!gv[o] && !empty[i] && !bad[i] && want[i] == 3'(o)) begin gv[o] = 1'b1; gsel[o] = 3'(i); end
             end
             out_valid[o] = gv[o];
