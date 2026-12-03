@@ -1,0 +1,63 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 961630216
+INFO: Loaded 1 modules   (6442 inline 8-bit counters): 6442 [0x55752ba7ebd0, 0x55752ba804fa), 
+INFO: Loaded 1 PC tables (6442 PCs): 6442 [0x55752ba80500,0x55752ba997a0), 
+INFO:      216 files found in build/fuzz/corpus_vzx
+INFO:        9 files found in build/fuzz/seed_vzx
+INFO: seed corpus: files: 225 min: 1b max: 2694b total: 385740b rss: 33Mb
+#226	INITED cov: 365 ft: 749 corp: 121/287Kb exec/s: 0 rss: 44Mb
+#1665	NEW    cov: 366 ft: 750 corp: 122/290Kb lim: 2705 exec/s: 0 rss: 67Mb L: 2694/2694 MS: 4 ChangeBit-ChangeByte-ChangeByte-ShuffleBytes-
+#9996	NEW    cov: 367 ft: 751 corp: 123/292Kb lim: 2782 exec/s: 0 rss: 163Mb L: 2694/2694 MS: 1 ChangeBinInt-
+#10709	NEW    cov: 367 ft: 764 corp: 124/295Kb lim: 2782 exec/s: 0 rss: 171Mb L: 2694/2694 MS: 3 ShuffleBytes-ChangeBinInt-CMP- DE: "\000\000\000\000\000\000\000\001"-
+#11640	NEW    cov: 368 ft: 765 corp: 125/297Kb lim: 2782 exec/s: 0 rss: 182Mb L: 2694/2694 MS: 1 CMP- DE: "\000\000"-
+#13461	NEW    cov: 370 ft: 767 corp: 126/300Kb lim: 2793 exec/s: 0 rss: 203Mb L: 2694/2694 MS: 1 ChangeBinInt-
+#13737	NEW    cov: 371 ft: 789 corp: 127/303Kb lim: 2793 exec/s: 0 rss: 206Mb L: 2694/2694 MS: 1 ChangeBit-
+#18433	NEW    cov: 373 ft: 792 corp: 128/305Kb lim: 2837 exec/s: 0 rss: 259Mb L: 2694/2694 MS: 1 ShuffleBytes-
+#32954	NEW    cov: 377 ft: 800 corp: 129/308Kb lim: 2980 exec/s: 0 rss: 396Mb L: 2694/2694 MS: 1 ChangeBinInt-
+#36686	NEW    cov: 385 ft: 809 corp: 130/311Kb lim: 3013 exec/s: 0 rss: 399Mb L: 2694/2694 MS: 2 ChangeBit-ChangeBit-
+#42511	REDUCE cov: 385 ft: 809 corp: 130/311Kb lim: 3068 exec/s: 42511 rss: 401Mb L: 64/2694 MS: 5 PersAutoDict-ChangeBinInt-CrossOver-CopyPart-EraseBytes- DE: "\000\000"-
+#46783	NEW    cov: 386 ft: 810 corp: 131/313Kb lim: 3101 exec/s: 46783 rss: 403Mb L: 2694/2694 MS: 2 ShuffleBytes-ChangeBinInt-
+#72080	NEW    cov: 386 ft: 819 corp: 132/316Kb lim: 3343 exec/s: 72080 rss: 411Mb L: 2694/2694 MS: 2 ChangeByte-ChangeBinInt-
+#88261	NEW    cov: 386 ft: 822 corp: 133/319Kb lim: 3497 exec/s: 88261 rss: 413Mb L: 2694/2694 MS: 1 ChangeBinInt-
+#94197	NEW    cov: 387 ft: 823 corp: 134/321Kb lim: 3552 exec/s: 47098 rss: 414Mb L: 2694/2694 MS: 1 ShuffleBytes-
+#108683	NEW    cov: 387 ft: 824 corp: 135/324Kb lim: 3695 exec/s: 54341 rss: 416Mb L: 2694/2694 MS: 1 PersAutoDict- DE: "\000\000\000\000\000\000\000\001"-
+#114594	NEW    cov: 389 ft: 826 corp: 136/326Kb lim: 3750 exec/s: 57297 rss: 418Mb L: 2694/2694 MS: 1 ChangeBit-
+#115356	NEW    cov: 390 ft: 827 corp: 137/329Kb lim: 3750 exec/s: 57678 rss: 418Mb L: 2694/2694 MS: 2 ShuffleBytes-CopyPart-
+#120459	NEW    cov: 391 ft: 849 corp: 138/332Kb lim: 3794 exec/s: 60229 rss: 419Mb L: 2694/2694 MS: 3 ShuffleBytes-ChangeBinInt-CMP- DE: "\005\000"-
+#130080	NEW    cov: 391 ft: 852 corp: 139/334Kb lim: 3882 exec/s: 65040 rss: 422Mb L: 2694/2694 MS: 1 ChangeBit-
+#131072	pulse  cov: 391 ft: 852 corp: 139/334Kb lim: 3882 exec/s: 65536 rss: 422Mb
+#131627	NEW    cov: 392 ft: 853 corp: 140/337Kb lim: 3893 exec/s: 43875 rss: 423Mb L: 2694/2694 MS: 2 ChangeByte-ShuffleBytes-
+#131728	NEW    cov: 397 ft: 879 corp: 141/340Kb lim: 3893 exec/s: 43909 rss: 424Mb L: 2694/2694 MS: 1 ChangeBinInt-
+#142829	NEW    cov: 398 ft: 880 corp: 142/342Kb lim: 4003 exec/s: 47609 rss: 429Mb L: 2694/2694 MS: 1 PersAutoDict- DE: "\000\000\000\000\000\000\000\001"-
+#154025	NEW    cov: 398 ft: 883 corp: 143/345Kb lim: 4114 exec/s: 51341 rss: 435Mb L: 2694/2694 MS: 1 ChangeBit-
+==8982== ERROR: libFuzzer: out-of-memory (malloc(4297064448))
+   To change the out-of-memory limit use -rss_limit_mb=<N>
+
+    #0 0x55752b964cc5 in __sanitizer_print_stack_trace (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x154cc5) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #1 0x55752b8be7dc in fuzzer::PrintStackTrace() (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0xae7dc) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #2 0x55752b8a3675 in fuzzer::Fuzzer::HandleMalloc(unsigned long) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x93675) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #3 0x55752b8a357f in fuzzer::MallocHook(void const volatile*, unsigned long) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x9357f) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #4 0x55752b96c586 in __sanitizer::RunMallocHooks(void*, unsigned long) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x15c586) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #5 0x55752b8c1dc2 in __asan::Allocator::Allocate(unsigned long, unsigned long, __sanitizer::BufferedStackTrace*, __asan::AllocType, bool) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0xb1dc2) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #6 0x55752b8c1fdf in __asan::asan_calloc(unsigned long, unsigned long, __sanitizer::BufferedStackTrace*) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0xb1fdf) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #7 0x55752b95a1b0 in calloc (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x14a1b0) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #8 0x55752b9f1e8c in vz_rt_load /home/user/TradeZone-/void-zero/src/vz_rt.c:336:22
+    #9 0x55752b9987e8 in LLVMFuzzerTestOneInput /home/user/TradeZone-/void-zero/fuzz/vz_fuzz_loader.c:42:17
+    #10 0x55752b8a5e34 in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x95e34) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #11 0x55752b8a5529 in fuzzer::Fuzzer::RunOne(unsigned char const*, unsigned long, bool, fuzzer::InputInfo*, bool, bool*) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x95529) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #12 0x55752b8a6d15 in fuzzer::Fuzzer::MutateAndTestOne() (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x96d15) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #13 0x55752b8a7875 in fuzzer::Fuzzer::Loop(std::vector<fuzzer::SizedFile, std::allocator<fuzzer::SizedFile>>&) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x97875) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #14 0x55752b894b4f in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x84b4f) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #15 0x55752b8bf1d6 in main (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0xaf1d6) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+    #16 0x7f858362a1c9 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:58:16
+    #17 0x7f858362a28a in __libc_start_main csu/../csu/libc-start.c:360:3
+    #18 0x55752b889b34 in _start (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x79b34) (BuildId: 3983e474d188d331e0cda87ab736ab511147b1c1)
+
+MS: 2 ChangeByte-ChangeBit-; base unit: fd56b666461f0e5865b4d01e96182b5626a42a5e
+artifact_prefix='build/fuzz/crash_vzx/'; Test unit written to build/fuzz/crash_vzx/oom-a4d1e331fa2df458e4a98b418064d59b69eb784b
+SUMMARY: libFuzzer: out-of-memory
+stat::number_of_executed_units: 156732
+stat::average_exec_per_sec:     52244
+stat::new_units_added:          23
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              436

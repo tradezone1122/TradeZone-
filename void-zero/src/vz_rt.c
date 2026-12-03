@@ -87,10 +87,10 @@ static const char *validate_tables(const vz_rt *rt, const vzx_weight *ws) {
         if ((double)rows_cap(rt, g) * g->cols > 2147483647.0) return "register size overflow";
         if (g->name >= h->n_str_bytes && h->n_str_bytes) return "register name offset";
     }
-    /* S8 (found by libFuzzer): the run API copies T token ids into in_reg and the whole out_reg to the caller, so
-     * their shapes must be the ones the API defines, not whatever the file declares */
-    const vzx_reg *ir = &rt->regs[h->in_reg], *orr = &rt->regs[h->out_reg];
-    if (ir->dtype != VZX_I32 || ir->rows != VZX_ROWS_T || ir->cols != 1) return "input register must be i32 [T][1]";
+    /* S8 (found by libFuzzer): vz_rt_run copies the whole out_reg to the caller, so its row kind must be one the run
+     * API defines (vz_rt_out_size). The token shape of in_reg is checked per run (programs may feed in_reg with
+     * vz_rt_set_input instead of token ids). */
+    const vzx_reg *orr = &rt->regs[h->out_reg];
     if (orr->rows == VZX_ROWS_N || orr->rows == VZX_ROWS_TK) return "output register row kind";
     for (uint32_t i = 0; i < h->n_weights; i++) {
         const vzx_weight *w = &ws[i];
@@ -305,7 +305,10 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
         const char *why = validate_insts(rt, &bad_pc);
         if (why) { snprintf(g_err, sizeof g_err, "instruction %u: %s", bad_pc, why); vz_rt_close(rt); return NULL; }
         for (uint32_t i = 0; i < h->n_insts; i++)
-            if (rt->ins[i].op == VOP_KVW && (int)rt->ins[i].imm[0] + 1 > rt->n_layers) rt->n_layers = (int)rt->ins[i].imm[0] + 1;
+            /* KV slots for every layer a KVW writes OR an ATT reads (S8, libFuzzer: an ATT on a layer above every KVW
+             * read past kv_k[]); an ATT on a layer without written KV is refused at run time (err 6) */
+            if ((rt->ins[i].op == VOP_KVW || rt->ins[i].op == VOP_ATT) && (int)rt->ins[i].imm[0] + 1 > rt->n_layers)
+                rt->n_layers = (int)rt->ins[i].imm[0] + 1;
     }
     /* streaming: which layer's weights each main-program instruction needs; layers must be visited in order */
     rt->inst_layer = malloc(sizeof(int) * (h->n_insts + 1));
@@ -327,17 +330,47 @@ vz_rt *vz_rt_load(const char *path, vz_llm *model, int max_t, int max_seq) {
             last = l;
         }
     }
+    /* S8 (found by libFuzzer: a program asked for a 4.3 GB register): the memory a program can make the runtime
+     * allocate is bounded before anything is allocated. Registers + the worst-case region arena (T * top-k rows) must
+     * fit VZ_RT_REG_LIMIT_MB (default 2048; the shipped programs need <= 0.33 GB at max_t = 512), and the KV width
+     * of every KVW must be the model's n_kv * head_dim (the KV cache is max_seq rows of it per layer). */
+    {
+        double need = 0, region_row = 0;
+        for (uint32_t r = 0; r < h->n_regs; r++) {
+            if (is_region_reg(&rt->regs[r])) region_row += rt->regs[r].cols;
+            else need += (double)rows_cap(rt, &rt->regs[r]) * rt->regs[r].cols * 4;
+        }
+        need += region_row * rt->max_t * rt->topk * 4;
+        const char *lim_s = getenv("VZ_RT_REG_LIMIT_MB");
+        const double lim = (lim_s && atof(lim_s) > 0 ? atof(lim_s) : 2048.0) * 1048576.0;
+        const uint32_t kvd = mh->n_kv * mh->head_dim;
+        for (uint32_t i = 0; i < h->n_insts; i++)
+            if (rt->ins[i].op == VOP_KVW && rt->regs[rt->ins[i].o[1]].cols != kvd) {
+                snprintf(g_err, sizeof g_err, "%s: invalid program: KV write width %u != model n_kv x head_dim %u",
+                         path, rt->regs[rt->ins[i].o[1]].cols, kvd);
+                vz_rt_close(rt); return NULL;
+            }
+        if (need > lim) {
+            snprintf(g_err, sizeof g_err, "%s: refused: registers need %.0f MiB > limit %.0f MiB (VZ_RT_REG_LIMIT_MB)",
+                     path, need / 1048576.0, lim / 1048576.0);
+            vz_rt_close(rt); return NULL;
+        }
+    }
     /* register storage (region registers are allocated per expert at dispatch time) */
     rt->buf = calloc(h->n_regs, sizeof(void *));
     rt->cap = calloc(h->n_regs, sizeof(size_t));
+    rt->kv_k = calloc(rt->n_layers + 1, sizeof(float *)); rt->kv_v = calloc(rt->n_layers + 1, sizeof(float *));
+    rt->kv_dim = calloc(rt->n_layers + 1, sizeof(int));
+    if (!rt->buf || !rt->cap || !rt->kv_k || !rt->kv_v || !rt->kv_dim) {
+        snprintf(g_err, sizeof g_err, "%s: out of memory", path); vz_rt_close(rt); return NULL;
+    }
     for (uint32_t r = 0; r < h->n_regs; r++) {
         if (is_region_reg(&rt->regs[r])) continue;
         rt->cap[r] = rows_cap(rt, &rt->regs[r]) * rt->regs[r].cols;
         rt->buf[r] = calloc(rt->cap[r] ? rt->cap[r] : 1, 4);
+        if (!rt->buf[r]) { snprintf(g_err, sizeof g_err, "%s: out of memory for register %u", path, r); vz_rt_close(rt); return NULL; }
         rt->st[16] += (double)rt->cap[r] * 4;
     }
-    rt->kv_k = calloc(rt->n_layers + 1, sizeof(float *)); rt->kv_v = calloc(rt->n_layers + 1, sizeof(float *));
-    rt->kv_dim = calloc(rt->n_layers + 1, sizeof(int));
     return rt;
 }
 
@@ -547,6 +580,7 @@ static int op_dsp(rt_ctx *c, const vzx_inst *in) {
     for (int r = 0; r < nregs; r++) if (is_region_reg(&rt->regs[r])) per_row += rt->regs[r].cols;
     float *arena = malloc(sizeof(float) * (per_row * (size_t)(na ? na : 1)));
     int rc = 0;
+    if (!arena) { snprintf(rt->err, sizeof rt->err, "out of memory for the dispatch region"); rc = -23; }
     /* expert-parallel up to par_t tokens (VZ_RT_PAR_T; default 128 since phase 10D — vz_llm uses 16); results identical either way */
     static int par_t = -1;
     if (par_t < 0) par_t = getenv("VZ_RT_PAR_T") ? atoi(getenv("VZ_RT_PAR_T")) : 128;
@@ -721,6 +755,7 @@ static int exec(rt_ctx *c, uint32_t first, uint32_t count) {
             }
             if (!rt->kv_k[l]) {
                 rt->kv_k[l] = calloc((size_t)rt->max_seq * kvd, 4); rt->kv_v[l] = calloc((size_t)rt->max_seq * kvd, 4);
+                if (!rt->kv_k[l] || !rt->kv_v[l]) { free(rt->kv_k[l]); free(rt->kv_v[l]); rt->kv_k[l] = rt->kv_v[l] = NULL; err = 5; break; }
                 rt->kv_dim[l] = kvd; rt->st[17] += 2.0 * rt->max_seq * kvd * 4;
             }
             if (rt->pos + n > rt->max_seq || kvd != rt->kv_dim[l]) { err = 5; break; }
@@ -873,6 +908,12 @@ int64_t vz_rt_out_size(const vz_rt *rt, int T, int out_all) {
 int vz_rt_run(vz_rt *rt, const int32_t *tokens, int T, int pos, int out_all, void *out) {
     if (T < 1 || T > rt->max_t || pos < 0 || pos + T > rt->max_seq) { snprintf(rt->err, sizeof rt->err, "bad T/pos"); return -1; }
     const double t0 = now();
+    if (tokens) {      /* S8 (libFuzzer finding): T token ids fill exactly an i32 [T][1] input register */
+        const vzx_reg *ir = &rt->regs[rt->h.in_reg];
+        if (ir->dtype != VZX_I32 || ir->rows != VZX_ROWS_T || ir->cols != 1) {
+            snprintf(rt->err, sizeof rt->err, "token ids given but the input register is not i32 [T][1]"); return -1;
+        }
+    }
     rt->T = T; rt->pos = pos; rt->out_all = out_all;
     if (tokens) vz_rt_set_input(rt, (int)rt->h.in_reg, tokens, T);
     rt_ctx c = {rt, rt->buf, 0, -1, NULL, {0}};

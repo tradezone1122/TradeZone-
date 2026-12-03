@@ -1,0 +1,105 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 323747916
+INFO: Loaded 1 modules   (6496 inline 8-bit counters): 6496 [0x559e5c269d90, 0x559e5c26b6f0), 
+INFO: Loaded 1 PC tables (6496 PCs): 6496 [0x559e5c26b6f0,0x559e5c284cf0), 
+INFO:      239 files found in build/fuzz/corpus_vzx
+INFO:        9 files found in build/fuzz/seed_vzx
+INFO: seed corpus: files: 248 min: 1b max: 2694b total: 445072b rss: 33Mb
+#249	INITED cov: 406 ft: 894 corp: 131/313Kb exec/s: 0 rss: 48Mb
+#4870	NEW    cov: 406 ft: 896 corp: 132/316Kb lim: 2738 exec/s: 0 rss: 108Mb L: 2694/2694 MS: 1 ChangeBit-
+#4946	NEW    cov: 406 ft: 897 corp: 133/319Kb lim: 2738 exec/s: 0 rss: 109Mb L: 2694/2694 MS: 1 ChangeBinInt-
+#9902	NEW    cov: 408 ft: 899 corp: 134/321Kb lim: 2782 exec/s: 0 rss: 169Mb L: 2694/2694 MS: 1 ShuffleBytes-
+#14903	NEW    cov: 408 ft: 910 corp: 135/324Kb lim: 2826 exec/s: 0 rss: 229Mb L: 2694/2694 MS: 1 ChangeBit-
+#19134	NEW    cov: 408 ft: 912 corp: 136/326Kb lim: 2859 exec/s: 0 rss: 282Mb L: 2694/2694 MS: 1 ChangeByte-
+#35611	NEW    cov: 410 ft: 914 corp: 137/329Kb lim: 3013 exec/s: 35611 rss: 347Mb L: 2694/2694 MS: 1 ChangeBit-
+#35663	NEW    cov: 410 ft: 915 corp: 138/332Kb lim: 3013 exec/s: 35663 rss: 347Mb L: 2694/2694 MS: 2 ChangeBit-ChangeBit-
+#45215	NEW    cov: 410 ft: 918 corp: 139/334Kb lim: 3101 exec/s: 45215 rss: 349Mb L: 2694/2694 MS: 2 ShuffleBytes-CopyPart-
+#47367	NEW    cov: 411 ft: 919 corp: 140/337Kb lim: 3112 exec/s: 47367 rss: 350Mb L: 2694/2694 MS: 2 ChangeByte-ChangeBinInt-
+#48393	NEW    cov: 411 ft: 923 corp: 141/340Kb lim: 3112 exec/s: 48393 rss: 351Mb L: 2694/2694 MS: 1 CopyPart-
+#53124	NEW    cov: 412 ft: 924 corp: 142/342Kb lim: 3156 exec/s: 53124 rss: 351Mb L: 2694/2694 MS: 1 ChangeBit-
+#53186	NEW    cov: 412 ft: 926 corp: 143/345Kb lim: 3156 exec/s: 53186 rss: 351Mb L: 2694/2694 MS: 2 ChangeByte-ChangeBit-
+#53843	NEW    cov: 413 ft: 927 corp: 144/347Kb lim: 3156 exec/s: 53843 rss: 351Mb L: 2694/2694 MS: 2 CrossOver-ChangeBit-
+#66069	NEW    cov: 413 ft: 935 corp: 145/350Kb lim: 3277 exec/s: 66069 rss: 351Mb L: 2694/2694 MS: 1 CopyPart-
+#69335	NEW    cov: 413 ft: 937 corp: 146/353Kb lim: 3299 exec/s: 69335 rss: 352Mb L: 2694/2694 MS: 1 CMP- DE: "\377\377\377\377\377\377\377\002"-
+=================================================================
+==2378==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x503000021540 at pc 0x559e5c1fb9be bp 0x7ffda423f3f0 sp 0x7ffda423f3e8
+READ of size 8 at 0x503000021540 thread T0
+    #0 0x559e5c1fb9bd in exec /home/user/TradeZone-/void-zero/src/vz_rt.c:770:18
+    #1 0x559e5c1e8829 in vz_rt_run /home/user/TradeZone-/void-zero/src/vz_rt.c:917:14
+    #2 0x559e5c182851 in LLVMFuzzerTestOneInput /home/user/TradeZone-/void-zero/fuzz/vz_fuzz_loader.c:46:18
+    #3 0x559e5c08fe44 in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x96e44) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #4 0x559e5c08f539 in fuzzer::Fuzzer::RunOne(unsigned char const*, unsigned long, bool, fuzzer::InputInfo*, bool, bool*) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x96539) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #5 0x559e5c090d25 in fuzzer::Fuzzer::MutateAndTestOne() (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x97d25) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #6 0x559e5c091885 in fuzzer::Fuzzer::Loop(std::vector<fuzzer::SizedFile, std::allocator<fuzzer::SizedFile>>&) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x98885) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #7 0x559e5c07eb5f in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x85b5f) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #8 0x559e5c0a91e6 in main (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0xb01e6) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #9 0x7fba7882a1c9 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:58:16
+    #10 0x7fba7882a28a in __libc_start_main csu/../csu/libc-start.c:360:3
+    #11 0x559e5c073b44 in _start (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x7ab44) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+
+0x503000021540 is located 0 bytes after 32-byte region [0x503000021520,0x503000021540)
+freed by thread T0 here:
+    #0 0x559e5c143cda in free (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x14acda) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #1 0x559e5c07803c in std::piecewise_constant_distribution<double>::param_type::param_type<__gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>, __gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>>(__gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>, __gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>, __gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x7f03c) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #2 0x559e5c09301b in fuzzer::InputCorpus::UpdateCorpusDistribution(fuzzer::Random&) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x9a01b) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #3 0x559e5c090ae6 in fuzzer::Fuzzer::MutateAndTestOne() (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x97ae6) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #4 0x559e5c091885 in fuzzer::Fuzzer::Loop(std::vector<fuzzer::SizedFile, std::allocator<fuzzer::SizedFile>>&) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x98885) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #5 0x559e5c07eb5f in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x85b5f) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #6 0x559e5c0a91e6 in main (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0xb01e6) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #7 0x7fba7882a1c9 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:58:16
+    #8 0x7fba7882a28a in __libc_start_main csu/../csu/libc-start.c:360:3
+    #9 0x559e5c073b44 in _start (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x7ab44) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+
+previously allocated by thread T0 here:
+    #0 0x559e5c143f73 in malloc (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x14af73) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #1 0x7fba78cbb903 in operator new(unsigned long) (/lib/x86_64-linux-gnu/libstdc++.so.6+0xbb903) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+    #2 0x559e5c078003 in std::piecewise_constant_distribution<double>::param_type::param_type<__gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>, __gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>>(__gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>, __gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>, __gnu_cxx::__normal_iterator<double*, std::vector<double, std::allocator<double>>>) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x7f003) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #3 0x559e5c09301b in fuzzer::InputCorpus::UpdateCorpusDistribution(fuzzer::Random&) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x9a01b) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #4 0x559e5c090ae6 in fuzzer::Fuzzer::MutateAndTestOne() (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x97ae6) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #5 0x559e5c091885 in fuzzer::Fuzzer::Loop(std::vector<fuzzer::SizedFile, std::allocator<fuzzer::SizedFile>>&) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x98885) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #6 0x559e5c07eb5f in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x85b5f) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #7 0x559e5c0a91e6 in main (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0xb01e6) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+    #8 0x7fba7882a1c9 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:58:16
+    #9 0x7fba7882a28a in __libc_start_main csu/../csu/libc-start.c:360:3
+    #10 0x559e5c073b44 in _start (/home/user/TradeZone-/void-zero/build/fuzz/fuzz_vzx+0x7ab44) (BuildId: 27ac10be68bd5f0328c54dc86cb1c3ed7821b390)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow /home/user/TradeZone-/void-zero/src/vz_rt.c:770:18 in exec
+Shadow bytes around the buggy address:
+  0x503000021280: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x503000021300: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x503000021380: fa fa fa fa fd fd fd fa fa fa fd fd fd fd fa fa
+  0x503000021400: fd fd fd fa fa fa fd fd fd fa fa fa fd fd fd fa
+  0x503000021480: fa fa 00 00 00 00 fa fa 00 00 00 fa fa fa 00 00
+=>0x503000021500: 00 fa fa fa fd fd fd fd[fa]fa fa fa fa fa fa fa
+  0x503000021580: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x503000021600: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x503000021680: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x503000021700: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x503000021780: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==2378==ABORTING
+MS: 1 ChangeBinInt-; base unit: 34ff411c1d24fa832f979eca1df1d97a2c972223
+artifact_prefix='build/fuzz/crash_vzx/'; Test unit written to build/fuzz/crash_vzx/crash-d2edfb79f0a472ec6516602ba7116c1a68a5ca36
+stat::number_of_executed_units: 72031
+stat::average_exec_per_sec:     36015
+stat::new_units_added:          15
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              352
