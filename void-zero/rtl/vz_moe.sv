@@ -7,13 +7,19 @@
 //   top-k: k scans over the E keys with a strict '>' in ascending order (ties -> lowest expert index), using an
 //   E-bit "already selected" mask; cost 2 cycles per key per selected expert (2*E*k: a bottleneck for large E,
 //   see docs/ARCHITECTURE_REVIEW.md); total order on fp32 bit patterns (as the VPU MAX).
+//   PTOPK = 1 (default, A3): streaming parallel top-k instead of the k scans. One key is read per cycle and inserted
+//   into a 32-entry queue kept sorted by key (descending) with all 32 comparisons in parallel (a data-independent
+//   insertion network: fixed cost E + 1 cycles for any data). A strict '>' places a key after equal keys already in
+//   the queue, so ties keep the lowest expert index first: the selected ids AND their order are identical to the
+//   scan (the scan picks the first maximum each round). PTOPK = 0 keeps the original scan.
 //   weights[j] = value[id_j]  -> wout ; ids (uint32) -> idout ; renorm (unless no_renorm): w /= sum(w);
 //   finally w *= mem[scale] (routed scaling factor; 1.0 for none).   scratch: 2E + 2 words at scr.
 // COMB (start_comb): out = sum_j w[j] * Y_j, Y_j at y + j*D (expert outputs, from QMV tiles): SCALE, then AXPY.
 // The expert FFNs themselves are QMV work (rtl/vz_tile.sv / vz_qmv_lane.sv / vz_q8_lane.sv), not this engine.
 // Errors: E = 0, E > MAXE, k = 0, k > E (ROUTE) or k = 0 / D = 0 (COMB) -> err 10; VPU errors are passed on.
 module vz_moe #(
-    parameter int MAXE = 1024
+    parameter int MAXE = 1024,
+    parameter int PTOPK = 1
 ) (
     input  logic         clk,
     input  logic         rst_n,
@@ -44,7 +50,7 @@ module vz_moe #(
     input  logic [31:0]  mem_rd
 );
     localparam logic [3:0] I = 4'd0, ISS = 4'd1, WT = 4'd2, SCA = 4'd3, SCD = 4'd4, COM = 4'd5, WRA = 4'd6, WRD = 4'd7,
-                           WRI = 4'd8;
+                           WRI = 4'd8, STR = 4'd9, DRN = 4'd10;
     // command phases
     localparam logic [1:0] PH_GATE = 2'd0, PH_NORM = 2'd1, PH_COMB = 2'd2;
     logic [3:0]  st;
@@ -111,7 +117,7 @@ module vz_moe #(
     always_comb begin
         mem_we = 1'b0; mem_wa = '0; mem_wd = '0; mem_ra = '0;
         case (st)
-            SCA: mem_ra = 16'(keyb + 16'(e));
+            SCA, STR: mem_ra = 16'(keyb + 16'(e));
             WRA: mem_ra = 16'(R + 16'(sel[j]));                   // value = scr[id] in both modes
             WRD: begin mem_we = 1'b1; mem_wa = 16'(W + 16'(j)); mem_wd = mem_rd; end
             WRI: begin mem_we = 1'b1; mem_wa = 16'(ID + 16'(j)); mem_wd = 32'(sel[j]); end
@@ -120,15 +126,44 @@ module vz_moe #(
     end
 
     logic [10:0] e_q;                 // index of the key on mem_rd (read issued the cycle before)
+    // ---- streaming top-k queue (PTOPK): entry 0 = largest key. gt[i]: the incoming key goes at or before entry i.
+    // Because the queue is sorted, gt is 0...0 1...1; entry i takes the incoming key if it is the first 1, its upper
+    // neighbour's content if both are 1, and keeps its own otherwise (the last entry falls off).
+    logic [31:0] qk [0:31];           // fkey() of the stored keys
+    logic [10:0] qi [0:31];
+    logic [31:0] qv;
+    logic        inv;                 // mem_rd holds key[e_q] this cycle (read issued in STR)
+    logic [31:0] fin;
+    logic [31:0] gt;
+    logic [31:0] nk [0:31];
+    logic [10:0] ni [0:31];
+    logic [31:0] nv;
+    assign fin = fkey(mem_rd);
+    genvar gq;
+    generate for (gq = 0; gq < 32; gq++) begin : g_q
+        assign gt[gq] = !qv[gq] || (fin > qk[gq]);
+        if (gq == 0) begin : g_first
+            assign nk[gq] = gt[gq] ? fin : qk[gq];
+            assign ni[gq] = gt[gq] ? e_q : qi[gq];
+            assign nv[gq] = gt[gq] ? 1'b1 : qv[gq];
+        end else begin : g_rest
+            assign nk[gq] = !gt[gq] ? qk[gq] : (gt[gq-1] ? qk[gq-1] : fin);
+            assign ni[gq] = !gt[gq] ? qi[gq] : (gt[gq-1] ? qi[gq-1] : e_q);
+            assign nv[gq] = !gt[gq] ? qv[gq] : (gt[gq-1] ? qv[gq-1] : 1'b1);
+        end
+    end endgenerate
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             st <= I; ph <= PH_GATE; c <= '0; done <= 1'b0; err <= '0; m_valid <= 1'b0;
             L <= '0; B <= '0; SC <= '0; W <= '0; ID <= '0; R <= '0; Y <= '0; WT_ <= '0; O <= '0; D <= '0; cp <= '0;
             E <= '0; K <= '0; md <= 1'b0; nr <= 1'b0; e <= '0; e_q <= '0; j <= '0; used <= '0; best <= '0; have <= 1'b0;
             bkey <= '0;
-            for (int t = 0; t < 32; t++) sel[t] <= '0;
+            for (int t = 0; t < 32; t++) begin sel[t] <= '0; qk[t] <= '0; qi[t] <= '0; end
+            qv <= '0; inv <= 1'b0;
         end else begin
             done <= 1'b0;
+            inv <= (st == STR);
+            if (inv) for (int t = 0; t < 32; t++) begin qk[t] <= nk[t]; qi[t] <= ni[t]; qv[t] <= nv[t]; end
             case (st)
                 I: if (start_route) begin
                     if (ne == 11'd0 || 32'(ne) > MAXE || kk == 5'd0 || 11'(kk) > ne) begin err <= 4'd10; done <= 1'b1; end
@@ -153,7 +188,7 @@ module vz_moe #(
                     end else begin
                         c <= '0;
                         case (ph)
-                            PH_GATE: begin e <= '0; have <= 1'b0; st <= SCA; end
+                            PH_GATE: begin e <= '0; have <= 1'b0; qv <= '0; st <= (PTOPK != 0) ? STR : SCA; end
                             PH_NORM: begin done <= 1'b1; st <= I; end
                             default: begin done <= 1'b1; st <= I; end
                         endcase
@@ -168,11 +203,20 @@ module vz_moe #(
                     if (e + 11'd1 < E) begin e <= e + 11'd1; st <= SCA; end
                     else st <= COM;
                 end
-                COM: begin sel[j] <= best; used[best[$clog2(MAXE)-1:0]] <= 1'b1; st <= WRA; end
+                // ---- streaming top-k: one key read per cycle, inserted the next cycle (above); DRN inserts the last
+                STR: begin e_q <= e; if (e + 11'd1 < E) e <= e + 11'd1; else st <= DRN; end
+                DRN: st <= COM;
+                COM: if (PTOPK != 0) begin
+                    for (int t = 0; t < 32; t++) sel[t] <= qi[t];
+                    j <= '0; st <= WRA;
+                end else begin sel[j] <= best; used[best[$clog2(MAXE)-1:0]] <= 1'b1; st <= WRA; end
                 WRA: st <= WRD;                                      // read value[sel[j]]
                 WRD: st <= WRI;
                 WRI: begin
-                    if (j + 5'd1 < K) begin j <= j + 5'd1; e <= '0; have <= 1'b0; st <= SCA; end
+                    if (j + 5'd1 < K) begin
+                        j <= j + 5'd1; e <= '0; have <= 1'b0;
+                        st <= (PTOPK != 0) ? WRA : SCA;     // PTOPK: all ids known; write the next one
+                    end
                     else begin ph <= PH_NORM; c <= '0; m_valid <= 1'b1; st <= ISS; end
                 end
                 default: st <= I;

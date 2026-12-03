@@ -1,13 +1,13 @@
 {
  "h456_engine_program": {
-  "cycles": 14407,
+  "cycles": 13327,
   "n_instructions": 7,
   "status": "PASS bit-exact vs model",
   "vpu_cycles": 13124
  },
  "h5_kimi_scale_routing": {
   "E": 896,
-  "cycles": 74703,
+  "cycles": 46913,
   "k": 16,
   "scan_lower_bound": 28672,
   "status": "PASS bit-exact, ids = independent selection",

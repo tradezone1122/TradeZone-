@@ -318,7 +318,10 @@ class TestRtlEngine(unittest.TestCase):
         self.assertEqual(got[1980:1980 + k].tolist(), sel.tolist())
         w = got[1950:1950 + k].view(np.float32).astype(np.float64)
         self.assertLess(np.abs(w - sg[sel] / sg[sel].sum() * 2.827).max(), 1e-6)
-        self.assertGreater(st["cycles"], 2 * E * k)                    # the top-k scan cost (architecture review)
+        # engine v1 uses the scalar VPU: the sigmoid alone exceeds 2*E*k cycles. The top-k itself is the streaming
+        # parallel version since A3 (vz_moe PTOPK = 1, ~E cycles); its cost is measured in tests/test_rtl_topk.py.
+        self.assertGreater(st["vpu_cycles"], 2 * E * k)
+        self.assertLess(st["cycles"] - st["vpu_cycles"], 2 * E * k)   # selection no longer pays 2*E*k
         REC["h5_kimi_scale_routing"] = dict(status="PASS bit-exact, ids = independent selection", E=E, k=k,
                                             cycles=st["cycles"], vpu_cycles=st.get("vpu_cycles"), scan_lower_bound=2 * E * k)
 
