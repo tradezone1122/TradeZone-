@@ -12,7 +12,11 @@ module tb_dma;
     logic [31:0] m_araddr, m_rdata, m_awaddr, m_wdata; logic [7:0] m_arlen, m_awlen; logic [2:0] m_arsize, m_awsize;
     logic [1:0] m_arburst, m_awburst, m_rresp, m_bresp; logic m_arvalid, m_arready, m_rlast, m_rvalid, m_rready;
     logic m_awvalid, m_awready, m_wlast, m_wvalid, m_wready, m_bvalid, m_bready; logic [3:0] m_wstrb;
+`ifdef DMA_MO
+    vz_dma_mo #(.OUTS(4), .MAXB(16), .LAW(LAW)) dut(.*);   // A-item variant (same ports), same checks
+`else
     vz_dma #(.MAXB(16), .LAW(LAW)) dut(.*);
+`endif
     logic [31:0] emem [0:(1<<EW)-1];
     logic [31:0] lmem [0:(1<<LAW)-1];
     always_ff @(posedge clk) begin

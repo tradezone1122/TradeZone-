@@ -214,23 +214,35 @@ def memory(c, contexts=(4096, 131072, 1048576)):
 
 
 def program_plan(c):
-    """VZX op sequence per layer kind with availability in this repository"""
-    A, M = "AVAILABLE", "MISSING"
-    kda = [("NORM rms (input_layernorm)", A), ("QMV q/k/v projections", A), ("short causal depthwise conv k=4 + SiLU on q/k/v (rolling state)", M),
-           ("KDA gate: g = -exp(A_log) * softplus(f_b(f_a(x)) + dt_bias), per key channel", M), ("beta = sigmoid(b_proj x)", M + " (MAP sigmoid)"),
-           ("q/k L2 norm per head", M), ("LATT mode 1 (gated delta rule, per-channel decay)", A), ("o_norm (RMS per head) * sigmoid(g_proj x) output gate", M),
-           ("QMV o_proj", A), ("attention-residual mixing (attn_res_proj / attn_res_norm, block size 12)", M + " (semantics unreviewed)")]
-    mla = [("NORM rms", A), ("QMV q_a, NORM q_a_norm, QMV q_b", A), ("QMV kv_a_proj_with_mqa -> c_kv (512) | k_rope (64)", A),
-           ("NORM kv_a_norm", A), ("ROPE on q_rope / k_rope (YaRN-scaled? not reviewed)", A + " (plain RoPE)"),
+    """VZX op sequence per layer kind with availability in this repository.
+    AVAILABLE = VZX opcode in the runtime; KERNEL = C kernel in src/vz_kimi.c / src/vz_ops2.c, exercised end to end by
+    tools/vz_kimi_prog.py (tiny random-weight Kimi-structure model, float64-checked) but NOT yet a VZX opcode of the
+    runtime interpreter (src/vz_rt.c); MISSING = not implemented. Definitions: vLLM commit 9ec9eff2 (src/vz_kimi.c)."""
+    A, K = "AVAILABLE", "KERNEL (src/vz_kimi.c, not a VZX opcode yet)"
+    kda = [("AttnRes before attention (block_size %d)" % c.raw.get("attn_res_block_size", 0), K + " vz_k_attn_res"),
+           ("QMV q/k/v/g, f_a, f_b, b projections", A), ("short causal depthwise conv k=4 + SiLU (rolling state)", K + " vz_k_conv"),
+           ("KDA gate: g = lower_bound * sigmoid(exp(A_log) * (f_b(f_a x) + dt_bias))  (gate_lower_bound -5)", K + " vz_k_gate"),
+           ("beta = sigmoid(b_proj x)", A + " (MAP sigmoid)"), ("q/k L2 norm per head (eps 1e-6), q * hd^-0.5", K + " vz_k_l2norm"),
+           ("LATT mode 1 (gated delta rule, per-channel decay)", A),
+           ("o_norm: RMSNorm per head * sigmoid(g_proj x)", K + " vz_k_rmsnorm_gated"), ("QMV o_proj", A)]
+    mla = [("AttnRes before attention", K + " vz_k_attn_res"), ("NORM rms", A), ("QMV q_a, NORM q_a_norm, QMV q_b", A),
+           ("QMV kv_a_proj_with_mqa -> c_kv (512) | k_rope (64)", A), ("NORM kv_a_norm", A),
+           ("no RoPE in MLA (mla_use_nope = true)", A),
            ("split kv_b_proj into W_UK / W_UV (import time)", A + " (importer step)"),
-           ("MLA (absorbed, latent KV cache)", A), ("DSA indexer: QMV wq_b / wk / weights_proj, layernorm k", A + " (QMV, NORM layer needs affine+bias: MISSING)"),
-           ("SATT (indexer top-2048 + sparse attention) over the LATENT cache", M + " (SATT attends over KVW K/V, not the MLA latent cache)"),
-           ("output gate sigmoid(g_proj x)", M), ("QMV o_proj", A)]
-    moe = [("NORM rms (post_attention_layernorm)", A), ("QMV router (F32) + SROUTE sigmoid + bias, top-16, renorm, scale", A),
-           ("QMV routed_expert_down_proj 7168 -> 3584, NORM routed_expert_norm", A), ("DSP over 896 experts, MXFP4 QMV (w1, w3, w2) in 3584 space", A),
-           ("situ activation inside the experts (instead of SiLU)", M + " (definition in Moonshot's modelling code, not available)"),
-           ("QMV routed_expert_up_proj 3584 -> 7168", A), ("shared experts: dense gate/up/down (6144) + MAP add", A + " (with SiLU; situ MISSING)")]
-    return dict(kda_layer=kda, mla_dsa_layer=mla, moe_ffn=moe, dense_ffn_layer0=[("QMV gate/up/down 33792", A), ("situ activation", M)])
+           ("DSA indexer: QMV wq_b / wk / weights_proj; LayerNorm (weight + bias) on the index key", K + " vz_k_layernorm"),
+           ("indexer scores sum_h w_h * dI^-0.5 * HI^-0.5 * relu(qI_h . kI), top-2048", A + " (vz_dsa_select)"),
+           ("sparse MLA over the LATENT cache (selected positions)", K + " vz_mla_sparse"),
+           ("output gate sigmoid(g_proj x)", A + " (MAP sigmoid / mul)"), ("QMV o_proj", A)]
+    moe = [("AttnRes before the FFN", K + " vz_k_attn_res"), ("NORM rms (post_attention_layernorm)", A),
+           ("QMV router (F32) + SROUTE sigmoid + bias, top-16, renorm, scale", A),
+           ("QMV routed_expert_down_proj 7168 -> 3584", A), ("DSP over 896 experts, MXFP4 QMV (w1, w3, w2) in 3584 space", A),
+           ("SiTU-GLU: 4 tanh(g/4) sigmoid(g) * 25 tanh(u/25) inside the experts", K + " vz_k_situ_mul"),
+           ("NORM routed_expert_norm (latent_moe_use_norm), QMV routed_expert_up_proj 3584 -> 7168", A),
+           ("shared experts: gate/up/down (2 x 3072) with SiTU-GLU + MAP add", A + " + " + K)]
+    final = [("final AttnRes over all blocks (output_attn_res_norm / proj, no output norm)", K + " vz_k_attn_res"),
+             ("NORM, lm_head", A)]
+    return dict(kda_layer=kda, mla_dsa_layer=mla, moe_ffn=moe, dense_ffn_layer0=[("QMV gate/up/down 33792", A),
+                ("SiTU-GLU", K + " vz_k_situ_mul")], final=final)
 
 
 def main():

@@ -13,15 +13,15 @@ Only the following were downloaded, all via HTTP range reads: the config, the in
 | 896 experts / 16 active / 2 shared | plan + `memory` | Shapes w1/w3 [3072, 3584], w2 [3584, 3072] (MXFP4). The shared experts are fused at 6144. |
 | Sigmoid routing + bias | VZX `SROUTE` (S4) | Router F32 [896] bias; renormalise; scale. |
 | MXFP4 compressed-tensors | `repack_mxfp4` → `VZ_DT_MXFP4` | Matches an independent packer bit-for-bit. A real slice decodes plausibly (std 0.024, every block uses the top codes). |
-| Linear attention (KDA) | VZX `LATT` mode 1 | Core recurrence only. conv1d, the KDA gate, L2 norm and the output gate are **MISSING**. |
+| Linear attention (KDA) | VZX `LATT` mode 1 + `src/vz_kimi.c` | Recurrence = VZX opcode. conv1d (`vz_k_conv`), the bounded KDA gate (`vz_k_gate`), q/k L2 norm (`vz_k_l2norm`) and the sigmoid-gated o_norm (`vz_k_rmsnorm_gated`) are **C kernels** (not VZX opcodes yet), checked vs float64. |
 | MLA + latent KV | VZX `MLA` | 2304 B per token per layer (F32) instead of 122 880 B. |
-| DSA | VZX `SATT` | **MISSING** over the MLA latent cache (SATT works over a plain K/V cache). |
-| VOID LANG / VZX program | `program_plan` | Marks each op AVAILABLE / MISSING (see the report). |
+| DSA | `vz_dsa_select` + `vz_mla_sparse` (C kernel) | Sparse MLA over the **latent** cache; LayerNorm index key (`vz_k_layernorm`). Equals dense MLA bit-for-bit when every position is selected. Not a VZX opcode yet. |
+| VOID LANG / VZX program | `program_plan`, `tools/vz_kimi_prog.py` | Marks each op AVAILABLE (VZX opcode) / KERNEL (C kernel only). The complete Kimi-structure program runs end to end on a **tiny random-weight** model (see below). |
 
 ## Unknowns (not hidden)
-- **`situ` activation:** its definition is in Moonshot's modelling code, which is not available. Tests use SiLU and label it as a stand-in.
+- **`situ` activation: RESOLVED.** Source: vLLM commit 9ec9eff2, `vllm/model_executor/layers/activation.py` `SituAndMul`: `beta*tanh(g/beta)*sigmoid(g) * linear_beta*tanh(u/linear_beta)`, with beta 4.0 and linear_beta 25.0 from config.json. Kernel `vz_k_situ_mul`.
 - **MXFP4 nibble order:** low nibble = even element, taken from the compressed-tensors convention. Statistics cannot prove it, because swapping the order produces the same distribution.
-- **`attn_res_proj` / `attn_res_norm`:** semantics not reviewed.
+- **Attention Residual: RESOLVED.** Source: vLLM `vllm/models/kimi_k3/nvidia/ops/attn_res.py` + `model.py` (Block AttnRes: softmax over completed-block summaries and the running prefix; logit = RMSNorm(v)·(norm_w ⊙ proj_w); block written every 12 layers; applied before attention, before the FFN and once at the end). Kernel `vz_k_attn_res`.
 - **RoPE scaling (YaRN?):** not reviewed.
 
 ## Memory (from `results/s5/kimi_adapter_report.json`)
@@ -43,13 +43,15 @@ Only the following were downloaded, all via HTTP range reads: the config, the in
 - **A Kimi-shaped MoE block through VZX v2** (sigmoid routing + bias, latent down + norm, 8 MXFP4 experts, latent up, fused shared experts) vs float64 numpy: rtol 2e-3.
   - This proves the dataflow. It does **not** prove Kimi's exact FFN, because SiLU stands in for `situ`.
 
+## Kimi completion (A-directive follow-up) — `tests/test_kimi_ops.py` (7/7 PASS)
+- Every kernel vs an independent float64 numpy formulation (rel < 1e-5); conv: incremental (prefill + decode steps) == prefill, bit-exact.
+- **Complete Kimi-structure program** (`tools/vz_kimi_prog.py`): 7 layers (KDA ×4, DSA ×3), AttnRes block 3, dense SiTU layer 0, latent MoE with
+  sigmoid routing + bias, 8 experts top-3, 2 shared experts, final AttnRes, lm_head — tiny sizes, RANDOM weights.
+  Logits vs float64: rel 5.3e-6; DSA selections and routing identical; sparse selection exercised; decode after prefill == prefill (6.5e-6).
+- This proves the **operations and their order**; it is **not** Kimi (no checkpoint, random weights, tiny sizes).
+
 ## Not supported (to run the real model)
-- conv1d.
-- The KDA gate.
-- The q/k L2 norm.
-- The output gates.
-- DSA over the latent cache.
-- `situ`.
-- attn-res.
-- A full program.
-- Converting 1.5 TB on a machine with the storage for it.
+- The new kernels are not yet VZX opcodes of the runtime interpreter / VOID LANG front-end (they are driven from Python).
+- Converting 1.5 TB on a machine with the storage for it (≥ 1.6 TB needed; not available here) — **BLOCKED**.
+- An end-to-end test on the real checkpoint — **BLOCKED** for the same reason. No claim that Kimi runs.
+- MLA uses NoPE (`mla_use_nope = true`); RoPE scaling therefore does not apply to MLA layers. Not separately reviewed for other paths.

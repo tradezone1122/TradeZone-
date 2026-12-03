@@ -411,9 +411,9 @@ import tempfile  # noqa: E402
 RTL = os.path.join(ROOT, "rtl")
 
 
-def _compile(srcs, tb, tmp, params=None):
+def _compile(srcs, tb, tmp, params=None, defines=()):
     exe = os.path.join(tmp, "sim.vvp")
-    P = [f"-P{tb[:-3]}.{k}={v}" for k, v in (params or {}).items()]
+    P = [f"-P{tb[:-3]}.{k}={v}" for k, v in (params or {}).items()] + [f"-D{d}" for d in defines]
     subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe] + P + [os.path.join(RTL, s) for s in srcs] +
                    [os.path.join(RTL, "tb", tb)], check=True, capture_output=True, text=True)
     return exe
@@ -619,14 +619,15 @@ def dma_model(emem, lmem, descs, err_rng, dec_rng, MAXB=16, LAW=12):
     return out
 
 
-def run_tb_dma(emem, lmem, descs, err_rng, dec_rng, seed=1):
+def run_tb_dma(emem, lmem, descs, err_rng, dec_rng, seed=1, mo=False):
+    """mo=True: the same testbench and checks on rtl/vz_dma_mo.sv (multiple outstanding reads)."""
     tmp = tempfile.mkdtemp(prefix="dma_")
     _wmem(os.path.join(tmp, "e.hex"), emem)
     _wmem(os.path.join(tmp, "l.hex"), lmem)
     with open(os.path.join(tmp, "d.hex"), "w") as f:
         for dr, ext, loc, ln in descs:
             f.write(f"{(dr << 64) | (ext << 32) | (loc << 16) | ln:020x}\n")
-    exe = _compile(["vz_dma.sv"], "tb_dma.sv", tmp)
+    exe = _compile(["vz_dma_mo.sv" if mo else "vz_dma.sv"], "tb_dma.sv", tmp, defines=("DMA_MO",) if mo else ())
     p = subprocess.run(["vvp", "-n", exe, f"+DESC={tmp}/d.hex", f"+NDESC={len(descs)}", f"+SEED={seed}",
                         f"+ERRLO={err_rng[0]}", f"+ERRHI={err_rng[1]}", f"+DECLO={dec_rng[0]}", f"+DECHI={dec_rng[1]}",
                         f"+EXT={tmp}/e.hex", f"+LOC={tmp}/l.hex", f"+OEXT={tmp}/oe.hex", f"+OLOC={tmp}/ol.hex"],
@@ -634,6 +635,26 @@ def run_tb_dma(emem, lmem, descs, err_rng, dec_rng, seed=1):
     res = [tuple(int(v) for v in m) for m in re.findall(r"DESC \d+ err=(\d+) moved=(\d+) bursts=(\d+) cycles=(\d+)", p.stdout)]
     viol = int(re.search(r"violations=(\d+)", p.stdout).group(1))
     return _rmem(os.path.join(tmp, "oe.hex")), _rmem(os.path.join(tmp, "ol.hex")), res, viol, p.stdout
+
+
+def run_tb_dma_lat(ext_bytes, descs, lat, mo, gap=0):
+    """DMA reads from rtl/tb/axi_mem_file.sv with +LAT first-beat latency. descs: (ext, loc, len). Returns
+    (local memory, [(err, moved, bursts, cycles, max_outstanding)])."""
+    tmp = tempfile.mkdtemp(prefix="dmal_")
+    with open(os.path.join(tmp, "e.bin"), "wb") as f:
+        f.write(bytes(ext_bytes))
+    with open(os.path.join(tmp, "d.hex"), "w") as f:
+        for ext, loc, ln in descs:
+            f.write(f"{(ext << 32) | (loc << 16) | ln:016x}\n")
+    exe = _compile(["vz_dma_mo.sv" if mo else "vz_dma.sv", "tb/axi_mem_file.sv"], "tb_dma_lat.sv", tmp,
+                   defines=("DMA_MO",) if mo else ())
+    p = subprocess.run(["vvp", "-n", exe, f"+EXT={tmp}/e.bin", f"+DESC={tmp}/d.hex", f"+NDESC={len(descs)}",
+                        f"+OLOC={tmp}/ol.hex", f"+LAT={lat}", f"+GAP={gap}"], capture_output=True, text=True, timeout=3600)
+    res = [tuple(int(v) for v in m) for m in
+           re.findall(r"DESC \d+ err=(\d+) moved=(\d+) bursts=(\d+) cycles=(\d+) max_outstanding=(\d+)", p.stdout)]
+    if len(res) != len(descs):
+        raise RuntimeError(p.stdout + p.stderr)
+    return _rmem(os.path.join(tmp, "ol.hex")), res
 
 
 # ------------------------------------------------------------------ H8 mesh harness

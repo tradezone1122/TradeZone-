@@ -102,11 +102,17 @@ class TestKimiMetadata(unittest.TestCase):
         self.assertGreater(m["total_checkpoint_bytes"], 0.99 * 1561217377280)
         self.assertEqual(m["cache_bytes_per_token_f32"], 24 * 576 * 4 + 24 * 128 * 4)
 
-    def test_program_plan_marks_missing_ops(self):
+    def test_program_plan_marks_status(self):
+        # every op carries a status; ops that exist only as C kernels (src/vz_kimi.c) are labelled KERNEL, never
+        # AVAILABLE (they are not VZX opcodes of the runtime interpreter yet)
         p = K.program_plan(self.c)
-        flat = [s for v in p.values() for _, s in v]
-        self.assertTrue(any(s.startswith("MISSING") for s in flat))
-        self.assertTrue(any("situ" in o for v in p.values() for o, _ in v))
+        flat = [(o, s) for v in p.values() for o, s in v]
+        self.assertTrue(all(s.split()[0] in ("AVAILABLE", "KERNEL", "MISSING") for _, s in flat))
+        for name in ("situ", "attnres", "conv", "gate", "l2 norm", "latent cache"):
+            hit = [s for o, s in flat if name in o.lower().replace("-", "").replace(" ", " ")]
+            self.assertTrue(hit, name)
+        for key in ("vz_k_situ_mul", "vz_k_attn_res", "vz_k_conv", "vz_k_gate", "vz_mla_sparse"):
+            self.assertTrue(any(key in s and s.startswith("KERNEL") for _, s in flat), key)
 
 
 class TestKimiMxfp4(unittest.TestCase):
