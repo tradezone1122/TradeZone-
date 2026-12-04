@@ -13,6 +13,7 @@ run() {   # name script
 run engine2_sequencer fv_engine2.ys
 run dma_mo_axi fv_dma_mo.ys
 run vpu_simd_control fv_vpu_simd.ys
+run vpu_simd_control_fp1 fv_vpu_simd_fp1.ys
 # A7: MXFP4 lane, compositional over the 64 element positions (one proof per position; all must be PROVEN)
 mxl() {
     s=$(date +%s); T=$(mktemp -d); ok=0; bad=""

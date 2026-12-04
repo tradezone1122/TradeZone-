@@ -1,0 +1,11 @@
+# A1: rtl/vz_vpu_simd.sv control properties with the pipelined multiplier (FP = 1), L = 2, 64-word memory, DMAX 8.
+read_verilog -sv -formal -I.. -DFORMAL ../vz_fmul_pipe.sv ../vz_vpu_simd.sv
+chparam -set FP 1 -set L 2 -set AW 6 -set DMAX 8 vz_vpu_simd
+prep -top vz_vpu_simd
+async2sync
+flatten
+opt -fast
+memory -nomap
+memory_map
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set rst_n 1 -seq 1 -maxsteps 12 -timeout 3000 -verify

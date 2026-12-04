@@ -17,13 +17,14 @@ proof and the claim is limited to it. Re-run: `rtl/formal/run_formal.sh` (H9) an
 | **engine2_sequencer** (new) | `rtl/vz_engine2.sv` | L 2, AW 8, DMAX 16, IAW 2; sub-units abstracted | **PROVEN** | 6 s |
 | **dma_mo_axi** (new) | `rtl/vz_dma_mo.sv` | OUTS 4, MAXB 16, LAW 6 | **PROVEN** (k = 6) | 15 s |
 | **vpu_simd_control** (new) | `rtl/vz_vpu_simd.sv` | L 2, AW 6, DMAX 8 | **PROVEN** | 22 s |
+| **vpu_simd_control_fp1** (new, A1) | `rtl/vz_vpu_simd.sv` + `vz_fmul_pipe.sv` | FP 1, L 2, AW 6, DMAX 8 | **PROVEN** | 22 s |
 | mx_lane ×64 elements | `rtl/vz_mx_lane.sv` (A7) | compositional, one element each | 64/64 PROVEN | — |
 | mesh_router_vc | `rtl/vz_mesh_router_vc.sv` (A6) | FW 10, DA 1, V 2; 3×3 positions | see §2.4 | ~1 h each |
 
 **Re-run at the end of the Chief-Architect phase (2026-12-04)** after the engine changes of this phase (512-bit QMV
 port, `QMW` / `QOUTS` / `MFS` / `VFP` parameters, second VPU read port, fused-sigmoid pipeline in `vz_moe`):
-engine2_sequencer **PROVEN** (6-9 s) and vpu_simd_control **PROVEN** (default parameters, i.e. `FP = 0`; the `FP = 1`
-datapath variant is checked by simulation, not by this proof). The engine2 proof abstracts every sub-unit (QMV unit,
+engine2_sequencer **PROVEN** (6-9 s) and vpu_simd_control **PROVEN** (`FP = 0`), and the same control properties with the pipelined
+multiplier (`FP = 1`, `fv_vpu_simd_fp1.ys`) **PROVEN** (22 s); the FMUL values themselves are checked by simulation. The engine2 proof abstracts every sub-unit (QMV unit,
 `vz_moe` with its new pipeline, DMA, VPU) as arbitrary behaviour, so it covers the sequencer only.
 
 The H9 proofs (mesh, DMA) were re-run on the current RTL at the end of this session; see
