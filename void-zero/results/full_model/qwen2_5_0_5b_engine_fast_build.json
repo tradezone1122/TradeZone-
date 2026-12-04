@@ -58,7 +58,7 @@
   "max_positions": 8
  },
  "worst_rel_logits_vs_c": 0.05161146257377771,
- "translate_seconds": 1.8,
+ "translate_seconds": 1.7,
  "positions": [
   {
    "pos": 0,
@@ -114,7 +114,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03213611057529217,
    "rel_logits_vs_c_llm_forward": 0.03213611057529217,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 131.7,
+   "simulation_seconds": 137.2,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.031221404293287545,
@@ -147,7 +147,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.05161146257377771,
    "rel_logits_vs_c_llm_forward": 0.05161146257377771,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 135.4,
+   "simulation_seconds": 144.2,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.05140854375576326,
@@ -180,7 +180,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03259920491279537,
    "rel_logits_vs_c_llm_forward": 0.03259920491279537,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 132.4,
+   "simulation_seconds": 137.2,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.03384005716066364,
@@ -213,7 +213,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03143360345123607,
    "rel_logits_vs_c_llm_forward": 0.03143360345123607,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 134.0,
+   "simulation_seconds": 142.3,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.0338669064114433,
