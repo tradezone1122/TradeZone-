@@ -1,0 +1,114 @@
+{
+ "prompt_ids": [
+  163584,
+  1008,
+  10484,
+  318,
+  15383,
+  387
+ ],
+ "N": 4,
+ "rows": [
+  {
+   "layer": 0,
+   "kind": "KDA",
+   "attn_in": 5.70909770384117e-08,
+   "attn_out": 1.4126983590585335e-07,
+   "ffn_in": 6.199312395583607e-07,
+   "ffn_out": 1.699340790130484e-07
+  },
+  {
+   "layer": 1,
+   "kind": "KDA",
+   "attn_in": 1.739083355567146e-07,
+   "attn_out": 1.3228833302019752e-07,
+   "ffn_in": 7.105948468821367e-08,
+   "ffn_out": 1.350605453691818e-07,
+   "routing_identical": true
+  },
+  {
+   "layer": 2,
+   "kind": "KDA",
+   "attn_in": 3.5447700450804456e-07,
+   "attn_out": 4.0689744060729944e-07,
+   "ffn_in": 2.0035963984196265e-07,
+   "ffn_out": 1.9538035366158022e-07,
+   "routing_identical": true
+  },
+  {
+   "layer": 3,
+   "kind": "MLA/DSA",
+   "attn_in": 4.454555951763588e-07,
+   "attn_out": 7.551208409607993e-07,
+   "ffn_in": 4.17242602531615e-07,
+   "ffn_out": 1.9473289883582125e-07,
+   "routing_identical": true
+  }
+ ],
+ "trace": [
+  {
+   "layer": 0,
+   "kind": "KDA",
+   "pos": 0,
+   "T": 6,
+   "wait_s": 11.3,
+   "dense_bytes": 2341299200,
+   "compute_s": 23.56,
+   "hidden_rms": 0.013257383931747527,
+   "finite": true
+  },
+  {
+   "layer": 1,
+   "kind": "KDA",
+   "pos": 0,
+   "T": 6,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 16.29,
+   "experts": 82,
+   "expert_bytes": 1438875648,
+   "expert_compute_s": 3.29,
+   "compute_s": 34.82,
+   "hidden_rms": 0.010327993625481787,
+   "finite": true
+  },
+  {
+   "layer": 2,
+   "kind": "KDA",
+   "pos": 0,
+   "T": 6,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 16.6,
+   "experts": 83,
+   "expert_bytes": 1456422912,
+   "expert_compute_s": 2.9,
+   "compute_s": 32.87,
+   "hidden_rms": 0.060041431746460955,
+   "finite": true
+  },
+  {
+   "layer": 3,
+   "kind": "MLA/DSA",
+   "pos": 0,
+   "T": 6,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 12.23,
+   "experts": 62,
+   "expert_bytes": 1087930368,
+   "expert_compute_s": 2.08,
+   "compute_s": 21.46,
+   "hidden_rms": 0.10565107316844626,
+   "finite": true
+  }
+ ],
+ "void_seconds": 125.07930588722229,
+ "hub": {
+  "bytes": 19438372864,
+  "reads": 2936,
+  "seconds": 149.7,
+  "MBps": 129.9
+ },
+ "max_rss_mb": 6306
+}

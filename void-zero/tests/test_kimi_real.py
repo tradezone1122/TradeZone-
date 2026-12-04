@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Kimi K3.1 with the REAL checkpoint (moonshotai/Kimi-K3.1-Pro, pinned revision) — tests.
+
+Local (metadata files in /home/user/models/kimi_meta, no network):
+  * all 96 shard headers present; 497,340 tensors; their byte sizes add up to the index's total_size exactly;
+  * every tensor of the 93-layer text decoder the executor needs exists with the expected dtype / shape
+    (per layer kind: 69 KDA, 24 MLA/DSA; layer 0 dense; 92 MoE layers x 896 experts x 6 tensors);
+  * tokenizer rebuilt from the checkpoint's data files (tiktoken.model SHA-256 checked): known encodings, BOS / EOS ids.
+Network (opt-in, VZ_KIMI_NET=1; otherwise SKIPPED — needs huggingface.co reachable, ~10 GB of range reads):
+  * the range reader returns bytes identical to a previously downloaded tensor slice;
+  * layers 0-3 of the real model (KDA + dense MLP, KDA + MoE x 2, MLA/DSA + MoE) on a real prompt: VOID execution path
+    vs the independent float64 reference (tools/vz_kimi_ref.py) — every sub-layer output rel <= 1e-5, identical
+    expert routing; and prefill(T) + decode(1) == prefill(T+1) on those layers (state carry).
+"""
+import hashlib
+import json
+import os
+import sys
+import unittest
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+META = os.environ.get("VZ_KIMI_META", "/home/user/models/kimi_meta")
+HAVE_META = os.path.isdir(os.path.join(META, "hdr")) and len(os.listdir(os.path.join(META, "hdr"))) == 96
+NET = os.environ.get("VZ_KIMI_NET") == "1"
+OUT = os.path.join(ROOT, "results", "kimi_k31")
+
+
+@unittest.skipUnless(HAVE_META, "BLOCKED: Kimi K3.1 shard headers not present (python3 tools/vz_kimi_hub.py fetches them)")
+class TestKimiMetadata(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import vz_kimi_hub as H
+        cls.hub = H.KimiHub(threads=1)
+
+    def test_headers_cover_index(self):
+        ix = json.load(open(os.path.join(META, "model.safetensors.index.json")))
+        self.assertEqual(set(ix["weight_map"]), set(self.hub.T))
+        self.assertEqual(sum(t["n"] for t in self.hub.T.values()), ix["metadata"]["total_size"])
+        for n, t in self.hub.T.items():
+            self.assertEqual(ix["weight_map"][n], t["shard"])
+
+    def test_decoder_tensors(self):
+        import vz_kimi_real as R
+        m = R.KimiReal.__new__(R.KimiReal)
+        m.hub = self.hub
+        R.KimiReal.__init__(m, hub=self.hub)
+        self.assertEqual((m.L, len(m.full), m.E, m.k), (93, 24, 896, 16))
+        sh = {"q_proj": [12288, 7168], "q_b_proj": [18432, 1536], "kv_b_proj": [24576, 512], "kv_a_proj_with_mqa": [576, 7168],
+              "routed_expert_down_proj": [3584, 7168], "routed_expert_up_proj": [7168, 3584], "gate": [896, 7168]}
+        for l in range(m.L):
+            for n in m.layer_names(l):
+                self.assertTrue(self.hub.has(n), n)
+                key = n.split(".")[-2]
+                if n.endswith(".weight") and key in sh:
+                    self.assertEqual(self.hub.info(n)["shape"], sh[key], n)
+            if l:
+                for e in (0, 895):
+                    b = f"{R.PFX}layers.{l}.block_sparse_moe.experts.{e}."
+                    self.assertEqual(self.hub.info(b + "w1.weight_packed")["shape"], [3072, 1792])
+                    self.assertEqual(self.hub.info(b + "w2.weight_packed")["shape"], [3584, 1536])
+                    self.assertEqual(self.hub.info(b + "w1.weight_scale")["shape"], [3072, 112])
+        experts = [n for n in self.hub.T if ".experts." in n and n.startswith(R.PFX)]
+        self.assertEqual(len(experts), 92 * 896 * 6)
+
+    def test_tokenizer(self):
+        import vz_kimi_tok as TK
+        self.assertEqual(hashlib.sha256(open(os.path.join(META, "tiktoken.model"), "rb").read()).hexdigest(),
+                         "b6c497a7469b33ced9c38afb1ad6e47f03f5e5dc05f15930799210ec050c5103")
+        t = TK.KimiTokenizer(META)
+        self.assertEqual(t.encode("The capital of France is"), [1008, 10484, 318, 15383, 387])
+        self.assertEqual((t.bos, t.eos, t.n_base), (163584, 163585, 163584))
+        s = "VOID ZERO runs Kimi: 1, 2, 3 — ✓"
+        self.assertEqual(t.decode(t.encode(s)), s)
+
+
+@unittest.skipUnless(HAVE_META and NET, "opt-in (VZ_KIMI_NET=1): streams real Kimi K3.1 weights from huggingface.co")
+class TestKimiRealLayers(unittest.TestCase):
+    def test_reader_bytes(self):
+        import vz_kimi_hub as H
+        h = H.KimiHub()
+        n = "language_model.model.layers.1.block_sparse_moe.experts.0.w1.weight_packed"
+        loc = os.path.join(META, "l1e0_w1_packed.bin")
+        if not os.path.exists(loc):
+            self.skipTest("reference slice not present")
+        self.assertEqual(h.raw_many([n])[n], open(loc, "rb").read())
+
+    def test_layers_0_3_vs_reference_and_state(self):
+        import vz_kimi_real as R
+        import vz_kimi_ref as F
+        import vz_kimi_tok as TK
+        N = 4
+        ids = TK.KimiTokenizer(META).encode("The capital of France is", bos=True)
+        m = R.KimiReal(max_seq=32)
+        dump = {l: {} for l in range(N)}
+        m.forward(ids, dump=dump, stop_after=N)
+        ref, info = F.Ref(m.hub, m.c).forward_layers(ids, m.layer_names, N)
+        rows = []
+        for l in range(N):
+            r = dict(layer=l, kind="MLA/DSA" if l in m.full else "KDA")
+            for k in ("attn_in", "attn_out", "ffn_in", "ffn_out"):
+                a, b = dump[l][k].astype(np.float64), ref[l][k].numpy()
+                r[k] = float(np.abs(a - b).max() / np.abs(b).max())
+                self.assertLess(r[k], 1e-5, (l, k))
+            if l:
+                v = m.routes[(l, 0)]["ids"]
+                r["routing_identical"] = all(sorted(v[t]) == sorted(info[l][t]) for t in range(len(ids)))
+                self.assertTrue(r["routing_identical"], l)
+            rows.append(r)
+        # state carry: prefill(T-1) then decode(1) == prefill(T) on the last position
+        m2 = R.KimiReal(max_seq=32, hub=m.hub)
+        d2 = {l: {} for l in range(N)}
+        m2.forward(ids[:-1], stop_after=N)
+        m2.forward(ids[-1:], dump=d2, stop_after=N)
+        inc = []
+        for l in range(N):
+            a, b = d2[l]["ffn_out"][-1].astype(np.float64), dump[l]["ffn_out"][-1].astype(np.float64)
+            inc.append(float(np.abs(a - b).max() / np.abs(b).max()))
+            self.assertLess(inc[-1], 1e-5, l)
+        os.makedirs(OUT, exist_ok=True)
+        json.dump(dict(label="MEASURED-CPU: real Kimi K3.1 layers 0-3, VOID path vs independent float64 reference",
+                       prompt_ids=ids, rows=rows, incremental_vs_prefill_rel=inc, hub=m.hub.stats(),
+                       max_rss_mb=R.rss_mb()), open(os.path.join(OUT, "layers_0_3_check.json"), "w"), indent=1)
+
+
+if __name__ == "__main__":
+    unittest.main()
