@@ -18,12 +18,13 @@ Acceptance (unchanged from the single-engine test tests/test_e2e_hw_path.py, plu
 Labels: HDL-SIM (cycles of this configuration and testbench memory models; no frequency; not hardware); the C runtime
 is MEASURED-CPU. If the model files are absent the test is SKIPPED with reason BLOCKED (never counted as PASS).
 
-Three runs, the same acceptance for all:
+Four runs, the same acceptance for all:
   * Q6 protocol (DDW 32, one COPY per destination, one WR per word, programs re-loaded for every step)
     -> results/a_items/multi_engine_e2e.json;
   * R2 protocol (DDW 64 engines: two-word data flits; COPYM multicast broadcast; WR2 host writes; resident programs
     started by pc; descriptor diffs) -> results/a_items/multi_engine_e2e_r2.json;
-  * R2 protocol + expert-parallel placement of the routed experts -> results/a_items/multi_engine_e2e_r2_ep.json.
+  * R2 protocol + expert-parallel placement of the routed experts -> results/a_items/multi_engine_e2e_r2_ep.json;
+  * the same on a 2 x 4 mesh (7 engines) -> results/a_items/multi_engine_e2e_r2_ep_7.json.
 """
 import json
 import os
@@ -60,7 +61,13 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
         time; the 8th-slot remainder tensor-parallel. Same acceptance (bit-exact output and whole memory)."""
         self._layer(64, "multi_engine_e2e_r2_ep.json", multicast=True, two=True, resident=True, diff=True, ep=True)
 
-    def _layer(self, ddw, out_name, **opts):
+    def test_olmoe_layer_r2_expert_parallel_7_engines(self):
+        """R2 scaling point: the same layer on a 2 x 4 mesh (host + 7 engines), R2 protocol + expert-parallel
+        placement (7 slots in one round, the 8th tensor-parallel over 7 engines). Same acceptance."""
+        self._layer(64, "multi_engine_e2e_r2_ep_7.json", X=2, Y=4, multicast=True, two=True, resident=True, diff=True,
+                    ep=True)
+
+    def _layer(self, ddw, out_name, X=2, Y=2, **opts):
         import vz_a5_olmoe as O
         import vz_vzx2h2 as X2
         from voidc.voidc import compile_source
@@ -77,7 +84,8 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
         D = tr.p["regs"][tr.p["out_reg"]]["cols"]
 
         # host script + single-engine reference, position by position
-        tp = TP.TPHost(NE=3, **opts)
+        NE = X * Y - 1
+        tp = TP.TPHost(NE=NE, X=X, Y=Y, **opts)
         ref = mem0.copy()
         nload = tp.write_nonzero(0, mem0)
         prog_len, ref_vpu, out_ref = [], [], []
@@ -108,7 +116,7 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
         tp.read(0, 0, N, tag=1)                                   # engine 0's whole data memory over the mesh
         tp.wait_reads()
 
-        exe = MU.compile_multi(AW=AW, L=16, DMAX=2048, IAW=9, QACT_AW=5, DDW=ddw)
+        exe = MU.compile_multi(X=X, Y=Y, AW=AW, L=16, DMAX=2048, IAW=9, QACT_AW=5, DDW=ddw)
         t0 = time.time()
         rx, _, res, eng, so = MU.run_multi(exe, tp.h, tr.ext_path, maxcyc=400000000)
         sim_s = time.time() - t0
@@ -146,9 +154,10 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
         if os.path.exists(p):
             single = [r["cycles"] for r in json.load(open(p))["positions"]]
         out = dict(label="HDL-SIM (Verilator): VOID LANG -> voidc -> VZX -> vz_vzx2h2 -> VZX-H v2 -> vz_tp (tensor "
-                         "parallel) -> rtl/vz_multi_engine2.sv (2 x 2 VC mesh, 3 x engine2); testbench AXI memory "
-                         "models (latency 0); cycles only, no frequency, not hardware",
-                   model=os.path.basename(VZM), layer=LAYER, tokens=tokens.tolist(), engines=3, engine_ddw=ddw,
+                         f"parallel) -> rtl/vz_multi_engine2.sv ({X} x {Y} VC mesh, {NE} x engine2); testbench AXI "
+                         "memory models (latency 0); cycles only, no frequency, not hardware",
+                   model=os.path.basename(VZM), layer=LAYER, tokens=tokens.tolist(), engines=NE, mesh=[X, Y],
+                   engine_ddw=ddw,
                    protocol_options=dict(multicast=False, two=False, resident=False, diff=False, **opts)
                    if not opts else opts,
                    words_loaded_over_mesh=nload, scheduler=tp.stats, total_cycles_incl_load_and_readback=res["cycles"],
@@ -166,7 +175,7 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
         # writes of the position data, every segment / QMVD step, broadcasts and gathers); position 0 also holds the
         # initial memory load, so it is not compared
         span = [rd_cyc[t] - rd_cyc[t - 1] for t in range(1, T)]
-        out["cycles_per_position_3_engines"] = span
+        out[f"cycles_per_position_{NE}_engines"] = span
         if single:
             out["speedup_vs_single_engine"] = [round(single[t] / span[t - 1], 3) for t in range(1, T)]
         d = os.path.join(ROOT, "results", "a_items")

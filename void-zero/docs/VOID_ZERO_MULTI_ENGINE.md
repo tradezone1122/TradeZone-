@@ -228,6 +228,24 @@ script's round trips and the segments that only engine 0 runs (attention, norms,
 size: per-engine x quantisation shared (quantise once, multicast the INT8 x), overlap of the broadcast with the previous
 segment, and expert-parallel placement for the MoE part (done in §6.3a: 2.379× → 2.656×).
 
+### 6.3b Seven engines (2 × 4 mesh), R2 protocol + expert parallelism (`results/a_items/multi_engine_e2e_r2_ep_7.json`)
+Same layer, same tokens, same unmodified program; `tests/test_multi_engine_e2e.py::test_olmoe_layer_r2_expert_parallel_7_engines`
+(`rtl/vz_multi_engine2.sv` with X 2, Y 4: node 0 host, 7 engines). Output and engine 0's whole memory bit-exact at every
+position; nothing dropped; every DONE status 0.
+
+| engines (mesh) | cycles per decode position (positions 1, 2) | speed-up vs single engine | efficiency |
+|---|---|---|---|
+| 1 | 2,451,983 / 2,452,255 | 1 | — |
+| 3 (2 × 2), R2 + EP | 923,353 / 923,314 | 2.656× | 88.5 % |
+| 7 (2 × 4), R2 + EP | **484,228 / 483,863** | **5.064× / 5.068×** | **72.4 %** |
+
+Scheduler (3 positions): 21 EP groups (8 slots = 1 round of 7 + 1 slot tensor-parallel per position), 3 remainder groups,
+0 rejected; 36,882 words copied in, 36,864 back; 189 START flits; 239,616 x words broadcast. Sum of engine busy cycles
+≈ 2.65 M per position (+8.2 % over the single engine). Efficiency falls from 88.5 % to 72.4 % because the engine-0-only
+segments (attention, norms, routing), the remainder slot and the host round trips do not shrink with more engines
+(Amdahl), and each slice of the dense projections gets shorter relative to its fill / drain. HDL-SIM cycles, testbench
+memory models, latency 0; not a hardware speed-up. Simulation 1,060 s.
+
 ### 6.4 AXI4-Lite host bridge (`rtl/vz_mesh_host_axil.sv`, `tests/test_rtl_mesh_host_axil.py`)
 
 Register map in the RTL header and `docs/VOID_ZERO_FPGA_DEPLOYMENT.md` §2.2. VC 0 is never back-pressured (the
