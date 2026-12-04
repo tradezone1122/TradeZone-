@@ -32,6 +32,18 @@ the real target.
 | `vz_dma_mo` | 4 outstanding | 448 | 360 | 0 | 0 |
 | `vz_fmul_pipe` | 3 stages | 182 | 181 | 2 | 0 |
 | `vz_fmt_dec` | combinational | 151 | 0 | 0 | 0 |
+| `vz_qmv_unit` (2026-12-04) | LANES 2, BANK_AW 8, **WDW 512, MW 8, OUTS 8** | 68,506 | 24,245 | 33 | 1 |
+| `vz_vpu_simd` (2026-12-04) | L 2, AW 8, **FP 1** | 12,623 | 2,665 | 20 | 0 |
+| `vz_moe` (2026-12-04) | MAXE 1024, FSIG 0 | 2,796 | 2,000 | 0 | 0 |
+| `vz_moe` (2026-12-04) | MAXE 1024, **FSIG 1** | 16,435 | 6,257 | 31 | 0 |
+
+**Cost of this phase's options (estimates, reported as measured by Yosys):** the 512-bit / 8-meta QMV build adds
+≈ 9.7 K LUT and ≈ 17.7 K FF; at this small test size Yosys maps the eight 256-entry meta sub-banks to registers /
+LUTRAM instead of BRAM (BRAM 10 → 1), so the FF figure is an artefact of `BANK_AW 8` and will differ at the real size.
+`FP 1` adds 456 LUT, 363 FF and 4 DSP at 2 lanes. The fused-sigmoid pipeline (`FSIG 1`, 42 stages each with its own
+microcode ALU) is **the most expensive option: ≈ +13.6 K LUT, +4.3 K FF, +31 DSP** — it buys A3 (3,867 → 1,050 routing
+cycles) and is only worth its area for many-expert routers (Kimi-class E = 896); for OLMoE (E = 64) the default
+`FSIG 0` is enough. No timing for any of them (no P&R, B1).
 
 The MX lane is multiplier-free (bit planes) like the Q4 lane; its LUT count is that of five 32-input masked adder
 trees per half. These counts choose a board class, nothing more.

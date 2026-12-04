@@ -86,7 +86,10 @@ Next bottleneck: the 32-bit general DMA (92 % of the A2 streaming cycles).
 
 **Formal:** @@FORMAL@@
 
-**Synthesis estimates (SYNTH-EST, no timing):** @@SYNTH@@
+**Synthesis estimates (SYNTH-EST, Yosys `synth_xilinx -family xcup`, no timing):** QMV 512-bit / 8-meta build
+68,506 LUT / 24,245 FF / 33 DSP (default 58,794 / 6,510 / 33; FF inflated by register-mapped small meta banks at the
+test size); VPU `FP 1` 12,623 / 2,665 / 20 DSP (default 12,167 / 2,302 / 16); `vz_moe` `FSIG 1` 16,435 / 6,257 / 31 DSP
+(default 2,796 / 2,000 / 0) — the fused sigmoid is the costly option (`docs/VOID_ZERO_HARDWARE_READINESS.md` §2).
 
 ## 9. Readiness
 FPGA: `docs/REPORT_FPGA_READINESS.md` (§1a for this phase) — RTL simulates and synthesises (estimates) but has never
