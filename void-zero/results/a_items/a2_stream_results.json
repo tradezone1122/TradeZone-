@@ -1,0 +1,37 @@
+{
+ "label": "HDL-SIM (Verilator, rtl/vz_engine2.sv); cycles, no frequency",
+ "results": {
+  "olmoe_head_n1024_C128": {
+   "n": 1024,
+   "D": 128,
+   "chunk": 128,
+   "axi_latency": 0,
+   "instructions": 115,
+   "bit_exact_vs_model": true,
+   "rel_err_vs_f64": 2.280559799671023e-07,
+   "cycles": 285390,
+   "vpu_cycles": 21599,
+   "dma_cycles": 262176,
+   "kv_words": 262144,
+   "data_memory_words": 131072,
+   "resident_kv_words": 32768,
+   "data_words_used": 40960
+  },
+  "olmoe_head_n1000_C128_lat100": {
+   "n": 1000,
+   "D": 128,
+   "chunk": 128,
+   "axi_latency": 100,
+   "instructions": 115,
+   "bit_exact_vs_model": true,
+   "rel_err_vs_f64": 2.8800411776041016e-07,
+   "cycles": 495532,
+   "vpu_cycles": 21149,
+   "dma_cycles": 472768,
+   "kv_words": 256000,
+   "data_memory_words": 131072,
+   "resident_kv_words": 32768,
+   "data_words_used": 40960
+  }
+ }
+}
