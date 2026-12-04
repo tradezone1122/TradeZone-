@@ -11,6 +11,7 @@ Checks (CPU / device-model only, no simulator):
 """
 import os
 import sys
+import types
 import unittest
 
 import numpy as np
@@ -20,6 +21,9 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import vz_a5 as A  # noqa: E402
 import vz_hdl as H  # noqa: E402
 import vz_vzx2h2 as X2  # noqa: E402
+
+# _q8_as_q4 reads the translator's q8_layout (added with the split layout); these tests cover the default "group" layout
+GROUP = types.SimpleNamespace(q8_layout="group")
 
 
 def q8_blob(u, s, m):
@@ -37,7 +41,7 @@ class TestQ8AsQ4Pairs(unittest.TestCase):
         u = rng.integers(0, 256, (M, K))
         s = rng.uniform(1e-4, 0.05, (M, G)).astype(np.float16)
         m = (-rng.uniform(0, 4, (M, G))).astype(np.float16)
-        c, mt = X2.Translator._q8_as_q4(None, q8_blob(u, s, m), M, K)
+        c, mt = X2.Translator._q8_as_q4(GROUP, q8_blob(u, s, m), M, K)
         ext = c + mt
         codes, ps, pm = A.qmv_from_ext(ext, 0, len(c), M, 2 * K)
         # 1. dequantisation identity
@@ -66,7 +70,7 @@ class TestQ8AsQ4Pairs(unittest.TestCase):
         s = np.full((M, 1), 8000.0, np.float16)              # 16 * 8000 > f16 max 65504
         m = np.zeros((M, 1), np.float16)
         with self.assertRaises(X2.Unsupported):
-            X2.Translator._q8_as_q4(None, q8_blob(u, s, m), M, K)
+            X2.Translator._q8_as_q4(GROUP, q8_blob(u, s, m), M, K)
 
 
 if __name__ == "__main__":
