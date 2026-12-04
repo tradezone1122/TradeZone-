@@ -77,8 +77,9 @@ An acyclic CDG only gives deadlock freedom if every router eventually forwards a
 inside a router). That per-router liveness is the bounded-wait property added to `rtl/vz_mesh_router_vc.sv` under
 `FV_WAIT` (`rtl/formal/fv_mesh_vc_wait.ys`): an eligible head waits at most R-1 cycles. Its proof status is in
 `docs/REPORT_FORMAL_VERIFICATION.md`. A whole-mesh delivery bound by BMC (`rtl/formal/fv_mesh_vc_deliver.*`) ran out of
-memory with the available SAT solver (minisat via Yosys; no SMT solver is installed). It is recorded as BLOCKED by
-tooling, not as proven.
+memory on 2×2 with the available SAT solver (minisat via Yosys; no SMT solver is installed). On 2×1 only short depths
+fit, and their counterexamples are legal 7-10-cycle queueing latencies (the flit is always delivered, once, at the
+right node, on its VC). It is recorded as BLOCKED by tooling, not as proven.
 
 ## 4. HDL-SIM results
 
