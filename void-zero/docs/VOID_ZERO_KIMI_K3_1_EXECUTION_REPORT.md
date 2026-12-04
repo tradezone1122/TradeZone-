@@ -1,0 +1,253 @@
+# VOID ZERO — Kimi K3.1 Execution Report
+
+**Status: INTERIM (2026-12-04 20:10 UTC).** Items marked *IN PROGRESS* are running now and will be filled in from
+their result files; nothing below is projected.
+
+**Labels used:**
+- **MEASURED-CPU**: run on this machine's CPU.
+- **HDL-SIM**: Verilator simulation of the RTL; cycles only, no frequency.
+- **FORMAL**: yosys proof.
+- **ARCH**: a count derived from measured data, with no time or cycles.
+- **SYNTH-EST**: synthesis estimate.
+- **FPGA / ASIC**: none was run, so none is claimed.
+
+No tokens/s, frequency, power or GPU claims are made.
+
+---
+
+## 1. Branch / commit
+- Branch `claude/void-zero-memory-computing-qcfhzy`.
+- Kimi commits:
+  - `504ea5c`…`fe6e8b1`: loader, tokenizer, executor, reference, tests, HDL replay tools.
+  - `8bc53ff`, `efeb9d1`, `ce0c299`: whole-model generation results.
+  - `c74bc49`: QMVD measurement.
+  - `5c656d1`: EP analysis.
+- History preserved. VZM / VZX / VZX-H are unchanged. The Qwen / OLMoE / OLMo paths are untouched.
+
+## 2. Checkpoint location
+- Source: `moonshotai/Kimi-K3.1-Pro`, pinned at revision `80aff651e9b2d2f5b9f70f92a0a7a77054418e16`, on huggingface.co.
+- Size: 96 safetensors shards, **1,561,217,377,280 bytes (1.56 TB)**.
+- This machine has about 2–4 GB of free disk, so the checkpoint is **not stored**. Tensors are read on demand by HTTP range
+  requests (`tools/vz_kimi_hub.py`):
+  - offsets come from the 96 shard headers (`/home/user/models/kimi_meta/hdr/`);
+  - each read is checked for HTTP 206 and the exact byte length;
+  - the SHA-256 of every tensor read is recorded (`results/kimi_k31/gen_paris.sha256.json.gz`).
+- No substitute model was used and no weights were generated.
+
+## 3. Architecture (from the real config.json, shard headers and the reference model source; not assumed)
+Text decoder `KimiLinearForCausalLM`:
+- **93 layers:** 69 KDA (Kimi Delta Attention, linear) + 24 MLA/DSA. The full-attention layers are 0-based l = 3, 7, 11, …
+- **Sizes:** hidden 7168, vocabulary 163,840, RMSNorm eps 1e-5.
+- **KDA:**
+  - 96 heads × 128.
+  - Short convolution: kernel 4 on q / k / v, then SiLU.
+  - Full-rank forget gate f_a [128, 7168] → f_b [12288, 128], gate lower bound −5, A_log (first 96 used), dt_bias.
+  - β = sigmoid(b_proj).
+  - Delta-rule recurrent state of 128 × 128 per head.
+  - Output gate g_proj [12288, 7168]; o_norm.
+- **MLA:**
+  - q_lora 1536, kv_lora 512; per head 128 NoPE + 64 rope-part dimensions, with **no rotary embedding** (`mla_use_nope`).
+  - v_head 128; scale 192^-0.5; output gate.
+- **DSA indexer:**
+  - 32 heads × 128; weights_proj; k_norm (LayerNorm with bias); top-k 2048.
+  - While the context has ≤ 2048 positions, every cached position is selected.
+- **MoE (layers 1–92):**
+  - 896 experts, top-16; sigmoid + e_score_correction_bias (noaux_tc); renormalised.
+  - **Latent experts:**
+    - down-projection 7168 → 3584;
+    - per expert, w1 / w3 [3072, 3584] and w2 [3584, 3072] in **MXFP4** (E2M1 nibbles, E8M0 scale per 32);
+    - weighted sum, RMSNorm, then up-projection 3584 → 7168.
+  - Plus 2 shared experts (6144 intermediate) on the full x.
+- **Layer 0:** dense MLP, 33,792 intermediate.
+- **Activation situ(g, u)** = 4·tanh(g/4)·σ(g) · 25·tanh(u/25).
+- **AttnRes:** residual mixing over 8 blocks of 12 layers, plus an output AttnRes.
+- **Head:** final norm; untied LM head [163840, 7168].
+- **Tokenizer:** tiktoken BPE (`tiktoken.model`, SHA-256 b6c497a7…), 256 reserved special tokens, BOS 163584, EOS 163585.
+  - It was rebuilt from the checkpoint's data files.
+  - The checkpoint's Python tokenizer code was **not executed**: remote code was refused.
+
+## 4. File inventory (`results/kimi_k31/model_inventory.json`, MEASURED from the headers)
+497,340 tensors in total.
+
+| Category | GB | dtype |
+|---|---|---|
+| Routed experts (494,592 tensors) | 1,446.456 | U8 (MXFP4 + E8M0) |
+| Attention (KDA / MLA+DSA) | 72.761 | BF16 + F32 |
+| Shared experts | 24.310 | BF16 |
+| Router + latent projections | 10.637 | BF16 + F32 |
+| LM head | 2.349 | BF16 |
+| Token embedding | 2.349 | BF16 |
+| Dense MLP (layer 0) | 1.453 | BF16 |
+| Vision tower (not used by the text decoder) | 0.895 | — |
+
+- One routed expert is 17,547,264 bytes.
+- `tests/test_kimi_real.py` checks:
+  - the header byte sizes add up to the index's `total_size` exactly;
+  - every decoder tensor the executor needs exists with the expected shape;
+  - there are 92 × 896 × 6 expert tensors.
+
+## 5. Weight loading (MEASURED-CPU)
+- **Streaming reader:** 16 parallel range requests in 32 MB chunks, prefetching the next layer while the current one
+  computes.
+- **Whole generation run:** **497.6 GB** read in 63,477 requests, 134.8 MB/s on average.
+- **Byte check:** the reader's bytes match a previously downloaded tensor slice byte for byte (opt-in test).
+- **Precision:** BF16 matrices are kept as BF16 and widened to fp32 in row blocks. MXFP4 experts are repacked into VOID's
+  MXFP4 tensor format and multiplied with the VOID C kernel.
+- **Caveat:** a successful load is not counted as a successful run. Sections 6–8 show the runs.
+
+## 6. CPU execution (MEASURED-CPU)
+- **Executor:** `tools/vz_kimi_real.py`, using the VOID C kernels and the VOID MXFP4 matrix multiply. All operators are
+  implemented as in the real model: KDA, MLA/DSA, latent MoE, situ, AttnRes.
+- **Independent reference:** `tools/vz_kimi_ref.py`, written separately in float64 with torch:
+  - its own BF16 and MXFP4 decoding;
+  - explicit convolution;
+  - explicit delta rule;
+  - non-absorbed MLA with a causal mask;
+  - its own top-k routing.
+
+## 7. Layer verification (MEASURED-CPU, real weights, real prompt with BOS, 6 tokens)
+
+| Layer | Kind | max rel (attn in / attn out / ffn in / ffn out) | Routing |
+|---|---|---|---|
+| 0 | KDA + dense MLP | 5.7e-8 / 1.4e-7 / 6.2e-7 / 1.7e-7 | — |
+| 1 | KDA + MoE | 1.7e-7 / 1.3e-7 / 7.1e-8 / 1.4e-7 | identical |
+| 2 | KDA + MoE | 3.5e-7 / 4.1e-7 / 2.0e-7 / 2.0e-7 | identical |
+| 3 | MLA/DSA + MoE | 4.5e-7 / 7.6e-7 / 4.2e-7 / 1.9e-7 | identical |
+
+- Acceptance criterion: rel < 1e-5. All four layers pass by more than an order of magnitude.
+- Source: `results/kimi_k31/layer_check_4_first_run.json`.
+
+## 8. Whole model (MEASURED-CPU) — all 93 layers, real weights
+Prompt "The capital of France is" with BOS (ids [163584, 1008, 10484, 318, 15383, 387]); greedy decoding of 3 tokens.
+
+| Forward | Tokens | Dense weights read | Experts (distinct) / bytes | Wall | Next token | Top alternatives |
+|---|---|---|---|---|---|---|
+| Prefill | 6 | 109.2 GB | 6,346 / 111.4 GB | 2,574 s | **" Paris"** (17.05) | " a" 15.66, " one" 15.36, " the" 14.69 |
+| Decode 1 | 1 | 109.2 GB | 1,472 / 25.8 GB | 947 s | **"."** | ",", ".\n" |
+| Decode 2 | 1 | 109.2 GB | 1,472 / 25.8 GB | 849 s | **" Paris"** | " It", " The", " (" |
+
+- **Output:** "The capital of France is Paris. Paris".
+- **Numerics:** all logits finite in every layer; peak RSS 7.0 GB.
+- **State carry:** decoding reuses the carried state (KDA convolution and recurrent state, MLA latent cache, DSA index-key
+  cache).
+- **Timing:** wall time is dominated by streaming weights over the network. It is **not** a performance figure.
+- **Files:** `results/kimi_k31/gen_paris.{json,log,sha256.json.gz}`.
+- **Whole-model state-carry check (*IN PROGRESS*):** `prefill_paris.json` runs one forward over "The capital of France is
+  Paris." and records the logits of every position. Positions 5, 6 and 7 must reproduce the three step logits above.
+
+## 9. HDL-SIM (rtl/vz_engine2.sv, the existing engine; no new engine)
+What maps to the RTL, and its status:
+
+| Kimi part | Engine instruction | Status |
+|---|---|---|
+| MoE routing (896 experts, top-16, sigmoid + bias, renormalise) | ROUTE (vz_moe) | **IN PROGRESS**: real router logits of all 92 layers from `prefill_paris.router.npz` → `tools/vz_kimi_hdl_route.py` (engine == device model bit for bit; ids vs CPU and float64) |
+| MLA attention core (24 layers, 96 heads, D 192, V zero-padded) | ATTD (vz_attn2) | **IN PROGRESS**: real q / K / V from `prefill_paris.mla.npz` → `tools/vz_kimi_hdl_mla.py` |
+| Latent MoE experts, MXFP4 | QMV | **BLOCKED**: the engine's QMV takes Q4G64 / Q8 only. An MXFP4 lane exists (`vz_mx_lane.sv`) but is not wired in, pending decision D2, which is yours. |
+| BF16 dense projections | QMV | **BLOCKED**: no BF16 QMV format in RTL |
+| KDA delta rule, short convolution, gates | — | **NOT IMPLEMENTED in RTL** |
+| situ activation, AttnRes, DSA indexer | — | **NOT IMPLEMENTED in RTL** |
+
+**Whole-model HDL execution of Kimi is therefore not possible today.** The largest parts the RTL can run are routing and the
+MLA attention core.
+
+## 10. Multi-engine (ARCH, from the MEASURED routing of §8; `results/kimi_k31/ep_analysis.json`)
+
+| Engines | Expert bytes, busiest engine per decode token | Speed-up vs 1 engine (ideal) | Imbalance mean / max | Mesh traffic per token (fp32 / int8 x) |
+|---|---|---|---|---|
+| 1 | 25.83 GB | 1× | 1.00 / 1.00 | 0 |
+| 3 (round-robin) | 11.98 GB | 2.16× (3×) | 1.39 / 2.06 | 7.9 MB / 5.0 MB |
+| 7 (round-robin) | 7.12 GB | 3.63× (7×) | 1.93 / 3.06 | 16.9 MB / 10.7 MB |
+
+- **Why scaling is limited:** with static placement, load imbalance from the 16-of-896 routing limits scaling. Contiguous
+  placement gives the same result to within 2%.
+- **Traffic is small:** mesh traffic is about 0.1% of the expert bytes.
+- **No Kimi multi-engine run:** the multi-engine RTL (3 and 7 engines over the VC mesh, Phase R) runs OLMoE / Qwen /
+  OLMo, not Kimi, because the experts need MXFP4 QMV (§9).
+- **Not claimed:** weight-partitioned EP for Kimi.
+
+### Shared-x quantisation (§7 of the mission) — measured before deciding
+Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact against the device model.
+
+- **Cost model:** one QMVD costs q(K) + 33 + r(K)·M cycles **exactly**.
+  - K 1024: q = 2,115, r = 36.
+  - K 2048: q = 4,227, r = 71.
+  - q is about 2.06 cycles per element and is independent of M.
+- **What sharing x would save:** across NE engines, sharing x removes (NE−1)·q engine-cycles:
+  - 8,454 at 3 engines (K 2048);
+  - 25,362 at 7 engines (K 2048).
+- **Why it was not implemented:** the engines quantise at the same time, so latency does not change. The saving is in
+  engine work and energy only. The existing `reuse` flag already skips re-quantisation within one engine.
+- **Where a latency gain would come from:** overlapping quantisation with weight streaming inside `vz_qmv`. That is a
+  separate change and was not made.
+
+## 11. Formal (FORMAL)
+- **No new Kimi-specific RTL**, so there are no new Kimi proofs.
+- **QMV unit, OUTS 8 / MW 8 / WDW 512** (the FPGA board configuration), Phase R re-run with a 3-hour limit:
+  - base cases k = 1 and k = 2 proven;
+  - induction step unfinished → **TIMEOUT, not counted**.
+  - This is a stated gap for the board build.
+- All earlier proofs stand (`docs/REPORT_FORMAL_VERIFICATION.md`).
+
+## 12. Synthesis
+- Nothing new for Kimi. The existing engine2 synthesis results are unchanged (`docs/` FPGA / synthesis reports).
+- No FPGA or ASIC run, and no frequency claim.
+
+## 13. RAM (MEASURED)
+- Machine: 16 GB, 4 CPUs.
+- Kimi whole-model run: peak RSS **7.0 GB**.
+- Peak RSS for the layer 0–3 check: 5.9 GB.
+- Streaming per layer bounds memory to roughly one layer's dense weights, its selected experts, and the prefetch of the next
+  layer.
+- **Incident:** running Kimi at the same time as the regression caused one OOM kill of `test_full_model_engine` (§17).
+
+## 14. Disk (MEASURED)
+- Free disk is 2–4 GB, against a 1.56 TB checkpoint.
+- Kimi needs **0 bytes** of checkpoint on disk: only 96 headers (about 100 MB) plus tokenizer files are stored.
+- Results: about 3 MB per run, plus npz captures.
+
+## 15. Cycles (HDL-SIM)
+- **QMVD decomposition:** §10.
+- **Kimi ROUTE and MLA ATTD cycles (*IN PROGRESS*):** they will be filled in from
+  `results/kimi_k31/prefill_paris_hdl_{route,mla}.json`.
+- No cycle figure is converted to time.
+
+## 16. Accuracy
+- **Per layer:** layers 0–3 vs the independent float64 reference, ≤ 7.6e-7 relative, routing identical (§7).
+- **Whole model:**
+  - output is coherent and correct ("Paris"), with " Paris" at +1.39 logits over the next candidate;
+  - all logits finite;
+  - prefill-vs-decode consistency check *IN PROGRESS* (§8).
+- **Limitation:** no reference for the whole model. An official implementation of a 1.56 TB model cannot run on this
+  machine (vLLM needs GPUs, and the transformers port needs the full checkpoint in memory). Whole-model logits are
+  therefore **not** compared against an official reference, and are not claimed to be.
+
+## 17. Failed tests
+- **`test_vzx2h2_q8pair`:** a genuine test bug. It called `_q8_as_q4(None, …)` after that method began reading
+  `self.q8_layout`. The test was fixed without changing any assertion; 2 of 2 now pass.
+- **`void_dense` and `void_kv`:** the suites crashed from disk exhaustion / OOM caused by other concurrent jobs. Re-run in
+  isolation: 6 of 6 and 5 of 5 pass. The original FAILs are kept in the record.
+- **`test_full_model_engine`, final-head re-run:** FAIL (0 of 1). The kernel OOM-killed the test process (5.7 GB RSS) while
+  the Kimi run was going. The same suite passed 4 of 4 in the full 53-suite regression. It will be re-run in isolation.
+- **Formal, QMV OUTS 8:** TIMEOUT (§11).
+
+## 18. Limitations
+- **Wall time:** prefill took 43 minutes and decoding 14–16 minutes per token. This is network streaming at
+  about 135 MB/s and is not a speed result.
+- **Precision:** VOID computes in fp32 throughout. vLLM rounds the AttnRes prefix to BF16; VOID keeps fp32. This is an
+  intentional, documented difference.
+- **Context length:** tested only up to 8 positions. DSA top-k selection only becomes active beyond 2048 positions, and has
+  **not** been exercised.
+- **Batch:** 1.
+- **Vision tower:** not used.
+
+## 19. Blockers
+1. **D2 (your decision):** MXFP4 in the engine's QMV. Without it, Kimi's experts (93% of the bytes) cannot run on the RTL.
+2. **RTL for KDA, situ, AttnRes, the DSA indexer and BF16 QMV:** not implemented.
+3. **No local storage for 1.56 TB:** each forward re-streams about 112 GB of dense weights.
+4. **No GPU or other hardware**, so there is no official whole-model reference.
+
+## 20. Exact next step
+1. Finish §8 state carry and §9 / §15 HDL routing and MLA replays from `prefill_paris.*` (running now).
+2. Re-run `test_full_model_engine` in isolation, then publish the final-head regression.
+3. On a D2 decision: wire `vz_mx_lane` into `vz_qmv_unit` as a third weight format, then replay one real Kimi expert
+   (w1 / w3 / w2) through QMVD bit-exactly against the CPU MXFP4 kernel.
