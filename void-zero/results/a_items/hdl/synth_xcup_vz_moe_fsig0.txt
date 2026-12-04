@@ -1,0 +1,30 @@
+
+4. Printing statistics.
+
+=== vz_moe ===
+
+   Number of wires:               4256
+   Number of wire bits:          11605
+   Number of public wires:         236
+   Number of public wire bits:    4688
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               7441
+     BUFG                            1
+     CARRY4                        146
+     FDCE                         1999
+     FDPE                            1
+     IBUF                          254
+     INV                          2006
+     LUT1                            5
+     LUT2                          201
+     LUT3                          122
+     LUT4                          141
+     LUT5                           93
+     LUT6                         2234
+     MUXF7                          66
+     MUXF8                          11
+     MUXF9                           3
+     OBUF                          158
+
