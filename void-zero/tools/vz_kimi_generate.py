@@ -36,10 +36,12 @@ def main():
     ap.add_argument("--new", type=int, default=3)
     ap.add_argument("--out", required=True)
     ap.add_argument("--no-bos", action="store_true")
+    ap.add_argument("--capture-mla", action="store_true", help="save per-head MLA q / K / V (<out>.mla.npz) for HDL replay")
+    ap.add_argument("--prefill-only", action="store_true", help="one forward over the prompt; logits of every position")
     a = ap.parse_args()
     tok = TK.KimiTokenizer()
     ids = tok.encode(a.prompt, bos=not a.no_bos)
-    m = R.KimiReal(max_seq=len(ids) + a.new + 8)
+    m = R.KimiReal(max_seq=len(ids) + a.new + 8, capture_mla=a.capture_mla)
     res = dict(label="MEASURED-CPU: real Kimi K3.1 weights (moonshotai/Kimi-K3.1-Pro @ " + R.HUB.REV + "), streamed by "
                      "HTTP range reads; VOID C kernels + VOID MXFP4 matmul + fp32 BF16 products; greedy decoding",
                prompt=a.prompt, prompt_ids=ids, steps=[], started=time.strftime("%Y-%m-%d %H:%M:%S"))
@@ -56,7 +58,29 @@ def main():
         os.replace(a.out + ".tmp", a.out)
         with gzip.open(a.out[:-5] + ".sha256.json.gz", "wt") as f:
             json.dump(m.hub.sha, f)
+        if m.router_logits:                                   # router logits + bias of every MoE layer / position
+            ks = sorted(m.router_logits)
+            np.savez_compressed(a.out[:-5] + ".router.npz", keys=np.array(ks, np.int32),
+                                logits=np.stack([m.router_logits[k][0] for k in ks]),
+                                ids=np.stack([m.router_logits[k][1] for k in ks]),
+                                w=np.stack([m.router_logits[k][2] for k in ks]),
+                                bias=np.stack([m.router_bias[l] for l in sorted(m.router_bias)]),
+                                bias_layers=np.array(sorted(m.router_bias), np.int32))
+        if m.mla_cap:
+            ks = sorted(m.mla_cap)
+            np.savez_compressed(a.out[:-5] + ".mla.npz", keys=np.array(ks, np.int32),
+                                **{f"{f}_{l}_{p}": m.mla_cap[(l, p)][f] for (l, p) in ks for f in m.mla_cap[(l, p)]})
 
+    if a.prefill_only:                                        # logits of every prompt position in one forward
+        t0 = time.time()
+        lg = m.forward(ids, logits_rows=list(range(len(ids))))
+        res["prefill_logits_top10"] = [top(x, tok) for x in lg]
+        res["prefill_argmax"] = [int(np.argmax(x)) for x in lg]
+        res["prefill_seconds"] = round(time.time() - t0, 1)
+        np.save(a.out[:-5] + ".logits.npy", lg.astype(np.float32))
+        res["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        save()
+        return
     gen = []
     feed = ids
     for s in range(a.new):
@@ -64,6 +88,7 @@ def main():
         lg = m.forward(feed)[-1]
         nxt = int(np.argmax(lg))
         gen.append(nxt)
+        np.save(a.out[:-5] + f".step{s}.logits.npy", lg.astype(np.float32))
         res["steps"].append(dict(step=s, fed=feed, pos_after=m.pos, next_id=nxt, next_text=tok.decode([nxt]),
                                  seconds=round(time.time() - t0, 1), finite=bool(np.isfinite(lg).all()),
                                  top10=top(lg, tok)))

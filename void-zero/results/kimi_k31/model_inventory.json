@@ -1,0 +1,88 @@
+{
+ "source": "moonshotai/Kimi-K3.1-Pro @ 80aff651e9b2d2f5b9f70f92a0a7a77054418e16 (96 safetensors shard headers, fetched by range reads)",
+ "total_bytes": 1561217377280,
+ "tensors": 497340,
+ "shards": 96,
+ "shard_bytes_min": 92289024,
+ "shard_bytes_max": 16990092800,
+ "categories": {
+  "routed experts (MXFP4 packed + E8M0 scales)": {
+   "tensors": 494592,
+   "bytes": 1446456066048,
+   "GB": 1446.456,
+   "dtypes": {
+    "U8": 494592
+   }
+  },
+  "attention (KDA / MLA+DSA)": {
+   "tensors": 1278,
+   "bytes": 72760722432,
+   "GB": 72.761,
+   "dtypes": {
+    "F32": 414,
+    "BF16": 864
+   }
+  },
+  "shared experts": {
+   "tensors": 276,
+   "bytes": 24310185984,
+   "GB": 24.31,
+   "dtypes": {
+    "BF16": 276
+   }
+  },
+  "router + latent projections": {
+   "tensors": 460,
+   "bytes": 10636695552,
+   "GB": 10.637,
+   "dtypes": {
+    "F32": 92,
+    "BF16": 368
+   }
+  },
+  "LM head": {
+   "tensors": 1,
+   "bytes": 2348810240,
+   "GB": 2.349,
+   "dtypes": {
+    "BF16": 1
+   }
+  },
+  "token embedding": {
+   "tensors": 1,
+   "bytes": 2348810240,
+   "GB": 2.349,
+   "dtypes": {
+    "BF16": 1
+   }
+  },
+  "dense MLP (layer 0)": {
+   "tensors": 3,
+   "bytes": 1453326336,
+   "GB": 1.453,
+   "dtypes": {
+    "BF16": 3
+   }
+  },
+  "vision tower + projector (not used for text)": {
+   "tensors": 168,
+   "bytes": 894717952,
+   "GB": 0.895,
+   "dtypes": {
+    "BF16": 168
+   }
+  },
+  "norms / AttnRes": {
+   "tensors": 561,
+   "bytes": 8042496,
+   "GB": 0.008,
+   "dtypes": {
+    "BF16": 561
+   }
+  }
+ },
+ "bytes_per_routed_expert": 17547264,
+ "bytes_read_per_forward_dense_text": 111517783040,
+ "bytes_read_per_token_routed_16x92": 25829572608,
+ "note": "per forward: every dense text weight (attention, shared experts, router, latent projections, layer-0 MLP, LM head) + the selected experts; embedding: only the rows of the input tokens"
+}

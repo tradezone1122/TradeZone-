@@ -91,7 +91,8 @@ class MX:
 
 
 class KimiReal:
-    def __init__(self, hub=None, cfg_path=CFG_PATH, max_seq=256, trace=None):
+    def __init__(self, hub=None, cfg_path=CFG_PATH, max_seq=256, trace=None, capture_mla=False):
+        self.capture_mla = capture_mla
         self.hub = hub or HUB.KimiHub()
         tc = json.load(open(cfg_path))["text_config"]
         self.c = tc
@@ -129,6 +130,8 @@ class KimiReal:
                               kI=np.zeros((self.max_seq, self.dI), np.float32)) for l in self.full}
         self.routes = {}
         self.sel = {}
+        self.router_logits, self.router_bias = {}, {}
+        self.mla_cap = {}
 
     # ------------------------------------------------------------------ weights
     def layer_names(self, l):
@@ -254,6 +257,11 @@ class KimiReal:
         chk(LIB.vz_mla_sparse(H, self.dn, self.dr, self.dv, self.r, P(q), P(cc["c"]), P(cc["kr"]), P(Wuk), P(Wuv),
                               P(sel), P(nsel), K, pos, T, np.float32((self.dn + self.dr) ** -0.5), P(out)), "mla")
         self.sel[l] = [int(nsel[t]) for t in range(T)]
+        if self.capture_mla:                                   # per-head q / K / V for the HDL attention replay
+            n = pos + T
+            self.mla_cap[(l, pos)] = dict(q=q.copy(), kn=(cc["c"][:n] @ Wuk.T).astype(np.float32),
+                                          v=(cc["c"][:n] @ Wuv.T).astype(np.float32), kr=cc["kr"][:n].copy(),
+                                          out=out.copy(), sel=sel.copy(), nsel=nsel.copy())
         gate = 1.0 / (1.0 + np.exp(-self.mm(x, W[a + "g_proj.weight"])))
         return self.mm((out * gate).astype(np.float32), W[a + "o_proj.weight"])
 
@@ -271,6 +279,9 @@ class KimiReal:
         chk(LIB.vz_route_sigmoid(T, self.E, self.k, P(lg), P(np.ascontiguousarray(W[m + "gate.e_score_correction_bias"])),
                                  1, 1, 1, self.rscale, P(ids), P(wt)), "route")
         self.routes[(l, self.pos)] = dict(ids=ids.tolist(), w=wt.tolist())
+        for t in range(T):                                                              # per position, for the HDL ROUTE replay
+            self.router_logits[(l, self.pos + t)] = (lg[t].copy(), ids[t].copy(), wt[t].copy())
+        self.router_bias[l] = np.ascontiguousarray(W[m + "gate.e_score_correction_bias"], np.float32).copy()
         uniq = sorted(set(int(e) for e in ids.reshape(-1)))
         en = [m + f"experts.{e}.{w}.weight_{z}" for e in uniq for w in ("w1", "w2", "w3") for z in ("packed", "scale")]
         t0 = time.time()
