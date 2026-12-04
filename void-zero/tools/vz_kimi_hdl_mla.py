@@ -26,10 +26,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import vz_a5 as A  # noqa: E402
 
-AW, L, DMAX = 20, 16, 256
+AW, L, DMAX, IAW = 20, 16, 256, 10     # IAW 10: 1024-instruction program memory (T x 96 ATTD + END)
 H, DN, DR, DV = 96, 128, 64, 128
 D = DN + DR
-SCA, SCR, Q0, KC = 16400, 16416, 1 << 15, 1 << 18
+SCA, SCR, Q0 = 16400, 16416, 1 << 15   # descriptor addresses are 32-bit (rtl/vz_attn2.sv)
 
 
 def f32(a):
@@ -45,7 +45,7 @@ def run(npz, out_json):
         f.write(b"\0" * 64)
     extb = A.read_bytes(ext)
     t0 = time.time()
-    exe = A.compile_engine2(AW, L, DMAX)
+    exe = A.compile_engine2(AW, L, DMAX, IAW=IAW)
     build_s = time.time() - t0
     rows = []
     for (l, pos) in keys:
@@ -57,9 +57,10 @@ def run(npz, out_json):
         mem[SCA] = f32([D ** -0.5])[0]
         Kc = np.concatenate([kn.reshape(n, H, DN), np.broadcast_to(kr[:, None, :], (n, H, DR))], -1)       # [n][H][192]
         Vc = np.concatenate([v.reshape(n, H, DV), np.zeros((n, H, D - DV), np.float32)], -1)
+        OUT = Q0 + T * H * D                                   # q | out | K cache | V cache, packed
+        KC = OUT + T * H * D
         VC = KC + n * H * D
-        OUT = Q0 + T * H * D
-        assert VC + n * H * D <= (1 << AW) and OUT + T * H * D <= KC
+        assert VC + n * H * D <= (1 << AW)
         mem[Q0:Q0 + T * H * D] = f32(q.reshape(-1))
         mem[KC:KC + n * H * D] = f32(Kc.reshape(-1))
         mem[VC:VC + n * H * D] = f32(Vc.reshape(-1))
@@ -73,6 +74,7 @@ def run(npz, out_json):
                 da += 12
         assert da < SCA
         P.append(A.h2_ins("END"))
+        assert len(P) <= (1 << IAW), "program larger than the engine's program memory"
         ref = mem.copy()
         ms = A.seq2_exec(ref, P, extb, L=L, DMAX=DMAX)
         assert ms["err"] == "done", ms
@@ -106,7 +108,7 @@ def run(npz, out_json):
                 total_attd=sum(r["attd"] for r in rows), total_cycles=sum(r["cycles"] for r in rows))
     res = dict(label="HDL-SIM (Verilator): real Kimi K3.1 MLA attention (captured q / K / V of every MLA layer) on "
                      "rtl/vz_engine2.sv ATTD (vz_attn2 on the SIMD VPU); cycles only",
-               source=os.path.basename(npz), engine=dict(AW=AW, L=L, DMAX=DMAX), summary=summ, runs=rows)
+               source=os.path.basename(npz), engine=dict(AW=AW, L=L, DMAX=DMAX, IAW=IAW), summary=summ, runs=rows)
     with open(out_json, "w") as f:
         json.dump(res, f, indent=1)
     return res
