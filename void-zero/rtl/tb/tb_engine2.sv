@@ -5,7 +5,7 @@
 //   +WOUT=<DMA write log> +EXT=<binary external image> [+GAP=%] [+HWE_AT=<cycle>: host write while running]
 //   [+MAXCYC=<n>: watchdog, RESULT timeout=1]
 module tb_engine2;
-    parameter int AW = 18, L = 16, DMAX = 2048, IAW = 9, QACT_AW = 5, QMW = 1, QWDW = 256, MFS = 0, QOUTS = 4, VFP = 0;
+    parameter int AW = 18, L = 16, DMAX = 2048, IAW = 9, QACT_AW = 5, QMW = 1, QWDW = 256, MFS = 0, QOUTS = 4, VFP = 0, DDW = 32;
     localparam int N = 1 << AW;
     logic clk = 0, rst_n = 0;
     always #5 clk = ~clk;
@@ -16,13 +16,13 @@ module tb_engine2;
     logic [3:0] err_code, qmv_err; logic [2:0] dma_err;
     logic [31:0] w_araddr; logic [7:0] w_arlen; logic [2:0] w_arsize; logic [1:0] w_arburst, w_rresp;
     logic w_arvalid, w_arready, w_rlast, w_rvalid, w_rready; logic [QWDW-1:0] w_rdata;
-    logic [31:0] d_araddr, d_rdata, d_awaddr, d_wdata; logic [7:0] d_arlen, d_awlen; logic [2:0] d_arsize, d_awsize;
+    logic [31:0] d_araddr, d_awaddr; logic [DDW-1:0] d_rdata, d_wdata; logic [7:0] d_arlen, d_awlen; logic [2:0] d_arsize, d_awsize;
     logic [1:0] d_arburst, d_awburst, d_rresp, d_bresp; logic d_arvalid, d_arready, d_rlast, d_rvalid, d_rready;
-    logic d_awvalid, d_awready, d_wlast, d_wvalid, d_wready, d_bvalid, d_bready; logic [3:0] d_wstrb;
-    vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW), .MFS(MFS), .QOUTS(QOUTS), .VFP(VFP)) dut(.*);
+    logic d_awvalid, d_awready, d_wlast, d_wvalid, d_wready, d_bvalid, d_bready; logic [DDW/8-1:0] d_wstrb;
+    vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW), .MFS(MFS), .QOUTS(QOUTS), .VFP(VFP), .DDW(DDW)) dut(.*);
     axi_mem_file #(.DW(QWDW), .DEPTH(QOUTS > 8 ? QOUTS : 8)) wext(.clk(clk), .rst_n(rst_n), .araddr(w_araddr), .arlen(w_arlen), .arvalid(w_arvalid),
         .arready(w_arready), .rdata(w_rdata), .rresp(w_rresp), .rlast(w_rlast), .rvalid(w_rvalid), .rready(w_rready));
-    axi_mem_file #(.DW(32), .FILE_ARG("DEXT"), .SIZE_ARG("DEXTSIZE")) dext(.clk(clk), .rst_n(rst_n), .araddr(d_araddr), .arlen(d_arlen), .arvalid(d_arvalid),
+    axi_mem_file #(.DW(DDW), .FILE_ARG("DEXT"), .SIZE_ARG("DEXTSIZE")) dext(.clk(clk), .rst_n(rst_n), .araddr(d_araddr), .arlen(d_arlen), .arvalid(d_arvalid),
         .arready(d_arready), .rdata(d_rdata), .rresp(d_rresp), .rlast(d_rlast), .rvalid(d_rvalid), .rready(d_rready));
     // ---------------- DMA write sink
     logic [31:0] wa; logic [8:0] wleft; logic wbusy = 0, bpend = 0;
@@ -36,8 +36,9 @@ module tb_engine2;
     always @(posedge clk) begin
         if (d_awvalid && d_awready) begin wa <= d_awaddr; wleft <= {1'b0, d_awlen} + 9'd1; wbusy <= 1; end
         if (d_wvalid && d_wready && wbusy) begin
-            $fdisplay(wf, "%08h %08h", wa, d_wdata); nw = nw + 1;
-            wa <= wa + 4; wleft <= wleft - 9'd1;
+            for (int k = 0; k < DDW / 32; k++)                   // one line per strobed word (DDW = 32: every beat)
+                if (d_wstrb[4*k +: 4] == 4'hF) begin $fdisplay(wf, "%08h %08h", wa + 32'(4 * k), d_wdata[32*k +: 32]); nw = nw + 1; end
+            wa <= wa + 32'(DDW / 8); wleft <= wleft - 9'd1;
             if (wleft == 1) begin wbusy <= 0; bpend <= 1; end
         end
         if (d_bvalid && d_bready) bpend <= 0;

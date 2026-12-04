@@ -1,0 +1,49 @@
+{
+ "errors": {
+  "illegal op": {
+   "err": 9,
+   "qmv_err": 0,
+   "dma_err": 0
+  },
+  "QMVD bad K": {
+   "err": 13,
+   "qmv_err": 1,
+   "dma_err": 0
+  },
+  "DMAD DECERR": {
+   "err": 14,
+   "qmv_err": 0,
+   "dma_err": 4
+  }
+ },
+ "full_program_default": {
+  "build": "default",
+  "bit_exact": true,
+  "irq": 1,
+  "cycles": 3372,
+  "qmv_cycles": 1505,
+  "dma_cycles": 764,
+  "vpu_cycles": 950
+ },
+ "full_program_all_options": {
+  "build": {
+   "QWDW": 512,
+   "QMW": 8,
+   "QOUTS": 8,
+   "MFS": 1,
+   "VFP": 1,
+   "DDW": 256
+  },
+  "bit_exact": true,
+  "irq": 1,
+  "cycles": 2738,
+  "qmv_cycles": 1153,
+  "dma_cycles": 101,
+  "vpu_cycles": 1331
+ },
+ "busy_write_refused": {
+  "slverr": 1,
+  "memory_unchanged": true
+ },
+ "label": "HDL-SIM (Verilator) of rtl/vz_engine2_axi.sv driven over AXI4-Lite; not an FPGA run"
+}

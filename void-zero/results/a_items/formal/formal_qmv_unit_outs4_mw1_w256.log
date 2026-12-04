@@ -1,0 +1,9 @@
+Warning: Replacing memory \QB with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_qmv_unit.sv:239
+Warning: Replacing memory \XB with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_qmv_unit.sv:227
+Warning: Replacing memory \P with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_qmv_unit.sv:189
+Warning: Replacing memory \rd_lane with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_tile.sv:310
+Warning: Replacing memory \s1_codes with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_tile.sv:237
+Warning: Replacing memory \rd_lane with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_tile.sv:376
+Warning: Replacing memory \genblk4.g_epi.s1_wm with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_tile.sv:347
+Warning: Replacing memory \genblk4.g_epi.s3_wm with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_tile.sv:329
+Warning: Replacing memory \genblk4.g_epi.s2_wm with list of registers. See /home/user/TradeZone-/void-zero/rtl/formal/../vz_tile.sv:329

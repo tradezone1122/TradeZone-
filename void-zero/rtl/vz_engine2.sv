@@ -13,6 +13,7 @@
 //           2 local word address  3 words  [indexed: 4 word address of an index i, 5 stride in bytes: the ext address
 //           becomes word1 + i * word5 (low 32 bits) — a data-dependent row, e.g. the embedding row of a token]
 //           (the local range must not cross a 64 K-word boundary: the DMA has a 16-bit local window). DMA unit: rtl/vz_dma_mo.sv
+//           (DDW = 32, default) or rtl/vz_dma_w.sv (DDW = 256: 8 words per beat, A4 general DMA)
 //           (up to 4 read bursts outstanding, A4; same ports and error semantics as rtl/vz_dma.sv)
 //   9 VPUD  a = descriptor: 0 op 1 len 2 a 3 b 4 d 5 s 6 rows 7 stride   (any SIMD command, 32-bit addresses, MV / VM)
 // WIDE ADDRESSES: descriptors carry 32-bit word / byte addresses, so programs are not limited to 64 K words.
@@ -31,6 +32,9 @@ module vz_engine2 #(
     parameter int QWDW    = 256,     // QMV weight-port data width (rtl/vz_qmv_unit.sv WDW: 256 or 512); results identical
     parameter int QOUTS   = 4,
     parameter int VFP     = 0,       // A1: VPU microcode FMUL on the pipelined multiplier (rtl/vz_vpu_simd.sv FP)       // QMV outstanding AXI bursts (rtl/vz_qmv_unit.sv OUTS); results identical
+    parameter int DDW     = 32,      // A4: general DMA data width. 32: rtl/vz_dma_mo.sv (unchanged default); 256 (64 / 128 /
+                                     // 512): rtl/vz_dma_w.sv, WN = DDW / 32 words per beat written / read in one cycle
+                                     // through the VPU memory's wide host port; same DMAD semantics and error codes
     parameter int MFS     = 0        // A3: ROUTE mode 1 with the fused sigmoid pipeline (rtl/vz_moe.sv FSIG); same ids /
                                      // weights, scratch sigmoid / key words not written
 ) (
@@ -72,14 +76,14 @@ module vz_engine2 #(
     input  logic          w_rlast,
     input  logic          w_rvalid,
     output logic          w_rready,
-    // AXI4 master: DMA (32-bit)
+    // AXI4 master: DMA (DDW bits; 32 by default)
     output logic [31:0]   d_araddr,
     output logic [7:0]    d_arlen,
     output logic [2:0]    d_arsize,
     output logic [1:0]    d_arburst,
     output logic          d_arvalid,
     input  logic          d_arready,
-    input  logic [31:0]   d_rdata,
+    input  logic [DDW-1:0] d_rdata,
     input  logic [1:0]    d_rresp,
     input  logic          d_rlast,
     input  logic          d_rvalid,
@@ -90,8 +94,8 @@ module vz_engine2 #(
     output logic [1:0]    d_awburst,
     output logic          d_awvalid,
     input  logic          d_awready,
-    output logic [31:0]   d_wdata,
-    output logic [3:0]    d_wstrb,
+    output logic [DDW-1:0] d_wdata,
+    output logic [DDW/8-1:0] d_wstrb,
     output logic          d_wlast,
     output logic          d_wvalid,
     input  logic          d_wready,
@@ -110,12 +114,16 @@ module vz_engine2 #(
     logic [4:0]  v_op;
     logic [15:0] v_len, v_rows, v_stride;
     logic [31:0] v_a, v_b, v_d, v_s, v_wa, v_ra, v_wd, v_rd, v_rd2;
+    localparam int DWN = DDW / 32;                  // words per DMA beat
+    logic [4:0]  v_wcnt;
+    logic [DDW-1:0] v_wwide, v_rwide;
     logic        e_nf;
     logic [3:0]  v_err;
-    vz_vpu_simd #(.L(L), .AW(AW), .DMAX(DMAX), .FP(VFP)) vpu(.clk(clk), .rst_n(rst_n), .cmd_valid(v_valid), .cmd_ready(v_ready),
+    vz_vpu_simd #(.L(L), .AW(AW), .DMAX(DMAX), .FP(VFP), .WW(DWN)) vpu(.clk(clk), .rst_n(rst_n), .cmd_valid(v_valid), .cmd_ready(v_ready),
         .cmd_op(v_op), .cmd_len(v_len), .cmd_a(v_a), .cmd_b(v_b), .cmd_d(v_d), .cmd_s(v_s), .cmd_rows(v_rows),
         .cmd_stride(v_stride), .done(v_done), .done_err(v_derr), .busy(v_busy), .stall(1'b0), .wr_en(v_we),
-        .wr_addr(v_wa), .wr_data(v_wd), .rd_addr(v_ra), .rd_data(v_rd), .rd2_data(v_rd2), .err_code(v_err), .err_clr(v_clr),
+        .wr_addr(v_wa), .wr_data(v_wd), .rd_addr(v_ra), .rd_data(v_rd), .rd2_data(v_rd2), .wr_cnt(v_wcnt), .wr_wide(v_wwide),
+        .rd_wide(v_rwide), .err_code(v_err), .err_clr(v_clr),
         .nonfinite(v_nf), .last_cycles(v_last), .total_cycles(v_tot));
     assign vpu_cycles = v_tot;
     assign nonfinite  = v_nf | e_nf;
@@ -172,14 +180,30 @@ module vz_engine2 #(
     logic [31:0] d_ext;
     logic [15:0] d_loc, d_len, d_moved, dl_wa, dl_ra;
     logic [31:0] dl_wd, d_nb, d_hi;
-    vz_dma_mo #(.OUTS(4), .MAXB(16), .LAW(16)) dma(.clk(clk), .rst_n(rst_n), .start(d_start), .dir(d_dir), .ext(d_ext), .loc(d_loc),
-        .len(d_len), .busy(d_busy), .done(d_done), .err(d_e), .moved(d_moved), .n_bursts(d_nb), .l_we(dl_we),
-        .l_wa(dl_wa), .l_wd(dl_wd), .l_ra(dl_ra), .l_rd(v_rd), .m_araddr(d_araddr), .m_arlen(d_arlen),
-        .m_arsize(d_arsize), .m_arburst(d_arburst), .m_arvalid(d_arvalid), .m_arready(d_arready), .m_rdata(d_rdata),
-        .m_rresp(d_rresp), .m_rlast(d_rlast), .m_rvalid(d_rvalid), .m_rready(d_rready), .m_awaddr(d_awaddr),
-        .m_awlen(d_awlen), .m_awsize(d_awsize), .m_awburst(d_awburst), .m_awvalid(d_awvalid), .m_awready(d_awready),
-        .m_wdata(d_wdata), .m_wstrb(d_wstrb), .m_wlast(d_wlast), .m_wvalid(d_wvalid), .m_wready(d_wready),
-        .m_bresp(d_bresp), .m_bvalid(d_bvalid), .m_bready(d_bready));
+    logic [4:0]  dl_wcnt;
+    logic [DDW-1:0] dl_wdw;
+    generate if (DDW == 32) begin : g_dma32
+        assign dl_wcnt = 5'd1;
+        assign dl_wdw  = DDW'(dl_wd);
+        vz_dma_mo #(.OUTS(4), .MAXB(16), .LAW(16)) dma(.clk(clk), .rst_n(rst_n), .start(d_start), .dir(d_dir), .ext(d_ext), .loc(d_loc),
+            .len(d_len), .busy(d_busy), .done(d_done), .err(d_e), .moved(d_moved), .n_bursts(d_nb), .l_we(dl_we),
+            .l_wa(dl_wa), .l_wd(dl_wd), .l_ra(dl_ra), .l_rd(v_rd), .m_araddr(d_araddr), .m_arlen(d_arlen),
+            .m_arsize(d_arsize), .m_arburst(d_arburst), .m_arvalid(d_arvalid), .m_arready(d_arready), .m_rdata(d_rdata),
+            .m_rresp(d_rresp), .m_rlast(d_rlast), .m_rvalid(d_rvalid), .m_rready(d_rready), .m_awaddr(d_awaddr),
+            .m_awlen(d_awlen), .m_awsize(d_awsize), .m_awburst(d_awburst), .m_awvalid(d_awvalid), .m_awready(d_awready),
+            .m_wdata(d_wdata), .m_wstrb(d_wstrb), .m_wlast(d_wlast), .m_wvalid(d_wvalid), .m_wready(d_wready),
+            .m_bresp(d_bresp), .m_bvalid(d_bvalid), .m_bready(d_bready));
+    end else begin : g_dmaw
+        assign dl_wd = dl_wdw[31:0];
+        vz_dma_w #(.OUTS(8), .MAXB(16), .LAW(16), .DW(DDW)) dma(.clk(clk), .rst_n(rst_n), .start(d_start), .dir(d_dir),
+            .ext(d_ext), .loc(d_loc), .len(d_len), .busy(d_busy), .done(d_done), .err(d_e), .moved(d_moved),
+            .n_bursts(d_nb), .l_we(dl_we), .l_wa(dl_wa), .l_wcnt(dl_wcnt), .l_wd(dl_wdw), .l_ra(dl_ra), .l_rd(v_rwide),
+            .m_araddr(d_araddr), .m_arlen(d_arlen), .m_arsize(d_arsize), .m_arburst(d_arburst), .m_arvalid(d_arvalid),
+            .m_arready(d_arready), .m_rdata(d_rdata), .m_rresp(d_rresp), .m_rlast(d_rlast), .m_rvalid(d_rvalid),
+            .m_rready(d_rready), .m_awaddr(d_awaddr), .m_awlen(d_awlen), .m_awsize(d_awsize), .m_awburst(d_awburst),
+            .m_awvalid(d_awvalid), .m_awready(d_awready), .m_wdata(d_wdata), .m_wstrb(d_wstrb), .m_wlast(d_wlast),
+            .m_wvalid(d_wvalid), .m_wready(d_wready), .m_bresp(d_bresp), .m_bvalid(d_bvalid), .m_bready(d_bready));
+    end endgenerate
 
     // ---------------------------------------------------------------- sequencer-issued VPU commands (VPU / NORM / VPUD)
     logic        s_valid, is_norm, is_vpud;
@@ -218,12 +242,16 @@ module vz_engine2 #(
         if (e_busy) begin v_valid = e_valid; v_op = e_op; v_len = e_len; v_a = 32'(e_a); v_b = 32'(e_b); v_d = 32'(e_d);
                           v_s = 32'(e_s); v_rows = '0; v_stride = '0; end
         v_we = h_we && !busy; v_wa = h_wa; v_wd = h_wd; v_ra = h_ra;
+        v_wcnt = 5'd1;
         if (rd_desc)     v_ra = 32'(f_a) + 32'(dri);
         if (st == DIX)   v_ra = DP[4];
         if (t_busy)      v_ra = t_ra;
         if (e_busy)      begin v_we = e_we; v_wa = 32'(e_wa); v_wd = e_wd; v_ra = 32'(e_ra); end
         if (q_busy)      begin v_we = q_we; v_wa = q_wa; v_wd = q_wd; v_ra = q_ra; end
-        if (d_busy)      begin v_we = dl_we; v_wa = d_hi + 32'(dl_wa); v_wd = dl_wd; v_ra = d_hi + 32'(dl_ra); end
+        if (d_busy)      begin v_we = dl_we; v_wa = d_hi + 32'(dl_wa); v_wd = dl_wd; v_ra = d_hi + 32'(dl_ra);
+                               v_wcnt = dl_wcnt; end
+        v_wwide = DDW'(v_wd);                       // single-word writers: word 0 (v_wcnt = 1)
+        if (d_busy) v_wwide = dl_wdw;
     end
     assign h_rd = v_rd;
 

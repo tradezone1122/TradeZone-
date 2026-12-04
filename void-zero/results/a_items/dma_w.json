@@ -1,0 +1,76 @@
+{
+ "random_transfers": {
+  "trials": 6,
+  "reads": 26,
+  "writes": 34,
+  "bit_exact": true,
+  "lat": [
+   0,
+   100
+  ],
+  "gap_percent": [
+   0,
+   30
+  ]
+ },
+ "label": "HDL-SIM (Verilator); AXI memory = testbench model with +LAT cycles of latency; no frequency claimed",
+ "engine2_full_program_ddw256": {
+  "bit_exact": true,
+  "errors_identical": true,
+  "status": {
+   "timeout": 0,
+   "err": 0,
+   "qmv_err": 0,
+   "dma_err": 0,
+   "pc": 12,
+   "exec": 13,
+   "cycles": 2709,
+   "vpu_cycles": 950,
+   "qmv_cycles": 1505,
+   "dma_cycles": 101,
+   "att_cycles": 389,
+   "qmv_beats": 360,
+   "max_outstanding": 4,
+   "nonfinite": 0,
+   "dma_writes": 50
+  }
+ },
+ "throughput_4096_words": {
+  "ddw32_lat0": {
+   "read_dma_cycles": 4098,
+   "read_bytes_per_cycle": 4.0,
+   "write_dma_cycles": 13056,
+   "write_bytes_per_cycle": 1.25
+  },
+  "ddw32_lat100": {
+   "read_dma_cycles": 7600,
+   "read_bytes_per_cycle": 2.16,
+   "write_dma_cycles": 13056,
+   "write_bytes_per_cycle": 1.25
+  },
+  "ddw256_lat0": {
+   "read_dma_cycles": 514,
+   "read_bytes_per_cycle": 31.88,
+   "write_dma_cycles": 1632,
+   "write_bytes_per_cycle": 10.04
+  },
+  "ddw256_lat100": {
+   "read_dma_cycles": 614,
+   "read_bytes_per_cycle": 26.68,
+   "write_dma_cycles": 1632,
+   "write_bytes_per_cycle": 10.04
+  },
+  "ddw512_lat0": {
+   "read_dma_cycles": 258,
+   "read_bytes_per_cycle": 63.5,
+   "write_dma_cycles": 816,
+   "write_bytes_per_cycle": 20.08
+  },
+  "ddw512_lat100": {
+   "read_dma_cycles": 358,
+   "read_bytes_per_cycle": 45.77,
+   "write_dma_cycles": 816,
+   "write_bytes_per_cycle": 20.08
+  }
+ }
+}

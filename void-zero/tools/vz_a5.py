@@ -125,8 +125,8 @@ def qmv_exec(mem, ext, da, state, lim=QMV_LIMITS):
             (blk >> LB) * G > (1 << lim["BANK_AW"]) or (blk >> LB) > (1 << lim["OUT_AW"])):
         raise _QmvError(1)
     bb = lim.get("WDW", 256) // 8                      # bytes per weight-port beat; bases must be beat aligned
-    if cb & (bb - 1) or mb & (bb - 1):
-        raise _QmvError(2)
+    if cb & (bb - 1) or mb & (bb - 1) or (idx != 0xFFFFFFFF and (cst & (bb - 1) or mst & (bb - 1))):
+        raise _QmvError(2)                             # (strides too: rtl/vz_qmv_unit.sv, found by the formal proof)
     if idx != 0xFFFFFFFF:
         e = int(mem[idx])
         cb = (cb + e * cst) & 0xFFFFFFFF
@@ -144,11 +144,13 @@ def qmv_exec(mem, ext, da, state, lim=QMV_LIMITS):
     return M * G * 36
 
 
-def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, MFS=0, VFP=0):
+def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, MFS=0, VFP=0, DDW=32):
     """Model of rtl/vz_engine2.sv. mem: uint32 data memory (2^AW words, modified in place); prog: 128-bit words;
     ext: bytes of the external image file (as the AXI models see it). The SIMD semantics apply to every VPU command,
     including those issued by the ATT / ROUTE / COMB / NORM engines. Returns dict(err ('done' or code), qmv_err,
-    dma_err, exec, vpu_cycles, dma_writes {byte address: word}, qmv_bytes)."""
+    dma_err, exec, vpu_cycles, dma_writes {byte address: word}, qmv_bytes).
+    DDW: the DMA data width of the build (rtl/vz_dma_w.sv for DDW > 32 reads whole beats, so a read whose last beat
+    extends beyond the image gets DECERR from the AXI model even if the requested words are inside it)."""
     import vz_simd as S
     N = len(mem)
     st = dict(vpu_cycles=0, dma_writes={}, qmv_bytes=0, qmv_err=0, dma_err=0)
@@ -203,7 +205,8 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
                             ea = (ea + int(mem[DP[4]]) * DP[5]) & 0xFFFFFFFF
                         de = 1 if ea & 3 else (6 if ea + 4 * n > 1 << 32 else 0)
                         dimg = ext if dext is None else dext            # DMA port image (own image if given)
-                        if not de and dr == 0 and ea + 4 * n > len(dimg):
+                        nbt = DDW // 8                                  # beat bytes: whole beats are read
+                        if not de and dr == 0 and -(-(ea + 4 * n) // nbt) * nbt > len(dimg):
                             de = 4                                      # DECERR from the AXI model
                         if de:
                             st["err"], st["dma_err"] = 14, de
@@ -226,12 +229,12 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
 
 
 SEQ2_SRCS = ["vz_vpu_simd.sv", "vz_fmul_pipe.sv", "vz_attn.sv", "vz_attn2.sv", "vz_moe.sv", "vz_tile.sv", "vz_epi_lane.sv", "vz_epi_pipe.sv",
-             "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_qmv_unit.sv", "vz_dma_mo.sv", "vz_engine2.sv",
+             "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_qmv_unit.sv", "vz_dma_mo.sv", "vz_dma_w.sv", "vz_engine2.sv",
              "tb/axi_mem_file.sv"]
 
 
 def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=None, ndump=None, hwe_at=-1, exe=None, maxcyc=200000000,
-                   lat=0, dext_path=None):
+                   lat=0, dext_path=None, extra=()):
     """Returns (memory after (ndump words), status dict, DMA writes {byte address: word}, stdout).
     exe: a compiled simulator from compile_engine2 (re-used between runs)."""
     tmp = tempfile.mkdtemp(prefix="eng2_")
@@ -246,7 +249,8 @@ def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=Non
                         f"+OUT={tmp}/out.hex", f"+WOUT={tmp}/w.txt", f"+EXT={ext_path}", f"+GAP={gap}",
                         f"+NLOAD={nload}", f"+NDUMP={ndump}", f"+HWE_AT={hwe_at}", f"+MAXCYC={maxcyc}",
                         f"+LAT={lat}", f"+EXTSIZE={os.path.getsize(ext_path)}"] +
-                       ([f"+DEXT={dext_path}", f"+DEXTSIZE={os.path.getsize(dext_path)}"] if dext_path else []),
+                       ([f"+DEXT={dext_path}", f"+DEXTSIZE={os.path.getsize(dext_path)}"] if dext_path else []) +
+                       list(extra),
                        capture_output=True, text=True, timeout=6 * 3600)
     line = next((ln for ln in p.stdout.splitlines() if ln.startswith("RESULT")), None)
     if line is None:
@@ -260,24 +264,29 @@ def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=Non
     return out, st, wr, p.stdout
 
 
-def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, QWDW=256, MFS=0, QOUTS=4, VFP=0):
-    """IAW: program memory 2**IAW instructions; QACT_AW: QMV activation groups (K <= 64 * 2**QACT_AW). tool: "verilator" (default when installed; ~100x faster than Icarus on this design) or "icarus"."""
+def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, QWDW=256, MFS=0, QOUTS=4, VFP=0, DDW=32,
+                    board=False):
+    """board: build the FPGA board wrapper rtl/vz_engine2_axi.sv driven only through AXI-Lite (rtl/tb/tb_engine2_axi.sv,
+    same plusargs / RESULT line) instead of the bare engine.
+    IAW: program memory 2**IAW instructions; QACT_AW: QMV activation groups (K <= 64 * 2**QACT_AW). tool: "verilator" (default when installed; ~100x faster than Icarus on this design) or "icarus"."""
     import shutil
     tool = tool or ("verilator" if shutil.which("verilator") else "icarus")
+    tbn = "tb_engine2_axi" if board else "tb_engine2"
+    srcs = SEQ2_SRCS + (["vz_engine2_axi.sv"] if board else [])
     if tool == "verilator":
         tmp = tempfile.mkdtemp(prefix="eng2v_")
         atexit.register(shutil.rmtree, tmp, True)      # ~160 MB of objects per build; the binary lives per process
         subprocess.run(["verilator", "--binary", "--timing", "-j", "4", "-O3", "-Wno-fatal", "-Wno-lint", "-Wno-style",
-                        "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", "tb_engine2", f"-GAW={AW}", f"-GL={L}",
-                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", f"-GQMW={QMW}", f"-GQWDW={QWDW}", f"-GMFS={MFS}", f"-GQOUTS={QOUTS}", f"-GVFP={VFP}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
-                       [os.path.join(RTL, "tb", "tb_engine2.sv")], check=True, capture_output=True, text=True)
+                        "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", tbn, f"-GAW={AW}", f"-GL={L}",
+                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", f"-GQMW={QMW}", f"-GQWDW={QWDW}", f"-GMFS={MFS}", f"-GQOUTS={QOUTS}", f"-GVFP={VFP}", f"-GDDW={DDW}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in srcs] +
+                       [os.path.join(RTL, "tb", tbn + ".sv")], check=True, capture_output=True, text=True)
         return os.path.join(tmp, "sim")
     tmp = tempfile.mkdtemp(prefix="eng2c_")
     atexit.register(shutil.rmtree, tmp, True)
     exe = os.path.join(tmp, "sim.vvp")
-    subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe, f"-Ptb_engine2.AW={AW}", f"-Ptb_engine2.L={L}",
-                    f"-Ptb_engine2.DMAX={DMAX}", f"-Ptb_engine2.IAW={IAW}", f"-Ptb_engine2.QACT_AW={QACT_AW}", f"-Ptb_engine2.QMW={QMW}", f"-Ptb_engine2.QWDW={QWDW}", f"-Ptb_engine2.MFS={MFS}", f"-Ptb_engine2.QOUTS={QOUTS}", f"-Ptb_engine2.VFP={VFP}"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
-                   [os.path.join(RTL, "tb", "tb_engine2.sv")], check=True, capture_output=True, text=True)
+    subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe, f"-P{tbn}.AW={AW}", f"-P{tbn}.L={L}",
+                    f"-P{tbn}.DMAX={DMAX}", f"-P{tbn}.IAW={IAW}", f"-P{tbn}.QACT_AW={QACT_AW}", f"-P{tbn}.QMW={QMW}", f"-P{tbn}.QWDW={QWDW}", f"-P{tbn}.MFS={MFS}", f"-P{tbn}.QOUTS={QOUTS}", f"-P{tbn}.VFP={VFP}", f"-P{tbn}.DDW={DDW}"] + [os.path.join(RTL, s) for s in srcs] +
+                   [os.path.join(RTL, "tb", tbn + ".sv")], check=True, capture_output=True, text=True)
     return exe
 
 

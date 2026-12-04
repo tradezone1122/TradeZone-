@@ -13,7 +13,8 @@
 //   7 cstride, 8 mstride (bytes)
 //   9 flags  bit 0: reuse the activations already quantised in the tile (same x as the previous QMV)
 //   10 blk   rows per tile pass (multiple of LANES; (blk / LANES) * G <= 2^BANK_AW, blk / LANES <= 2^OUT_AW)
-// Errors (err, done pulses): 1 geometry (M, K, blk), 2 alignment (codes / meta not 32-byte aligned), 3 AXI SLVERR /
+// Errors (err, done pulses): 1 geometry (M, K, blk), 2 alignment (codes / meta not beat aligned, or with an expert
+//   index cstride / mstride not beat aligned), 3 AXI SLVERR /
 //   DECERR, 4 tile error. Memory port: one word per cycle, read latency 1 (the VPU is idle while this unit runs).
 // MW (P2): weight-meta write width into the tile (rtl/vz_tile.sv MW). 1 = one meta entry per cycle (8 cycles per
 // 32-byte meta beat, the original behaviour); 8 = one write per (beat, row) segment: a beat of 8 entries costs 1 cycle,
@@ -205,7 +206,10 @@ module vz_qmv_unit #(
                         P[10][LB-1:0] != 0 || (P[10] >> LB) * (P[3] >> 6) > 32'(1 << BANK_AW) ||
                         (P[10] >> LB) > 32'(1 << OUT_AW)) begin
                         err <= 4'd1; st <= S_DONE;
-                    end else if (P[0][BS-1:0] != 0 || P[1][BS-1:0] != 0) begin
+                    end else if (P[0][BS-1:0] != 0 || P[1][BS-1:0] != 0 ||
+                                 // with an expert index the strides must be beat aligned too, else the address after
+                                 // codes += idx * cstride is not (found by the formal proof, rtl/formal/fv_qmv.ys)
+                                 (P[6] != 32'hFFFFFFFF && (P[7][BS-1:0] != 0 || P[8][BS-1:0] != 0))) begin
                         err <= 4'd2; st <= S_DONE;
                     end else st <= (P[6] != 32'hFFFFFFFF) ? S_IDX : ((P[9][0]) ? S_WC : S_ARD);
                     ak <= '0; ag <= '0; av <= 1'b0; r0 <= '0; mx <= '0;
@@ -355,5 +359,92 @@ module vz_qmv_unit #(
             endcase
         end
     end
+`ifdef FORMAL
+    // Q3 formal (rtl/formal/fv_qmv.ys): control, AXI master and memory-port properties of the QMV unit for ANY tile
+    // behaviour (the vz_tile instance is deleted; its outputs are free every cycle) and ANY data in the data memory
+    // (descriptor words, expert index). The AXI slave is modelled by its obligations only: an R beat only for an
+    // accepted burst, in order, RLAST exactly on a burst's last beat (formal-only queue below); ARREADY / RVALID /
+    // RRESP / RDATA are otherwise free.
+    localparam int FQ = (OUTS > 1) ? $clog2(OUTS) : 1;
+    logic [8:0]  fq [0:OUTS-1];                   // beats of the accepted bursts, in order
+    logic [FQ:0] fqn;                             // accepted bursts not yet complete
+    logic [FQ-1:0] fqh;                           // head
+    logic [8:0]  fhb;                             // beats of the head burst already received
+    logic        f_past, f_arv, f_arr, f_rerr;
+    logic [31:0] f_ara;
+    logic [7:0]  f_arl;
+    logic [31:0] f_infl;                          // beats of accepted bursts not yet received
+    initial f_past = 1'b0;
+    always_comb begin
+        f_infl = 32'd0;
+        for (int k = 0; k < OUTS; k++)
+            if (32'(k) < 32'(fqn)) f_infl = f_infl + 32'(fq[FQ'(32'(fqh) + 32'(k))]);
+        f_infl = f_infl - 32'(fhb);
+    end
+    always_ff @(posedge clk) begin
+        f_past <= 1'b1; f_arv <= m_arvalid; f_arr <= m_arready; f_ara <= m_araddr; f_arl <= m_arlen;
+        if (!rst_n) begin fqn <= '0; fqh <= '0; fhb <= '0; f_rerr <= 1'b0; end
+        else begin
+            if (st == S_I && start) f_rerr <= 1'b0;
+            if (m_rvalid && m_rready && m_rresp != 2'd0) f_rerr <= 1'b1;
+            if (m_arvalid && m_arready) fq[FQ'(32'(fqh) + 32'(fqn))] <= 9'(m_arlen) + 9'd1;
+            if (m_rvalid && m_rready) begin
+                if (m_rlast) begin fhb <= '0; fqh <= fqh + 1'b1; end
+                else fhb <= fhb + 9'd1;
+            end
+            fqn <= fqn + (FQ+1)'(m_arvalid && m_arready) - (FQ+1)'(m_rvalid && m_rready && m_rlast);
+        end
+    end
+    always_comb begin
+        // slave obligations
+        assume (!m_rvalid || fqn != '0);
+        if (m_rvalid && fqn != '0) assume (m_rlast == (fhb + 9'd1 == fq[fqh]));
+        // ---- properties
+        if (f_past && rst_n) begin
+            // AR handshake: address / length held until accepted
+            if (f_arv && !f_arr) assert (m_arvalid && m_araddr == f_ara && m_arlen == f_arl);
+        end
+        if (m_arvalid) begin
+            assert (st == S_WC || st == S_WM);                         // weight reads only in the weight phases
+            assert (m_arlen <= 8'd15);                                 // <= 16 beats
+            assert (m_araddr[BS-1:0] == '0);                           // beat aligned
+            assert (32'(m_araddr[11:0]) + (32'(m_arlen) + 32'd1) * 32'(BB) <= 32'd4096);   // never across 4 KB
+        end
+        if (m_rready) assert (st == S_WC || st == S_WM);
+        assert (32'(fqn) + 32'(m_arvalid) <= 32'(OUTS));                // at most OUTS bursts in flight
+        // no burst abandoned: every phase ends with nothing requested and nothing in flight
+        if (st != S_WC && st != S_WM) assert (fqn == '0 && !m_arvalid && r_left == 0 && ar_left == 0);
+        // data memory: writes only while storing results, only inside y[0 .. M)
+        if (mem_we) assert (st == S_RES && rv && r0 + ri_res_q < M && mem_wa == P[5] + r0 + ri_res_q);
+        // an AXI error response is never dropped: the unit ends with err 3 and never computes / stores with it
+        if (f_rerr && st != S_I) assert (err == 4'd3 && st != S_QMV && st != S_QWT && st != S_RES);
+        if (done) assert (st == S_I);
+        // ---- helper invariants (inductive strengthening)
+        assert (32'(fqn) <= 32'(OUTS) && outst == 32'(fqn) + 32'(m_arvalid));
+        if (fqn == '0) assert (fhb == '0);
+        for (int k = 0; k < OUTS; k++)
+            if (32'(k) < 32'(fqn)) assert (fq[FQ'(32'(fqh) + 32'(k))] != 9'd0 && fq[FQ'(32'(fqh) + 32'(k))] <= 9'd16);
+        if (fqn != '0) assert (fhb < fq[fqh]);
+        if (st == S_WC || st == S_WM)
+            assert (64'(r_left) == 64'(ar_left) + (m_arvalid ? 64'(m_arlen) + 64'd1 : 64'd0) + 64'(f_infl));
+        if (m_arvalid) assert (32'(m_arlen) + 32'd1 <= 32'd16);
+        if (st != S_I && st != S_DESC && st != S_CHK && st != S_DONE) assert (cb[BS-1:0] == '0 && mb[BS-1:0] == '0);
+        if (st == S_IDX || st == S_IDX2) assert (P[7][BS-1:0] == '0 && P[8][BS-1:0] == '0);
+        if ((st == S_WC || st == S_WM) && tot != 0) assert (ar_addr[BS-1:0] == '0);
+        if (st == S_WC || st == S_WM || st == S_QMV || st == S_QWT || st == S_RES || st == S_ARD || st == S_AQ ||
+            st == S_AW || st == S_IDX || st == S_IDX2) begin
+            assert (P[10] != 0 && P[10][LB-1:0] == '0 && M != 0 && nb != 0 && r0 + nb <= M && r0 < M);
+            assert (r0 + nb >= r0);                                      // no wrap
+            assert (r0[LB-1:0] == '0 && (nb == P[10] || r0 + nb == M));
+        end
+        if (st != S_WC && st != S_WM) assert (tot == 0 && wi == 0 && !mbv && !cbv);
+        if ((st == S_WC || st == S_WM) && tot == 0) assert (wi == 0 && !mbv && !cbv && r_left == 0 && ar_left == 0 &&
+                                                            !m_arvalid && fqn == '0);
+        if (st == S_RES && rv) assert (ri_res_q < nb);
+        if (st == S_RES) assert (ri_res <= nb);
+        if (f_rerr && (st == S_WC || st == S_WM)) assert (err == 4'd3);
+        if (f_rerr) assert (st != S_ARD && st != S_AQ && st != S_AW && st != S_IDX && st != S_IDX2 && st != S_CHK && st != S_DESC);
+    end
+`endif
 endmodule
 /* verilator lint_on UNUSEDSIGNAL */

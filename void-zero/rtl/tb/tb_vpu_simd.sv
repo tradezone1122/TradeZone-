@@ -7,6 +7,7 @@ module tb_vpu_simd;
     logic cmd_valid = 0, cmd_ready, done, done_err, busy, wr_en = 0, err_clr = 0, nonfinite, stall = 0;
     logic [4:0] cmd_op; logic [15:0] cmd_len, cmd_rows, cmd_stride; logic [31:0] cmd_a, cmd_b, cmd_d, cmd_s, wr_addr, rd_addr;
     logic [31:0] wr_data, rd_data, rd2_data, last_cycles, total_cycles; logic [3:0] err_code;
+    logic [4:0] wr_cnt = 5'd1; logic [31:0] wr_wide = 32'd0, rd_wide;   // wide host port (WW = 1: unused)
     vz_vpu_simd #(.L(L), .AW(AW), .DMAX(DMAX), .FP(FP)) dut(.*);
     always #5 clk = ~clk;
     logic [31:0] img [0:N-1];

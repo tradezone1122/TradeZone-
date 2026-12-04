@@ -1,0 +1,16 @@
+# Q3: rtl/vz_qmv_unit.sv control / AXI master / memory-port properties (`ifdef FORMAL block) for ANY tile behaviour
+# (the vz_tile instance is deleted, its outputs become free inputs) and any data-memory contents.
+read_verilog -sv -formal -I.. -DFORMAL ../vz_qmv_unit.sv
+read_verilog -sv -lib -I.. ../vz_tile.sv
+chparam -set LANES 16 -set BANK_AW 6 -set ACT_AW 2 -set OUT_AW 3 -set OUTS OUTSV -set MW MWV -set WDW WDWV vz_qmv_unit
+hierarchy -top vz_qmv_unit
+proc
+delete t:vz_tile
+setundef -anyseq -undriven
+async2sync
+flatten
+opt -fast
+memory -nomap
+memory_map
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set rst_n 1 -seq 1 -maxsteps 16 -timeout 3500 -verify

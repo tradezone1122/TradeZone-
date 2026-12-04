@@ -8,6 +8,7 @@ module tb_attn2;
     logic [4:0] cmd_op; logic [15:0] cmd_len, cmd_rows, cmd_stride; logic [31:0] cmd_a, cmd_b, cmd_d, cmd_s, wr_addr, rd_addr, h_ra = 0;
     logic [31:0] wr_data, rd_data, rd2_data, last_cycles, total_cycles; logic [3:0] err_code;
     logic start = 0, a_busy, a_done; logic [3:0] a_err; logic [31:0] desc, a_ra;
+    logic [4:0] wr_cnt = 5'd1; logic [31:0] wr_wide = 32'd0, rd_wide;   // wide host port (WW = 1: unused)
     vz_vpu_simd #(.L(L), .AW(AW), .DMAX(DMAX)) vpu(.*);
     vz_attn2 at(.clk(clk), .rst_n(rst_n), .start(start), .desc(desc), .busy(a_busy), .done(a_done), .err(a_err),
         .mem_ra(a_ra), .mem_rd(rd_data), .m_valid(cmd_valid), .m_ready(cmd_ready), .m_op(cmd_op), .m_len(cmd_len),

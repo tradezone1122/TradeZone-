@@ -14,6 +14,15 @@ run engine2_sequencer fv_engine2.ys
 run dma_mo_axi fv_dma_mo.ys
 run vpu_simd_control fv_vpu_simd.ys
 run vpu_simd_control_fp1 fv_vpu_simd_fp1.ys
+run dma_w_axi_dw64 fv_dma_w_64.ys
+run dma_w_axi_dw256 fv_dma_w_256.ys
+# Q3: QMV unit (control / AXI / memory port) for the engine2 builds: OUTS / MW / WDW (template fv_qmv.ys)
+for cfg in "4 1 256" "8 8 512" "4 8 512" "2 1 256"; do
+    set -- $cfg
+    sed "s/OUTSV/$1/; s/MWV/$2/; s/WDWV/$3/" fv_qmv.ys > fv_qmv_tmp.ys
+    run "qmv_unit_outs$1_mw$2_w$3" fv_qmv_tmp.ys
+done
+rm -f fv_qmv_tmp.ys
 # A7: MXFP4 lane, compositional over the 64 element positions (one proof per position; all must be PROVEN)
 mxl() {
     s=$(date +%s); T=$(mktemp -d); ok=0; bad=""

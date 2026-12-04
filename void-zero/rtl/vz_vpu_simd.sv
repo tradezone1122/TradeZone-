@@ -27,7 +27,10 @@ module vz_vpu_simd #(
     parameter int L    = 16,
     parameter int AW   = 12,
     parameter int DMAX = 256,
-    parameter int FP   = 0
+    parameter int FP   = 0,
+    parameter int WW   = 1                     // host port width in words (A4 wide DMA): WW > 1 adds a WW-word write
+                                               // (wr_cnt words from wr_addr, word i = wr_wide[32i +: 32]) and a WW-word
+                                               // read (rd_wide: words rd_addr .. + WW-1); WW = 1: unchanged
 ) (
     input  logic         clk,
     input  logic         rst_n,
@@ -51,6 +54,9 @@ module vz_vpu_simd #(
     input  logic [31:0]  rd_addr,
     output logic [31:0]  rd_data,              // valid the cycle after rd_addr (idle only)
     output logic [31:0]  rd2_data,             // word at wr_addr, the cycle after (idle, P1; a write returns the old word)
+    input  logic [4:0]   wr_cnt,               // WW > 1: words written by a host write (1..WW); ignored for WW = 1
+    input  logic [32*WW-1:0] wr_wide,          // WW > 1: write data (word 0 = wr_wide[31:0]); ignored for WW = 1
+    output logic [32*WW-1:0] rd_wide,          // words rd_addr .. rd_addr + WW - 1, the cycle after (idle)
     output logic [3:0]   err_code,
     input  logic         err_clr,
     output logic         nonfinite,
@@ -123,6 +129,7 @@ module vz_vpu_simd #(
     end
     assign rd_data  = rotA[0];
     assign rd2_data = rotB[0];                 // A3: second host read (P1 reads wr_addr every idle cycle anyway)
+    always_comb for (int i = 0; i < WW; i++) rd_wide[32*i +: 32] = rotA[i];
 
     // ================================================================ command check
     logic [2:0]  pr;
@@ -253,7 +260,14 @@ module vz_vpu_simd #(
         p0_x = rd_addr; p1_x = wr_addr; p1_w = 1'b0; p1_cnt = 17'd1;
         for (int i = 0; i < L; i++) p1_wd[i] = wr_data;
         case (st)
-            S_IDLE: begin p1_w = wr_en && (wr_addr < 32'(N)); end
+            S_IDLE: begin
+                p1_w = wr_en && (wr_addr < 32'(N));
+                if (WW > 1) begin
+                    p1_w = wr_en && (33'(wr_addr) + 33'(wr_cnt) <= 33'(N));
+                    p1_cnt = 17'(wr_cnt);
+                    for (int i = 0; i < L; i++) p1_wd[i] = (i < WW) ? wr_wide[32*(i % WW) +: 32] : 32'h0;
+                end
+            end
             S_SRD:  p0_x = s;
             S_RD:   begin p0_x = a + e0; p1_x = b + e0; end
             S_ST:   begin
@@ -307,6 +321,7 @@ module vz_vpu_simd #(
             if (err_clr) begin err_code <= '0; nonfinite <= 1'b0; done <= 1'b0; done_err <= 1'b0; end
             if (wr_en && st != S_IDLE)                 err_code <= 4'd7;     // checked during stalls too
             else if (wr_en && wr_addr >= 32'(N))       err_code <= 4'd8;
+            else if (WW > 1 && wr_en && 33'(wr_addr) + 33'(wr_cnt) > 33'(N)) err_code <= 4'd8;   // wide write past the end
             if (en) begin
             done <= 1'b0; done_err <= 1'b0;
             if (busy) begin cyc <= cyc + 32'd1; total_cycles <= total_cycles + 32'd1; end

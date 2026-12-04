@@ -1,0 +1,8 @@
+# A4 general DMA: rtl/vz_dma_w.sv AXI master properties (`ifdef FORMAL block), DW = 256, 4 outstanding bursts.
+read_verilog -sv -formal -I.. -DFORMAL ../vz_dma_w.sv
+chparam -set MAXB 16 -set LAW 6 -set OUTS 4 -set DW 256 vz_dma_w
+prep -top vz_dma_w
+async2sync
+flatten
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set rst_n 1 -seq 1 -maxsteps 12 -timeout 3000 -verify
