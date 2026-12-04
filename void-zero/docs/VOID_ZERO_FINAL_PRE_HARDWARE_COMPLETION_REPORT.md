@@ -1,0 +1,158 @@
+# VOID ZERO — FINAL PRE-HARDWARE COMPLETION REPORT
+
+Branch `claude/void-zero-memory-computing-qcfhzy`, final commit: see `VOID_ZERO_MASTER_PROGRESS.md` (generated from the
+repository at that commit). Date 2026-12-05.
+
+**Labels.** Every number carries one: **CPU** (measured on this 4-core / 16 GB container), **ARCH-SIM** (architecture
+simulator), **HDL-SIM** (Verilator simulation of the RTL: cycles only, no clock, no frequency), **FORMAL** (SymbiYosys /
+yosys-smtbmc proof), **SYNTH-EST** (Yosys generic or UltraScale+-family mapping: cell counts only). There is **no FPGA
+and no ASIC result**, and no tokens/s, frequency, power or NVIDIA comparison is claimed for VOID hardware.
+
+---
+
+## 1. What is done
+
+| Area | Done in this project (cumulative) | This phase |
+|---|---|---|
+| Software | VOID LANG → `voidc` → VZX; CPU runtime (C kernels), Q4 / Q8 / AWQ / GPTQ / MXFP4; streaming, residency, prefetch, paged KV; external-SSD software; loader fuzzing | Kimi external-SSD mirror (resume, free-space guard, exact size + hub SHA-256, local reads first, no re-download) |
+| Models on CPU | Qwen2.5-0.5B, OLMoE-1B-7B, OLMo-1B; **Kimi K3.1 whole model, real streamed weights**: 'The capital of France is' → ' Paris' '.' ' Paris' (497.6 GB streamed, peak RSS 7.0 GB; 2,574 s first token, 849–947 s per decode token — CPU) | capture of real layer intermediates for HDL replay |
+| Architecture | VZX-H v2 ISA, VZX → VZX-H translator, engine2 (sequencer, SIMD VPU, QMV, ATTD, MoE route/dispatch, DMA), VC mesh, multi-engine with EP | **MXFP4 in the QMV RTL** (`QMX`), **BF16 as four Q4 planes** (no new RTL) |
+| RTL (HDL-SIM) | Qwen2.5-0.5B, OLMoE-1B-7B, OLMo-1B whole models on engine2 (tokens identical to the C runtime); Qwen on 3 engines | **Kimi KDA core, SiTU, AttnRes and real MXFP4 experts on engine2**, every program bit-exact vs model |
+| Formal | sequencer, VPU control, DMA (mo, 64/256-bit), QMV unit, lanes (Q4/Q8/MX per element), MoE top-k, mesh routers, node agent, host bridge | QMV unit MXF 0 / 1: 6 / 6 PROVEN |
+| FPGA prep | AXI board wrapper, register map v3, driver architecture, xdc / Vivado / Quartus templates, Yosys SYNTH-EST | `QMX` generic in the Vivado template |
+| ASIC prep | readiness review | `asic/`: SDC template, generic synthesis script, step table (what needs a PDK / SRAM compiler / tools) |
+
+## 2. What works end to end
+
+**The one connected path** (VOID Language → voidc → VZX → `vz_vzx2h2` → VZX-H v2 → `rtl/vz_engine2.sv` → multi-engine
+`rtl/vz_multi_engine2.sv`) runs whole models unmodified, HDL-SIM:
+
+| Model | Path | Result |
+|---|---|---|
+| Qwen2.5-0.5B (24 layers) | single engine | tokens [16, 15, 15] = C runtime = C LLM forward |
+| Qwen2.5-0.5B | 3 engines over the VC mesh | next token 14623 = C runtime; logits bit-exact vs single-engine model; 2.52× fewer cycles per position than one default engine (HDL-SIM, 84 % efficiency) |
+| OLMoE-1B-7B (16 layers, MoE) | single engine | tokens [313, 187] = C runtime |
+| OLMo-1B (16 layers) | single engine | tokens [426, 13, 426] = C runtime |
+| OLMoE layer 3, real routing | 3 / 7 engines, expert parallel | 2.656× / 5.06× (HDL-SIM cycles) |
+
+**Kimi K3.1** runs end to end **on CPU** (whole model, real weights). On the **engine RTL**, every op class has run with
+**real Kimi data**, but not chained into one whole-model run (§4).
+
+## 3. What is formally proven (FORMAL)
+
+| Unit | Result |
+|---|---|
+| engine2 sequencer (sub-units abstracted) | PROVEN |
+| SIMD VPU control (FP 0 / FP 1) | PROVEN |
+| DMA `vz_dma_mo` (OUTS 4), `vz_dma_w` (64- and 256-bit) | PROVEN |
+| QMV unit control / AXI / memory port: OUTS 2 / 4, MW 1 / 8, **MXF 0 / 1** | PROVEN (9 configurations) |
+| QMV unit OUTS 8 (board configuration) | **TIMEOUT** (10,800 s; base cases only) — not counted |
+| Q4 / Q8 / MXFP4 lanes (each of 64 element positions) | 64 / 64 PROVEN each (compositional) |
+| MoE streaming top-k queue | PROVEN |
+| Mesh router (VC; all 3×3 positions), bounded wait | PROVEN |
+| Node agent, AXI-Lite mesh host bridge (multi-engine) | PROVEN |
+| Mesh deadlock freedom (structural channel-dependency graph, 2×2 … 16×16) | acyclic (tool-checked argument, not a machine proof of the RTL) |
+| Whole-mesh delivery bound | **TIMEOUT / BLOCKED** by solver (bounded depths only) |
+| Attention (`vz_attn2`), fp32 datapath, epilogue, tile, whole multi-engine | **NOT RUN** — simulation only |
+| Sequencer of the memory system beyond DMA (ECC etc.) | NOT RUN (ECC not designed) |
+
+Details: `docs/REPORT_FORMAL_VERIFICATION.md`.
+
+## 4. What is simulation-only (HDL-SIM / ARCH-SIM)
+
+* All engine datapaths (fp32 add / mul / exp / rsqrt, QMV arithmetic, attention, epilogue): bit-exact against the
+  device model and checked against float64 references — simulation, not proof.
+* Kimi on HDL with real data (this phase, `results/kimi_k31/capture_paris_hdl_layer.json`, all programs bit-exact vs model):
+
+| Kimi stage (layer 0 unless stated) | Cycles (HDL-SIM) | Accuracy |
+|---|---|---|
+| short conv + SiLU | 1,512,451 | 1.1e-7 vs float64 |
+| L2 norm q / k | 317,958 | ≤ 1.8e-7 |
+| gate (lower bound −5) / beta | 391,425 | ≤ 1.8e-7 |
+| gated delta rule, 96 heads | 14,286,624 | 6.0e-7 vs float64 |
+| gated RMSNorm | 523,142 | 1.2e-7 |
+| **KDA core end to end** | **17,031,600** | **3.65e-7 vs float64** (CPU kernel 4.4e-7) |
+| SiTU (dense FFN, 270,336 elements) | 3,008,431 | 8.1e-6 vs float64 — **stated limit** (tanh composed from sigmoid; CPU 1.4e-7) |
+| AttnRes, 4 real calls | 117k–194k each | ≤ 3.5e-7 |
+| 2 real MXFP4 experts (w1, w3, SiTU, w2) | 9,505,035 each | 0.50 % / 0.44 % vs float64 (int8 activations) |
+| routing, 92 layers × 8 positions | — | 736 / 736 ids identical |
+| MLA attention, 24 layers | — | bit-exact vs model, ≤ 4.6e-7 vs float64 |
+| BF16 QMV (4 Q4 planes), M 64 K 7168 | 78,053 (2.55× one Q4 QMVD) | 0.35 % vs float64 (random BF16, not real Kimi matrices) |
+
+* Multi-engine scaling, expert-parallel placement, shared-x quantisation decision: HDL-SIM / ARCH-SIM.
+* SYNTH-EST resource counts (§7, §8) are tool estimates, not hardware.
+
+## 5. Not done (development), stated
+
+| Item | Why |
+|---|---|
+| Kimi whole-model HDL simulation (93 layers, one token) | ≈ 10^10+ cycles; every op class was run instead |
+| Kimi on the multi-engine RTL | placement analysed at ARCH level only |
+| Kimi BF16 projections with **real** matrices on HDL | BF16 path verified on random BF16 at Kimi K |
+| Kimi long context > 2048 (DSA indexer actually selecting) | ≈ 15 min per decode token on CPU with network streaming; needs the SSD mirror |
+| Dedicated tanh / SiTU op | composed form has 8.1e-6 relative error |
+| ECC / parity on memories and links | not designed |
+| Formal: attention / fp32 datapath; QMV OUTS 8 induction; whole-mesh bound | TIMEOUT / not run |
+
+## 6. Final tests
+
+@@REGRESSION@@
+
+## 7. FPGA preparation (no FPGA claim)
+
+* RTL review for synthesis: single clock, no latches after synthesis (checked by script), memories in SRAM / BRAM
+  shape (one memory per lane after the R-phase fix).
+* `fpga/vivado/build_engine2.tcl.template` now takes `@@QMX@@` (1 = MXFP4 QMV for Kimi); `fpga/check_templates.py`: no
+  missing placeholders. Constraints keep `@@` placeholders for clock / pins: no board was chosen, nothing invented.
+* SYNTH-EST (Yosys `synth_xilinx -family xcup`, small engine parameters, earlier phase): 233,255 LUT cells,
+  21,018 FF, 140 DSP48E2, 530 RAMB36E2 + 16 RAMB18E2 — not the production engine, not a vendor result.
+* Board requirements: `docs/H1_BOARD_REQUIREMENTS.md`, `docs/VOID_ZERO_FPGA_DEPLOYMENT.md`.
+* **Needs the board + vendor tools:** vendor synthesis, place & route, timing closure, bitstream, on-board run.
+
+## 8. ASIC preparation (no ASIC / tape-out claim)
+
+@@SYNTH@@
+
+| Step | Status | Needs |
+|---|---|---|
+| RTL synthesis readiness (elaborates, no latches, maps to generic logic) | done (SYNTH-EST, generic cells) | — |
+| Timing constraints | template `asic/constraints/vz_engine2_axi.sdc.template` | target clock from a PDK + floorplan |
+| Memory architecture (inferred memories → SRAM macros) | macro list from the generic synthesis | **SRAM compiler** |
+| Power estimate | prepared (activity from HDL-SIM VCD possible) | **PDK liberty + power tool** |
+| DFT | plan: full-scan flip-flops, MBIST per SRAM macro, JTAG / boundary scan | DFT tool + PDK |
+| Technology synthesis, STA, P&R, sign-off, tape-out | BLOCKED | **PDK, tools, foundry** |
+
+## 9. Laptop + 5 TB external SSD (prepared, not run on that hardware)
+
+* `tools/vz_kimi_hub.py mirror [first-last]`: copies checkpoint shards to the SSD (`VZ_KIMI_CACHE`), resumes from
+  `.part` files, keeps ≥ 20 GB free, checks exact size and the hub's SHA-256 (bad copies renamed `.part.bad`, never
+  deleted), writes `mirror_state.json`; later runs read local shards first and never re-download.
+* Temp management: `/dev/shm` images from killed runs are removed at the next start (`tests/test_full_model_engine.py`).
+* Offline test: `tests/test_kimi_hub_cache.py` 5 / 5.
+* **Needs the laptop + SSD:** the 1.56 TB mirror itself, measured SSD bandwidth, Kimi runs from the local copy, long context.
+
+## 10. Errors and re-runs (kept, not hidden)
+
+| Event | Outcome |
+|---|---|
+| `test_full_model_engine` OOM-killed while the Kimi run shared the machine (R-1) | FAIL recorded; isolated re-run 1 also OOM-killed (concurrent jobs — operator error); root contributor: 8.6 GB of `/dev/shm` images leaked by killed runs → fixed (3d8fc94) |
+| QMV formal (MXF 0) OOM-killed by a concurrent job | kept as `_OOMKILLED`; re-run alone: PROVEN |
+| First Kimi HDL layer replay too slow (full-memory load / dump per program) | interrupted, log kept; harness fixed (load / dump only used words) |
+| Generic ASIC synthesis with `memory_map` / `-flatten` | `std::bad_alloc` / OOM-kill, logs kept; script changed to keep memories as SRAM macros |
+| QMV OUTS 8 formal | TIMEOUT (3 h) |
+| Whole-mesh delivery bound (z3) | TIMEOUT |
+
+@@PENDING@@
+
+## 11. After the hardware arrives
+
+1. **Laptop + SSD:** `VZ_KIMI_CACHE=/mnt/ssd/kimi python3 tools/vz_kimi_hub.py mirror 1-<N>`; re-run Kimi whole model from the
+   local copy; measure SSD bandwidth; run the long-context (> 2048) DSA test.
+2. **FPGA board:** fill the `@@` placeholders (clock, pins, memory part) in `fpga/constraints/` and the Vivado template;
+   vendor synthesis + timing; load; run the existing board testbench programs on the board and compare memory bit for bit
+   with the device model (`rtl/tb/tb_engine2_axi.sv` sequences); only then measure cycles, frequency and tokens/s.
+3. **ASIC:** choose a PDK; generate SRAM macros for the memory list; technology synthesis with the SDC template; STA;
+   power from HDL-SIM activity; DFT insertion.
+4. Then, and only then, compare against GPUs.
+
+Progress percentages: `VOID_ZERO_MASTER_PROGRESS.md`. Change log of this phase: `docs/CHANGELOG_PRE_HARDWARE.md`.

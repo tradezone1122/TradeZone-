@@ -7,6 +7,18 @@ hierarchy -top vz_engine2_axi -chparam L 2 -chparam AW 10 -chparam DMAX 16 -chpa
 # Note: `proc` alone reports $dlatch cells on the for-loop index variables (`for (int i ...)`) of the fp32 helper
 # functions of rtl/vz_fp32.svh (f16_to_f32, fp_add, i2f); they drive nothing and are removed as unused. The check that
 # matters is after synthesis: no latch cell of any kind may remain.
-synth -top vz_engine2_axi
+# Memories are NOT mapped to flip-flops: in an ASIC flow every inferred memory becomes an SRAM macro (SRAM compiler),
+# so the script stops `synth` before `memory_map` (label fine) and maps only the logic. The remaining $mem_v2 cells are
+# the SRAM macro list (sizes / ports in the stat below). The first version ran the full `synth`, whose memory_map turned
+# them into flip-flops and ended in std::bad_alloc under a 9 GB limit
+# (results/a_items/asic_generic_synth_qmx0_memory_map_BADALLOC.log) - kept.
+synth -top vz_engine2_axi -run begin:fine
+opt -fast -full
+techmap
+opt -fast
+abc -fast
+opt -fast
+hierarchy -check
+check
 select -assert-none t:$_DLATCH_* t:$_DLATCHSR_* t:$_SR_* t:$dlatch t:$adlatch t:$dlatchsr
 tee -o ../results/a_items/asic_generic_synth_qmxQMXV_stat.txt stat
