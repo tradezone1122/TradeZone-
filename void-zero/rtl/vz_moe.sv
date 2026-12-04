@@ -312,4 +312,37 @@ module vz_moe #(
             endcase
         end
     end
+`ifdef FORMAL
+    // R8 formal (rtl/formal/fv_moe_topk.ys): the streaming top-k queue (PTOPK = 1, FSIG = 0) for ANY key values on the
+    // memory read port and ANY VPU behaviour (m_ready / m_done / m_err are free inputs). Ghost: the largest key that has
+    // ever fallen off the end of the queue since the queue was last cleared.
+    logic        f_drop;
+    logic [31:0] f_dmax;
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) begin f_drop <= 1'b0; f_dmax <= '0; end
+        else if (st == I || st == ISS || st == WT) begin f_drop <= 1'b0; f_dmax <= '0; end   // queue cleared on leaving
+        else if (ins_v && qv[31]) begin
+            f_drop <= 1'b1;
+            if (!f_drop || (gt[31] ? qk[31] : fin) > f_dmax) f_dmax <= gt[31] ? qk[31] : fin;
+        end
+    always_comb if (rst_n && PTOPK != 0 && FSIG == 0) begin
+        assert (!fz);
+        for (int t = 0; t < 31; t++) begin
+            if (qv[t + 1]) assert (qv[t]);                                  // valid entries form a prefix
+            if (qv[t + 1]) assert (qk[t] >= qk[t + 1]);                     // sorted, largest first
+            if (qv[t + 1] && qk[t] == qk[t + 1]) assert (qi[t] < qi[t + 1]); // ties: lower expert id first (= scan)
+        end
+        if (f_drop) assert (qv[31] && f_dmax <= qk[31]);                    // nothing dropped beats a kept key
+        // helper invariants (ids are inserted in increasing order)
+        for (int t = 0; t < 32; t++) begin
+            if (inv && qv[t]) assert (qi[t] < e_q);
+            if (st == STR && qv[t]) assert (qi[t] < e);
+        end
+        if (st == STR && inv) assert (32'(e_q) + 32'd1 == 32'(e));
+        if (st == STR) assert (e < E && E <= 11'(MAXE));
+        if (st == DRN && inv) assert (32'(e_q) + 32'd1 == 32'(E));
+        if (st == DRN && !inv) for (int t = 0; t < 32; t++) if (qv[t]) assert (32'(qi[t]) + 32'd1 <= 32'(E));
+        if (st == I || st == ISS || st == WT) assert (!inv);
+    end
+`endif
 endmodule

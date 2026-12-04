@@ -1,51 +1,352 @@
-Warning: Replacing memory \TT with list of registers. See vz_vpu_simd.sv:236
-Warning: Replacing memory \AS with list of registers. See vz_vpu_simd.sv:235
-Warning: Replacing memory \AB with list of registers. See vz_vpu_simd.sv:234
-Warning: Replacing memory \PP with list of registers. See vz_vpu_simd.sv:233
-Warning: Replacing memory \TRS with list of registers. See vz_vpu_simd.sv:196
-Warning: Replacing memory \fm_y with list of registers. See vz_vpu_simd.sv:184
-Warning: Replacing memory \fm_v with list of registers. See vz_vpu_simd.sv:184
-Warning: Replacing memory \bd1 with list of registers. See vz_vpu_simd.sv:121
-Warning: Replacing memory \bd0 with list of registers. See vz_vpu_simd.sv:120
-Warning: Replacing memory \T with list of registers. See vz_vpu_simd.sv:427
-Warning: Replacing memory \BUF with list of registers. See vz_vpu_simd.sv:401
-Warning: Replacing memory \R with list of registers. See vz_vpu_simd.sv:316
-Warning: Replacing memory \ACC with list of registers. See vz_vpu_simd.sv:315
-Warning: Replacing memory \m2 with list of registers. See vz_vpu_simd.sv:315
-Warning: Replacing memory \P with list of registers. See vz_vpu_simd.sv:315
-Warning: Replacing memory \act with list of registers. See vz_vpu_simd.sv:315
-Warning: Replacing memory \tj with list of registers. See vz_vpu_simd.sv:313
-Warning: Replacing memory \tv with list of registers. See vz_vpu_simd.sv:313
-Warning: Replacing memory \p1_wd with list of registers. See vz_vpu_simd.sv:261
-Warning: Replacing memory \Y with list of registers. See vz_vpu_simd.sv:170
-Warning: Replacing memory \OB with list of registers. See vz_vpu_simd.sv:170, vz_vpu_simd.sv:169
-Warning: Replacing memory \OA with list of registers. See vz_vpu_simd.sv:170, vz_vpu_simd.sv:168
-Warning: Replacing memory \rotB with list of registers. See vz_vpu_simd.sv:128
-Warning: Replacing memory \rotA with list of registers. See vz_vpu_simd.sv:127
-Warning: Replacing memory \P with list of registers. See vz_attn2.sv:66
-Warning: Replacing memory \ns_ with list of registers. See vz_moe.sv:230
-Warning: Replacing memory \ni with list of registers. See vz_moe.sv:229
-Warning: Replacing memory \nk with list of registers. See vz_moe.sv:228
-Warning: Replacing memory \selv with list of registers. See vz_moe.sv:245
-Warning: Replacing memory \qs with list of registers. See vz_moe.sv:245
-Warning: Replacing memory \qi with list of registers. See vz_moe.sv:245
-Warning: Replacing memory \qk with list of registers. See vz_moe.sv:245
-Warning: Replacing memory \sel with list of registers. See vz_moe.sv:245
-Warning: Replacing memory \plane with list of registers. See vz_qmv_lane.sv:48
-Warning: Replacing memory \part with list of registers. See vz_qmv_lane.sv:31
-Warning: Replacing memory \c_tag with list of registers. See vz_epi_pipe.sv:48
-Warning: Replacing memory \rd_lane with list of registers. See vz_tile.sv:310
-Warning: Replacing memory \lane_dot with list of registers. See vz_tile.sv:0
-Warning: Replacing memory \s1_codes with list of registers. See vz_tile.sv:237
-Warning: Replacing memory \QB with list of registers. See vz_qmv_unit.sv:239
-Warning: Replacing memory \XB with list of registers. See vz_qmv_unit.sv:227
-Warning: Replacing memory \P with list of registers. See vz_qmv_unit.sv:189
-Warning: Replacing memory \bl_q with list of registers. See vz_dma_mo.sv:121
-Warning: Replacing memory \DP with list of registers. See vz_engine2.sv:273
-Warning: Replacing memory \rd_lane with list of registers. See vz_tile.sv:376
-Warning: Replacing memory \genblk4.g_epi.s1_wm with list of registers. See vz_tile.sv:347
-Warning: Replacing memory \genblk4.g_epi.s3_wm with list of registers. See vz_tile.sv:329
-Warning: Replacing memory \genblk4.g_epi.s2_wm with list of registers. See vz_tile.sv:329
+1. Executing Verilog-2005 frontend: vz_fmul_pipe.sv
+2. Executing Verilog-2005 frontend: vz_vpu_simd.sv
+3. Executing Verilog-2005 frontend: vz_attn.sv
+4. Executing Verilog-2005 frontend: vz_attn2.sv
+5. Executing Verilog-2005 frontend: vz_moe.sv
+6. Executing Verilog-2005 frontend: vz_qmv_lane.sv
+7. Executing Verilog-2005 frontend: vz_epi_lane.sv
+8. Executing Verilog-2005 frontend: vz_fadd_pipe.sv
+9. Executing Verilog-2005 frontend: vz_epi_prod.sv
+10. Executing Verilog-2005 frontend: vz_epi_pipe.sv
+11. Executing Verilog-2005 frontend: vz_tile.sv
+12. Executing Verilog-2005 frontend: vz_qmv_unit.sv
+13. Executing Verilog-2005 frontend: vz_dma_mo.sv
+14. Executing Verilog-2005 frontend: vz_dma_w.sv
+15. Executing Verilog-2005 frontend: vz_engine2.sv
+16. Executing Verilog-2005 frontend: vz_engine2_axi.sv
+17. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_qmv_unit'.
+18. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_engine2_axi'.
+19. Executing SYNTH_XILINX pass.
+19.1. Executing Verilog-2005 frontend: /usr/bin/../share/yosys/xilinx/cells_sim.v
+19.2. Executing Verilog-2005 frontend: /usr/bin/../share/yosys/xilinx/cells_xtra.v
+19.3. Executing HIERARCHY pass (managing design hierarchy).
+19.3.2. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_tile'.
+19.3.3. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_dma_mo'.
+19.3.4. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_qmv_unit'.
+19.3.5. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_moe'.
+19.3.6. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_vpu_simd'.
+19.3.7. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_engine2'.
+19.3.9. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_dma_w'.
+19.3.10. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_qmv_unit'.
+19.3.11. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_vpu_simd'.
+19.3.13. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_tile'.
+19.4. Executing PROC pass (convert processes to netlists).
+19.4.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+19.4.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+19.4.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+19.4.4. Executing PROC_INIT pass (extract init attributes).
+19.4.5. Executing PROC_ARST pass (detect async resets in processes).
+19.4.6. Executing PROC_ROM pass (convert switches to ROMs).
+19.4.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+19.4.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+19.4.9. Executing PROC_DFF pass (convert process syncs to FFs).
+19.4.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+19.4.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+19.4.12. Executing OPT_EXPR pass (perform const folding).
+19.5. Executing TRIBUF pass.
+19.6. Executing DEMINOUT pass (demote inout ports to input or output).
+19.7. Executing OPT_EXPR pass (perform const folding).
+19.8. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.9. Executing CHECK pass (checking for obvious problems).
+19.10. Executing OPT pass (performing simple optimizations).
+19.10.1. Executing OPT_EXPR pass (perform const folding).
+19.10.2. Executing OPT_MERGE pass (detect identical cells).
+19.10.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.10.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.10.5. Executing OPT_MERGE pass (detect identical cells).
+19.10.6. Executing OPT_DFF pass (perform DFF optimizations).
+19.10.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.10.8. Executing OPT_EXPR pass (perform const folding).
+19.10.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.10.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.10.12. Executing OPT_MERGE pass (detect identical cells).
+19.10.13. Executing OPT_DFF pass (perform DFF optimizations).
+19.10.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.10.15. Executing OPT_EXPR pass (perform const folding).
+19.10.17. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.10.18. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.10.19. Executing OPT_MERGE pass (detect identical cells).
+19.10.20. Executing OPT_DFF pass (perform DFF optimizations).
+19.10.21. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.10.22. Executing OPT_EXPR pass (perform const folding).
+19.10.24. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.10.25. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.10.26. Executing OPT_MERGE pass (detect identical cells).
+19.10.27. Executing OPT_DFF pass (perform DFF optimizations).
+19.10.28. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.10.29. Executing OPT_EXPR pass (perform const folding).
+19.11. Executing FSM pass (extract and optimize FSM).
+19.11.1. Executing FSM_DETECT pass (finding FSMs in design).
+19.11.2. Executing FSM_EXTRACT pass (extracting FSM from design).
+19.11.3. Executing FSM_OPT pass (simple optimizations of FSMs).
+19.11.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.11.5. Executing FSM_OPT pass (simple optimizations of FSMs).
+19.11.6. Executing FSM_RECODE pass (re-assigning FSM state encoding).
+19.11.7. Executing FSM_INFO pass (dumping all available information on FSM cells).
+19.11.8. Executing FSM_MAP pass (mapping FSMs to basic logic).
+19.12. Executing OPT pass (performing simple optimizations).
+19.12.1. Executing OPT_EXPR pass (perform const folding).
+19.12.2. Executing OPT_MERGE pass (detect identical cells).
+19.12.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.5. Executing OPT_MERGE pass (detect identical cells).
+19.12.6. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.8. Executing OPT_EXPR pass (perform const folding).
+19.12.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.12. Executing OPT_MERGE pass (detect identical cells).
+19.12.13. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.15. Executing OPT_EXPR pass (perform const folding).
+19.12.17. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.18. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.19. Executing OPT_MERGE pass (detect identical cells).
+19.12.20. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.21. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.22. Executing OPT_EXPR pass (perform const folding).
+19.12.24. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.25. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.26. Executing OPT_MERGE pass (detect identical cells).
+19.12.27. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.28. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.29. Executing OPT_EXPR pass (perform const folding).
+19.12.31. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.32. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.33. Executing OPT_MERGE pass (detect identical cells).
+19.12.34. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.35. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.36. Executing OPT_EXPR pass (perform const folding).
+19.12.38. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.39. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.40. Executing OPT_MERGE pass (detect identical cells).
+19.12.41. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.42. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.43. Executing OPT_EXPR pass (perform const folding).
+19.12.45. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.46. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.47. Executing OPT_MERGE pass (detect identical cells).
+19.12.48. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.49. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.50. Executing OPT_EXPR pass (perform const folding).
+19.12.52. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.53. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.54. Executing OPT_MERGE pass (detect identical cells).
+19.12.55. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.56. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.57. Executing OPT_EXPR pass (perform const folding).
+19.12.59. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.60. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.61. Executing OPT_MERGE pass (detect identical cells).
+19.12.62. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.63. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.64. Executing OPT_EXPR pass (perform const folding).
+19.12.66. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.67. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.68. Executing OPT_MERGE pass (detect identical cells).
+19.12.69. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.70. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.71. Executing OPT_EXPR pass (perform const folding).
+19.12.73. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.74. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.75. Executing OPT_MERGE pass (detect identical cells).
+19.12.76. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.77. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.78. Executing OPT_EXPR pass (perform const folding).
+19.12.80. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.81. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.82. Executing OPT_MERGE pass (detect identical cells).
+19.12.83. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.84. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.85. Executing OPT_EXPR pass (perform const folding).
+19.12.87. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.88. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.89. Executing OPT_MERGE pass (detect identical cells).
+19.12.90. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.91. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.92. Executing OPT_EXPR pass (perform const folding).
+19.12.94. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.95. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.96. Executing OPT_MERGE pass (detect identical cells).
+19.12.97. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.98. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.99. Executing OPT_EXPR pass (perform const folding).
+19.12.101. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.102. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.103. Executing OPT_MERGE pass (detect identical cells).
+19.12.104. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.105. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.106. Executing OPT_EXPR pass (perform const folding).
+19.12.108. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.109. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.110. Executing OPT_MERGE pass (detect identical cells).
+19.12.111. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.112. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.113. Executing OPT_EXPR pass (perform const folding).
+19.12.115. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.116. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.117. Executing OPT_MERGE pass (detect identical cells).
+19.12.118. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.119. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.120. Executing OPT_EXPR pass (perform const folding).
+19.12.122. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.123. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.124. Executing OPT_MERGE pass (detect identical cells).
+19.12.125. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.126. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.127. Executing OPT_EXPR pass (perform const folding).
+19.12.129. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.130. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.131. Executing OPT_MERGE pass (detect identical cells).
+19.12.132. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.133. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.134. Executing OPT_EXPR pass (perform const folding).
+19.12.136. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.137. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.138. Executing OPT_MERGE pass (detect identical cells).
+19.12.139. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.140. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.141. Executing OPT_EXPR pass (perform const folding).
+19.12.143. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.144. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.145. Executing OPT_MERGE pass (detect identical cells).
+19.12.146. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.147. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.148. Executing OPT_EXPR pass (perform const folding).
+19.12.150. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.151. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.152. Executing OPT_MERGE pass (detect identical cells).
+19.12.153. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.154. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.155. Executing OPT_EXPR pass (perform const folding).
+19.12.157. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.158. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.159. Executing OPT_MERGE pass (detect identical cells).
+19.12.160. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.161. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.162. Executing OPT_EXPR pass (perform const folding).
+19.12.164. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.165. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.166. Executing OPT_MERGE pass (detect identical cells).
+19.12.167. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.168. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.169. Executing OPT_EXPR pass (perform const folding).
+19.12.171. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.172. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.173. Executing OPT_MERGE pass (detect identical cells).
+19.12.174. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.175. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.176. Executing OPT_EXPR pass (perform const folding).
+19.12.178. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.179. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.180. Executing OPT_MERGE pass (detect identical cells).
+19.12.181. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.182. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.183. Executing OPT_EXPR pass (perform const folding).
+19.12.185. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.186. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.187. Executing OPT_MERGE pass (detect identical cells).
+19.12.188. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.189. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.190. Executing OPT_EXPR pass (perform const folding).
+19.12.192. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.193. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.194. Executing OPT_MERGE pass (detect identical cells).
+19.12.195. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.196. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.197. Executing OPT_EXPR pass (perform const folding).
+19.12.199. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.200. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.201. Executing OPT_MERGE pass (detect identical cells).
+19.12.202. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.203. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.204. Executing OPT_EXPR pass (perform const folding).
+19.12.206. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.207. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.208. Executing OPT_MERGE pass (detect identical cells).
+19.12.209. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.210. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.211. Executing OPT_EXPR pass (perform const folding).
+19.12.213. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.214. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.215. Executing OPT_MERGE pass (detect identical cells).
+19.12.216. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.217. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.218. Executing OPT_EXPR pass (perform const folding).
+19.12.220. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.221. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.222. Executing OPT_MERGE pass (detect identical cells).
+19.12.223. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.224. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.225. Executing OPT_EXPR pass (perform const folding).
+19.12.227. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.228. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.229. Executing OPT_MERGE pass (detect identical cells).
+19.12.230. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.231. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.232. Executing OPT_EXPR pass (perform const folding).
+19.12.234. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.235. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.236. Executing OPT_MERGE pass (detect identical cells).
+19.12.237. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.238. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.239. Executing OPT_EXPR pass (perform const folding).
+19.12.241. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.12.242. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.12.243. Executing OPT_MERGE pass (detect identical cells).
+19.12.244. Executing OPT_DFF pass (perform DFF optimizations).
+19.12.245. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.12.246. Executing OPT_EXPR pass (perform const folding).
+19.13. Executing WREDUCE pass (reducing word size of cells).
+19.14. Executing PEEPOPT pass (run peephole optimizers).
+19.15. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.16. Executing PMUX2SHIFTX pass.
+19.17. Executing MEMORY_DFF pass (merging $dff cells to $memrd).
+19.18. Executing TECHMAP pass (map to technology primitives).
+19.18.1. Executing Verilog-2005 frontend: /usr/bin/../share/yosys/mul2dsp.v
+19.18.2. Executing Verilog-2005 frontend: /usr/bin/../share/yosys/xilinx/xcu_dsp_map.v
+19.19. Executing OPT_EXPR pass (perform const folding).
+19.20. Executing WREDUCE pass (reducing word size of cells).
+19.21. Executing XILINX_DSP pass (pack resources into DSPs).
+19.22. Executing TECHMAP pass (map to technology primitives).
+19.22.1. Executing Verilog-2005 frontend: /usr/bin/../share/yosys/cmp2lut.v
+19.22.2. Executing Verilog-2005 frontend: /usr/bin/../share/yosys/cmp2lcu.v
+19.23. Executing ALUMACC pass (create $alu and $macc cells).
+19.24. Executing SHARE pass (SAT-based resource sharing).
+19.25. Executing OPT pass (performing simple optimizations).
+19.25.1. Executing OPT_EXPR pass (perform const folding).
+19.25.2. Executing OPT_MERGE pass (detect identical cells).
+19.25.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.25.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.25.5. Executing OPT_MERGE pass (detect identical cells).
+19.25.6. Executing OPT_DFF pass (perform DFF optimizations).
+19.25.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.25.8. Executing OPT_EXPR pass (perform const folding).
+19.25.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.25.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.25.12. Executing OPT_MERGE pass (detect identical cells).
+19.25.13. Executing OPT_DFF pass (perform DFF optimizations).
+19.25.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.25.15. Executing OPT_EXPR pass (perform const folding).
+19.25.17. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+19.25.18. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+19.25.19. Executing OPT_MERGE pass (detect identical cells).
+19.25.20. Executing OPT_DFF pass (perform DFF optimizations).
+19.25.21. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.25.22. Executing OPT_EXPR pass (perform const folding).
+19.26. Executing MEMORY pass.
+19.26.1. Executing OPT_MEM pass (optimize memories).
+19.26.2. Executing OPT_MEM_PRIORITY pass (removing unnecessary memory write priority relations).
+19.26.3. Executing OPT_MEM_FEEDBACK pass (finding memory read-to-write feedback paths).
+19.26.4. Executing MEMORY_BMUX2ROM pass (converting muxes to ROMs).
+19.26.5. Executing MEMORY_DFF pass (merging $dff cells to $memrd).
+19.26.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.26.7. Executing MEMORY_SHARE pass (consolidating $memrd/$memwr cells).
+19.26.8. Executing OPT_MEM_WIDEN pass (optimize memories where all ports are wide).
+19.26.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.26.10. Executing MEMORY_COLLECT pass (generating $mem cells).
+19.27. Executing OPT_CLEAN pass (remove unused cells and wires).
+19.28. Executing MEMORY_LIBMAP pass (mapping memories to cells).
 terminate called after throwing an instance of 'std::bad_alloc'
   what():  std::bad_alloc
-Aborted
+EXIT 134 203s ulimit 7.5GB

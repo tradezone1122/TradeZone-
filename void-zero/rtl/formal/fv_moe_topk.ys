@@ -1,0 +1,9 @@
+# R8: rtl/vz_moe.sv streaming top-k queue (`ifdef FORMAL block): prefix-valid, sorted, ties by lower id (the scan's
+# first-maximum rule), no dropped key larger than a kept one; any keys, any VPU behaviour. PTOPK 1, FSIG 0, MAXE 64.
+read_verilog -sv -formal -I.. -DFORMAL ../vz_moe.sv
+chparam -set MAXE 64 -set PTOPK 1 -set FSIG 0 vz_moe
+prep -top vz_moe
+async2sync
+flatten
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set rst_n 1 -seq 1 -maxsteps 12 -timeout 3000 -verify
