@@ -1,0 +1,92 @@
+
+5. Printing statistics.
+
+=== vz_fmul_pipe ===
+
+   Number of wires:                157
+   Number of wire bits:           1100
+   Number of public wires:          22
+   Number of public wire bits:     275
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                416
+     CARRY4                         25
+     DSP48E2                         2
+     FDCE                            3
+     FDRE                          169
+     FDSE                            9
+     INV                             4
+     LUT2                           62
+     LUT3                           42
+     LUT4                           12
+     LUT5                           12
+     LUT6                           54
+     MUXF7                          14
+     MUXF8                           7
+     MUXF9                           1
+
+=== vz_vpu_simd ===
+
+   Number of wires:              13504
+   Number of wire bits:          50926
+   Number of public wires:         629
+   Number of public wire bits:    9167
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              22107
+     BUFG                            1
+     CARRY4                        751
+     DSP48E2                        16
+     FDCE                         1565
+     FDRE                          729
+     FDSE                            9
+     IBUF                          283
+     INV                          1973
+     LUT1                         1044
+     LUT2                         3189
+     LUT3                         2616
+     LUT4                         1203
+     LUT5                         1375
+     LUT6                         2832
+     MUXF7                        2801
+     MUXF8                        1149
+     MUXF9                         368
+     OBUF                          137
+     RAM128X1D                      64
+     vz_fmul_pipe                    2
+
+=== design hierarchy ===
+
+   vz_vpu_simd                       1
+     vz_fmul_pipe                    2
+
+   Number of wires:              13818
+   Number of wire bits:          53126
+   Number of public wires:         673
+   Number of public wire bits:    9717
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              22937
+     BUFG                            1
+     CARRY4                        801
+     DSP48E2                        20
+     FDCE                         1571
+     FDRE                         1067
+     FDSE                           27
+     IBUF                          283
+     INV                          1981
+     LUT1                         1044
+     LUT2                         3313
+     LUT3                         2700
+     LUT4                         1227
+     LUT5                         1399
+     LUT6                         2940
+     MUXF7                        2829
+     MUXF8                        1163
+     MUXF9                         370
+     OBUF                          137
+     RAM128X1D                      64
+
