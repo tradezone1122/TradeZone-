@@ -12,3 +12,7 @@ Warning: Replacing memory \genblk4.g_epi.s1_wm with list of registers. See vz_ti
 Warning: Replacing memory \genblk4.g_epi.s3_wm with list of registers. See vz_tile.sv:329
 Warning: Replacing memory \genblk4.g_epi.s2_wm with list of registers. See vz_tile.sv:329
 Warning: Replacing memory \s1_codes with list of registers. See vz_tile.sv:249
+Warning: Resizing cell port $paramod$516aff0cceb92d7aa8149d8c32d1b1736cb988aa\vz_tile.genblk4.g_epi.obuf[0].mem.0.0.ADDRARDADDR from 16 bits to 14 bits.
+Warning: Resizing cell port $paramod$516aff0cceb92d7aa8149d8c32d1b1736cb988aa\vz_tile.genblk4.g_epi.obuf[0].mem.0.0.ADDRBWRADDR from 16 bits to 14 bits.
+Warning: Resizing cell port $paramod$516aff0cceb92d7aa8149d8c32d1b1736cb988aa\vz_tile.genblk4.g_epi.obuf[1].mem.0.0.ADDRARDADDR from 16 bits to 14 bits.
+Warning: Resizing cell port $paramod$516aff0cceb92d7aa8149d8c32d1b1736cb988aa\vz_tile.genblk4.g_epi.obuf[1].mem.0.0.ADDRBWRADDR from 16 bits to 14 bits.

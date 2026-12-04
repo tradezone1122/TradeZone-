@@ -1,0 +1,146 @@
+
+10. Printing statistics.
+
+=== $paramod$516aff0cceb92d7aa8149d8c32d1b1736cb988aa\vz_tile ===
+
+   Number of wires:               6622
+   Number of wire bits:          38160
+   Number of public wires:         629
+   Number of public wire bits:   19108
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              28614
+     CARRY4                         73
+     DSP48E2                         1
+     FDCE                          174
+     FDRE                        17818
+     INV                          1648
+     LUT1                            3
+     LUT2                         1044
+     LUT3                         1062
+     LUT4                           67
+     LUT5                           43
+     LUT6                         6322
+     MUXF7                          13
+     MUXF8                           2
+     RAM32M16                       42
+     RAM64M8                       296
+     RAMB18E2                        2
+     vz_epi_lane                     2
+     vz_qmv_lane                     2
+
+=== vz_epi_lane ===
+
+   Number of wires:               2313
+   Number of wire bits:          13247
+   Number of public wires:         112
+   Number of public wire bits:    2455
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               4278
+     CARRY4                        255
+     DSP48E2                         6
+     FDRE                          110
+     FDSE                           18
+     INV                           170
+     LUT1                          144
+     LUT2                          977
+     LUT3                          688
+     LUT4                          365
+     LUT5                          319
+     LUT6                          624
+     MUXF7                         407
+     MUXF8                         148
+     MUXF9                          47
+
+=== vz_qmv_lane ===
+
+   Number of wires:              10226
+   Number of wire bits:          26510
+   Number of public wires:          44
+   Number of public wire bits:    1200
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              13304
+     CARRY4                        689
+     FDCE                          372
+     INV                           372
+     LUT1                         3168
+     LUT2                          715
+     LUT3                         1125
+     LUT4                          367
+     LUT5                         1148
+     LUT6                         1373
+     MUXF7                        2382
+     MUXF8                        1183
+     MUXF9                         410
+
+=== vz_qmv_unit ===
+
+   Number of wires:              57920
+   Number of wire bits:         226586
+   Number of public wires:         283
+   Number of public wire bits:    7587
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              89272
+     $paramod$516aff0cceb92d7aa8149d8c32d1b1736cb988aa\vz_tile      1
+     BUFG                            1
+     CARRY4                       6832
+     DSP48E2                        20
+     FDCE                         2693
+     FDRE                         2560
+     IBUF                          584
+     INV                         10436
+     LUT1                         9870
+     LUT2                         5839
+     LUT3                         7868
+     LUT4                         1375
+     LUT5                         1751
+     LUT6                        11236
+     MUXF7                       16800
+     MUXF8                        7875
+     MUXF9                        3285
+     OBUF                          246
+
+=== design hierarchy ===
+
+   vz_qmv_unit                       1
+     $paramod$516aff0cceb92d7aa8149d8c32d1b1736cb988aa\vz_tile      1
+       vz_epi_lane                   2
+       vz_qmv_lane                   2
+
+   Number of wires:              89620
+   Number of wire bits:         344260
+   Number of public wires:        1224
+   Number of public wire bits:   34005
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:             153045
+     BUFG                            1
+     CARRY4                       8793
+     DSP48E2                        33
+     FDCE                         3611
+     FDRE                        20598
+     FDSE                           36
+     IBUF                          584
+     INV                         13168
+     LUT1                        16497
+     LUT2                        10267
+     LUT3                        12556
+     LUT4                         2906
+     LUT5                         4728
+     LUT6                        21552
+     MUXF7                       22391
+     MUXF8                       10539
+     MUXF9                        4199
+     OBUF                          246
+     RAM32M16                       42
+     RAM64M8                       296
+     RAMB18E2                        2
+
