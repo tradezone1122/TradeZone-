@@ -120,6 +120,8 @@ module vz_qmv_unit #(
     logic [31:0] wi;                 // stream element index (code word / meta entry)
     logic [31:0] rr, gg;             // row within the block, group
     logic [WDW-1:0] MBUF;
+    logic [WDW-1:0] mb_sh;           // MBUF shifted to the next unwritten meta entry (MW > 1)
+    assign mb_sh = MBUF >> (32 * mu);
     logic [4:0]  mu;                 // meta unpack index
     logic [WDW-1:0] CBUF;            // WDW = 512: code beat being written (one pair or two singles)
     logic        cbv, cu;
@@ -298,7 +300,7 @@ module vz_qmv_unit #(
                         mu <= mu + 5'd1;
                     end else if (st == S_WM && mbv) begin
                         t_wv <= 1'b1; t_sel <= 1'b0; t_meta <= 1'b1; t_wa <= twa;
-                        t_wd <= 512'(MBUF >> (32 * mu)); t_wn <= 4'(m_seg);
+                        t_wd <= 512'(mb_sh); t_wn <= 4'(m_seg);
                         wi <= wi + m_seg;
                         if (gg + m_seg == G) begin gg <= '0; rr <= rr + 32'd1; end else gg <= gg + m_seg;
                         if (32'(mu) + m_seg == 32'(EPB) || wi + m_seg == tot) mbv <= 1'b0;

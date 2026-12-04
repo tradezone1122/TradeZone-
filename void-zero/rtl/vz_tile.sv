@@ -353,7 +353,9 @@ module vz_tile #(
                     assign w0 = wr_addr[BANK_AW-1:0];
                     for (genvar j = 0; j < 8; j++) begin : sb
                         logic [2:0] ei;                           // entry index that lands in sub-bank j
-                        logic [BANK_AW-1:0] wj;                   // its word
+                        /* verilator lint_off UNUSEDSIGNAL */
+                        logic [BANK_AW-1:0] wj;                   // its word (low 3 bits = j by construction)
+                        /* verilator lint_on UNUSEDSIGNAL */
                         assign ei = 3'(j) - w0[2:0];
                         assign wj = w0 + BANK_AW'(ei);
                         always_ff @(posedge clk)

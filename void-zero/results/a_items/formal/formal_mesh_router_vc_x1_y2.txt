@@ -1,0 +1,1 @@
+mesh_router_vc_x1_y2 (FW 10, DA 1, V 2, 3x3 position (1,2)) PROVEN 4962s

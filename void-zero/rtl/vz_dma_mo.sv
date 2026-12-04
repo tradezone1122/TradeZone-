@@ -61,7 +61,9 @@ module vz_dma_mo #(
     logic [2:0]  st;
     logic [31:0] ea;                     // next external byte address
     logic [15:0] la, left, beat, blen;
+    /* verilator lint_off UNUSEDSIGNAL */
     logic [1:0]  resp;                   // (unused here: per-beat error tracking below)
+    /* verilator lint_on UNUSEDSIGNAL */
     localparam int OW = $clog2(OUTS + 1) + 1;
     logic [OW-1:0] outst;                // bursts accepted and not yet completed
     logic [15:0] bl_q [0:OUTS-1];        // lengths of the outstanding bursts (in order)
