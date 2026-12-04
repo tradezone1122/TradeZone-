@@ -244,4 +244,23 @@ never silent.
 `tests/test_multi_engine_full_model.py` — Qwen2.5-0.5B (24 layers, embedding, GQA + KV cache, tied LM head over 151,936
 tokens), compiled from VOID LANG, run tensor-parallel with the R2 protocol on the 2 × 2 mesh (DDW 64), logits of every
 position streamed engine 0 → host over the mesh. Result file: `results/full_model/qwen2_5_0_5b_multi_engine.json`.
-Status and numbers: see §6.6 (filled in from the run, not estimated).
+
+**Result: PASS** (HDL-SIM, 2,701 s wall, 22,414,187 simulated cycles):
+
+| Check | Result |
+|---|---|
+| tokens: prompt [8922, 18145], generated 3837 → next 14623 | engine = C runtime at every position |
+| logits (151,936) of every position vs the single-engine device model | **bit-exact** (3/3) |
+| engine 0's entire data memory (2^19 words: KV cache of 24 layers, every intermediate) after the last position | **bit-exact** |
+| DONE status / refusals / dropped flits / timeout | all 0 |
+| cycles per position without the logits readback (positions 1, 2) | **7,232,576 / 7,235,600** |
+| single engine, default build (QWDW 256, DDW 32, AXI latency 0), same positions | 18,229,867 / 18,232,891 |
+| speed-up / scaling efficiency (3 engines) | **2.52×** / 84 % |
+| logits readback to the host over the mesh (151,936 words, two-word flits) | 126,637 cycles per position |
+| scheduler (3 positions): split QMVDs / engine-0 segments / START flits / resident hits | 507 / 435 / 1,956 / 741 |
+
+For context, not as a comparison of like with like: one engine with every option (QWDW 512, 8 outstanding bursts,
+fused sigmoid, pipelined FMUL) needs 7.50 M cycles per position at AXI latency 100
+(`results/full_model/qwen2_5_0_5b_engine_fast_build.json`) — a wider single engine reaches about the same cycle count
+as three default engines. Which is cheaper in area / power is unknown without vendor synthesis (B1). Expert
+parallelism does not apply (dense model). Cycles only; no tokens / s, no frequency.
