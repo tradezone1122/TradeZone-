@@ -343,6 +343,10 @@ module vz_moe #(
         if (st == DRN && inv) assert (32'(e_q) + 32'd1 == 32'(E));
         if (st == DRN && !inv) for (int t = 0; t < 32; t++) if (qv[t]) assert (32'(qi[t]) + 32'd1 <= 32'(E));
         if (st == I || st == ISS || st == WT) assert (!inv);
+        if (st != I && ph == PH_GATE) assert (E != 11'd0 && E <= 11'(MAXE));    // set and checked at start_route
+        if (st == STR || st == DRN || st == COM || st == WRA || st == WRD || st == WRI) assert (ph == PH_GATE);
+        if (st == DRN || st == COM) assert (!f_drop || qv[31]);
+        if (st == SCA || st == SCD || 32'(st) > 32'(DRN)) assert (0);        // PTOPK = 1: scan states unreachable
     end
 `endif
 endmodule

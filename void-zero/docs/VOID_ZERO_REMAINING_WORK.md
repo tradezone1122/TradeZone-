@@ -27,7 +27,7 @@ available in this environment) · **needs ASIC resources**. Blocker numbers B1�
 | R2 | 256-bit general DMA **done** (`vz_dma_w`, DDW 64-512 in engine2, PROVEN at 64 / 256); tile double buffering still open | `tests/test_rtl_dma_w.py` |
 | R6 | **OLMo-1B done** (whole model, 5 positions, PASS); prefill T > 1 still open | `docs/VOID_ZERO_FULL_MODEL_ENGINE.md` |
 | R7 | **done (first version)**: multi-engine top on the VC mesh + tensor-parallel scheduler; OLMoE layer on 3 engines bit-exact, 1.87×. Open: expert-parallel placement, multi-word data flits / multicast, resident programs, host bridge | `docs/VOID_ZERO_MULTI_ENGINE.md` |
-| R8 | properties written (sorted prefix, ties by lower id, nothing dropped beats a kept key); proof result in `docs/REPORT_FORMAL_VERIFICATION.md` | `rtl/formal/fv_moe_topk.ys` |
+| R8 | **done**: top-k queue PROVEN (sorted prefix, ties by lower id, nothing dropped beats a kept key; 54 s; mutation caught); FSIG = 1 path not covered | `rtl/formal/fv_moe_topk.ys` |
 | R9 | **structural CDG analysis done** (acyclic 2×2 … 16×16, negative controls cyclic) + per-router bounded wait **PROVEN**; whole-mesh delivery BMC **BLOCKED** (solver memory; no SMT solver) | `REPORT_FORMAL_VERIFICATION.md` §2.7 |
 | R10 | open | — |
 | R11 | **done** (CLIP op 20, LayerNorm translation, Q8 split layout) | `docs/VZXH_COMPAT_CLIP.md` |

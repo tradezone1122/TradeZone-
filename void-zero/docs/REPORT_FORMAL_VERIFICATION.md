@@ -28,6 +28,7 @@ proof and the claim is limited to it. Re-run: `rtl/formal/run_formal.sh` (H9) an
 | qmv_unit (Q3) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 8, MW 8, WDW 512 | **TIMEOUT** (not counted) | 3,600 s |
 | mesh deadlock, structural (Q6) | `tools/vz_mesh_cdg.py` (routing + protocol model) | 2×2 … 16×16 | acyclic (see §2.7) | < 1 s |
 | **mesh_router_vc_wait** (Q6) | `rtl/vz_mesh_router_vc.sv` `FV_WAIT` | FW 10, DA 1, V 2, position (1,1) | **PROVEN** | 5,541 s |
+| **moe_topk** (R8) | `rtl/vz_moe.sv` streaming top-k queue | PTOPK 1, FSIG 0, MAXE 64, 32-entry queue | **PROVEN** | 54 s |
 | mesh delivery BMC (Q6) | `rtl/formal/fv_mesh_vc_deliver.*` | 2×2, 2×1 mesh | **BLOCKED** (2×2 out of memory; 2×1 only short bounded depths, see §2.7) | 21-85 s |
 
 **Re-run at the end of the Chief-Architect phase (2026-12-04)** after the engine changes of this phase (512-bit QMV
@@ -136,13 +137,24 @@ Three parts, each labelled by what it is:
 Simulation evidence (HDL-SIM, not proof): `tests/test_rtl_mesh_vc.py` and the cyclic COPY rings of
 `tests/test_rtl_multi_engine.py`.
 
+### 2.8 Streaming top-k queue in `vz_moe` (R8)
+`rtl/formal/fv_moe_topk.ys` (`ifdef FORMAL` block of `rtl/vz_moe.sv`): for ANY key values on the memory read port and
+ANY VPU behaviour, the 32-entry queue always holds (1) valid entries as a prefix, (2) keys sorted largest first,
+(3) equal keys ordered by lower expert id (the scan's first-maximum rule, which the device model uses), and (4) a
+ghost check: no key that has fallen off the end is larger than the last kept key, i.e. the queue holds a top-32 of
+everything inserted since the route started. **PROVEN** (k-induction closes at step 1, 54 s) with helper invariants
+(ids inserted in increasing order, E valid during a route). The first attempt without the E / phase invariants did
+not close by induction step 7 and was stopped (not counted). Mutation check: making the insertion compare
+non-strict (ties placed before earlier equal keys) makes the proof **fail** — caught. FSIG = 1 (fused sigmoid
+stream) is not covered by this proof.
+
 ## 3. What is NOT formally proved (stated, not hidden)
 - **Datapath arithmetic** (fp32 add / mul / div, exp, rsqrt, attention, quantiser, epilogue): checked by simulation
   (bit-exact against models and IEEE references), not by proof.
 - The Q4 / Q8 lane proofs are **compositional**: each element's product is proved; the summation of the 64 terms is
   argued from structure and simulation, not machine-proved.
 - Reduced parameters: the engine2 / VPU proofs use 2 lanes and tiny memories; the full-size designs are not proved.
-- `vz_attn2`, `vz_moe` (incl. the fused-sigmoid pipeline), `vz_tile`, `vz_engine2_node`, `vz_multi_engine2`: **no formal
+- `vz_attn2`, `vz_moe` (except the top-k queue with FSIG = 0, §2.8; the fused-sigmoid pipeline is not proved), `vz_tile`, `vz_engine2_node`, `vz_multi_engine2`: **no formal
   proof** (simulation only, bit-exact against models). `vz_qmv_unit`: control / AXI / memory-port properties only
   (§2.6), with the tile abstracted. Mesh: per-router properties plus the structural CDG argument (§2.4, §2.7); no
   whole-mesh machine proof.

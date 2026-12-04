@@ -1,0 +1,1 @@
+moe_topk (vz_moe PTOPK 1, FSIG 0, MAXE 64; sorted prefix, ties by lower id, nothing dropped beats a kept key) PROVEN 54s (k-induction, step 1); mutation gt '>' -> '>=' (ties inserted before equal keys): proof FAILS (caught); first attempt with weaker helper invariants: induction not closed by step 7 (stopped)
