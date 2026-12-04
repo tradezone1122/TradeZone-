@@ -1,7 +1,6 @@
 # VOID ZERO — Kimi K3.1 Execution Report
 
-**Status: INTERIM (2026-12-04 20:10 UTC).** Items marked *IN PROGRESS* are running now and will be filled in from
-their result files; nothing below is projected.
+**Status: 2026-12-04 22:00 UTC.** Kimi K1–K10 are complete apart from the items listed in §17 and §19. Nothing below is projected.
 
 **Labels used:**
 - **MEASURED-CPU**: run on this machine's CPU.
@@ -132,23 +131,39 @@ Prompt "The capital of France is" with BOS (ids [163584, 1008, 10484, 318, 15383
   cache).
 - **Timing:** wall time is dominated by streaming weights over the network. It is **not** a performance figure.
 - **Files:** `results/kimi_k31/gen_paris.{json,log,sha256.json.gz}`.
-- **Whole-model state-carry check (*IN PROGRESS*):** `prefill_paris.json` runs one forward over "The capital of France is
-  Paris." and records the logits of every position. Positions 5, 6 and 7 must reproduce the three step logits above.
+- **Whole-model state-carry check (done):** `prefill_paris.json` runs one forward over all 8 tokens of "The capital of
+  France is Paris." and records the logits at every position. It took 2,591 s, with peak RSS 7.2 GB.
+  `results/kimi_k31/state_carry_check.json` compares it with the step-by-step generation:
+
+| Decode step | Position in the single pass | Top-10 tokens | Max relative difference in top-10 logits |
+|---|---|---|---|
+| 0 (" Paris") | 5 | identical | 2.1e-7 |
+| 1 (".") | 6 | identical | 3.5e-7 |
+| 2 (" Paris") | 7 | identical | 4.0e-7 |
 
 ## 9. HDL-SIM (rtl/vz_engine2.sv, the existing engine; no new engine)
 What maps to the RTL, and its status:
 
 | Kimi part | Engine instruction | Status |
 |---|---|---|
-| MoE routing (896 experts, top-16, sigmoid + bias, renormalise) | ROUTE (vz_moe) | **IN PROGRESS**: real router logits of all 92 layers from `prefill_paris.router.npz` → `tools/vz_kimi_hdl_route.py` (engine == device model bit for bit; ids vs CPU and float64) |
-| MLA attention core (24 layers, 96 heads, D 192, V zero-padded) | ATTD (vz_attn2) | **IN PROGRESS**: real q / K / V from `prefill_paris.mla.npz` → `tools/vz_kimi_hdl_mla.py` |
+| MoE routing (896 experts, top-16, sigmoid + bias, renormalise) | ROUTE (vz_moe) | **DONE, PASS**: real router logits from all 92 MoE layers × 8 positions = **736 routes** in 46 simulations. Memory bit-exact vs the device model; expert ids identical to the CPU path in 736 / 736 (set and order) and to float64 in 736 / 736; weights within 1.2e-7. 2,844,042 cycles (`results/kimi_k31/prefill_paris_hdl_route.json`). |
+| MLA attention core (24 layers, 96 heads, D 192, V zero-padded) | ATTD (vz_attn2) | **DONE, PASS**: real q / K / V from all **24 MLA layers** × 8 positions × 96 heads = **18,432 ATTD**. Memory bit-exact vs the device model; padding columns exactly 0; max relative error 4.6e-7 vs float64 and 2.5e-6 vs the CPU path. 5,041,224 cycles, 210,051 per layer (`results/kimi_k31/prefill_paris_hdl_mla.json`). |
 | Latent MoE experts, MXFP4 | QMV | **BLOCKED**: the engine's QMV takes Q4G64 / Q8 only. An MXFP4 lane exists (`vz_mx_lane.sv`) but is not wired in, pending decision D2, which is yours. |
 | BF16 dense projections | QMV | **BLOCKED**: no BF16 QMV format in RTL |
 | KDA delta rule, short convolution, gates | — | **NOT IMPLEMENTED in RTL** |
 | situ activation, AttnRes, DSA indexer | — | **NOT IMPLEMENTED in RTL** |
 
-**Whole-model HDL execution of Kimi is therefore not possible today.** The largest parts the RTL can run are routing and the
-MLA attention core.
+**Whole-model HDL execution of Kimi is therefore not possible today.** The largest parts the RTL can run, routing for
+every MoE layer and the attention core of every MLA layer, were run on the real model's data and pass.
+
+Harness problems found and fixed during this work (the engine was not at fault in either case):
+- **Route replay, first run:** 64 routes were packed per simulation, so operand addresses went past 65,535 and overflowed
+  the 16-bit instruction fields. The engine and the device model ran the same corrupted program, so memory still matched,
+  but 0 of 736 ids matched. The harness now packs 16 routes per simulation and asserts the bound. The bad result is kept
+  as `prefill_paris_hdl_route_BADHARNESS_addr_overflow.json`.
+- **MLA replay:** the memory layout was sized for fewer than 8 positions, and the default 512-instruction program memory
+  was too small for 769 instructions. The replay now uses a packed layout and the engine's existing IAW = 10 build
+  parameter. No RTL was changed.
 
 ## 10. Multi-engine (ARCH, from the MEASURED routing of §8; `results/kimi_k31/ep_analysis.json`)
 
@@ -207,8 +222,8 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
 
 ## 15. Cycles (HDL-SIM)
 - **QMVD decomposition:** §10.
-- **Kimi ROUTE and MLA ATTD cycles (*IN PROGRESS*):** they will be filled in from
-  `results/kimi_k31/prefill_paris_hdl_{route,mla}.json`.
+- **Kimi ROUTE:** 2,844,042 cycles for 736 routes, about 3,864 per route including program overhead.
+- **Kimi MLA ATTD:** 5,041,224 cycles for 18,432 head-queries (24 layers × 210,051).
 - No cycle figure is converted to time.
 
 ## 16. Accuracy
@@ -216,7 +231,8 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
 - **Whole model:**
   - output is coherent and correct ("Paris"), with " Paris" at +1.39 logits over the next candidate;
   - all logits finite;
-  - prefill-vs-decode consistency check *IN PROGRESS* (§8).
+  - a single pass over the whole text reproduces all 3 decode steps: top-10 identical, relative difference ≤ 4.0e-7 (§8).
+- **On the HDL engine:** routing is identical in 736 / 736 routes; MLA attention is within 4.6e-7 of float64 (§9).
 - **Limitation:** no reference for the whole model. An official implementation of a 1.56 TB model cannot run on this
   machine (vLLM needs GPUs, and the transformers port needs the full checkpoint in memory). Whole-model logits are
   therefore **not** compared against an official reference, and are not claimed to be.
@@ -247,7 +263,6 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
 4. **No GPU or other hardware**, so there is no official whole-model reference.
 
 ## 20. Exact next step
-1. Finish §8 state carry and §9 / §15 HDL routing and MLA replays from `prefill_paris.*` (running now).
-2. Re-run `test_full_model_engine` in isolation, then publish the final-head regression.
-3. On a D2 decision: wire `vz_mx_lane` into `vz_qmv_unit` as a third weight format, then replay one real Kimi expert
+1. Re-run `test_full_model_engine` in isolation, then publish the final-head regression.
+2. On a D2 decision: wire `vz_mx_lane` into `vz_qmv_unit` as a third weight format, then replay one real Kimi expert
    (w1 / w3 / w2) through QMVD bit-exactly against the CPU MXFP4 kernel.
