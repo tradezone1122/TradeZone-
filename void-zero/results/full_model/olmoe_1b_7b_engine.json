@@ -38,6 +38,7 @@
   "L": 16,
   "DMAX": 2048
  },
+ "axi_latency_cycles": 0,
  "memory": {
   "data_memory_words_used": 2643136,
   "data_memory_words": 4194304,
@@ -49,7 +50,7 @@
   "max_positions": 4
  },
  "worst_rel_logits_vs_c": 0.016037541237328867,
- "translate_seconds": 14.4,
+ "translate_seconds": 13.2,
  "positions": [
   {
    "pos": 0,
@@ -63,6 +64,7 @@
    "att_cycles": 42496,
    "qmv_weight_bytes": 719880192,
    "weight_bytes_per_cycle": 14.861,
+   "weight_bytes_per_qmv_cycle": 15.85,
    "bit_exact_vs_device_model": true,
    "next_engine": 187,
    "next_c_runtime_vzx": 187,
@@ -71,7 +73,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.012380828508610331,
    "rel_logits_vs_c_llm_forward": 0.012380828508610331,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 755.6,
+   "simulation_seconds": 770.6,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.012674746566771285,
@@ -95,6 +97,7 @@
    "att_cycles": 46848,
    "qmv_weight_bytes": 719880192,
    "weight_bytes_per_cycle": 15.533,
+   "weight_bytes_per_qmv_cycle": 15.85,
    "bit_exact_vs_device_model": true,
    "next_engine": 313,
    "next_c_runtime_vzx": 313,
@@ -103,7 +106,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.014394989202863586,
    "rel_logits_vs_c_llm_forward": 0.014394989202863586,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 716.2,
+   "simulation_seconds": 737.0,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.02265529161033671,
@@ -127,6 +130,7 @@
    "att_cycles": 51200,
    "qmv_weight_bytes": 719880192,
    "weight_bytes_per_cycle": 15.531,
+   "weight_bytes_per_qmv_cycle": 15.85,
    "bit_exact_vs_device_model": true,
    "next_engine": 187,
    "next_c_runtime_vzx": 187,
@@ -135,7 +139,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.016037541237328867,
    "rel_logits_vs_c_llm_forward": 0.016037541237328867,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 748.7,
+   "simulation_seconds": 752.8,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.012082259140613252,

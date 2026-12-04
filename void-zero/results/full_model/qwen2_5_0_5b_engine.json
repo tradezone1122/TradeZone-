@@ -41,16 +41,19 @@
   "L": 16,
   "DMAX": 2048
  },
+ "axi_latency_cycles": 0,
  "memory": {
   "data_memory_words_used": 319360,
   "data_memory_words": 524288,
   "low_window_words_used": 42718,
   "ext_image_bytes": 822739008,
+  "dma_port_image_bytes": null,
   "ext_f32_embedding_table_bytes": 544538624,
-  "kv_cache_words_per_layer": 2048
+  "kv_cache_words_per_layer": 2048,
+  "max_positions": 8
  },
  "worst_rel_logits_vs_c": 0.05161146257377771,
- "translate_seconds": 1.7,
+ "translate_seconds": 2.1,
  "positions": [
   {
    "pos": 0,
@@ -64,6 +67,7 @@
    "att_cycles": 50400,
    "qmv_weight_bytes": 277853184,
    "weight_bytes_per_cycle": 15.244,
+   "weight_bytes_per_qmv_cycle": 15.678,
    "bit_exact_vs_device_model": true,
    "next_engine": 68,
    "next_c_runtime_vzx": 68,
@@ -72,7 +76,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.010723829696300641,
    "rel_logits_vs_c_llm_forward": 0.010723829696300641,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 240.8,
+   "simulation_seconds": 255.1,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.008585989791218681,
@@ -96,6 +100,7 @@
    "att_cycles": 53424,
    "qmv_weight_bytes": 277853184,
    "weight_bytes_per_cycle": 15.242,
+   "weight_bytes_per_qmv_cycle": 15.678,
    "bit_exact_vs_device_model": true,
    "next_engine": 3837,
    "next_c_runtime_vzx": 3837,
@@ -104,7 +109,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03213611057529217,
    "rel_logits_vs_c_llm_forward": 0.03213611057529217,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 236.9,
+   "simulation_seconds": 240.4,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.031221404293287545,
@@ -128,6 +133,7 @@
    "att_cycles": 56448,
    "qmv_weight_bytes": 277853184,
    "weight_bytes_per_cycle": 15.239,
+   "weight_bytes_per_qmv_cycle": 15.678,
    "bit_exact_vs_device_model": true,
    "next_engine": 16,
    "next_c_runtime_vzx": 16,
@@ -136,7 +142,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.05161146257377771,
    "rel_logits_vs_c_llm_forward": 0.05161146257377771,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 238.4,
+   "simulation_seconds": 248.9,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.05140854375576326,
@@ -160,6 +166,7 @@
    "att_cycles": 59472,
    "qmv_weight_bytes": 277853184,
    "weight_bytes_per_cycle": 15.237,
+   "weight_bytes_per_qmv_cycle": 15.678,
    "bit_exact_vs_device_model": true,
    "next_engine": 15,
    "next_c_runtime_vzx": 15,
@@ -168,7 +175,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03259920491279537,
    "rel_logits_vs_c_llm_forward": 0.03259920491279537,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 234.8,
+   "simulation_seconds": 237.1,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.03384005716066364,
@@ -192,6 +199,7 @@
    "att_cycles": 62496,
    "qmv_weight_bytes": 277853184,
    "weight_bytes_per_cycle": 15.234,
+   "weight_bytes_per_qmv_cycle": 15.678,
    "bit_exact_vs_device_model": true,
    "next_engine": 15,
    "next_c_runtime_vzx": 15,
@@ -200,7 +208,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03143360345123607,
    "rel_logits_vs_c_llm_forward": 0.03143360345123607,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 232.0,
+   "simulation_seconds": 243.9,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.0338669064114433,
