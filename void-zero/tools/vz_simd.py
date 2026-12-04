@@ -60,8 +60,9 @@ def lane_dot(x, y, L):
     return _tree(acc, False)
 
 
-def simd_cycles(op, n, L, rows=1, DMAX=256):
-    """RTL cycle counter of one command (issue cycle .. done), see rtl/vz_vpu_simd.sv"""
+def simd_cycles(op, n, L, rows=1, DMAX=256, FP=0):
+    """RTL cycle counter of one command (issue cycle .. done), see rtl/vz_vpu_simd.sv.
+    FP = 1: microcode FMUL through the 3-stage pipelined multiplier (+3 cycles per FMUL per chunk)."""
     LW = L.bit_length() - 1
     C = -(-n // L)
     if op == OP_MV:
@@ -69,9 +70,10 @@ def simd_cycles(op, n, L, rows=1, DMAX=256):
     if op == OP_VM:
         return 1 + rows * (C + 1) + 3 + C + 1
     name, prog, red, _, _, use_s = PROGS[op]
+    np_ = len(prog) + (3 * sum(1 for w in prog if w >> 16 == 0) if FP else 0)
     if red:
-        return 1 + (2 if use_s else 0) + C * (2 + len(prog) + 1) + LW + 1 + 1
-    return 1 + (2 if use_s else 0) + C * (2 + len(prog) + 1 + 1) + 1
+        return 1 + (2 if use_s else 0) + C * (2 + np_ + 1) + LW + 1 + 1
+    return 1 + (2 if use_s else 0) + C * (2 + np_ + 1 + 1) + 1
 
 
 def simd_exec(mem, op, n, a, b, d, s, L, rows=0, stride=0, DMAX=256):
@@ -193,7 +195,7 @@ def _compile(srcs, tb, tmp, params):
     return exe
 
 
-def run_tb_simd(mem, cmds, L=16, AW=12, DMAX=256, stall_pct=0, seed=1):
+def run_tb_simd(mem, cmds, L=16, AW=12, DMAX=256, stall_pct=0, seed=1, FP=0):
     """cmds: (op, len, a, b, d, s, rows, stride). Returns (memory after, [(err, cycles)], stdout).
     stall_pct > 0 asserts the `stall` input on that % of cycles (pseudo-random): results must not change."""
     tmp = tempfile.mkdtemp(prefix="simd_")
@@ -201,7 +203,7 @@ def run_tb_simd(mem, cmds, L=16, AW=12, DMAX=256, stall_pct=0, seed=1):
     with open(os.path.join(tmp, "cmds.hex"), "w") as f:
         for op, ln, a, b, d, s, rows, stride in cmds:
             f.write(f"{(op << 176) | (ln << 160) | (a << 128) | (b << 96) | (d << 64) | (s << 32) | (rows << 16) | stride:049x}\n")
-    exe = _compile(["vz_vpu_simd.sv"], "tb_vpu_simd.sv", tmp, dict(L=L, AW=AW, DMAX=DMAX))
+    exe = _compile(["vz_vpu_simd.sv", "vz_fmul_pipe.sv"], "tb_vpu_simd.sv", tmp, dict(L=L, AW=AW, DMAX=DMAX, FP=FP))
     p = subprocess.run(["vvp", "-n", exe, f"+MEM={tmp}/mem.hex", f"+CMDS={tmp}/cmds.hex", f"+NCMD={len(cmds)}",
                         f"+OUT={tmp}/out.hex", f"+STALL={stall_pct}", f"+SEED={seed}"],
                        capture_output=True, text=True, timeout=7200)

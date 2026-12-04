@@ -5,7 +5,7 @@
 //   +WOUT=<DMA write log> +EXT=<binary external image> [+GAP=%] [+HWE_AT=<cycle>: host write while running]
 //   [+MAXCYC=<n>: watchdog, RESULT timeout=1]
 module tb_engine2;
-    parameter int AW = 18, L = 16, DMAX = 2048, IAW = 9, QACT_AW = 5, QMW = 1, QWDW = 256, MFS = 0;
+    parameter int AW = 18, L = 16, DMAX = 2048, IAW = 9, QACT_AW = 5, QMW = 1, QWDW = 256, MFS = 0, QOUTS = 4, VFP = 0;
     localparam int N = 1 << AW;
     logic clk = 0, rst_n = 0;
     always #5 clk = ~clk;
@@ -19,8 +19,8 @@ module tb_engine2;
     logic [31:0] d_araddr, d_rdata, d_awaddr, d_wdata; logic [7:0] d_arlen, d_awlen; logic [2:0] d_arsize, d_awsize;
     logic [1:0] d_arburst, d_awburst, d_rresp, d_bresp; logic d_arvalid, d_arready, d_rlast, d_rvalid, d_rready;
     logic d_awvalid, d_awready, d_wlast, d_wvalid, d_wready, d_bvalid, d_bready; logic [3:0] d_wstrb;
-    vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW), .MFS(MFS)) dut(.*);
-    axi_mem_file #(.DW(QWDW)) wext(.clk(clk), .rst_n(rst_n), .araddr(w_araddr), .arlen(w_arlen), .arvalid(w_arvalid),
+    vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW), .MFS(MFS), .QOUTS(QOUTS), .VFP(VFP)) dut(.*);
+    axi_mem_file #(.DW(QWDW), .DEPTH(QOUTS > 8 ? QOUTS : 8)) wext(.clk(clk), .rst_n(rst_n), .araddr(w_araddr), .arlen(w_arlen), .arvalid(w_arvalid),
         .arready(w_arready), .rdata(w_rdata), .rresp(w_rresp), .rlast(w_rlast), .rvalid(w_rvalid), .rready(w_rready));
     axi_mem_file #(.DW(32), .FILE_ARG("DEXT"), .SIZE_ARG("DEXTSIZE")) dext(.clk(clk), .rst_n(rst_n), .araddr(d_araddr), .arlen(d_arlen), .arvalid(d_arvalid),
         .arready(d_arready), .rdata(d_rdata), .rresp(d_rresp), .rlast(d_rlast), .rvalid(d_rvalid), .rready(d_rready));

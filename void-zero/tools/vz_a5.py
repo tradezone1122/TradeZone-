@@ -144,7 +144,7 @@ def qmv_exec(mem, ext, da, state, lim=QMV_LIMITS):
     return M * G * 36
 
 
-def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, MFS=0):
+def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, MFS=0, VFP=0):
     """Model of rtl/vz_engine2.sv. mem: uint32 data memory (2^AW words, modified in place); prog: 128-bit words;
     ext: bytes of the external image file (as the AXI models see it). The SIMD semantics apply to every VPU command,
     including those issued by the ATT / ROUTE / COMB / NORM engines. Returns dict(err ('done' or code), qmv_err,
@@ -156,7 +156,7 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
 
     def vexec(m, op, n, a, b, d, s, rows=0, stride=0):
         S.simd_exec(m, op, n, a, b, d, s, L, rows, stride, DMAX)
-        st["vpu_cycles"] += S.simd_cycles(op, n, L, rows, DMAX)
+        st["vpu_cycles"] += S.simd_cycles(op, n, L, rows, DMAX, FP=VFP)
 
     saved, saved_fsig = V.vpu_exec, V.MOE_FSIG
     V.vpu_exec = vexec
@@ -225,7 +225,7 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
         V.MOE_FSIG = saved_fsig
 
 
-SEQ2_SRCS = ["vz_vpu_simd.sv", "vz_attn.sv", "vz_attn2.sv", "vz_moe.sv", "vz_tile.sv", "vz_epi_lane.sv", "vz_epi_pipe.sv",
+SEQ2_SRCS = ["vz_vpu_simd.sv", "vz_fmul_pipe.sv", "vz_attn.sv", "vz_attn2.sv", "vz_moe.sv", "vz_tile.sv", "vz_epi_lane.sv", "vz_epi_pipe.sv",
              "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_qmv_unit.sv", "vz_dma_mo.sv", "vz_engine2.sv",
              "tb/axi_mem_file.sv"]
 
@@ -260,7 +260,7 @@ def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=Non
     return out, st, wr, p.stdout
 
 
-def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, QWDW=256, MFS=0):
+def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, QWDW=256, MFS=0, QOUTS=4, VFP=0):
     """IAW: program memory 2**IAW instructions; QACT_AW: QMV activation groups (K <= 64 * 2**QACT_AW). tool: "verilator" (default when installed; ~100x faster than Icarus on this design) or "icarus"."""
     import shutil
     tool = tool or ("verilator" if shutil.which("verilator") else "icarus")
@@ -269,14 +269,14 @@ def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, 
         atexit.register(shutil.rmtree, tmp, True)      # ~160 MB of objects per build; the binary lives per process
         subprocess.run(["verilator", "--binary", "--timing", "-j", "4", "-O3", "-Wno-fatal", "-Wno-lint", "-Wno-style",
                         "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", "tb_engine2", f"-GAW={AW}", f"-GL={L}",
-                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", f"-GQMW={QMW}", f"-GQWDW={QWDW}", f"-GMFS={MFS}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
+                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", f"-GQMW={QMW}", f"-GQWDW={QWDW}", f"-GMFS={MFS}", f"-GQOUTS={QOUTS}", f"-GVFP={VFP}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
                        [os.path.join(RTL, "tb", "tb_engine2.sv")], check=True, capture_output=True, text=True)
         return os.path.join(tmp, "sim")
     tmp = tempfile.mkdtemp(prefix="eng2c_")
     atexit.register(shutil.rmtree, tmp, True)
     exe = os.path.join(tmp, "sim.vvp")
     subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe, f"-Ptb_engine2.AW={AW}", f"-Ptb_engine2.L={L}",
-                    f"-Ptb_engine2.DMAX={DMAX}", f"-Ptb_engine2.IAW={IAW}", f"-Ptb_engine2.QACT_AW={QACT_AW}", f"-Ptb_engine2.QMW={QMW}", f"-Ptb_engine2.QWDW={QWDW}", f"-Ptb_engine2.MFS={MFS}"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
+                    f"-Ptb_engine2.DMAX={DMAX}", f"-Ptb_engine2.IAW={IAW}", f"-Ptb_engine2.QACT_AW={QACT_AW}", f"-Ptb_engine2.QMW={QMW}", f"-Ptb_engine2.QWDW={QWDW}", f"-Ptb_engine2.MFS={MFS}", f"-Ptb_engine2.QOUTS={QOUTS}", f"-Ptb_engine2.VFP={VFP}"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
                    [os.path.join(RTL, "tb", "tb_engine2.sv")], check=True, capture_output=True, text=True)
     return exe
 

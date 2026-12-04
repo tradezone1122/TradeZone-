@@ -29,6 +29,8 @@ module vz_engine2 #(
     parameter int QACT_AW = 5,       // QMV activation groups 2**QACT_AW (K <= 64 * 2**QACT_AW); <= 7 (8-bit group count)
     parameter int QMW     = 1,       // QMV meta write width (rtl/vz_qmv_unit.sv MW: 1 or 8); results identical
     parameter int QWDW    = 256,     // QMV weight-port data width (rtl/vz_qmv_unit.sv WDW: 256 or 512); results identical
+    parameter int QOUTS   = 4,
+    parameter int VFP     = 0,       // A1: VPU microcode FMUL on the pipelined multiplier (rtl/vz_vpu_simd.sv FP)       // QMV outstanding AXI bursts (rtl/vz_qmv_unit.sv OUTS); results identical
     parameter int MFS     = 0        // A3: ROUTE mode 1 with the fused sigmoid pipeline (rtl/vz_moe.sv FSIG); same ids /
                                      // weights, scratch sigmoid / key words not written
 ) (
@@ -110,7 +112,7 @@ module vz_engine2 #(
     logic [31:0] v_a, v_b, v_d, v_s, v_wa, v_ra, v_wd, v_rd, v_rd2;
     logic        e_nf;
     logic [3:0]  v_err;
-    vz_vpu_simd #(.L(L), .AW(AW), .DMAX(DMAX)) vpu(.clk(clk), .rst_n(rst_n), .cmd_valid(v_valid), .cmd_ready(v_ready),
+    vz_vpu_simd #(.L(L), .AW(AW), .DMAX(DMAX), .FP(VFP)) vpu(.clk(clk), .rst_n(rst_n), .cmd_valid(v_valid), .cmd_ready(v_ready),
         .cmd_op(v_op), .cmd_len(v_len), .cmd_a(v_a), .cmd_b(v_b), .cmd_d(v_d), .cmd_s(v_s), .cmd_rows(v_rows),
         .cmd_stride(v_stride), .done(v_done), .done_err(v_derr), .busy(v_busy), .stall(1'b0), .wr_en(v_we),
         .wr_addr(v_wa), .wr_data(v_wd), .rd_addr(v_ra), .rd_data(v_rd), .rd2_data(v_rd2), .err_code(v_err), .err_clr(v_clr),
@@ -158,7 +160,7 @@ module vz_engine2 #(
     logic        q_start, q_busy, q_done, q_we;
     logic [3:0]  q_e;
     logic [31:0] q_wa, q_wd, q_ra, q_tc;
-    vz_qmv_unit #(.ACT_AW(QACT_AW), .MW(QMW), .WDW(QWDW)) qmv(.clk(clk), .rst_n(rst_n), .start(q_start), .desc(32'(f_a)), .busy(q_busy), .done(q_done), .err(q_e),
+    vz_qmv_unit #(.ACT_AW(QACT_AW), .MW(QMW), .WDW(QWDW), .OUTS(QOUTS)) qmv(.clk(clk), .rst_n(rst_n), .start(q_start), .desc(32'(f_a)), .busy(q_busy), .done(q_done), .err(q_e),
         .mem_we(q_we), .mem_wa(q_wa), .mem_wd(q_wd), .mem_ra(q_ra), .mem_rd(v_rd), .m_araddr(w_araddr), .m_arlen(w_arlen),
         .m_arsize(w_arsize), .m_arburst(w_arburst), .m_arvalid(w_arvalid), .m_arready(w_arready), .m_rdata(w_rdata),
         .m_rresp(w_rresp), .m_rlast(w_rlast), .m_rvalid(w_rvalid), .m_rready(w_rready), .n_beats(qmv_beats),

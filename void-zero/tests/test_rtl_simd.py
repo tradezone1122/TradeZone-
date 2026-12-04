@@ -28,12 +28,12 @@ HAVE = shutil.which("iverilog") is not None
 REC = {}
 
 
-def model_run(mem, cmds, L):
+def model_run(mem, cmds, L, FP=0):
     ref, exp = mem.copy(), []
     for c in cmds:
         try:
             S.simd_exec(ref, *c[:6], L, c[6], c[7])
-            exp.append((0, S.simd_cycles(c[0], c[1], L, c[6])))
+            exp.append((0, S.simd_cycles(c[0], c[1], L, c[6], FP=FP)))
         except V.VpuError as e:
             exp.append((e.args[0], 0))
     return ref, exp
@@ -66,11 +66,11 @@ class TestSimd(unittest.TestCase):
               (0, 8, 0, 0, 4090, 0, 0, 0), (2, 8, 0, 0, 0, 4096, 0, 0), (S.OP_MV, 16, 0, 4000, 0, 0, 4, 40)]
         return c
 
-    def check(self, L, stall):
+    def check(self, L, stall, FP=0):
         mem = self.image(L)
         cmds = self.cmds(L)
-        ref, exp = model_run(mem, cmds, L)
-        out, res, so = S.run_tb_simd(mem, cmds, L=L, stall_pct=stall, seed=7)
+        ref, exp = model_run(mem, cmds, L, FP)
+        out, res, so = S.run_tb_simd(mem, cmds, L=L, stall_pct=stall, seed=7, FP=FP)
         self.assertEqual(res, exp, "error codes / cycles")
         self.assertTrue((out[:self.N - 4] == ref[:self.N - 4]).all(), "memory != model")
         self.assertIn("ERRCHK busywrite=7", so)
@@ -113,7 +113,7 @@ class TestSimd(unittest.TestCase):
             S.simd_exec(x, op, ln, a, b, d, s, L, rows, stride)
         for k, e in errs.items():
             self.assertLess(e, 1e-5, k)
-        REC[f"L{L}_stall{stall}"] = dict(commands=len(cmds), bit_exact=True, cycles=[c for _, c in res], rel_err_vs_f64=errs)
+        REC[f"L{L}_stall{stall}" + ("_fp1" if FP else "")] = dict(commands=len(cmds), bit_exact=True, cycles=[c for _, c in res], rel_err_vs_f64=errs)
 
     def test_L16(self):
         self.check(16, 0)
@@ -126,6 +126,13 @@ class TestSimd(unittest.TestCase):
 
     def test_L4(self):
         self.check(4, 0)
+
+    def test_L16_pipelined_fmul(self):
+        """A1: FP = 1 (microcode FMUL on rtl/vz_fmul_pipe.sv): same memory bit for bit, cycles = model with FP = 1"""
+        self.check(16, 0, FP=1)
+
+    def test_L8_pipelined_fmul_stall(self):
+        self.check(8, 25, FP=1)
 
 
 @unittest.skipUnless(HAVE, "iverilog not installed")

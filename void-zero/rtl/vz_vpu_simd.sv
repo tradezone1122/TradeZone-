@@ -18,11 +18,16 @@
 //   MV: issue -> data -> mul -> add (lane accumulators) -> log2(L) tree stages -> scale -> write
 //   VM: issue -> data -> mul -> add into the buffer; one extra issue cycle per row reads the weight a[j]
 // Cycle counts: tools/vz_simd.py simd_cycles (checked against last_cycles for every command in the tests).
+// FP = 1 (A1): the microcode FMUL runs on a per-lane 3-stage pipelined multiplier (rtl/vz_fmul_pipe.sv, bit-identical
+//   to fp_mul); the sequencer holds the micro-PC until the product returns (FMUL = 4 cycles instead of 1; results
+//   identical; cycle model simd_cycles(..., FP=1)). The point is a shorter critical path (fp_mul is the longest single-
+//   cycle function); its frequency effect can only be measured after place-and-route (not claimed). FP = 0: unchanged.
 /* verilator lint_off UNUSEDSIGNAL */
 module vz_vpu_simd #(
     parameter int L    = 16,
     parameter int AW   = 12,
-    parameter int DMAX = 256
+    parameter int DMAX = 256,
+    parameter int FP   = 0
 ) (
     input  logic         clk,
     input  logic         rst_n,
@@ -151,8 +156,27 @@ module vz_vpu_simd #(
     function automatic logic [31:0] fkey(input logic [31:0] x);
         fkey = x[31] ? ~x : (x | 32'h80000000);
     endfunction
-    always_comb for (int i = 0; i < L; i++)
-        Y[i] = ua_alu(uop, ua[5] ? ucon(ua[4:0]) : R[i][ua[3:0]], ub6[5] ? ucon(ub6[4:0]) : R[i][ub6[3:0]]);
+    logic [31:0] OA [0:L-1], OB [0:L-1];
+    always_comb for (int i = 0; i < L; i++) begin
+        OA[i] = ua[5] ? ucon(ua[4:0]) : R[i][ua[3:0]];
+        OB[i] = ub6[5] ? ucon(ub6[4:0]) : R[i][ub6[3:0]];
+        Y[i]  = ua_alu(uop, OA[i], OB[i]);
+    end
+    // A1: pipelined microcode FMUL (FP = 1)
+    logic        fm_busy, fm_go, fm_mul;
+    logic        fm_v [0:L-1];
+    logic [31:0] fm_y [0:L-1];
+    assign fm_mul = (FP != 0) && (st == S_EX) && (uop == 4'd0);
+    assign fm_go  = fm_mul && !fm_busy;
+    genvar gf;
+    generate for (gf = 0; gf < L; gf++) begin : g_fm
+        if (FP != 0) begin : g_p
+            vz_fmul_pipe u(.clk(clk), .rst_n(rst_n), .en(en), .vin(fm_go), .a(OA[gf]), .b(OB[gf]), .vout(fm_v[gf]),
+                           .y(fm_y[gf]));
+        end else begin : g_n
+            assign fm_v[gf] = 1'b0; assign fm_y[gf] = '0;
+        end
+    end endgenerate
 
     // reduction tree stage (combinational; registered in S_TREE). Kept out of the clocked loop: Verilator 5.020 mis-evaluated
     // fp_add called inside that always_ff loop (reductions read 0), Icarus did not; this form is equivalent and simulates
@@ -266,7 +290,7 @@ module vz_vpu_simd #(
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             st <= S_IDLE; op <= '0; n <= '0; a <= '0; b <= '0; d <= '0; s <= '0; rows <= '0; stride <= '0;
-            red <= 1'b0; ub <= 1'b0; us <= 1'b0; nrow <= '0; r <= '0; upc <= '0; Sreg <= '0;
+            red <= 1'b0; ub <= 1'b0; us <= 1'b0; nrow <= '0; r <= '0; upc <= '0; Sreg <= '0; fm_busy <= 1'b0;
             done <= 1'b0; done_err <= 1'b0; err_code <= '0; nonfinite <= 1'b0;
             cyc <= '0; last_cycles <= '0; total_cycles <= '0;
             ji <= '0; rb <= '0; ci <= '0; iss_done <= 1'b0; vph <= 1'b0;
@@ -327,9 +351,12 @@ module vz_vpu_simd #(
                             r  <= r + 16'd1;
                             st <= (17'(r) + 17'd1 == nrow) ? S_TREE : S_RD;
                         end
+                    end else if (fm_mul && !fm_v[0]) begin
+                        fm_busy <= 1'b1;                     // product in the pipeline: hold upc
                     end else begin
-                        for (int i = 0; i < L; i++) if (act[i]) R[i][ud] <= Y[i];
+                        for (int i = 0; i < L; i++) if (act[i]) R[i][ud] <= fm_mul ? fm_y[i] : Y[i];
                         upc <= upc + 9'd1;
+                        fm_busy <= 1'b0;
                     end
                     if (uop == 4'd15 && red) upc <= '0;    // tree level counter
                 end

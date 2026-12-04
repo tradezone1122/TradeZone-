@@ -29,6 +29,12 @@ any measurement; the first run measured 0.0516 at one position while every token
 bit-exact vs the device model. That run is recorded as FAILED in docs/VOID_ZERO_FULL_MODEL_ENGINE.md; the bound was
 replaced by the measured per-position C self-divergence, which is the reference variability of the CPU path itself.)
 
+Engine builds: "qwen2" / "olmoe" use the default engine2 parameters (the configuration of the first runs).
+"qwen2_fast" runs the same model, prompt and acceptance on the build with every P2 / A-item option on (512-bit QMV
+weight port, 8-entry meta writes, 8 outstanding QMV bursts, fused-sigmoid routing, pipelined VPU multiplier) and an
+AXI memory latency of 100 cycles per burst in the testbench model (instead of 0), so its bytes / cycle are not the
+idealised latency-0 bound.
+
 Labels: HDL-SIM (cycles, no frequency, not hardware). The external image (Q4 weights, F32 embedding table) is a file
 read by the AXI testbench model. If the model / token files are absent the test is SKIPPED as BLOCKED.
 """
@@ -52,6 +58,11 @@ MODELS = {
     "qwen2": dict(vzm="/home/user/models/vzm/qwen2.5-0.5b-q4.vzm", tok="/home/user/models/data/qwen_eval.npy",
                   src="qwen2.void", entry="qwen2", AW=19, IAW=11, max_pos=8, prompt=3, gen=2, layers=24,
                   result="qwen2_5_0_5b_engine.json", ext_dir=None),
+    # same model and acceptance, engine build with the P2 / A-item options and AXI latency 100 in the testbench
+    "qwen2_fast": dict(vzm="/home/user/models/vzm/qwen2.5-0.5b-q4.vzm", tok="/home/user/models/data/qwen_eval.npy",
+                       src="qwen2.void", entry="qwen2", AW=19, IAW=11, max_pos=8, prompt=3, gen=2, layers=24,
+                       result="qwen2_5_0_5b_engine_fast_build.json", ext_dir=None,
+                       engine=dict(QWDW=512, QMW=8, QOUTS=8, MFS=1, VFP=1), lat=100),
     # OLMoE-1B-7B: 16 layers, 64 experts, top-8, F32 routers (in the data memory), Q8 LM head (as Q4 pairs).
     # 2 prompt tokens + 1 generated; data memory 2**22 words (routers 16 x 64 x 2048 words); the 4.5 GB external
     # image is written to /dev/shm (the disk of this machine has no room for a second copy of the weights)
@@ -76,6 +87,10 @@ class TestFullModelOnEngine(unittest.TestCase):
     @unittest.skipUnless(have(MODELS["qwen2"]), "BLOCKED: Qwen2.5-0.5B model / token files not present")
     def test_qwen2_5_0_5b_full_model_engine(self):
         self.run_full(MODELS["qwen2"])
+
+    @unittest.skipUnless(have(MODELS["qwen2_fast"]), "BLOCKED: Qwen2.5-0.5B model / token files not present")
+    def test_qwen2_5_0_5b_full_model_engine_fast_build(self):
+        self.run_full(MODELS["qwen2_fast"])
 
     @unittest.skipUnless(have(MODELS["olmoe"]), "BLOCKED: OLMoE-1B-7B model / token files not present")
     def test_olmoe_1b_7b_full_model_engine(self):
@@ -131,7 +146,8 @@ class TestFullModelOnEngine(unittest.TestCase):
             with open(dext_path, "rb") as f:
                 dextb = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
             self.addCleanup(dextb.close)
-        exe = A.compile_engine2(AW, L, DMAX, IAW=IAW, QACT_AW=QACT_AW)
+        eng, lat = cfg.get("engine", {}), cfg.get("lat", 0)
+        exe = A.compile_engine2(AW, L, DMAX, IAW=IAW, QACT_AW=QACT_AW, **eng)
         ref = mem.copy()
         tin, yout = tr.reg[tr.p["in_reg"]], tr.reg[tr.p["out_reg"]]
         Vocab = tr.p["regs"][tr.p["out_reg"]]["cols"]
@@ -153,9 +169,11 @@ class TestFullModelOnEngine(unittest.TestCase):
             for mm in (mem, ref):
                 for a, w in list(dsc.items()) + list(data.items()):
                     mm[a:a + len(w)] = w
-            ms = A.seq2_exec(ref, prog, extb, L=L, DMAX=DMAX, QACT_AW=QACT_AW, dext=dextb)
+            ms = A.seq2_exec(ref, prog, extb, L=L, DMAX=DMAX, QACT_AW=QACT_AW, dext=dextb, QWDW=eng.get("QWDW", 256),
+                             MFS=eng.get("MFS", 0), VFP=eng.get("VFP", 0))
             ts = time.time()
-            out, st, _, _ = A.run_tb_engine2(mem, prog, tr.ext_path, AW=AW, L=L, DMAX=DMAX, exe=exe, dext_path=dext_path)
+            out, st, _, _ = A.run_tb_engine2(mem, prog, tr.ext_path, AW=AW, L=L, DMAX=DMAX, exe=exe, dext_path=dext_path,
+                                             lat=lat)
             sim_s = time.time() - ts
             self.assertEqual(ms["err"], "done", ms)
             self.assertEqual(st["err"], 0, st)
@@ -173,6 +191,7 @@ class TestFullModelOnEngine(unittest.TestCase):
                        qmv_cycles=st.get("qmv_cycles"), dma_cycles=st.get("dma_cycles"),
                        att_cycles=st.get("att_cycles"), qmv_weight_bytes=ms["qmv_bytes"],
                        weight_bytes_per_cycle=round(ms["qmv_bytes"] / st["cycles"], 3),
+                       weight_bytes_per_qmv_cycle=round(ms["qmv_bytes"] / st["qmv_cycles"], 3),
                        bit_exact_vs_device_model=bit, next_engine=nxt, next_c_runtime_vzx=c_nxt,
                        next_c_llm_forward=llm_nxt,
                        top5_overlap_vs_c=len(top5 & set(np.argsort(-c_log)[:5].tolist())),
@@ -219,7 +238,7 @@ class TestFullModelOnEngine(unittest.TestCase):
             model=os.path.basename(VZM), layers=cfg["layers"], prompt=prompt.tolist(), generated_engine=seq_engine[PROMPT - 1:],
             generated_c_runtime=seq_c[PROMPT - 1:], generated_c_llm=seq_llm[PROMPT - 1:],
             vzx_instructions=len(tr.insts), vzx_ops=vzx_ops,
-            engine_params=dict(AW=AW, IAW=IAW, QACT_AW=QACT_AW, L=L, DMAX=DMAX),
+            engine_params=dict(AW=AW, IAW=IAW, QACT_AW=QACT_AW, L=L, DMAX=DMAX, **eng), axi_latency_cycles=lat,
             memory=dict(data_memory_words_used=tr.hi, data_memory_words=1 << AW, low_window_words_used=tr.lo,
                         ext_image_bytes=len(extb), dma_port_image_bytes=len(dextb) if dextb else None,
                         ext_f32_embedding_table_bytes=len(emb_rows("tok_embd")),
