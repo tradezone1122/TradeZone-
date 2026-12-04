@@ -26,6 +26,7 @@ import os
 import struct
 import threading
 import time
+import urllib.error
 import urllib.request
 
 import numpy as np
@@ -119,10 +120,15 @@ def shard_size(name, meta=META):
 
 def remote_sha256(name, rev=REV):
     """the hub's LFS SHA-256 of a file (HEAD, x-linked-etag), or None when not reported"""
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None                       # the hash is on the hub's own (redirect) response, not the CDN's
     try:
         r = urllib.request.Request(url(name, rev), method="HEAD")
-        with urllib.request.urlopen(r, timeout=60) as f:
+        with urllib.request.build_opener(_NoRedirect).open(r, timeout=60) as f:
             e = f.headers.get("x-linked-etag") or ""
+    except urllib.error.HTTPError as err:
+        e = err.headers.get("x-linked-etag") or ""
     except Exception:  # noqa: BLE001 - optional check
         return None
     e = e.strip('"')
