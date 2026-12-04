@@ -1,11 +1,11 @@
-// Q6 mesh-level bounded delivery check (rtl/formal/fv_mesh_vc_deliver.ys): rtl/vz_mesh_vc.sv, 2 x 2, V 2, FW 10, DA 1,
+// Q6 mesh-level bounded delivery check (rtl/formal/fv_mesh_vc_deliver.ys): rtl/vz_mesh_vc.sv, X x Y (default 2 x 2), V 2, FW 10, DA 1,
 // every ejection port always ready (the consumers of rtl/vz_engine2_node.sv's always-consumed class / the host).
 // Arbitrary injection traffic on every node and VC (including mis-addressed flits, which the local port drops).
 // Payload bit 0 marks ONE flit (at most one marked flit is ever accepted, at any node, either VC, any time, with an
 // in-mesh destination). Property: the marked flit is ejected within B cycles of its acceptance, at its destination,
 // on its VC. Bounded model check from reset (sat -seq), depth in the .ys file. Not an unbounded proof.
-module fv_mesh_vc_deliver #(parameter int B = 40) (input logic clk);
-    localparam int X = 2, Y = 2, N = 4, FW = 10, V = 2;
+module fv_mesh_vc_deliver #(parameter int B = 40, parameter int X = 2, parameter int Y = 2) (input logic clk);
+    localparam int N = X * Y, FW = 10, V = 2;
     logic rst_n;
     logic [N-1:0] inj_valid, ej_valid;
     logic [N*FW-1:0] inj_flit, ej_flit;

@@ -28,7 +28,7 @@ proof and the claim is limited to it. Re-run: `rtl/formal/run_formal.sh` (H9) an
 | qmv_unit (Q3) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 8, MW 8, WDW 512 | **TIMEOUT** (not counted) | 3,600 s |
 | mesh deadlock, structural (Q6) | `tools/vz_mesh_cdg.py` (routing + protocol model) | 2×2 … 16×16 | acyclic (see §2.7) | < 1 s |
 | mesh_router_vc_wait (Q6) | `rtl/vz_mesh_router_vc.sv` `FV_WAIT` | FW 10, DA 1, V 2, position (1,1) | see §2.7 | — |
-| mesh delivery BMC (Q6) | `rtl/formal/fv_mesh_vc_deliver.*` | 2×2 mesh | **BLOCKED** (solver out of memory) | — |
+| mesh delivery BMC (Q6) | `rtl/formal/fv_mesh_vc_deliver.*` | 2×2, 2×1 mesh | **BLOCKED** (2×2 out of memory; 2×1 only short bounded depths, see §2.7) | 21-85 s |
 
 **Re-run at the end of the Chief-Architect phase (2026-12-04)** after the engine changes of this phase (512-bit QMV
 port, `QMW` / `QOUTS` / `MFS` / `VFP` parameters, second VPU read port, fused-sigmoid pipeline in `vz_moe`):
@@ -124,9 +124,14 @@ Three parts, each labelled by what it is:
    the cycles its head flit is eligible (output VC has space) and not forwarded, and asserts it stays ≤ R − 1 (the
    round-robin pointer distance). `rtl/formal/fv_mesh_vc_wait.ys`, position (1,1) of a 3×3 mesh, FW 10, DA 1, V 2:
    WAIT_RESULT.
-3. **BMC of a whole mesh** — `rtl/formal/fv_mesh_vc_deliver.*` (2×2 mesh, a marked flit must be delivered within a
-   bound): the Yosys SAT back end (minisat) ran **out of memory** (4 GB, 14 steps); no SMT solver (z3 / boolector /
-   yices / sby) is installed here. **BLOCKED by tooling**, not proven, not counted.
+3. **BMC of a whole mesh** — `rtl/formal/fv_mesh_vc_deliver.*` (a marked flit, any node / VC / time, arbitrary
+   traffic everywhere else, all ejection ports ready, must be ejected at its destination on its VC within B cycles):
+   2×2: minisat **out of memory** (4 GB, 14 steps). 2×1 (`results/a_items/formal/formal_mesh_vc_deliver_2x1.txt`):
+   B 8 / depth 12 no counterexample; B 6, 8, 9 at depths 10-14 give **counterexamples that are legal queueing
+   latencies** (7-10 cycles: the destination's ejection port is shared round-robin with that node's own
+   self-addressed traffic) — in every trace the flit is delivered, once, at the right node, on its VC. A tight bound
+   needs a depth of ≳ 20, beyond the solver's memory here; no SMT solver (z3 / boolector / yices / sby) is installed.
+   **BLOCKED by tooling** for a whole-mesh delivery bound — not proven, not counted.
 Simulation evidence (HDL-SIM, not proof): `tests/test_rtl_mesh_vc.py` and the cyclic COPY rings of
 `tests/test_rtl_multi_engine.py`.
 

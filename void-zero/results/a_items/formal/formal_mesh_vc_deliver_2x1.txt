@@ -1,0 +1,12 @@
+mesh_vc_deliver 2x1 (rtl/formal/fv_mesh_vc_deliver.sv, FW 10, DA 1, V 2, all ejection ports ready, arbitrary injection on every node / VC)
+Bounded model check from reset (Yosys sat -seq, minisat), ulimit -v 3.5 GB. Not an unbounded proof.
+B=8  DEPTH=8   no counterexample (vacuous: depth too short for an 8-cycle age)            21 s
+B=6  DEPTH=10  COUNTEREXAMPLE: marked flit accepted at step 3, ejected at step 10 (latency 7)   34 s
+B=8  DEPTH=12  no counterexample within 12 steps (flits accepted by step ~4 delivered < 8 cycles) 65 s
+B=8  DEPTH=13  COUNTEREXAMPLE (latency > 8 under adversarial traffic)                     51 s
+B=9  DEPTH=14  COUNTEREXAMPLE: accepted step 4 (node 1 -> node 0, VC 0), ejected step 14 (latency 10): the node-0
+               ejection port is shared round-robin with node 0's own self-addressed VC 1 traffic; the flit is
+               delivered (no loss, right node, right VC) — the bound B was too small, not a deadlock     85 s
+B=10 DEPTH=14  2x2 earlier / 2x1 at 2 GB: solver OUT OF MEMORY
+Result: BLOCKED by tooling for a tight whole-mesh latency bound (needs depth >~ 20; minisat OOM; no SMT solver).
+The counterexamples are all legal queueing latencies; no trace shows loss, misdelivery or a VC change.

@@ -1,6 +1,6 @@
 read_verilog -sv -I.. ../vz_mesh_router_vc.sv ../vz_mesh_vc.sv
 read_verilog -sv -formal fv_mesh_vc_deliver.sv
-chparam -set B BV fv_mesh_vc_deliver
+chparam -set B BV -set X XV -set Y YV fv_mesh_vc_deliver
 prep -top fv_mesh_vc_deliver
 async2sync
 memory -nomap
