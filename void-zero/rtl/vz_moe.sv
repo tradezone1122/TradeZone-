@@ -14,12 +14,21 @@
 //   scan (the scan picks the first maximum each round). PTOPK = 0 keeps the original scan.
 //   weights[j] = value[id_j]  -> wout ; ids (uint32) -> idout ; renorm (unless no_renorm): w /= sum(w);
 //   finally w *= mem[scale] (routed scaling factor; 1.0 for none).   scratch: 2E + 2 words at scr.
+//   FSIG = 1 (A3 fused sigmoid, mode 1 with PTOPK = 1 only): no VPU gating commands. Each cycle reads logit[e] (port 0)
+//   and bias[e] (mem_rd2, the VPU's second idle read port) and feeds a fully pipelined copy of the VPU SIGMOID
+//   microprogram (one stage per micro-op, the same ROM words and the same micro-op ALU, rtl/vz_ualu.svh: bit-identical
+//   to the VPU by construction) followed by the key add (s + bias, the VPU ADD). The streaming top-k then takes one key
+//   per cycle from the pipeline and keeps each entry's value s in the queue. Same ids, order and weights as FSIG = 0;
+//   difference: the scratch words scr[0 .. E-1] (sigmoid) and scr[E+2 .. 2E+1] (keys) are NOT written (only the
+//   renorm words scr[E], scr[E+1]). nonfinite: set when a fused s or key is Inf / NaN (as a VPU store would), cleared by
+//   nf_clr. Cost: E + depth + a few cycles instead of the VPU's SIGMOID + ADD passes.
 // COMB (start_comb): out = sum_j w[j] * Y_j, Y_j at y + j*D (expert outputs, from QMV tiles): SCALE, then AXPY.
 // The expert FFNs themselves are QMV work (rtl/vz_tile.sv / vz_qmv_lane.sv / vz_q8_lane.sv), not this engine.
 // Errors: E = 0, E > MAXE, k = 0, k > E (ROUTE) or k = 0 / D = 0 (COMB) -> err 10; VPU errors are passed on.
 module vz_moe #(
     parameter int MAXE = 1024,
-    parameter int PTOPK = 1
+    parameter int PTOPK = 1,
+    parameter int FSIG = 0
 ) (
     input  logic         clk,
     input  logic         rst_n,
@@ -47,8 +56,14 @@ module vz_moe #(
     output logic [15:0]  mem_wa,
     output logic [31:0]  mem_wd,
     output logic [15:0]  mem_ra,
-    input  logic [31:0]  mem_rd
+    input  logic [31:0]  mem_rd,
+    input  logic [31:0]  mem_rd2,     // word at mem_wa, the cycle after (FSIG: bias[e])
+    output logic         nonfinite,
+    input  logic         nf_clr
 );
+`include "vz_fp32.svh"
+`include "vz_vpu_ucode.svh"
+`include "vz_ualu.svh"
     localparam logic [3:0] I = 4'd0, ISS = 4'd1, WT = 4'd2, SCA = 4'd3, SCD = 4'd4, COM = 4'd5, WRA = 4'd6, WRD = 4'd7,
                            WRI = 4'd8, STR = 4'd9, DRN = 4'd10;
     // command phases
@@ -68,6 +83,8 @@ module vz_moe #(
     logic [31:0] bkey;
     logic [10:0] sel [0:31];
     logic [15:0] keyb;
+    logic        fz;                 // A3: this ROUTE runs the fused sigmoid stream
+    logic [31:0] selv [0:31];        // A3: values of the selected experts (fused)
     assign busy = (st != I);
     assign keyb = md ? 16'(R + 16'(E) + 16'd2) : R;
 
@@ -117,9 +134,11 @@ module vz_moe #(
     always_comb begin
         mem_we = 1'b0; mem_wa = '0; mem_wd = '0; mem_ra = '0;
         case (st)
-            SCA, STR: mem_ra = 16'(keyb + 16'(e));
+            SCA: mem_ra = 16'(keyb + 16'(e));
+            STR: if (fz) begin mem_ra = 16'(L + 16'(e)); mem_wa = 16'(B + 16'(e)); end   // logit, bias (read, no write)
+                 else mem_ra = 16'(keyb + 16'(e));
             WRA: mem_ra = 16'(R + 16'(sel[j]));                   // value = scr[id] in both modes
-            WRD: begin mem_we = 1'b1; mem_wa = 16'(W + 16'(j)); mem_wd = mem_rd; end
+            WRD: begin mem_we = 1'b1; mem_wa = 16'(W + 16'(j)); mem_wd = fz ? selv[j] : mem_rd; end
             WRI: begin mem_we = 1'b1; mem_wa = 16'(ID + 16'(j)); mem_wd = 32'(sel[j]); end
             default: ;
         endcase
@@ -138,17 +157,78 @@ module vz_moe #(
     logic [31:0] nk [0:31];
     logic [10:0] ni [0:31];
     logic [31:0] nv;
-    assign fin = fkey(mem_rd);
+    // ---- A3 fused sigmoid pipeline (FSIG): stage s applies micro-op SB + s to its copy of the 16 registers
+    localparam int SB = 34;                                    // uentry(SIGMOID), checked below
+    function automatic integer sig_len(input integer start);     // micro-ops before END (plain form for Yosys)
+        integer n;
+        begin
+            sig_len = 0;
+            for (n = 0; n < 64; n = n + 1)
+                if (sig_len == n && (urom(9'(start + n)) >> 16) != 20'hF) sig_len = n + 1;
+        end
+    endfunction
+    localparam int NS = (FSIG != 0) ? sig_len(SB) : 1;
+    logic [31:0] PR [0:NS][0:15];
+    logic [31:0] PB [0:NS];
+    logic [10:0] PI [0:NS];
+    logic        PV [0:NS];
+    logic [31:0] fk, fs;                                       // key / value leaving the pipeline
+    logic [10:0] fi;
+    logic        fv, pipe_busy;
+    logic [31:0] ins_k, ins_s;
+    logic [10:0] ins_i;
+    logic        ins_v;
+    logic [31:0] qs [0:31];
+    logic [31:0] ns_ [0:31];
+    generate if (FSIG != 0) begin : g_fsig
+`ifndef SYNTHESIS
+        initial if (uentry(4'd5) != 9'(SB)) $fatal(1, "vz_moe FSIG: SIGMOID microcode entry moved (regenerate SB)");
+`endif
+        genvar gs;
+        for (gs = 0; gs < NS; gs++) begin : g_st
+            localparam logic [19:0] UWD = urom(9'(SB + gs));
+            logic [31:0] A, Bv, Y;
+            assign A  = UWD[11] ? ucon(UWD[10:6]) : PR[gs][UWD[9:6]];
+            assign Bv = UWD[5] ? ucon(UWD[4:0]) : PR[gs][UWD[3:0]];
+            assign Y  = ua_alu(UWD[19:16], A, Bv);
+            always_ff @(posedge clk or negedge rst_n)
+                if (!rst_n) PV[gs+1] <= 1'b0;
+                else begin
+                    PV[gs+1] <= PV[gs]; PB[gs+1] <= PB[gs]; PI[gs+1] <= PI[gs];
+                    for (int r = 0; r < 16; r++) PR[gs+1][r] <= (4'(r) == UWD[15:12]) ? Y : PR[gs][r];
+                end
+        end
+        always_ff @(posedge clk or negedge rst_n)
+            if (!rst_n) begin PV[0] <= 1'b0; fv <= 1'b0; fk <= '0; fs <= '0; fi <= '0; end
+            else begin
+                PV[0] <= inv && fz; PB[0] <= mem_rd2; PI[0] <= e_q;
+                for (int r = 0; r < 16; r++) PR[0][r] <= (r == 0) ? mem_rd : 32'h0;
+                fv <= PV[NS]; fs <= PR[NS][3]; fk <= fp_add(PR[NS][3], PB[NS]); fi <= PI[NS];
+            end
+        always_comb begin
+            pipe_busy = fv;
+            for (int t = 0; t <= NS; t++) if (PV[t]) pipe_busy = 1'b1;
+        end
+    end else begin : g_nofsig
+        assign fv = 1'b0; assign fk = '0; assign fs = '0; assign fi = '0; assign pipe_busy = 1'b0;
+    end endgenerate
+    assign ins_v = fz ? fv : inv;
+    assign ins_k = fz ? fk : mem_rd;
+    assign ins_s = fz ? fs : 32'h0;
+    assign ins_i = fz ? fi : e_q;
+    assign fin = fkey(ins_k);
     genvar gq;
     generate for (gq = 0; gq < 32; gq++) begin : g_q
         assign gt[gq] = !qv[gq] || (fin > qk[gq]);
         if (gq == 0) begin : g_first
             assign nk[gq] = gt[gq] ? fin : qk[gq];
-            assign ni[gq] = gt[gq] ? e_q : qi[gq];
+            assign ni[gq] = gt[gq] ? ins_i : qi[gq];
+            assign ns_[gq] = gt[gq] ? ins_s : qs[gq];
             assign nv[gq] = gt[gq] ? 1'b1 : qv[gq];
         end else begin : g_rest
             assign nk[gq] = !gt[gq] ? qk[gq] : (gt[gq-1] ? qk[gq-1] : fin);
-            assign ni[gq] = !gt[gq] ? qi[gq] : (gt[gq-1] ? qi[gq-1] : e_q);
+            assign ni[gq] = !gt[gq] ? qi[gq] : (gt[gq-1] ? qi[gq-1] : ins_i);
+            assign ns_[gq] = !gt[gq] ? qs[gq] : (gt[gq-1] ? qs[gq-1] : ins_s);
             assign nv[gq] = !gt[gq] ? qv[gq] : (gt[gq-1] ? qv[gq-1] : 1'b1);
         end
     end endgenerate
@@ -158,23 +238,28 @@ module vz_moe #(
             L <= '0; B <= '0; SC <= '0; W <= '0; ID <= '0; R <= '0; Y <= '0; WT_ <= '0; O <= '0; D <= '0; cp <= '0;
             E <= '0; K <= '0; md <= 1'b0; nr <= 1'b0; e <= '0; e_q <= '0; j <= '0; used <= '0; best <= '0; have <= 1'b0;
             bkey <= '0;
-            for (int t = 0; t < 32; t++) begin sel[t] <= '0; qk[t] <= '0; qi[t] <= '0; end
-            qv <= '0; inv <= 1'b0;
+            for (int t = 0; t < 32; t++) begin sel[t] <= '0; qk[t] <= '0; qi[t] <= '0; qs[t] <= '0; selv[t] <= '0; end
+            qv <= '0; inv <= 1'b0; fz <= 1'b0; nonfinite <= 1'b0;
         end else begin
             done <= 1'b0;
             inv <= (st == STR);
-            if (inv) for (int t = 0; t < 32; t++) begin qk[t] <= nk[t]; qi[t] <= ni[t]; qv[t] <= nv[t]; end
+            if (ins_v) for (int t = 0; t < 32; t++) begin qk[t] <= nk[t]; qi[t] <= ni[t]; qs[t] <= ns_[t]; qv[t] <= nv[t]; end
+            if (nf_clr) nonfinite <= 1'b0;
+            else if (fv && (fs[30:23] == 8'hFF || fk[30:23] == 8'hFF)) nonfinite <= 1'b1;
             case (st)
                 I: if (start_route) begin
                     if (ne == 11'd0 || 32'(ne) > MAXE || kk == 5'd0 || 11'(kk) > ne) begin err <= 4'd10; done <= 1'b1; end
                     else begin
                         L <= logits; B <= bias; SC <= scale; W <= wout; ID <= idout; R <= scr; E <= ne; K <= kk;
                         md <= mode; nr <= no_renorm; ph <= PH_GATE; c <= '0; used <= '0; j <= '0; err <= '0;
-                        m_valid <= 1'b1; st <= ISS;
+                        fz <= (FSIG != 0) && (PTOPK != 0) && mode;
+                        if ((FSIG != 0) && (PTOPK != 0) && mode) begin e <= '0; have <= 1'b0; qv <= '0; st <= STR; end
+                        else begin m_valid <= 1'b1; st <= ISS; end
                     end
                 end else if (start_comb) begin
                     if (kk == 5'd0 || dd == 16'd0) begin err <= 4'd10; done <= 1'b1; end
                     else begin
+                        fz <= 1'b0;
                         Y <= y; WT_ <= wts; O <= out; D <= dd; K <= kk; cp <= 16'(y + dd); ph <= PH_COMB; c <= '0;
                         err <= '0; m_valid <= 1'b1; st <= ISS;
                     end
@@ -205,9 +290,9 @@ module vz_moe #(
                 end
                 // ---- streaming top-k: one key read per cycle, inserted the next cycle (above); DRN inserts the last
                 STR: begin e_q <= e; if (e + 11'd1 < E) e <= e + 11'd1; else st <= DRN; end
-                DRN: st <= COM;
+                DRN: if (!fz || (!inv && !pipe_busy)) st <= COM;     // fused: wait until the pipeline has drained
                 COM: if (PTOPK != 0) begin
-                    for (int t = 0; t < 32; t++) sel[t] <= qi[t];
+                    for (int t = 0; t < 32; t++) begin sel[t] <= qi[t]; selv[t] <= qs[t]; end
                     j <= '0; st <= WRA;
                 end else begin sel[j] <= best; used[best[$clog2(MAXE)-1:0]] <= 1'b1; st <= WRA; end
                 WRA: st <= WRD;                                      // read value[sel[j]]

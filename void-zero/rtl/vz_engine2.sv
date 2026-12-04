@@ -28,7 +28,9 @@ module vz_engine2 #(
     parameter int IAW  = 9,
     parameter int QACT_AW = 5,       // QMV activation groups 2**QACT_AW (K <= 64 * 2**QACT_AW); <= 7 (8-bit group count)
     parameter int QMW     = 1,       // QMV meta write width (rtl/vz_qmv_unit.sv MW: 1 or 8); results identical
-    parameter int QWDW    = 256      // QMV weight-port data width (rtl/vz_qmv_unit.sv WDW: 256 or 512); results identical
+    parameter int QWDW    = 256,     // QMV weight-port data width (rtl/vz_qmv_unit.sv WDW: 256 or 512); results identical
+    parameter int MFS     = 0        // A3: ROUTE mode 1 with the fused sigmoid pipeline (rtl/vz_moe.sv FSIG); same ids /
+                                     // weights, scratch sigmoid / key words not written
 ) (
     input  logic          clk,
     input  logic          rst_n,
@@ -105,15 +107,16 @@ module vz_engine2 #(
     logic [31:0] v_last, v_tot;
     logic [4:0]  v_op;
     logic [15:0] v_len, v_rows, v_stride;
-    logic [31:0] v_a, v_b, v_d, v_s, v_wa, v_ra, v_wd, v_rd;
+    logic [31:0] v_a, v_b, v_d, v_s, v_wa, v_ra, v_wd, v_rd, v_rd2;
+    logic        e_nf;
     logic [3:0]  v_err;
     vz_vpu_simd #(.L(L), .AW(AW), .DMAX(DMAX)) vpu(.clk(clk), .rst_n(rst_n), .cmd_valid(v_valid), .cmd_ready(v_ready),
         .cmd_op(v_op), .cmd_len(v_len), .cmd_a(v_a), .cmd_b(v_b), .cmd_d(v_d), .cmd_s(v_s), .cmd_rows(v_rows),
         .cmd_stride(v_stride), .done(v_done), .done_err(v_derr), .busy(v_busy), .stall(1'b0), .wr_en(v_we),
-        .wr_addr(v_wa), .wr_data(v_wd), .rd_addr(v_ra), .rd_data(v_rd), .err_code(v_err), .err_clr(v_clr),
+        .wr_addr(v_wa), .wr_data(v_wd), .rd_addr(v_ra), .rd_data(v_rd), .rd2_data(v_rd2), .err_code(v_err), .err_clr(v_clr),
         .nonfinite(v_nf), .last_cycles(v_last), .total_cycles(v_tot));
     assign vpu_cycles = v_tot;
-    assign nonfinite  = v_nf;
+    assign nonfinite  = v_nf | e_nf;
 
     // ---------------------------------------------------------------- instruction fields
     logic [127:0] ins;
@@ -144,12 +147,12 @@ module vz_engine2 #(
     logic [4:0]  e_op;
     logic [15:0] e_len, e_a, e_b, e_d, e_s, e_wa, e_ra;
     logic [31:0] e_wd;
-    vz_moe moe(.clk(clk), .rst_n(rst_n), .start_route(e_route), .start_comb(e_comb), .logits(f_a), .bias(f_b), .scale(f_s),
+    vz_moe #(.FSIG(MFS)) moe(.clk(clk), .rst_n(rst_n), .start_route(e_route), .start_comb(e_comb), .logits(f_a), .bias(f_b), .scale(f_s),
         .wout(f_d), .idout(f_x0), .scr(f_x1), .y(f_a), .wts(f_b), .out(f_d), .ne(f_len[10:0]), .kk(f_sub[4:0]),
         .mode(f_sub[6]), .no_renorm(f_sub[7]), .dd(f_len), .busy(e_busy), .done(e_done), .err(e_err),
         .m_valid(e_valid), .m_ready(v_ready), .m_op(e_op), .m_len(e_len), .m_a(e_a), .m_b(e_b), .m_d(e_d), .m_s(e_s),
         .m_done(v_done), .m_err(v_derr), .m_code(v_err), .mem_we(e_we), .mem_wa(e_wa), .mem_wd(e_wd), .mem_ra(e_ra),
-        .mem_rd(v_rd));
+        .mem_rd(v_rd), .mem_rd2(v_rd2), .nonfinite(e_nf), .nf_clr(v_clr));
 
     // ---------------------------------------------------------------- QMV unit
     logic        q_start, q_busy, q_done, q_we;

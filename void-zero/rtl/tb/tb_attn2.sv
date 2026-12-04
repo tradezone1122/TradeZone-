@@ -6,7 +6,7 @@ module tb_attn2;
     always #5 clk = ~clk;
     logic cmd_valid, cmd_ready, done, done_err, busy, wr_en = 0, err_clr = 0, nonfinite, stall = 0;
     logic [4:0] cmd_op; logic [15:0] cmd_len, cmd_rows, cmd_stride; logic [31:0] cmd_a, cmd_b, cmd_d, cmd_s, wr_addr, rd_addr, h_ra = 0;
-    logic [31:0] wr_data, rd_data, last_cycles, total_cycles; logic [3:0] err_code;
+    logic [31:0] wr_data, rd_data, rd2_data, last_cycles, total_cycles; logic [3:0] err_code;
     logic start = 0, a_busy, a_done; logic [3:0] a_err; logic [31:0] desc, a_ra;
     vz_vpu_simd #(.L(L), .AW(AW), .DMAX(DMAX)) vpu(.*);
     vz_attn2 at(.clk(clk), .rst_n(rst_n), .start(start), .desc(desc), .busy(a_busy), .done(a_done), .err(a_err),

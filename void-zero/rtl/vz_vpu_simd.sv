@@ -45,6 +45,7 @@ module vz_vpu_simd #(
     input  logic [31:0]  wr_data,
     input  logic [31:0]  rd_addr,
     output logic [31:0]  rd_data,              // valid the cycle after rd_addr (idle only)
+    output logic [31:0]  rd2_data,             // word at wr_addr, the cycle after (idle, P1; a write returns the old word)
     output logic [3:0]   err_code,
     input  logic         err_clr,
     output logic         nonfinite,
@@ -53,6 +54,7 @@ module vz_vpu_simd #(
 );
 `include "vz_fp32.svh"
 `include "vz_vpu_ucode.svh"
+`include "vz_ualu.svh"
 
     localparam int N   = 1 << AW;
     localparam int LW  = $clog2(L);
@@ -114,7 +116,8 @@ module vz_vpu_simd #(
         rotA[i] = bd0[LW'(o0_q + LW'(i))];
         rotB[i] = bd1[LW'(o1_q + LW'(i))];
     end
-    assign rd_data = rotA[0];
+    assign rd_data  = rotA[0];
+    assign rd2_data = rotB[0];                 // A3: second host read (P1 reads wr_addr every idle cycle anyway)
 
     // ================================================================ command check
     logic [2:0]  pr;
@@ -148,34 +151,8 @@ module vz_vpu_simd #(
     function automatic logic [31:0] fkey(input logic [31:0] x);
         fkey = x[31] ? ~x : (x | 32'h80000000);
     endfunction
-    function automatic logic [31:0] ldex(input logic [31:0] x, input logic [31:0] nn);
-        logic signed [33:0] e;
-        logic [31:0] rr;
-        e = 34'(x[30:23]) + 34'($signed(nn));
-        if (x[30:23] == 8'd0)       rr = x;
-        else if (e <= 34'sd0)       rr = {x[31], 31'b0};
-        else if (e >= 34'sd255)     rr = {x[31], 8'hFF, 23'b0};
-        else                        rr = {x[31], e[7:0], x[22:0]};
-        ldex = rr;
-    endfunction
-    function automatic logic [31:0] ualu(input logic [3:0] o, input logic [31:0] A, input logic [31:0] B);
-        case (o)
-            4'd0:  ualu = fp_mul(A, B);
-            4'd1:  ualu = fp_add(A, B);
-            4'd2:  ualu = fp_add(A, B ^ 32'h80000000);
-            4'd3:  ualu = (fkey(A) > fkey(B)) ? A : B;
-            4'd4:  ualu = (fkey(A) < fkey(B)) ? A : B;
-            4'd5:  ualu = A - B;
-            4'd6:  ualu = A >> 1;
-            4'd7:  ualu = A & B;
-            4'd8:  ualu = A ^ B;
-            4'd9:  ualu = ldex(A, B);
-            4'd10: ualu = A;
-            default: ualu = 32'h0;
-        endcase
-    endfunction
     always_comb for (int i = 0; i < L; i++)
-        Y[i] = ualu(uop, ua[5] ? ucon(ua[4:0]) : R[i][ua[3:0]], ub6[5] ? ucon(ub6[4:0]) : R[i][ub6[3:0]]);
+        Y[i] = ua_alu(uop, ua[5] ? ucon(ua[4:0]) : R[i][ua[3:0]], ub6[5] ? ucon(ub6[4:0]) : R[i][ub6[3:0]]);
 
     // reduction tree stage (combinational; registered in S_TREE). Kept out of the clocked loop: Verilator 5.020 mis-evaluated
     // fp_add called inside that always_ff loop (reductions read 0), Icarus did not; this form is equivalent and simulates

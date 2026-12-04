@@ -1,0 +1,151 @@
+{
+ "label": "FULL MODEL on engine2: VOID LANG -> voidc -> VZX -> vz_vzx2h2 -> VZX-H v2 -> rtl/vz_engine2.sv (HDL-SIM, Verilator). C runtime / C LLM forward = MEASURED-CPU references. Cycles only, no frequency, not hardware.",
+ "model": "olmoe-1b-7b-q4aw.vzm",
+ "layers": 16,
+ "prompt": [
+  535,
+  426
+ ],
+ "generated_engine": [
+  313,
+  187
+ ],
+ "generated_c_runtime": [
+  313,
+  187
+ ],
+ "generated_c_llm": [
+  313,
+  187
+ ],
+ "vzx_instructions": 340,
+ "vzx_ops": {
+  "EMB": 1,
+  "NORM": 65,
+  "QMV": 129,
+  "ROPE": 32,
+  "KVW": 16,
+  "ATT": 16,
+  "MAP": 48,
+  "ROUTE": 16,
+  "DSP": 16,
+  "END": 1
+ },
+ "engine_params": {
+  "AW": 22,
+  "IAW": 12,
+  "QACT_AW": 7,
+  "L": 16,
+  "DMAX": 2048
+ },
+ "memory": {
+  "data_memory_words_used": 2643136,
+  "data_memory_words": 4194304,
+  "low_window_words_used": 47374,
+  "ext_image_bytes": 3890774080,
+  "dma_port_image_bytes": 420479040,
+  "ext_f32_embedding_table_bytes": 412090368,
+  "kv_cache_words_per_layer": 16384,
+  "max_positions": 4
+ },
+ "worst_rel_logits_vs_c": 0.016037541237328867,
+ "translate_seconds": 14.4,
+ "positions": [
+  {
+   "pos": 0,
+   "token_in": 535,
+   "phase": "prompt",
+   "engine_instructions": 2569,
+   "cycles": 48439699,
+   "vpu_cycles": 898597,
+   "qmv_cycles": 45419232,
+   "dma_cycles": 2099362,
+   "att_cycles": 42496,
+   "qmv_weight_bytes": 719880192,
+   "weight_bytes_per_cycle": 14.861,
+   "bit_exact_vs_device_model": true,
+   "next_engine": 187,
+   "next_c_runtime_vzx": 187,
+   "next_c_llm_forward": 187,
+   "top5_overlap_vs_c": 5,
+   "rel_logits_vs_c_runtime_vzx": 0.012380828508610331,
+   "rel_logits_vs_c_llm_forward": 0.012380828508610331,
+   "rel_c_vzx_vs_c_llm": 0.0,
+   "simulation_seconds": 755.6,
+   "c_x_entry_equals_c_runtime": true,
+   "c_self_divergence_1e7": [
+    0.012674746566771285,
+    0.012623485928448502,
+    0.01853646384372011,
+    0.014693197485469508,
+    0.012114676629540886
+   ],
+   "bound_3x_c_self_divergence": 0.05560939153116033,
+   "within_bound": true
+  },
+  {
+   "pos": 1,
+   "token_in": 426,
+   "phase": "prompt",
+   "engine_instructions": 2489,
+   "cycles": 46345539,
+   "vpu_cycles": 902949,
+   "qmv_cycles": 45419232,
+   "dma_cycles": 2050,
+   "att_cycles": 46848,
+   "qmv_weight_bytes": 719880192,
+   "weight_bytes_per_cycle": 15.533,
+   "bit_exact_vs_device_model": true,
+   "next_engine": 313,
+   "next_c_runtime_vzx": 313,
+   "next_c_llm_forward": 313,
+   "top5_overlap_vs_c": 5,
+   "rel_logits_vs_c_runtime_vzx": 0.014394989202863586,
+   "rel_logits_vs_c_llm_forward": 0.014394989202863586,
+   "rel_c_vzx_vs_c_llm": 0.0,
+   "simulation_seconds": 716.2,
+   "c_x_entry_equals_c_runtime": true,
+   "c_self_divergence_1e7": [
+    0.02265529161033671,
+    0.015098460269592176,
+    0.01468513613622895,
+    0.014412776709576273,
+    0.012935780218594248
+   ],
+   "bound_3x_c_self_divergence": 0.06796587483101013,
+   "within_bound": true
+  },
+  {
+   "pos": 2,
+   "token_in": 313,
+   "phase": "generate",
+   "engine_instructions": 2489,
+   "cycles": 46349891,
+   "vpu_cycles": 907301,
+   "qmv_cycles": 45419232,
+   "dma_cycles": 2050,
+   "att_cycles": 51200,
+   "qmv_weight_bytes": 719880192,
+   "weight_bytes_per_cycle": 15.531,
+   "bit_exact_vs_device_model": true,
+   "next_engine": 187,
+   "next_c_runtime_vzx": 187,
+   "next_c_llm_forward": 187,
+   "top5_overlap_vs_c": 5,
+   "rel_logits_vs_c_runtime_vzx": 0.016037541237328867,
+   "rel_logits_vs_c_llm_forward": 0.016037541237328867,
+   "rel_c_vzx_vs_c_llm": 0.0,
+   "simulation_seconds": 748.7,
+   "c_x_entry_equals_c_runtime": true,
+   "c_self_divergence_1e7": [
+    0.012082259140613252,
+    0.013827079265244036,
+    0.010947808483991746,
+    0.014377272226357039,
+    0.013915864720389602
+   ],
+   "bound_3x_c_self_divergence": 0.043131816679071115,
+   "within_bound": true
+  }
+ ]
+}

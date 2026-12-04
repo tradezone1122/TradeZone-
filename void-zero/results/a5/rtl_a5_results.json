@@ -217,6 +217,24 @@
    },
    "speedup_meta": 1.25,
    "speedup_meta_512": 1.436
+  },
+  "engine2_dmad_indexed": {
+   "row_words": 64,
+   "runs": [
+    {
+     "row": 0,
+     "cycles": 86
+    },
+    {
+     "row": 3,
+     "cycles": 86
+    },
+    {
+     "row": 17,
+     "cycles": 86
+    }
+   ],
+   "out_of_range_err": 15
   }
  }
 }

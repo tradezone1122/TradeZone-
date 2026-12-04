@@ -265,6 +265,9 @@ def attn_exec(mem, q, k, v, n, D, out, scr, scale):
 
 
 # ------------------------------------------------------------------ MoE engine model (rtl/vz_moe.sv)
+MOE_FSIG = False      # A3: model of vz_moe FSIG = 1 (rtl/vz_engine2.sv MFS = 1); set by vz_a5.seq2_exec(MFS=1)
+
+
 def moe_route(mem, logits, E, k, mode, bias, wout, idout, scr, scale, renorm=True):
     """mode 0: softmax over E, top-k on the probabilities (OLMoE / Qwen-MoE);
        mode 1: sigmoid, top-k on sigmoid + bias, weights from the un-biased sigmoid (DeepSeek-V3 / Kimi).
@@ -277,6 +280,13 @@ def moe_route(mem, logits, E, k, mode, bias, wout, idout, scr, scale, renorm=Tru
             vpu_exec(mem, *c)
         key = mem[scr:scr + E].copy()
         val = key
+    elif MOE_FSIG:
+        # fused sigmoid pipeline: the same SIGMOID microprogram and key add per element, no scratch writes
+        regs = np.zeros((16, E), np.uint32)
+        regs[0] = mem[logits:logits + E]
+        run_ucode(PROGS[VOP["SIGMOID"]][1], regs)
+        val = regs[3].copy()
+        key = _f2b(_fadd(_b2f(val), _b2f(mem[bias:bias + E].copy()))).astype(np.uint32)
     else:
         vpu_exec(mem, VOP["SIGMOID"], E, logits, 0, scr, 0)
         vpu_exec(mem, VOP["ADD"], E, scr, bias, scr + E + 2, 0)      # selection key, kept in scratch
