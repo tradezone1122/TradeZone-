@@ -75,7 +75,7 @@ module vz_axi_tile #(
     logic signed [31:0] t_rd_data;
     vz_tile #(.EPI(EPI), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW)) u_tile (
         .clk(aclk), .rst_n(aresetn), .stall(hold),
-        .wr_valid(t_wr_valid), .wr_sel(ld_tuser[16]), .wr_meta(ld_tuser[17]), .wr_addr(ld_tuser[15:0]), .wr_data(ld_tdata),
+        .wr_valid(t_wr_valid), .wr_sel(ld_tuser[16]), .wr_meta(ld_tuser[17]), .wr_addr(ld_tuser[15:0]), .wr_data(ld_tdata), .wr_n(4'd0),
         .cmd_valid(t_cmd_valid), .cmd_ready(t_cmd_ready), .cmd_op(t_cmd_op), .cmd_wbase(wbase), .cmd_rows(rows),
         .cmd_groups(groups), .busy(t_busy), .done(t_done), .err_code(t_err), .perf_cycles(t_perf),
         .rd_addr(t_rd_addr), .rd_data(t_rd_data));

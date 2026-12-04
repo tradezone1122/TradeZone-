@@ -134,6 +134,78 @@ class TestQmvUnit(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_VL or HAVE, "no HDL simulator")
+class TestQmvWideMeta(unittest.TestCase):
+    """P2: engine2 with QMW = 8 (rtl/vz_qmv_unit.sv MW: up to 8 weight-meta entries per tile write) and QWDW = 512
+    (64-byte weight beats: code pairs, 16 meta entries per beat) against the original QMW = 1 / QWDW = 256 unit.
+    QMVDs with G = 2, 14, 76 and 3 groups per row (meta beats that span rows or stay inside a row; G = 3 with 37 rows
+    in blocks of 16 gives an odd entry count, so code beats are split at row ends and the last beat is half used),
+    a reused activation, and an expert-indexed matrix: memory after == the device model for every build
+    (bit-exact), and the cycles / weight bytes per cycle of each are recorded. A 32-byte-aligned (not 64) base is
+    rejected with error 2 by the 512-bit build and the model, and accepted by the 256-bit one.
+    HDL-SIM, testbench memory model with latency 0 (an upper bound of the bus rate, not a measurement)."""
+    AW, L, DMAX, QACT_AW = 17, 16, 256, 7
+
+    def test_wide_meta_bit_exact_and_faster(self):
+        rng = np.random.default_rng(21)
+        img = A.ExtImage()
+        shapes = [(48, 128), (32, 4864), (64, 896), (96, 896), (37, 192)]
+        mats = [rand_q4(rng, M, K) for M, K in shapes]
+        offs = [(img.add(c), img.add(m)) for c, m in mats]
+        e2 = [rand_q4(rng, 64, 896) for _ in range(3)]                 # 3 "experts" at a constant stride
+        eo = [(img.add(c), img.add(m)) for c, m in e2]
+        ext = os.path.join(TMP, "wide_meta.bin")
+        img.write(ext)
+        extb = A.read_bytes(ext)
+        N = 1 << self.AW
+        mem = np.zeros(N, np.uint32)
+        x0 = 1000
+        mem[x0:x0 + 4864] = f32w(rng.standard_normal(4864))
+        mem[900] = 2                                                     # expert index
+        P, d, y = [], 200, 20000
+        for i, ((M, K), (co, mo)) in enumerate(zip(shapes, offs)):
+            reuse = 1 if i == 3 else 0                                    # same x and K as the previous QMVD
+            blk = M if M % 16 == 0 else 16
+            while (blk // 16) * (K // 64) > 4096 or blk // 16 > 256:
+                blk //= 2
+            mem[d:d + 11] = A.qmv_desc(co, mo, M, K, x0, y, reuse=reuse, blk=blk)
+            P.append(A.h2_ins("QMVD", a=d))
+            d, y = d + 16, y + M
+        mem[d:d + 11] = A.qmv_desc(eo[0][0], eo[0][1], 64, 896, x0, y, idx=900, cstride=eo[1][0] - eo[0][0],
+                                   mstride=eo[1][1] - eo[0][1], blk=64)
+        P += [A.h2_ins("QMVD", a=d), A.h2_ins("END")]
+        ref = mem.copy()
+        ms = A.seq2_exec(ref, P, extb, L=self.L, DMAX=self.DMAX, QACT_AW=self.QACT_AW)
+        self.assertEqual(ms["err"], "done")
+        # a descriptor whose code base is 32-byte but not 64-byte aligned (the 4 KB-aligned image + 32)
+        bad = mem.copy()
+        bad[d + 16:d + 27] = A.qmv_desc(offs[0][0] + 32, offs[0][1], 48, 128, x0, 30000, blk=48)
+        Pbad = [A.h2_ins("QMVD", a=d + 16), A.h2_ins("END")]
+        res = {}
+        for qmw, qwdw in ((1, 256), (8, 256), (8, 512), (1, 512)):
+            exe = A.compile_engine2(self.AW, self.L, self.DMAX, QACT_AW=self.QACT_AW, QMW=qmw, QWDW=qwdw)
+            out, st, _, _ = A.run_tb_engine2(mem, P, ext, AW=self.AW, L=self.L, DMAX=self.DMAX, exe=exe)
+            self.assertEqual(st["err"], 0, st)
+            self.assertTrue(np.array_equal(out, ref), f"QMW={qmw} QWDW={qwdw}: engine != model")
+            res[(qmw, qwdw)] = dict(cycles=st["cycles"], qmv_cycles=st["qmv_cycles"], qmv_beats=st["qmv_beats"],
+                                    weight_bytes_per_cycle=round(ms["qmv_bytes"] / st["qmv_cycles"], 3))
+            rb = bad.copy()
+            mb = A.seq2_exec(rb, Pbad, extb, L=self.L, DMAX=self.DMAX, QACT_AW=self.QACT_AW, QWDW=qwdw)
+            ob, sb, _, _ = A.run_tb_engine2(bad, Pbad, ext, AW=self.AW, L=self.L, DMAX=self.DMAX, exe=exe)
+            if qwdw == 512:
+                self.assertEqual((mb["err"], mb["qmv_err"]), (13, 2), mb)
+                self.assertEqual((sb["err"], sb["qmv_err"]), (13, 2), sb)
+            else:
+                self.assertEqual((mb["err"], sb["err"]), ("done", 0))
+                self.assertTrue(np.array_equal(ob, rb))
+        self.assertLess(res[(8, 256)]["qmv_cycles"], res[(1, 256)]["qmv_cycles"])
+        self.assertLess(res[(8, 512)]["qmv_cycles"], res[(8, 256)]["qmv_cycles"])
+        REC["qmv_wide_meta"] = dict(shapes=shapes + [(64, 896, "expert idx 2")], weight_bytes=ms["qmv_bytes"],
+                                    builds={f"QMW={a} QWDW={b}": v for (a, b), v in res.items()},
+                                    speedup_meta=round(res[(1, 256)]["qmv_cycles"] / res[(8, 256)]["qmv_cycles"], 3),
+                                    speedup_meta_512=round(res[(1, 256)]["qmv_cycles"] / res[(8, 512)]["qmv_cycles"], 3))
+
+
+@unittest.skipUnless(HAVE_VL or HAVE, "no HDL simulator")
 class TestEngine2(unittest.TestCase):
     AW, L, DMAX = 17, 16, 256
 
@@ -207,6 +279,44 @@ class TestEngine2(unittest.TestCase):
         self.assertEqual(m["err"], 15)
         self.assertEqual(st["err"], 15)
         REC["engine2_dmad_indexed"] = dict(row_words=row_words, runs=res, out_of_range_err=15)
+
+    def test_dmad_image_beyond_2gb(self):
+        """The AXI file model serves images above 2 GB (64-bit size, seeks in 1 GB steps): a sparse 3.6 GB image with
+        data at 2.5 GB and 3.5 GB; engine DMAD reads both (== model == the written words), and a read beyond the
+        file end answers DECERR. Needed for full OLMoE-1B-7B (4.29 GB image)."""
+        N = 1 << self.AW
+        big = os.path.join(TMP, "sparse_big.bin")
+        rng = np.random.default_rng(7)
+        offs = [2_500_000_000 - 2_500_000_000 % 64, 3_500_000_000 - 3_500_000_000 % 64]
+        vals = [rng.integers(0, 1 << 32, 64, dtype=np.uint64).astype(np.uint32) for _ in offs]
+        with open(big, "wb") as f:
+            for o, v in zip(offs, vals):
+                f.seek(o)
+                f.write(v.tobytes())
+            f.truncate(3_600_000_000)
+        self.addCleanup(os.remove, big)
+        mem = np.zeros(N, np.uint32)
+        P = []
+        for i, o in enumerate(offs):
+            mem[100 + 8 * i:104 + 8 * i] = [0, o, 2000 + 100 * i, 64]
+            P.append(A.h2_ins("DMAD", a=100 + 8 * i))
+        P.append(A.h2_ins("END"))
+        ref = mem.copy()
+        import mmap
+        with open(big, "rb") as fh:
+            mm = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
+            ms = A.seq2_exec(ref, P, mm, L=self.L, DMAX=self.DMAX)
+            mm.close()
+        out, st, _, _ = A.run_tb_engine2(mem, P, big, AW=self.AW, L=self.L, DMAX=self.DMAX, exe=self.exe)
+        self.assertEqual((st["err"], ms["err"]), (0, "done"))
+        self.assertTrue(np.array_equal(out, ref))
+        for i, v in enumerate(vals):
+            self.assertTrue(np.array_equal(out[2000 + 100 * i:2064 + 100 * i], v))
+        mem2 = np.zeros(N, np.uint32)
+        mem2[100:104] = [0, 3_599_999_744, 2000, 128]                 # runs past the end of the file
+        out, st, _, _ = A.run_tb_engine2(mem2, [A.h2_ins("DMAD", a=100), A.h2_ins("END")], big, AW=self.AW, L=self.L,
+                                         DMAX=self.DMAX, exe=self.exe)
+        self.assertEqual((st["err"], st["dma_err"]), (14, 4))
 
     def test_full_program(self):
         rng = np.random.default_rng(12)
@@ -312,8 +422,18 @@ class TestEngine2(unittest.TestCase):
 def tearDownModule():
     if REC:
         os.makedirs(os.path.join(ROOT, "results", "a5"), exist_ok=True)
-        with open(os.path.join(ROOT, "results", "a5", "rtl_a5_results.json"), "w") as f:
-            json.dump(dict(label="HDL-SIM (Icarus Verilog); cycles, no clock frequency", results=REC), f, indent=1)
+        path = os.path.join(ROOT, "results", "a5", "rtl_a5_results.json")
+        old = {}
+        if os.path.exists(path):                        # a partial run (-k) updates its entries, keeps the others
+            try:
+                with open(path) as f:
+                    old = json.load(f).get("results", {})
+            except (OSError, ValueError):
+                old = {}
+        old.update(REC)
+        with open(path, "w") as f:
+            json.dump(dict(label="HDL-SIM (Verilator or Icarus Verilog); cycles, no clock frequency", results=old), f,
+                      indent=1)
 
 
 if __name__ == "__main__":

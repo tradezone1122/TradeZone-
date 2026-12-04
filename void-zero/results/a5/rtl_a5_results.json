@@ -1,5 +1,5 @@
 {
- "label": "HDL-SIM (Icarus Verilog); cycles, no clock frequency",
+ "label": "HDL-SIM (Verilator or Icarus Verilog); cycles, no clock frequency",
  "results": {
   "engine2_dmad_latency": {
    "words": 2048,
@@ -159,6 +159,64 @@
      "tile_cycles": 84
     }
    ]
+  },
+  "qmv_wide_meta": {
+   "shapes": [
+    [
+     48,
+     128
+    ],
+    [
+     32,
+     4864
+    ],
+    [
+     64,
+     896
+    ],
+    [
+     96,
+     896
+    ],
+    [
+     37,
+     192
+    ],
+    [
+     64,
+     896,
+     "expert idx 2"
+    ]
+   ],
+   "weight_bytes": 207900,
+   "builds": {
+    "QMW=1 QWDW=256": {
+     "cycles": 27619,
+     "qmv_cycles": 27592,
+     "qmv_beats": 6497,
+     "weight_bytes_per_cycle": 7.535
+    },
+    "QMW=8 QWDW=256": {
+     "cycles": 22104,
+     "qmv_cycles": 22077,
+     "qmv_beats": 6497,
+     "weight_bytes_per_cycle": 9.417
+    },
+    "QMW=8 QWDW=512": {
+     "cycles": 19238,
+     "qmv_cycles": 19211,
+     "qmv_beats": 3249,
+     "weight_bytes_per_cycle": 10.822
+    },
+    "QMW=1 QWDW=512": {
+     "cycles": 24044,
+     "qmv_cycles": 24017,
+     "qmv_beats": 3249,
+     "weight_bytes_per_cycle": 8.656
+    }
+   },
+   "speedup_meta": 1.25,
+   "speedup_meta_512": 1.436
   }
  }
 }

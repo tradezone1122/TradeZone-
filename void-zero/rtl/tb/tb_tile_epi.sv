@@ -13,7 +13,7 @@ module tb_tile_epi #(parameter int EPI = 1);
     int stall_pct = 0, seed = 1, rsttest = 0, stalled = 0, stalled_main = 0; logic [31:0] main_cycles;
     always #1 clk = ~clk;
 
-    logic wr_valid = 0, wr_sel = 0, wr_meta = 0; logic [15:0] wr_addr = 0; logic [511:0] wr_data = 0;
+    logic wr_valid = 0, wr_sel = 0, wr_meta = 0; logic [15:0] wr_addr = 0; logic [511:0] wr_data = 0; logic [3:0] wr_n = 0;
     logic cmd_valid = 0, cmd_ready; logic [3:0] cmd_op = 0; logic [15:0] cmd_wbase = 0, cmd_rows = 0; logic [7:0] cmd_groups = 0;
     logic busy, done; logic [3:0] err_code; logic [31:0] perf_cycles;
     logic [15:0] rd_addr = 0; logic signed [31:0] rd_data;

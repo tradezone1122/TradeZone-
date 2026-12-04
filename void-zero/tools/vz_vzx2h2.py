@@ -119,9 +119,12 @@ def c_runtime_embedding(vzm_path, name, chunk=4096):
 
 class Translator:
     def __init__(self, vzx_path, vzm_path, ext_path, AW=18, max_pos=16, IAW=9, QACT_AW=5, emb_rows=None,
-                 low_reserve=24576):
+                 low_reserve=24576, ext_align=4096, dext_path=None):
         """emb_rows(weight name) -> F32 table bytes [rows, cols] (needed only for EMB); IAW / QACT_AW: engine2
-        parameters the program must fit (program 2**IAW instructions, QMV K <= 64 * 2**QACT_AW)."""
+        parameters the program must fit (program 2**IAW instructions, QMV K <= 64 * 2**QACT_AW). ext_align: alignment of
+        each region of the external image (>= 32, the QMV unit's rule; 4096 = the original layout). dext_path: give
+        the DMA port its own image (the F32 tables only DMAD reads: embedding, F32 matrices); otherwise both AXI ports
+        read the one image at ext_path. Each image must fit the 32-bit AXI address space of its port."""
         from voidc import vzx
         import vz_import as I
         self.I = I
@@ -135,7 +138,10 @@ class Translator:
         self.q8dup = {}                                # Q8 weight name -> duplicated-input buffer (2K words)
         self.mem = {}                                  # address -> list of words (static contents)
         self.lo, self.hi = 16, LOW                     # bump allocators below / above 64 K
-        self.img = A.ExtImage()
+        if ext_align < 32 or ext_align & 31:
+            raise Unsupported("ext_align must be a multiple of 32")
+        self.img = A.ExtImage(ext_align)
+        self.dimg = A.ExtImage(ext_align) if dext_path else self.img     # image of the DMA (DMAD) port
         self.qw = {}                                   # weight name -> (codes off, meta off, M, K)
         self.expw = {}                                 # (set idx, suffix) -> (c0, m0, cstride, mstride, M, K)
         self.f32mat = {}                               # weight index -> (local address, rows, cols, ext offset)
@@ -145,16 +151,49 @@ class Translator:
         p = self.p
         self.ONE, self.ZERO = self._const(1.0), self._const(0.0)
         self.NSCR = self._alloc(8)
-        self.reg = [self._alloc(r["cols"], high=r["cols"] > 16384) for r in p["regs"]]
+        # compact layout (only when the original one cannot fit the 16-bit window): the registers that the v1-only
+        # opcodes ROUTE / COMB address (and the expert result slots) stay low, the others go above 64 K when the
+        # low window fills; the attention scratch (32-bit ATTD field) goes high. Otherwise the layout is unchanged.
+        small = sum(r["cols"] for r in p["regs"] if r["cols"] <= 16384)
+        dsp = [i for i in p["insts"] if i["op"] == "DSP"]
+        yn = p["topk"] * p["regs"][dsp[0]["o"][0]]["cols"] if dsp else 0
+        att = any(i["op"] == "ATT" for i in p["insts"])
+        self.compact = self.lo + small + yn + (2 * 4096 + 64 if att else 0) > LOW - low_reserve
+        must_low = set()
+        for i in p["insts"]:
+            if i["op"] == "ROUTE":
+                must_low |= {i["o"][0], i["o"][1], i["o"][2]}
+            elif i["op"] == "DSP":
+                must_low |= {i["o"][0], i["o"][2], i["o"][3]}
+        if self.compact:
+            self.reg = [None] * len(p["regs"])
+            for ri in sorted(must_low):
+                self.reg[ri] = self._alloc(p["regs"][ri]["cols"])
+            if yn:
+                self.yslots = self._alloc(yn)
+            for ri, r in enumerate(p["regs"]):
+                if self.reg[ri] is None:
+                    self.reg[ri] = self._alloc(r["cols"], high=r["cols"] > 16384 or
+                                               self.lo + r["cols"] > LOW - low_reserve)
+        else:
+            self.reg = [self._alloc(r["cols"], high=r["cols"] > 16384) for r in p["regs"]]
         for r in p["regs"]:
             if r["dtype"] not in (0, 1):
                 raise Unsupported(f"register dtype {r['dtype']}")
         self.insts = p["insts"]
         self._prepare()
-        self.ext_path = ext_path
+        self.ext_path, self.dext_path = ext_path, dext_path
+        for im in {id(self.img): self.img, id(self.dimg): self.dimg}.values():
+            if im.size > 1 << 32:
+                raise Unsupported(f"external image of {im.size} bytes exceeds the 32-bit AXI address space "
+                                  "(give the DMA port its own image: dext_path)")
         self.img.write(ext_path)
         self.ext_bytes = self.img.size
         self.img.parts = None                          # the image lives in the file (can be GBs): free it
+        if dext_path:
+            self.dimg.write(dext_path)
+            self.dext_bytes = self.dimg.size
+            self.dimg.parts = None
 
     # ------------------------------------------------------------------ allocation and static data
     def _alloc(self, n, high=False):
@@ -265,7 +304,7 @@ class Translator:
             w = self.p["weights"][idx]
             e, b = self._raw(w["name"])
             rows, cols = e["shape"]
-            off = self.img.add(b)
+            off = self.dimg.add(b)
             self.f32mat[idx] = (self._alloc(rows * cols, high=True), rows, cols, off)
         return self.f32mat[idx]
 
@@ -322,14 +361,15 @@ class Translator:
                 self.sca = getattr(self, "sca", {})
                 if im[3] not in self.sca:
                     self.sca[im[3]] = self._const(np.float32(1.0 / np.sqrt(im[3])))
-                self.ascr = getattr(self, "ascr", None) or self._alloc(2 * 4096 + 64)
+                self.ascr = getattr(self, "ascr", None) or self._alloc(2 * 4096 + 64, high=self.compact)
             elif op == "ROUTE":
                 E = p["regs"][o[2]]["cols"]
                 self.rscr = self._alloc(2 * E + 2)
             elif op == "DSP":
                 k = p["topk"]
                 n = p["regs"][o[0]]["cols"]
-                self.yslots = self._alloc(k * n)
+                if not hasattr(self, "yslots"):              # one set of slots, re-used by every layer
+                    self.yslots = self._alloc(k * n)
             elif op in ("MAP", "END"):
                 if op == "MAP" and im[0] not in (0, 1, 2, 3, 4):
                     self.unsupported.append((k, f"MAP fn {im[0]}"))
@@ -344,7 +384,7 @@ class Translator:
                 tb = self.emb_rows(name)
                 if len(tb) != rows * cols * 4:
                     raise Unsupported(f"{name}: embedding table size")
-                self.emb[idx] = (self.img.add(tb), rows, cols)
+                self.emb[idx] = (self.dimg.add(tb), rows, cols)
         self.desc_base = self._alloc(0)
 
     # ------------------------------------------------------------------ per-position program
@@ -433,7 +473,8 @@ class Translator:
                     if pos == 0:
                         done = 0
                         while done < rows * cols_:
-                            n = min(32768, rows * cols_ - done)
+                            # a DMAD's local range must not cross a 64 K-word boundary (16-bit local field)
+                            n = min(32768, rows * cols_ - done, 0x10000 - ((a + done) & 0xFFFF))
                             P.append(A.h2_ins("DMAD", a=desc([0, off + done * 4, a + done, n])))
                             done += n
                     P.append(A.h2_ins("VPUD", a=desc([S.OP_MV, cols_, r(1), a, r(0), self.ONE, rows, cols_])))
@@ -466,12 +507,12 @@ class Translator:
                 x = r(0)
                 n = heads * hd
                 T1, T2 = self.t1, self.t2
-                P.append(A.h2_ins("VPU", sub=VOP["MUL"], ln=n, a=x, b=CT, d=T1))
+                vpu(VOP["MUL"], n, x, CT, T1, 0)
                 for h in range(heads):
                     b = x + h * hd
-                    P.append(A.h2_ins("VPU", sub=VOP["MUL"], ln=hd // 2, a=b + hd // 2, b=NST, d=T2 + h * hd))
-                    P.append(A.h2_ins("VPU", sub=VOP["MUL"], ln=hd // 2, a=b, b=ST, d=T2 + h * hd + hd // 2))
-                P.append(A.h2_ins("VPU", sub=VOP["ADD"], ln=n, a=T1, b=T2, d=x))
+                    vpu(VOP["MUL"], hd // 2, b + hd // 2, NST, T2 + h * hd, 0)
+                    vpu(VOP["MUL"], hd // 2, b, ST, T2 + h * hd + hd // 2, 0)
+                vpu(VOP["ADD"], n, T1, T2, x, 0)
                 wrote(x)
             elif op == "KVW":
                 KC, VC, kvc = self.kv[im[0]]
@@ -530,7 +571,8 @@ class Translator:
     def finalize(self):
         """allocate the RoPE temporaries (largest ROPE) and return the initial data memory"""
         n = max([h * d for (h, d, _) in self.rope] or [0])
-        self.t1, self.t2 = self._alloc(n), self._alloc(n)
+        hi_t = self.compact and self.lo + 2 * n > LOW - 16384      # keep 16 K low words for descriptors
+        self.t1, self.t2 = self._alloc(n, high=hi_t), self._alloc(n, high=hi_t)
         self.desc_base = self._alloc(0)
         mem = np.zeros(self.N, np.uint32)
         for a, w in self.mem.items():

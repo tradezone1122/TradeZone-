@@ -46,19 +46,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import vz_a5 as A  # noqa: E402
 
-IAW, QACT_AW, L, DMAX = 11, 7, 16, 2048
+QACT_AW, L, DMAX = 7, 16, 2048
 MODELS = {
     # 3 prompt tokens (one position each) + 2 generated tokens; data memory 2**19 words
     "qwen2": dict(vzm="/home/user/models/vzm/qwen2.5-0.5b-q4.vzm", tok="/home/user/models/data/qwen_eval.npy",
-                  src="qwen2.void", entry="qwen2", AW=19, max_pos=8, prompt=3, gen=2, layers=24,
+                  src="qwen2.void", entry="qwen2", AW=19, IAW=11, max_pos=8, prompt=3, gen=2, layers=24,
                   result="qwen2_5_0_5b_engine.json", ext_dir=None),
     # OLMoE-1B-7B: 16 layers, 64 experts, top-8, F32 routers (in the data memory), Q8 LM head (as Q4 pairs).
     # 2 prompt tokens + 1 generated; data memory 2**22 words (routers 16 x 64 x 2048 words); the 4.5 GB external
     # image is written to /dev/shm (the disk of this machine has no room for a second copy of the weights)
     "olmoe": dict(vzm="/home/user/models/vzm/olmoe-1b-7b-q4aw.vzm",
                   tok="/home/user/models/data/olmoe_en_wiki_eval.npy", src="olmoe.void", entry="olmoe",
-                  src_model=("olmoe-1b-7b-q4.vzm", "olmoe-1b-7b-q4aw.vzm"), AW=22, max_pos=4, prompt=2, gen=1,
-                  layers=16, result="olmoe_1b_7b_engine.json", ext_dir="/dev/shm"),
+                  src_model=("olmoe-1b-7b-q4.vzm", "olmoe-1b-7b-q4aw.vzm"), AW=22, IAW=12, max_pos=4, prompt=2, gen=1,
+                  layers=16, result="olmoe_1b_7b_engine.json", ext_dir="/dev/shm",
+                  split_ext=True),      # weights 3.9 GB (QMV port) + F32 embedding / routers 0.42 GB (DMA port):
+                                        # together beyond one 32-bit (4 GiB) AXI address space
 }
 
 
@@ -84,7 +86,7 @@ class TestFullModelOnEngine(unittest.TestCase):
         import vz_lib
         import vz_vzx2h2 as X2
         from voidc.voidc import compile_source
-        VZM, PROMPT, GEN, AW, ent = cfg["vzm"], cfg["prompt"], cfg["gen"], cfg["AW"], cfg["entry"]
+        VZM, PROMPT, GEN, AW, IAW, ent = cfg["vzm"], cfg["prompt"], cfg["gen"], cfg["AW"], cfg["IAW"], cfg["entry"]
         tmp = tempfile.mkdtemp(prefix="fullm_")
         self.addCleanup(shutil.rmtree, tmp, True)
         src = open(os.path.join(ROOT, "lang", cfg["src"])).read()
@@ -114,13 +116,21 @@ class TestFullModelOnEngine(unittest.TestCase):
         ext_dir = cfg["ext_dir"] or tmp
         ext_path = os.path.join(ext_dir, f"vz_fullm_{os.getpid()}_ext.bin")
         self.addCleanup(lambda: os.path.exists(ext_path) and os.remove(ext_path))
+        dext_path = os.path.join(ext_dir, f"vz_fullm_{os.getpid()}_dext.bin") if cfg.get("split_ext") else None
+        if dext_path:
+            self.addCleanup(lambda: os.path.exists(dext_path) and os.remove(dext_path))
         tr = X2.Translator(vzx_path, VZM, ext_path, AW=AW, max_pos=cfg["max_pos"], IAW=IAW, QACT_AW=QACT_AW,
-                           emb_rows=emb_rows)
+                           emb_rows=emb_rows, ext_align=cfg.get("ext_align", 4096), dext_path=dext_path)
         mem = tr.finalize()
         t_translate = time.time() - t0
         with open(ext_path, "rb") as f:
             extb = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)     # the image can be GBs: no copy
         self.addCleanup(extb.close)
+        dextb = None
+        if dext_path:
+            with open(dext_path, "rb") as f:
+                dextb = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+            self.addCleanup(dextb.close)
         exe = A.compile_engine2(AW, L, DMAX, IAW=IAW, QACT_AW=QACT_AW)
         ref = mem.copy()
         tin, yout = tr.reg[tr.p["in_reg"]], tr.reg[tr.p["out_reg"]]
@@ -143,9 +153,9 @@ class TestFullModelOnEngine(unittest.TestCase):
             for mm in (mem, ref):
                 for a, w in list(dsc.items()) + list(data.items()):
                     mm[a:a + len(w)] = w
-            ms = A.seq2_exec(ref, prog, extb, L=L, DMAX=DMAX, QACT_AW=QACT_AW)
+            ms = A.seq2_exec(ref, prog, extb, L=L, DMAX=DMAX, QACT_AW=QACT_AW, dext=dextb)
             ts = time.time()
-            out, st, _, _ = A.run_tb_engine2(mem, prog, tr.ext_path, AW=AW, L=L, DMAX=DMAX, exe=exe)
+            out, st, _, _ = A.run_tb_engine2(mem, prog, tr.ext_path, AW=AW, L=L, DMAX=DMAX, exe=exe, dext_path=dext_path)
             sim_s = time.time() - ts
             self.assertEqual(ms["err"], "done", ms)
             self.assertEqual(st["err"], 0, st)
@@ -211,7 +221,7 @@ class TestFullModelOnEngine(unittest.TestCase):
             vzx_instructions=len(tr.insts), vzx_ops=vzx_ops,
             engine_params=dict(AW=AW, IAW=IAW, QACT_AW=QACT_AW, L=L, DMAX=DMAX),
             memory=dict(data_memory_words_used=tr.hi, data_memory_words=1 << AW, low_window_words_used=tr.lo,
-                        ext_image_bytes=len(extb),
+                        ext_image_bytes=len(extb), dma_port_image_bytes=len(dextb) if dextb else None,
                         ext_f32_embedding_table_bytes=len(emb_rows("tok_embd")),
                         kv_cache_words_per_layer={str(k): 2 * cfg["max_pos"] * v[2] for k, v in tr.kv.items()}
                         .get("0"), max_positions=cfg["max_pos"]),

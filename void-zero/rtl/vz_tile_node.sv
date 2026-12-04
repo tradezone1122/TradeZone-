@@ -44,7 +44,7 @@ module vz_tile_node #(
     logic [15:0] rd_addr; logic signed [31:0] rd_data;
     vz_tile #(.EPI(EPI), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW)) u_tile (
         .clk(clk), .rst_n(rst_n), .stall(1'b0),
-        .wr_valid(wr_valid), .wr_sel(typ == T_WRA || typ == T_WRAM), .wr_meta(is_meta), .wr_addr(addr[15:0]), .wr_data(data),
+        .wr_valid(wr_valid), .wr_sel(typ == T_WRA || typ == T_WRAM), .wr_meta(is_meta), .wr_addr(addr[15:0]), .wr_data(data), .wr_n(4'd0),
         .cmd_valid(cmd_valid), .cmd_ready(cmd_ready), .cmd_op(data[43:40]), .cmd_wbase(data[39:24]),
         .cmd_rows(data[23:8]), .cmd_groups(data[7:0]),
         .busy(busy), .done(done), .err_code(err_code), .perf_cycles(perf), .rd_addr(rd_addr), .rd_data(rd_data));

@@ -33,6 +33,15 @@
 // Row blocks beyond ceil(rows / LANES) in the last chunk are issued as bubbles (no memory effect, no result).
 // Cycles: ceil(ceil(rows / LANES) / IL) * IL * groups + pipeline latency.
 //
+// Wide writes (P2; defaults MW = CW = 1 and wr_n = 0 give exactly the behaviour above). wr_n = number of entries
+// of the write (0 or 1: one entry). All entries belong to ONE lane, at bank words wr_addr + i:
+//   MW = 8 (EPI = 1 only): a weight-meta write (wr_meta & !wr_sel) carries up to 8 entries, wr_data[32*i +: 32].
+//          Each lane's meta memory is split into 8 sub-banks by (word mod 8), so the entries land in different
+//          sub-banks for any alignment: one write per cycle.
+//   CW = 2: a code write (!wr_meta & !wr_sel) carries up to 2 entries, wr_data[256*i +: 256]; the code bank of
+//          each lane is split into 2 sub-banks by word parity (the issue side reads one word per lane as before).
+// A write with more entries than allowed, or whose last word is outside the lane's bank, is dropped (error 7).
+//
 // stall (H1.1, all EPI modes): 1 freezes the compute pipeline (issue, memory reads, lanes, epilogue, completion
 // tracking); cmd_ready is 0 while stalled. The write port, its error checks, the read port and perf_cycles (which
 // counts every busy cycle, stalled or not) are not affected. stall = 0 gives exactly the previous behaviour.
@@ -41,7 +50,9 @@ module vz_tile #(
     parameter int LANES   = 4,
     parameter int BANK_AW = 10,      // words per lane bank = 2**BANK_AW (32 B each)
     parameter int ACT_AW  = 6,       // activation groups   = 2**ACT_AW  (K <= 64 * 2**ACT_AW)
-    parameter int OUT_AW  = 10       // results per lane    = 2**OUT_AW
+    parameter int OUT_AW  = 10,      // results per lane    = 2**OUT_AW
+    parameter int MW      = 1,       // weight-meta write width (1 or 8; 8 only with EPI = 1)
+    parameter int CW      = 1        // weight-code write width (1 or 2)
 ) (
     input  logic               clk,
     input  logic               rst_n,
@@ -52,6 +63,7 @@ module vz_tile #(
     input  logic               wr_meta,
     input  logic [15:0]        wr_addr,
     input  logic [511:0]       wr_data,
+    input  logic [3:0]         wr_n,          // entries in this write (0 / 1 = one; see "Wide writes")
     // command port
     input  logic               cmd_valid,
     output logic               cmd_ready,
@@ -75,7 +87,7 @@ module vz_tile #(
     assign en = !stall;
 
     // ---------------------------------------------------------------- memories
-    logic [255:0]        bank   [LANES][2**BANK_AW];
+    // weight codes: CW = 1 one bank per lane; CW = 2 two sub-banks per lane by word parity (g_cw below)
     logic [511:0]        actbuf [2**ACT_AW];
 
     // ---------------------------------------------------------------- command decode / checks
@@ -85,7 +97,12 @@ module vz_tile #(
     assign n_issue  = 25'(rb_count) * 25'(cmd_groups);
 
     logic wr_in_range;
-    assign wr_in_range = wr_sel ? (32'(wr_addr) < 32'(2**ACT_AW)) : (32'(wr_addr) < 32'(LANES * 2**BANK_AW));
+    logic [3:0] wr_mcnt, wr_max;                   // entries of this write / allowed for its kind
+    assign wr_mcnt = (wr_n == 4'd0) ? 4'd1 : wr_n;
+    assign wr_max  = wr_sel ? 4'd1 : (wr_meta ? 4'(MW) : 4'(CW));
+    assign wr_in_range = wr_sel ? (32'(wr_addr) < 32'(2**ACT_AW) && wr_mcnt == 4'd1) :
+                         ((32'(wr_addr) < 32'(LANES * 2**BANK_AW)) && wr_mcnt <= wr_max &&
+                          (32'(wr_addr[BANK_AW-1:0]) + 32'(wr_mcnt) <= 32'(2**BANK_AW)));
 
     logic [3:0] cmd_err;
     always_comb begin
@@ -207,18 +224,40 @@ module vz_tile #(
 
     // synchronous memory reads for the issue (one word per lane bank + one activation word)
     always_ff @(posedge clk)
-        if (en) begin
-            for (int l = 0; l < LANES; l++) s1_codes[l] <= bank[l][BANK_AW'(iaddr)];
-            s1_act <= actbuf[ACT_AW'(g)];
-        end
+        if (en) s1_act <= actbuf[ACT_AW'(g)];      // codes: read in g_cw1 / g_cw2
 
     // host / DMA writes (ignored while busy: hazard, error 6; or out of range: error 7)
     always_ff @(posedge clk) begin
-        if (wr_valid && !wr_meta && !busy && wr_in_range) begin
-            if (!wr_sel) bank[wr_addr[BANK_AW +: LB]][wr_addr[BANK_AW-1:0]] <= wr_data[255:0];
-            else         actbuf[wr_addr[ACT_AW-1:0]] <= wr_data;
-        end
+        if (wr_valid && !wr_meta && !busy && wr_in_range && wr_sel) actbuf[wr_addr[ACT_AW-1:0]] <= wr_data;
     end
+    generate
+        if (CW == 1) begin : g_cw1
+            logic [255:0] bank [LANES][2**BANK_AW];
+            always_ff @(posedge clk) begin
+                if (en) for (int l = 0; l < LANES; l++) s1_codes[l] <= bank[l][BANK_AW'(iaddr)];
+                if (wr_valid && !wr_meta && !busy && wr_in_range && !wr_sel)
+                    bank[wr_addr[BANK_AW +: LB]][wr_addr[BANK_AW-1:0]] <= wr_data[255:0];
+            end
+        end else begin : g_cw2
+            logic [255:0] bank0 [LANES][2**(BANK_AW-1)];      // even words
+            logic [255:0] bank1 [LANES][2**(BANK_AW-1)];      // odd words
+            logic [BANK_AW-1:0] w0, w1;
+            assign w0 = wr_addr[BANK_AW-1:0];
+            assign w1 = w0 + BANK_AW'(1);
+            always_ff @(posedge clk) begin
+                if (en) for (int l = 0; l < LANES; l++)
+                    s1_codes[l] <= iaddr[0] ? bank1[l][iaddr[BANK_AW-1:1]] : bank0[l][iaddr[BANK_AW-1:1]];
+                if (wr_valid && !wr_meta && !busy && wr_in_range && !wr_sel) begin
+                    if (w0[0]) bank1[wr_addr[BANK_AW +: LB]][w0[BANK_AW-1:1]] <= wr_data[255:0];
+                    else       bank0[wr_addr[BANK_AW +: LB]][w0[BANK_AW-1:1]] <= wr_data[255:0];
+                    if (wr_mcnt == 4'd2) begin
+                        if (w1[0]) bank1[wr_addr[BANK_AW +: LB]][w1[BANK_AW-1:1]] <= wr_data[511:256];
+                        else       bank0[wr_addr[BANK_AW +: LB]][w1[BANK_AW-1:1]] <= wr_data[511:256];
+                    end
+                end
+            end
+        end
+    endgenerate
 
     // lanes
     genvar gl;
@@ -300,11 +339,30 @@ module vz_tile #(
             end
             assign cpl = e1_valid;
             for (go = 0; go < LANES; go++) begin : obuf
-                logic [31:0] wmeta [2**BANK_AW];
-                always_ff @(posedge clk) begin
-                    if (wr_valid && wr_meta && !wr_sel && !busy && wr_in_range && 32'(wr_addr[BANK_AW +: LB]) == go)
-                        wmeta[wr_addr[BANK_AW-1:0]] <= wr_data[31:0];
-                    if (en) s1_wm[go] <= wmeta[BANK_AW'(iaddr)];
+                if (MW == 1) begin : g_mw1
+                    logic [31:0] wmeta [2**BANK_AW];
+                    always_ff @(posedge clk) begin
+                        if (wr_valid && wr_meta && !wr_sel && !busy && wr_in_range && 32'(wr_addr[BANK_AW +: LB]) == go)
+                            wmeta[wr_addr[BANK_AW-1:0]] <= wr_data[31:0];
+                        if (en) s1_wm[go] <= wmeta[BANK_AW'(iaddr)];
+                    end
+                end else begin : g_mw8
+                    // 8 sub-banks by word mod 8; entry i of a write goes to word wr_addr + i
+                    logic [31:0] wsub [8][2**(BANK_AW-3)];
+                    logic [BANK_AW-1:0] w0;
+                    assign w0 = wr_addr[BANK_AW-1:0];
+                    for (genvar j = 0; j < 8; j++) begin : sb
+                        logic [2:0] ei;                           // entry index that lands in sub-bank j
+                        logic [BANK_AW-1:0] wj;                   // its word
+                        assign ei = 3'(j) - w0[2:0];
+                        assign wj = w0 + BANK_AW'(ei);
+                        always_ff @(posedge clk)
+                            if (wr_valid && wr_meta && !wr_sel && !busy && wr_in_range &&
+                                32'(wr_addr[BANK_AW +: LB]) == go && {1'b0, ei} < wr_mcnt)
+                                wsub[j][wj[BANK_AW-1:3]] <= wr_data[32*ei +: 32];
+                    end
+                    always_ff @(posedge clk)
+                        if (en) s1_wm[go] <= wsub[iaddr[2:0]][iaddr[BANK_AW-1:3]];
                 end
                 // epilogue datapath of this lane (rtl/vz_epi_lane.sv)
                 logic [31:0] y_n;
