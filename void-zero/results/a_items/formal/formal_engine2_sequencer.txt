@@ -1,1 +1,2 @@
 engine2_sequencer PROVEN 10s
+engine2_sequencer PROVEN 7s (R phase re-run, 2026-12-04, after the start_pc / h_w2 / h_wd2 / h_rd2 host-port additions; start_pc and h_w2 are free inputs)

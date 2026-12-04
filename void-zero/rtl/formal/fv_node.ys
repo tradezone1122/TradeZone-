@@ -1,0 +1,10 @@
+# R2: rtl/vz_engine2_node.sv (`ifdef FORMAL block): VC 0 always consumed, VC 0-only injection, request acceptance only
+# when idle, copy-queue bound, two-word writes only on a WN = 2 port. Any engine and mesh behaviour (free inputs).
+read_verilog -sv -formal -DFORMAL ../vz_engine2_node.sv
+chparam -set WN WNV -set CQ 4 vz_engine2_node
+prep -top vz_engine2_node
+async2sync
+memory -nomap
+memory_map
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set rst_n 1 -seq 1 -maxsteps 16 -timeout 1200 -verify

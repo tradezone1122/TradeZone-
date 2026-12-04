@@ -79,3 +79,50 @@ int8-activation MXFP4 **CPU** kernel as the bit-exact reference (changes the ref
 (d) (b) with a tolerance-based gate instead of bit-exactness (removes the summation-order coupling, changes the gate).
 Every option except (b)-bit-exact changes the A7 acceptance criterion and therefore needs the owner's decision. No
 option is implemented in this phase.
+
+## 7. Throughput, bandwidth and compatibility review (R phase, 2026-12-04; facts only — still no option chosen)
+Read from `src/vz_qgemm.c` `matmul_mxfp4` (the gate's reference), the RTL parameters and the measured Q4 path.
+Labels per line; nothing here is a hardware measurement.
+
+**What "bit-exact vs `VZ_DT_MXFP4`" requires of option (b), precisely** (code reading):
+- Per 32-element block, 16 lanes: `s = fma(w_odd, x_odd, w_even * x_even)` then `acc[b mod 4] = fma(s, scale, acc)`.
+  Both are **fused** multiply-adds (one rounding). The repository's fp32 units are a separate multiplier
+  (`rtl/vz_fmul_pipe.sv`) and a 3-stage adder (`rtl/vz_fadd_pipe.sv`); neither is a fused FMA. Option (b) needs a new
+  fused fp32 FMA unit — two per lane per block (plus one multiplier) — that does not exist in the repository yet.
+- The final reduction is `_mm512_reduce_add_ps(acc0 + acc1 + acc2 + acc3)`. The order of `_mm512_reduce_add_ps` is
+  defined by the compiler's intrinsic header, not by the ISA, so the reference's last rounding steps depend on the
+  compiler used to build the CPU runtime. A bit-exact (b) must copy that tree, and a compiler change could move it.
+- The even / odd element split (16 even, then 16 odd per block) must also be reproduced.
+- Subnormals: the engine's fp32 arithmetic flushes subnormal inputs to zero (`rtl/vz_fp32.svh`, FTZ), the CPU kernel
+  does not (default MXCSR). E8M0 scale 0 decodes to 2^-127, a subnormal (`sct[0]` in the kernel), so a bit-exact (b)
+  also needs subnormal-preserving FMAs — another unit that does not exist in the repository.
+
+**Throughput (cycles per QMV), derived:**
+
+| | (a) int8 activation | (b) fp32 activation |
+|---|---|---|
+| Weight elements the 256-bit weight port delivers per cycle | MXFP4 (4.25 bit / element) ≈ 60 | same ≈ 60 |
+| Elements the datapath must consume per cycle to keep up | ≈ 60 → one `vz_mx_lane` (64 elements / cycle, integer, no loop-carried float dependency) | ≈ 60 → about 2 blocks / cycle; each of the 4 accumulator chains receives a block every 2 cycles, so a fused FMA latency above 2 cycles makes the chain the bottleneck **within one row**. Interleaving several rows in flight hides the latency (rows are independent), at the cost of rows × 4 × 16 fp32 accumulator registers |
+| Steady-state limit | the weight port, as on the measured Q4 path (42.5 B / cycle, HDL-SIM) | the weight port if enough rows are interleaved; otherwise 128 / L_fma elements / cycle (L_fma = FMA latency in cycles), e.g. half the port rate at L_fma = 4 |
+| Activation-side traffic per QMV | K bytes (int8) + one scale per 64, quantised once and reusable across QMVDs (`reuse` flag) | 4·K bytes (fp32) per QMV, re-read for every row block |
+
+**Memory bandwidth (weights), arithmetic:** the decode path is weight-bandwidth bound in both options. MXFP4 moves
+4.25 bits per weight (4-bit E2M1 + one 8-bit E8M0 per 32), Q4G64 moves 4.5 bits: −5.6 % weight bytes for either
+option; the options do not differ here.
+
+**Compatibility (formats and programs):**
+- VZM: the `VZ_DT_MXFP4` tensor type already exists (CPU runtime); neither option changes VZM.
+- VZX: unchanged by either option.
+- VZX-H: both options need the QMVD descriptor to say "this matrix is MX" (e.g. a bit in the `flags` word, which today
+  uses bit 0 = reuse). That is a VZX-H change and would follow the same procedure as the CLIP addition
+  (`docs/VZXH_COMPAT_CLIP.md`: append-only, old programs keep their meaning, a test that the old encodings are still
+  accepted / rejected exactly as before). It is not made in this phase.
+- Engine image: (a) uses the existing `vz_mx_lane` byte layout (`tools/vz_mx_pack.py`, round trip bit-exact);
+  (b) would need its own layout (even / odd planes per block as in the CPU kernel).
+
+**Accuracy, restated:** (a) differs from `VZ_DT_MXFP4` by the int8-activation effect (0.45–1.1 % relative L2 mean,
+MEASURED-CPU, §3) — the same effect the Q4 / Q8 path already has while producing tokens identical to the CPU on
+Qwen2.5-0.5B, OLMoE-1B-7B and OLMo-1B (HDL-SIM). (b) bit-exact has zero difference by construction, at the cost listed
+above. Neither has been measured on a native MXFP4 checkpoint (none is on this machine).
+
+The decision remains the owner's (D2). Independent work continues without it.

@@ -5,6 +5,8 @@
 // The host drives the mesh local port of node 0 directly (inj_* / ej_*): load data / programs, start, read back,
 // and peer-to-peer COPY between engines (engine memory -> engine memory over the mesh, no host copy).
 // Message classes and the deadlock-freedom argument: rtl/vz_engine2_node.sv, docs/VOID_ZERO_MULTI_ENGINE.md.
+// R2: data flits carry WN = 2 words when DDW >= 64 (the engines' 2-word host port), else 1; COPYM multicast; WR2;
+// START carries the start instruction (resident programs).
 // HDL simulation only (tests/test_rtl_multi_engine.py); no frequency or bandwidth claim.
 module vz_multi_engine2 #(
     parameter int X = 2, parameter int Y = 2,
@@ -59,7 +61,7 @@ module vz_multi_engine2 #(
     output logic [(X*Y-1)*32-1:0]   e_refused,
     output logic [31:0]             mesh_dropped
 );
-    localparam int N = X * Y, NE = N - 1, FW = 128, V = 2;
+    localparam int N = X * Y, NE = N - 1, FW = 128, V = 2, WN = (DDW >= 64) ? 2 : 1;
     logic [N-1:0]      inj_valid, ej_valid;
     logic [N*FW-1:0]   inj_flit, ej_flit;
     logic [N*V-1:0]    inj_ready, ej_ready;
@@ -77,24 +79,26 @@ module vz_multi_engine2 #(
     generate
         for (g = 1; g < N; g++) begin : eng
             localparam int e = g - 1;
-            logic         imem_we, h_we, start, busy, done, nonfinite;
-            logic [15:0]  imem_addr, pc;
+            logic         imem_we, h_we, start, busy, done, nonfinite, h_w2;
+            logic [15:0]  imem_addr, pc, start_pc;
             logic [127:0] imem_data;
-            logic [31:0]  h_wa, h_wd, h_ra, h_rd, n_exec, cycles, vc, qc, dc, ac, qb, qmo, rxw, nreq;
+            logic [31:0]  h_wa, h_wd, h_ra, h_rd, h_wd2, h_rd2, bad, n_exec, cycles, vc, qc, dc, ac, qb, qmo, rxw, nreq;
             logic [3:0]   err_code, qmv_err;
             logic [2:0]   dma_err, w_arsize, d_arsize, d_awsize;
             logic [1:0]   w_arburst, d_arburst, d_awburst;
-            vz_engine2_node #(.FW(FW), .MX(g % X), .MY(g / X)) na(.clk(clk), .rst_n(rst_n),
+            vz_engine2_node #(.FW(FW), .MX(g % X), .MY(g / X), .X(X), .WN(WN)) na(.clk(clk), .rst_n(rst_n),
                 .ej_valid(ej_valid[g]), .ej_flit(ej_flit[g*FW +: FW]), .ej_ready(ej_ready[g*V +: V]),
                 .inj_valid(inj_valid[g]), .inj_flit(inj_flit[g*FW +: FW]), .inj_ready(inj_ready[g*V +: V]),
                 .imem_we(imem_we), .imem_addr(imem_addr), .imem_data(imem_data), .h_we(h_we), .h_wa(h_wa), .h_wd(h_wd),
-                .h_ra(h_ra), .h_rd(h_rd), .start(start), .busy(busy), .done(done), .err_code(err_code),
+                .h_w2(h_w2), .h_wd2(h_wd2), .h_ra(h_ra), .h_rd(h_rd), .h_rd2(h_rd2), .start(start),
+                .start_pc(start_pc), .busy(busy), .done(done), .err_code(err_code),
                 .qmv_err(qmv_err), .dma_err(dma_err), .nonfinite(nonfinite), .cycles(cycles), .rx_words(rxw),
-                .refused(e_refused[e*32 +: 32]), .n_req(nreq));
+                .refused(e_refused[e*32 +: 32]), .n_req(nreq), .bad(bad));
             vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW),
                          .QOUTS(QOUTS), .VFP(VFP), .DDW(DDW), .MFS(MFS)) en(.clk(clk), .rst_n(rst_n),
                 .imem_we(imem_we), .imem_addr(imem_addr), .imem_data(imem_data), .h_we(h_we), .h_wa(h_wa),
-                .h_wd(h_wd), .h_ra(h_ra), .h_rd(h_rd), .start(start), .busy(busy), .done(done), .err_code(err_code),
+                .h_wd(h_wd), .h_ra(h_ra), .h_rd(h_rd), .h_w2(h_w2), .h_wd2(h_wd2), .h_rd2(h_rd2), .start(start),
+                .start_pc(start_pc), .busy(busy), .done(done), .err_code(err_code),
                 .qmv_err(qmv_err), .dma_err(dma_err), .pc(pc), .n_exec(n_exec), .cycles(cycles), .vpu_cycles(vc),
                 .qmv_cycles(qc), .dma_cycles(dc), .att_cycles(ac), .qmv_beats(qb), .qmv_max_outstanding(qmo),
                 .nonfinite(nonfinite),

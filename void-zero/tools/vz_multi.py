@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RTL = os.path.join(os.path.dirname(HERE), "rtl")
 import vz_a5 as A  # noqa: E402
 
-WR, IWL, IWH, START, RD, STAT, COPY, WRD, RDATA, STATR, DONE, CDONE = range(1, 13)
+WR, IWL, IWH, START, RD, STAT, COPY, WRD, RDATA, STATR, DONE, CDONE, COPYM, WR2, WRD2 = range(1, 16)
 SRCS = [s for s in A.SEQ2_SRCS] + ["vz_mesh_router_vc.sv", "vz_mesh_vc.sv", "vz_engine2_node.sv", "vz_multi_engine2.sv"]
 
 
@@ -39,17 +39,25 @@ class Host:
     def send(self, e, cmd, **kw):
         self.ops.append((1, flit(*self.xy(e), cmd, **kw)))
 
-    def write(self, e, addr, words):
-        for i, w in enumerate(words):
-            self.send(e, WR, addr=addr + i, d1=int(w))
+    def write(self, e, addr, words, two=False):
+        """two=True: WR2 flits (two words each; R2), else one WR flit per word"""
+        words = [int(w) for w in words]
+        i = 0
+        while i < len(words):
+            if two and i + 1 < len(words):
+                self.send(e, WR2, addr=addr + i, d0=words[i + 1], d1=words[i])
+                i += 2
+            else:
+                self.send(e, WR, addr=addr + i, d1=words[i])
+                i += 1
 
-    def program(self, e, prog):
+    def program(self, e, prog, base=0):
         for i, w in enumerate(prog):
             self.send(e, IWL, d0=(w >> 32) & 0xFFFFFFFF, d1=w & 0xFFFFFFFF)
-            self.send(e, IWH, addr=i, d0=(w >> 96) & 0xFFFFFFFF, d1=(w >> 64) & 0xFFFFFFFF)
+            self.send(e, IWH, addr=base + i, d0=(w >> 96) & 0xFFFFFFFF, d1=(w >> 64) & 0xFFFFFFFF)
 
-    def start(self, e):
-        self.send(e, START)
+    def start(self, e, pc=0):
+        self.send(e, START, addr=pc)
 
     def read(self, e, addr, n, tag=0):
         for i in range(n):
@@ -62,6 +70,18 @@ class Host:
         tx, ty = self.xy(to)
         self.send(e, COPY, addr=src, d0=dst, d1=(tx << 28) | (ty << 24) | n, tag=tag)
 
+    def node(self, e):
+        x, y = self.xy(e)
+        return y * self.X + x
+
+    def copym(self, e, src, n, tos, dst, tag=0):
+        """R2 multicast COPY: engine e sends memory[src .. src + n) to every engine in tos, at dst (node index < 8)"""
+        mask = 0
+        for t in tos:
+            assert self.node(t) < 8
+            mask |= 1 << self.node(t)
+        self.send(e, COPYM, addr=src, d0=dst, d1=(mask << 24) | n, tag=tag)
+
     def wait(self, cmd, count):
         self.ops.append((2, (cmd << 32) | count))
 
@@ -73,14 +93,17 @@ class Host:
         self.ops.append((3, (x << 124) | (y << 120) | words))
 
 
-def compile_multi(X=2, Y=2, AW=16, L=16, DMAX=256, IAW=9, QACT_AW=5, QWDW=256, DDW=32):
+def compile_multi(X=2, Y=2, AW=16, L=16, DMAX=256, IAW=9, QACT_AW=5, QWDW=256, DDW=32, axil=False):
+    """axil=True: the R2 AXI4-Lite host bridge testbench (rtl/tb/tb_multi_engine2_axil.sv), same script / results"""
+    tb = "tb_multi_engine2_axil" if axil else "tb_multi_engine2"
+    extra = ["vz_mesh_host_axil.sv"] if axil else []
     tmp = tempfile.mkdtemp(prefix="multiv_")
     atexit.register(shutil.rmtree, tmp, True)
     subprocess.run(["verilator", "--binary", "--timing", "-j", "4", "-O3", "-Wno-fatal", "-Wno-lint", "-Wno-style",
-                    "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", "tb_multi_engine2", f"-GX={X}", f"-GY={Y}",
+                    "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", tb, f"-GX={X}", f"-GY={Y}",
                     f"-GAW={AW}", f"-GL={L}", f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}",
                     f"-GQWDW={QWDW}", f"-GDDW={DDW}", "-Mdir", tmp, "-o", "sim"] +
-                   [os.path.join(RTL, s) for s in SRCS] + [os.path.join(RTL, "tb", "tb_multi_engine2.sv")],
+                   [os.path.join(RTL, s) for s in SRCS + extra] + [os.path.join(RTL, "tb", tb + ".sv")],
                    check=True, capture_output=True, text=True)
     return os.path.join(tmp, "sim")
 

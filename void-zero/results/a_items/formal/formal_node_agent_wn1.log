@@ -1,0 +1,1296 @@
+
+ /----------------------------------------------------------------------------\
+ |                                                                            |
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |                                                                            |
+ |  Copyright (C) 2012 - 2020  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |                                                                            |
+ |  Permission to use, copy, modify, and/or distribute this software for any  |
+ |  purpose with or without fee is hereby granted, provided that the above    |
+ |  copyright notice and this permission notice appear in all copies.         |
+ |                                                                            |
+ |  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES  |
+ |  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF          |
+ |  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR   |
+ |  ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES    |
+ |  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN     |
+ |  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF   |
+ |  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.            |
+ |                                                                            |
+ \----------------------------------------------------------------------------/
+
+ Yosys 0.33 (git sha1 2584903a060)
+
+
+-- Executing script file `/tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/fv_node_1.ys' --
+
+1. Executing Verilog-2005 frontend: ../vz_engine2_node.sv
+Parsing formal SystemVerilog input from `../vz_engine2_node.sv' to AST representation.
+Generating RTLIL representation for module `\vz_engine2_node'.
+Warning: Replacing memory \q_c2 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_w1 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_w0 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_dst with list of registers. See ../vz_engine2_node.sv:151
+Successfully finished Verilog frontend.
+Parameter \WN = 1
+Parameter \CQ = 4
+
+2. Executing AST frontend in derive mode using pre-parsed AST for module `\vz_engine2_node'.
+Parameter \WN = 1
+Parameter \CQ = 4
+Generating RTLIL representation for module `$paramod$540834cec792de3a29a3d2434c7fa41701f9eb09\vz_engine2_node'.
+Warning: Replacing memory \q_c2 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_w1 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_w0 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_dst with list of registers. See ../vz_engine2_node.sv:151
+
+3. Executing PREP pass.
+
+3.1. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1.1. Analyzing design hierarchy..
+Top module:  \vz_engine2_node
+
+3.1.2. Analyzing design hierarchy..
+Top module:  \vz_engine2_node
+Removed 0 unused modules.
+Module vz_engine2_node directly or indirectly contains formal properties -> setting "keep" attribute.
+
+3.2. Executing PROC pass (convert processes to netlists).
+
+3.2.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 1 empty switch in `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+Cleaned up 1 empty switch.
+
+3.2.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 8 switch rules as full_case in process $proc$../vz_engine2_node.sv:0$466 in module vz_engine2_node.
+Removed 6 dead cases from process $proc$../vz_engine2_node.sv:142$505 in module vz_engine2_node.
+Marked 26 switch rules as full_case in process $proc$../vz_engine2_node.sv:142$505 in module vz_engine2_node.
+Removed a total of 6 dead cases.
+
+3.2.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 9 redundant assignments.
+Promoted 74 assignments to connections.
+
+3.2.4. Executing PROC_INIT pass (extract init attributes).
+Found init rule in `\vz_engine2_node.$proc$../vz_engine2_node.sv:261$866'.
+  Set init value: \f_past = 1'0
+
+3.2.5. Executing PROC_ARST pass (detect async resets in processes).
+Found async reset \rst_n in `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+
+3.2.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~47 debug messages>
+
+3.2.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+     1/8: $8\em_idx[2:0]
+     2/8: $7\em_idx[2:0]
+     3/8: $6\em_idx[2:0]
+     4/8: $5\em_idx[2:0]
+     5/8: $4\em_idx[2:0]
+     6/8: $3\em_idx[2:0]
+     7/8: $2\em_idx[2:0]
+     8/8: $1\em_idx[2:0]
+Creating decoders for process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+     1/246: $3\mk$func$../vz_engine2_node.sv:251$442.$result[127:0]$823
+     2/246: $3\mk$func$../vz_engine2_node.sv:251$442.d0[31:0]$828
+     3/246: $3\mk$func$../vz_engine2_node.sv:251$442.a[31:0]$827
+     4/246: $3\mk$func$../vz_engine2_node.sv:251$442.tag[10:0]$826
+     5/246: $3\mk$func$../vz_engine2_node.sv:251$442.dy[3:0]$825
+     6/246: $3\mk$func$../vz_engine2_node.sv:251$442.dx[3:0]$824
+     7/246: $6\mk$func$../vz_engine2_node.sv:217$439.$result[127:0]$795
+     8/246: $6\mk$func$../vz_engine2_node.sv:217$439.a[31:0]$799
+     9/246: $6\mk$func$../vz_engine2_node.sv:217$439.tag[10:0]$798
+    10/246: $6\mk$func$../vz_engine2_node.sv:217$439.dy[3:0]$797
+    11/246: $6\mk$func$../vz_engine2_node.sv:217$439.dx[3:0]$796
+    12/246: $5\mk$func$../vz_engine2_node.sv:221$440.d1[31:0]$789
+    13/246: $5\mk$func$../vz_engine2_node.sv:221$440.d0[31:0]$788
+    14/246: $5\mk$func$../vz_engine2_node.sv:221$440.a[31:0]$787
+    15/246: $5\mk$func$../vz_engine2_node.sv:221$440.tag[10:0]$786
+    16/246: $5\mk$func$../vz_engine2_node.sv:221$440.dy[3:0]$785
+    17/246: $5\mk$func$../vz_engine2_node.sv:221$440.dx[3:0]$784
+    18/246: $5\mk$func$../vz_engine2_node.sv:221$440.$result[127:0]$783
+    19/246: $5\mk$func$../vz_engine2_node.sv:217$439.a[31:0]$782
+    20/246: $5\mk$func$../vz_engine2_node.sv:217$439.tag[10:0]$781
+    21/246: $5\mk$func$../vz_engine2_node.sv:217$439.dy[3:0]$780
+    22/246: $5\mk$func$../vz_engine2_node.sv:217$439.dx[3:0]$779
+    23/246: $5\mk$func$../vz_engine2_node.sv:217$439.$result[127:0]$778
+    24/246: $4\mk$func$../vz_engine2_node.sv:221$440.d1[31:0]$776
+    25/246: $4\mk$func$../vz_engine2_node.sv:221$440.d0[31:0]$775
+    26/246: $4\mk$func$../vz_engine2_node.sv:221$440.a[31:0]$774
+    27/246: $4\mk$func$../vz_engine2_node.sv:221$440.tag[10:0]$773
+    28/246: $4\mk$func$../vz_engine2_node.sv:221$440.dy[3:0]$772
+    29/246: $4\mk$func$../vz_engine2_node.sv:221$440.dx[3:0]$771
+    30/246: $4\mk$func$../vz_engine2_node.sv:221$440.$result[127:0]$770
+    31/246: $4\mk$func$../vz_engine2_node.sv:217$439.a[31:0]$769
+    32/246: $4\mk$func$../vz_engine2_node.sv:217$439.tag[10:0]$768
+    33/246: $4\mk$func$../vz_engine2_node.sv:217$439.dy[3:0]$767
+    34/246: $4\mk$func$../vz_engine2_node.sv:217$439.dx[3:0]$766
+    35/246: $4\mk$func$../vz_engine2_node.sv:217$439.$result[127:0]$765
+    36/246: $3\mk$func$../vz_engine2_node.sv:193$438.$result[127:0]$746
+    37/246: $3\mk$func$../vz_engine2_node.sv:193$438.d1[31:0]$750
+    38/246: $3\mk$func$../vz_engine2_node.sv:193$438.d0[31:0]$749
+    39/246: $3\mk$func$../vz_engine2_node.sv:193$438.dy[3:0]$748
+    40/246: $3\mk$func$../vz_engine2_node.sv:193$438.dx[3:0]$747
+    41/246: $3\mk$func$../vz_engine2_node.sv:221$440.d1[31:0]$762
+    42/246: $3\mk$func$../vz_engine2_node.sv:221$440.d0[31:0]$761
+    43/246: $3\mk$func$../vz_engine2_node.sv:221$440.a[31:0]$760
+    44/246: $3\mk$func$../vz_engine2_node.sv:221$440.tag[10:0]$759
+    45/246: $3\mk$func$../vz_engine2_node.sv:221$440.dy[3:0]$758
+    46/246: $3\mk$func$../vz_engine2_node.sv:221$440.dx[3:0]$757
+    47/246: $3\mk$func$../vz_engine2_node.sv:221$440.$result[127:0]$756
+    48/246: $3\mk$func$../vz_engine2_node.sv:217$439.a[31:0]$755
+    49/246: $3\mk$func$../vz_engine2_node.sv:217$439.tag[10:0]$754
+    50/246: $3\mk$func$../vz_engine2_node.sv:217$439.dy[3:0]$753
+    51/246: $3\mk$func$../vz_engine2_node.sv:217$439.dx[3:0]$752
+    52/246: $3\mk$func$../vz_engine2_node.sv:217$439.$result[127:0]$751
+    53/246: $2\mk$func$../vz_engine2_node.sv:221$440.d1[31:0]$731
+    54/246: $2\mk$func$../vz_engine2_node.sv:221$440.d0[31:0]$730
+    55/246: $2\mk$func$../vz_engine2_node.sv:221$440.a[31:0]$729
+    56/246: $2\mk$func$../vz_engine2_node.sv:221$440.tag[10:0]$728
+    57/246: $2\mk$func$../vz_engine2_node.sv:221$440.dy[3:0]$727
+    58/246: $2\mk$func$../vz_engine2_node.sv:221$440.dx[3:0]$726
+    59/246: $2\mk$func$../vz_engine2_node.sv:221$440.$result[127:0]$725
+    60/246: $2\mk$func$../vz_engine2_node.sv:217$439.a[31:0]$724
+    61/246: $2\mk$func$../vz_engine2_node.sv:217$439.tag[10:0]$723
+    62/246: $2\mk$func$../vz_engine2_node.sv:217$439.dy[3:0]$722
+    63/246: $2\mk$func$../vz_engine2_node.sv:217$439.dx[3:0]$721
+    64/246: $2\mk$func$../vz_engine2_node.sv:217$439.$result[127:0]$720
+    65/246: $2\mk$func$../vz_engine2_node.sv:193$438.d1[31:0]$719
+    66/246: $2\mk$func$../vz_engine2_node.sv:193$438.d0[31:0]$718
+    67/246: $2\mk$func$../vz_engine2_node.sv:193$438.dy[3:0]$717
+    68/246: $2\mk$func$../vz_engine2_node.sv:193$438.dx[3:0]$716
+    69/246: $2\mk$func$../vz_engine2_node.sv:193$438.$result[127:0]$715
+    70/246: $2\mk$func$../vz_engine2_node.sv:251$442.d0[31:0]$743
+    71/246: $2\mk$func$../vz_engine2_node.sv:251$442.a[31:0]$742
+    72/246: $2\mk$func$../vz_engine2_node.sv:251$442.tag[10:0]$741
+    73/246: $2\mk$func$../vz_engine2_node.sv:251$442.dy[3:0]$740
+    74/246: $2\mk$func$../vz_engine2_node.sv:251$442.dx[3:0]$739
+    75/246: $2\mk$func$../vz_engine2_node.sv:251$442.$result[127:0]$738
+    76/246: $2\mk$func$../vz_engine2_node.sv:239$441.d1[31:0]$737
+    77/246: $2\mk$func$../vz_engine2_node.sv:239$441.a[31:0]$736
+    78/246: $2\mk$func$../vz_engine2_node.sv:239$441.tag[10:0]$735
+    79/246: $2\mk$func$../vz_engine2_node.sv:239$441.dy[3:0]$734
+    80/246: $2\mk$func$../vz_engine2_node.sv:239$441.dx[3:0]$733
+    81/246: $2\mk$func$../vz_engine2_node.sv:239$441.$result[127:0]$732
+    82/246: $3$mem2reg_rd$\q_c2$../vz_engine2_node.sv:184$452_DATA[0:0]$710
+    83/246: $3$mem2reg_rd$\q_w0$../vz_engine2_node.sv:185$451_DATA[31:0]$709
+    84/246: $3$mem2reg_rd$\q_dst$../vz_engine2_node.sv:185$450_DATA[31:0]$708
+    85/246: $3$mem2reg_rd$\q_w0$../vz_engine2_node.sv:184$449_DATA[31:0]$707
+    86/246: $3$mem2reg_rd$\q_w1$../vz_engine2_node.sv:184$448_DATA[31:0]$706
+    87/246: $3$mem2reg_rd$\q_dst$../vz_engine2_node.sv:184$447_DATA[31:0]$705
+    88/246: $2$mem2reg_rd$\q_c2$../vz_engine2_node.sv:184$452_DATA[0:0]$704
+    89/246: $2$mem2reg_rd$\q_c2$../vz_engine2_node.sv:184$452_ADDR[1:0]$703
+    90/246: $2\mk$func$../vz_engine2_node.sv:185$437.$result[127:0]$687
+    91/246: $2\mk$func$../vz_engine2_node.sv:185$437.d1[31:0]$692
+    92/246: $2$mem2reg_rd$\q_w0$../vz_engine2_node.sv:185$451_DATA[31:0]$702
+    93/246: $2$mem2reg_rd$\q_w0$../vz_engine2_node.sv:185$451_ADDR[1:0]$701
+    94/246: $2\mk$func$../vz_engine2_node.sv:185$437.a[31:0]$691
+    95/246: $2$mem2reg_rd$\q_dst$../vz_engine2_node.sv:185$450_DATA[31:0]$700
+    96/246: $2$mem2reg_rd$\q_dst$../vz_engine2_node.sv:185$450_ADDR[1:0]$699
+    97/246: $2\mk$func$../vz_engine2_node.sv:185$437.tag[10:0]$690
+    98/246: $2\mk$func$../vz_engine2_node.sv:185$437.dy[3:0]$689
+    99/246: $2\mk$func$../vz_engine2_node.sv:185$437.dx[3:0]$688
+   100/246: $2\mk$func$../vz_engine2_node.sv:184$436.$result[127:0]$680
+   101/246: $2\mk$func$../vz_engine2_node.sv:184$436.d1[31:0]$686
+   102/246: $2$mem2reg_rd$\q_w0$../vz_engine2_node.sv:184$449_DATA[31:0]$698
+   103/246: $2$mem2reg_rd$\q_w0$../vz_engine2_node.sv:184$449_ADDR[1:0]$697
+   104/246: $2\mk$func$../vz_engine2_node.sv:184$436.d0[31:0]$685
+   105/246: $2$mem2reg_rd$\q_w1$../vz_engine2_node.sv:184$448_DATA[31:0]$696
+   106/246: $2$mem2reg_rd$\q_w1$../vz_engine2_node.sv:184$448_ADDR[1:0]$695
+   107/246: $2\mk$func$../vz_engine2_node.sv:184$436.a[31:0]$684
+   108/246: $2$mem2reg_rd$\q_dst$../vz_engine2_node.sv:184$447_DATA[31:0]$694
+   109/246: $2$mem2reg_rd$\q_dst$../vz_engine2_node.sv:184$447_ADDR[1:0]$693
+   110/246: $2\mk$func$../vz_engine2_node.sv:184$436.tag[10:0]$683
+   111/246: $2\mk$func$../vz_engine2_node.sv:184$436.dy[3:0]$682
+   112/246: $2\mk$func$../vz_engine2_node.sv:184$436.dx[3:0]$681
+   113/246: $2$mem2reg_wr$\q_c2$../vz_engine2_node.sv:177$446_ADDR[1:0]$666
+   114/246: $2$mem2reg_wr$\q_c2$../vz_engine2_node.sv:177$446_DATA[0:0]$667
+   115/246: $2$mem2reg_wr$\q_w1$../vz_engine2_node.sv:177$445_ADDR[1:0]$664
+   116/246: $2$mem2reg_wr$\q_w1$../vz_engine2_node.sv:177$445_DATA[31:0]$665
+   117/246: $2$mem2reg_wr$\q_w0$../vz_engine2_node.sv:177$444_ADDR[1:0]$662
+   118/246: $2$mem2reg_wr$\q_w0$../vz_engine2_node.sv:177$444_DATA[31:0]$663
+   119/246: $2$mem2reg_wr$\q_dst$../vz_engine2_node.sv:177$443_ADDR[1:0]$660
+   120/246: $2$mem2reg_wr$\q_dst$../vz_engine2_node.sv:177$443_DATA[31:0]$661
+   121/246: $1\mk$func$../vz_engine2_node.sv:251$442.d0[31:0]$612
+   122/246: $1\mk$func$../vz_engine2_node.sv:251$442.a[31:0]$611
+   123/246: $1\mk$func$../vz_engine2_node.sv:251$442.tag[10:0]$610
+   124/246: $1\mk$func$../vz_engine2_node.sv:251$442.dy[3:0]$609
+   125/246: $1\mk$func$../vz_engine2_node.sv:251$442.dx[3:0]$608
+   126/246: $1\mk$func$../vz_engine2_node.sv:251$442.$result[127:0]$607
+   127/246: $1\mk$func$../vz_engine2_node.sv:239$441.d1[31:0]$606
+   128/246: $1\mk$func$../vz_engine2_node.sv:239$441.a[31:0]$605
+   129/246: $1\mk$func$../vz_engine2_node.sv:239$441.tag[10:0]$604
+   130/246: $1\mk$func$../vz_engine2_node.sv:239$441.dy[3:0]$603
+   131/246: $1\mk$func$../vz_engine2_node.sv:239$441.dx[3:0]$602
+   132/246: $1\mk$func$../vz_engine2_node.sv:239$441.$result[127:0]$601
+   133/246: $1\mk$func$../vz_engine2_node.sv:221$440.d1[31:0]$600
+   134/246: $1\mk$func$../vz_engine2_node.sv:221$440.d0[31:0]$599
+   135/246: $1\mk$func$../vz_engine2_node.sv:221$440.a[31:0]$598
+   136/246: $1\mk$func$../vz_engine2_node.sv:221$440.tag[10:0]$597
+   137/246: $1\mk$func$../vz_engine2_node.sv:221$440.dy[3:0]$596
+   138/246: $1\mk$func$../vz_engine2_node.sv:221$440.dx[3:0]$595
+   139/246: $1\mk$func$../vz_engine2_node.sv:221$440.$result[127:0]$594
+   140/246: $1\mk$func$../vz_engine2_node.sv:217$439.a[31:0]$593
+   141/246: $1\mk$func$../vz_engine2_node.sv:217$439.tag[10:0]$592
+   142/246: $1\mk$func$../vz_engine2_node.sv:217$439.dy[3:0]$591
+   143/246: $1\mk$func$../vz_engine2_node.sv:217$439.dx[3:0]$590
+   144/246: $1\mk$func$../vz_engine2_node.sv:217$439.$result[127:0]$589
+   145/246: $1\mk$func$../vz_engine2_node.sv:193$438.d1[31:0]$588
+   146/246: $1\mk$func$../vz_engine2_node.sv:193$438.d0[31:0]$587
+   147/246: $1\mk$func$../vz_engine2_node.sv:193$438.dy[3:0]$586
+   148/246: $1\mk$func$../vz_engine2_node.sv:193$438.dx[3:0]$585
+   149/246: $1\mk$func$../vz_engine2_node.sv:193$438.$result[127:0]$584
+   150/246: $1$mem2reg_rd$\q_c2$../vz_engine2_node.sv:184$452_DATA[0:0]$632
+   151/246: $1$mem2reg_rd$\q_c2$../vz_engine2_node.sv:184$452_ADDR[1:0]$631
+   152/246: $1$mem2reg_rd$\q_w0$../vz_engine2_node.sv:185$451_DATA[31:0]$630
+   153/246: $1$mem2reg_rd$\q_w0$../vz_engine2_node.sv:185$451_ADDR[1:0]$629
+   154/246: $1$mem2reg_rd$\q_dst$../vz_engine2_node.sv:185$450_DATA[31:0]$628
+   155/246: $1$mem2reg_rd$\q_dst$../vz_engine2_node.sv:185$450_ADDR[1:0]$627
+   156/246: $1$mem2reg_rd$\q_w0$../vz_engine2_node.sv:184$449_DATA[31:0]$626
+   157/246: $1$mem2reg_rd$\q_w0$../vz_engine2_node.sv:184$449_ADDR[1:0]$625
+   158/246: $1$mem2reg_rd$\q_w1$../vz_engine2_node.sv:184$448_DATA[31:0]$624
+   159/246: $1$mem2reg_rd$\q_w1$../vz_engine2_node.sv:184$448_ADDR[1:0]$623
+   160/246: $1$mem2reg_rd$\q_dst$../vz_engine2_node.sv:184$447_DATA[31:0]$622
+   161/246: $1$mem2reg_rd$\q_dst$../vz_engine2_node.sv:184$447_ADDR[1:0]$621
+   162/246: $1\mk$func$../vz_engine2_node.sv:185$437.d1[31:0]$583
+   163/246: $1\mk$func$../vz_engine2_node.sv:185$437.a[31:0]$582
+   164/246: $1\mk$func$../vz_engine2_node.sv:185$437.tag[10:0]$581
+   165/246: $1\mk$func$../vz_engine2_node.sv:185$437.dy[3:0]$580
+   166/246: $1\mk$func$../vz_engine2_node.sv:185$437.dx[3:0]$579
+   167/246: $1\mk$func$../vz_engine2_node.sv:185$437.$result[127:0]$578
+   168/246: $1\mk$func$../vz_engine2_node.sv:184$436.d1[31:0]$577
+   169/246: $1\mk$func$../vz_engine2_node.sv:184$436.d0[31:0]$576
+   170/246: $1\mk$func$../vz_engine2_node.sv:184$436.a[31:0]$575
+   171/246: $1\mk$func$../vz_engine2_node.sv:184$436.tag[10:0]$574
+   172/246: $1\mk$func$../vz_engine2_node.sv:184$436.dy[3:0]$573
+   173/246: $1\mk$func$../vz_engine2_node.sv:184$436.dx[3:0]$572
+   174/246: $1\mk$func$../vz_engine2_node.sv:184$436.$result[127:0]$571
+   175/246: $0\q_cnt[2:0]
+   176/246: $1$mem2reg_wr$\q_c2$../vz_engine2_node.sv:177$446_DATA[0:0]$620
+   177/246: $1$mem2reg_wr$\q_c2$../vz_engine2_node.sv:177$446_ADDR[1:0]$619
+   178/246: $1$mem2reg_wr$\q_w1$../vz_engine2_node.sv:177$445_DATA[31:0]$618
+   179/246: $1$mem2reg_wr$\q_w1$../vz_engine2_node.sv:177$445_ADDR[1:0]$617
+   180/246: $1$mem2reg_wr$\q_w0$../vz_engine2_node.sv:177$444_DATA[31:0]$616
+   181/246: $1$mem2reg_wr$\q_w0$../vz_engine2_node.sv:177$444_ADDR[1:0]$615
+   182/246: $1$mem2reg_wr$\q_dst$../vz_engine2_node.sv:177$443_DATA[31:0]$614
+   183/246: $1$mem2reg_wr$\q_dst$../vz_engine2_node.sv:177$443_ADDR[1:0]$613
+   184/246: $0\p2_c2[0:0]
+   185/246: $0\p2_dst[31:0]
+   186/246: $0\p2_v[0:0]
+   187/246: $0\p1_v[0:0]
+   188/246: $0\start[0:0]
+   189/246: $0\h_w2[0:0]
+   190/246: $0\h_we[0:0]
+   191/246: $0\imem_we[0:0]
+   192/246: $1$fordecl_block$3.i[31:0]$570
+   193/246: $0\q_c2[3][0:0]
+   194/246: $0\q_c2[2][0:0]
+   195/246: $0\q_c2[1][0:0]
+   196/246: $0\q_c2[0][0:0]
+   197/246: $0\q_w1[3][31:0]
+   198/246: $0\q_w1[2][31:0]
+   199/246: $0\q_w1[1][31:0]
+   200/246: $0\q_w1[0][31:0]
+   201/246: $0\q_w0[3][31:0]
+   202/246: $0\q_w0[2][31:0]
+   203/246: $0\q_w0[1][31:0]
+   204/246: $0\q_w0[0][31:0]
+   205/246: $0\q_dst[3][31:0]
+   206/246: $0\q_dst[2][31:0]
+   207/246: $0\q_dst[1][31:0]
+   208/246: $0\q_dst[0][31:0]
+   209/246: $0\q_tl[1:0]
+   210/246: $0\q_hd[1:0]
+   211/246: $0\p1_c2[0:0]
+   212/246: $0\p1_dst[31:0]
+   213/246: $0\em_rem[7:0]
+   214/246: $0\cp_mask[7:0]
+   215/246: $0\cp_y[3:0]
+   216/246: $0\cp_x[3:0]
+   217/246: $0\cp_single[0:0]
+   218/246: $0\cp_ref[0:0]
+   219/246: $0\rd_left[23:0]
+   220/246: $0\rd_dst[31:0]
+   221/246: $0\rd_src[31:0]
+   222/246: $0\cp_dst0[31:0]
+   223/246: $0\stage[63:0]
+   224/246: $0\wr2_d[31:0]
+   225/246: $0\wr2_a[31:0]
+   226/246: $0\rq_addr[31:0]
+   227/246: $0\rq_tag[10:0]
+   228/246: $0\rq_y[3:0]
+   229/246: $0\rq_x[3:0]
+   230/246: $0\ds_y[3:0]
+   231/246: $0\ds_x[3:0]
+   232/246: $0\done_pend[0:0]
+   233/246: $0\st[2:0]
+   234/246: $0\bad[31:0]
+   235/246: $0\n_req[31:0]
+   236/246: $0\refused[31:0]
+   237/246: $0\rx_words[31:0]
+   238/246: $0\start_pc[15:0]
+   239/246: $0\h_ra[31:0]
+   240/246: $0\h_wd2[31:0]
+   241/246: $0\h_wd[31:0]
+   242/246: $0\h_wa[31:0]
+   243/246: $0\imem_data[127:0]
+   244/246: $0\imem_addr[15:0]
+   245/246: $0\inj_flit[127:0]
+   246/246: $0\inj_valid[0:0]
+Creating decoders for process `\vz_engine2_node.$proc$../vz_engine2_node.sv:262$829'.
+Creating decoders for process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+     1/14: $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832
+     2/14: $0$formal$../vz_engine2_node.sv:263$453_CHECK[0:0]$831
+     3/14: $0$formal$../vz_engine2_node.sv:265$454_EN[0:0]$834
+     4/14: $0$formal$../vz_engine2_node.sv:265$454_CHECK[0:0]$833
+     5/14: $0$formal$../vz_engine2_node.sv:266$455_EN[0:0]$836
+     6/14: $0$formal$../vz_engine2_node.sv:266$455_CHECK[0:0]$835
+     7/14: $0$formal$../vz_engine2_node.sv:266$456_EN[0:0]$838
+     8/14: $0$formal$../vz_engine2_node.sv:266$456_CHECK[0:0]$837
+     9/14: $0$formal$../vz_engine2_node.sv:267$457_EN[0:0]$840
+    10/14: $0$formal$../vz_engine2_node.sv:267$457_CHECK[0:0]$839
+    11/14: $0$formal$../vz_engine2_node.sv:269$458_EN[0:0]$842
+    12/14: $0$formal$../vz_engine2_node.sv:269$458_CHECK[0:0]$841
+    13/14: $0$formal$../vz_engine2_node.sv:270$459_EN[0:0]$844
+    14/14: $0$formal$../vz_engine2_node.sv:270$459_CHECK[0:0]$843
+Creating decoders for process `\vz_engine2_node.$proc$../vz_engine2_node.sv:261$866'.
+
+3.2.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `\vz_engine2_node.\rd_go' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.\em_go' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.\q_pop' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.\cp_fin' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.\em_low' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.\em_idx' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.\em_x' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.\em_y' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.$fordecl_block$1.i' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:263$453_CHECK' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:263$453_EN' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:265$454_CHECK' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:265$454_EN' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:266$455_CHECK' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:266$455_EN' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:266$456_CHECK' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:266$456_EN' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:267$457_CHECK' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:267$457_EN' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:269$458_CHECK' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:269$458_EN' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:270$459_CHECK' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+No latch inferred for signal `\vz_engine2_node.$formal$../vz_engine2_node.sv:270$459_EN' from process `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+
+3.2.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\vz_engine2_node.\inj_valid' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2900' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\inj_flit' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2901' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\imem_we' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2902' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\imem_addr' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2903' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\imem_data' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2904' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\h_we' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2905' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\h_wa' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2906' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\h_wd' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2907' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\h_w2' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2908' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\h_wd2' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2909' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\h_ra' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2910' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\start' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2911' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\start_pc' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2912' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\rx_words' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2913' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\refused' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2914' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\n_req' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2915' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\bad' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2916' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\st' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2917' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\done_pend' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2918' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\ds_x' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2919' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\ds_y' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2920' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\rq_x' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2921' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\rq_y' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2922' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\rq_tag' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2923' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\rq_addr' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2924' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\wr2_a' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2925' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\wr2_d' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2926' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\stage' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2927' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\cp_dst0' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2928' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\rd_src' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2929' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\rd_dst' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2930' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\rd_left' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2931' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\cp_ref' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2932' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\cp_single' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2933' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\cp_x' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2934' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\cp_y' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2935' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\cp_mask' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2936' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\em_rem' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2937' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\p1_v' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2938' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\p2_v' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2939' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\p1_dst' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2940' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\p2_dst' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2941' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\p1_c2' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2942' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\p2_c2' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2943' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_hd' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2944' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_tl' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2945' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_cnt' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2946' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$fordecl_block$3.i' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2947' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_dst[0]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2948' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_dst[1]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2949' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_dst[2]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2950' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_dst[3]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2951' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_w0[0]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2952' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_w0[1]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2953' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_w0[2]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2954' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_w0[3]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2955' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_w1[0]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2956' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_w1[1]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2957' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_w1[2]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2958' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_w1[3]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2959' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_c2[0]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2960' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_c2[1]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2961' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_c2[2]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2962' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\q_c2[3]' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2963' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:184$436.$result' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2964' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:184$436.dx' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2965' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:184$436.dy' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2966' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:184$436.tag' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2967' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:184$436.a' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2968' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:184$436.d0' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2969' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:184$436.d1' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2970' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:185$437.$result' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2971' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:185$437.dx' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2972' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:185$437.dy' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2973' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:185$437.tag' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2974' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:185$437.a' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2975' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:185$437.d1' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2976' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:193$438.$result' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2977' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:193$438.dx' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2978' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:193$438.dy' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2979' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:193$438.d0' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2980' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:193$438.d1' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2981' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:217$439.$result' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2982' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:217$439.dx' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2983' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:217$439.dy' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2984' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:217$439.tag' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2985' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:217$439.a' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2986' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:221$440.$result' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2987' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:221$440.dx' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2988' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:221$440.dy' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2989' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:221$440.tag' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2990' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:221$440.a' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2991' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:221$440.d0' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2992' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:221$440.d1' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2993' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:239$441.$result' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2994' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:239$441.dx' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2995' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:239$441.dy' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2996' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:239$441.tag' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2997' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:239$441.a' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2998' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:239$441.d1' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$2999' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:251$442.$result' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3000' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:251$442.dx' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3001' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:251$442.dy' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3002' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:251$442.tag' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3003' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:251$442.a' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3004' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\mk$func$../vz_engine2_node.sv:251$442.d0' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3005' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_wr$\q_dst$../vz_engine2_node.sv:177$443_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3006' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_wr$\q_dst$../vz_engine2_node.sv:177$443_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3007' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_wr$\q_w0$../vz_engine2_node.sv:177$444_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3008' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_wr$\q_w0$../vz_engine2_node.sv:177$444_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3009' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_wr$\q_w1$../vz_engine2_node.sv:177$445_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3010' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_wr$\q_w1$../vz_engine2_node.sv:177$445_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3011' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_wr$\q_c2$../vz_engine2_node.sv:177$446_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3012' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_wr$\q_c2$../vz_engine2_node.sv:177$446_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3013' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_dst$../vz_engine2_node.sv:184$447_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3014' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_dst$../vz_engine2_node.sv:184$447_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3015' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_w1$../vz_engine2_node.sv:184$448_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3016' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_w1$../vz_engine2_node.sv:184$448_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3017' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_w0$../vz_engine2_node.sv:184$449_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3018' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_w0$../vz_engine2_node.sv:184$449_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3019' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_dst$../vz_engine2_node.sv:185$450_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3020' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_dst$../vz_engine2_node.sv:185$450_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3021' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_w0$../vz_engine2_node.sv:185$451_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3022' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_w0$../vz_engine2_node.sv:185$451_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3023' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_c2$../vz_engine2_node.sv:184$452_ADDR' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3024' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.$mem2reg_rd$\q_c2$../vz_engine2_node.sv:184$452_DATA' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+  created $adff cell `$procdff$3025' with positive edge clock and negative level reset.
+Creating register for signal `\vz_engine2_node.\f_past' using process `\vz_engine2_node.$proc$../vz_engine2_node.sv:262$829'.
+  created $dff cell `$procdff$3026' with positive edge clock.
+
+3.2.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.2.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 8 empty switches in `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+Removing empty process `vz_engine2_node.$proc$../vz_engine2_node.sv:0$466'.
+Found and cleaned up 34 empty switches in `\vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+Removing empty process `vz_engine2_node.$proc$../vz_engine2_node.sv:142$505'.
+Removing empty process `vz_engine2_node.$proc$../vz_engine2_node.sv:262$829'.
+Found and cleaned up 5 empty switches in `\vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+Removing empty process `vz_engine2_node.$proc$../vz_engine2_node.sv:0$830'.
+Removing empty process `vz_engine2_node.$proc$../vz_engine2_node.sv:261$866'.
+Cleaned up 47 empty switches.
+
+3.2.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+<suppressed ~131 debug messages>
+
+3.3. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+
+3.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+Removed 386 unused cells and 1072 unused wires.
+<suppressed ~422 debug messages>
+
+3.5. Executing CHECK pass (checking for obvious problems).
+Checking module vz_engine2_node...
+Found and reported 0 problems.
+
+3.6. Executing OPT pass (performing simple optimizations).
+
+3.6.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+
+3.6.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vz_engine2_node'.
+<suppressed ~498 debug messages>
+Removed a total of 166 cells.
+
+3.6.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vz_engine2_node..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+    dead port 2/2 on $mux $procmux$1817.
+    dead port 2/2 on $mux $procmux$1825.
+    dead port 2/2 on $mux $procmux$1833.
+    dead port 2/2 on $mux $procmux$1841.
+    dead port 2/2 on $mux $procmux$1849.
+Removed 5 multiplexer ports.
+<suppressed ~88 debug messages>
+
+3.6.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vz_engine2_node.
+Performed a total of 0 changes.
+
+3.6.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vz_engine2_node'.
+<suppressed ~48 debug messages>
+Removed a total of 16 cells.
+
+3.6.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+Removed 0 unused cells and 175 unused wires.
+<suppressed ~1 debug messages>
+
+3.6.7. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+
+3.6.8. Rerunning OPT passes. (Maybe there is more to do..)
+
+3.6.9. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vz_engine2_node..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~89 debug messages>
+
+3.6.10. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vz_engine2_node.
+    New ctrl vector for $pmux cell $procmux$2003: $auto$opt_reduce.cc:134:opt_pmux$3028
+    New ctrl vector for $pmux cell $procmux$2600: $auto$opt_reduce.cc:134:opt_pmux$3030
+    New ctrl vector for $pmux cell $procmux$2707: $auto$opt_reduce.cc:134:opt_pmux$3032
+    New ctrl vector for $pmux cell $procmux$2744: $auto$opt_reduce.cc:134:opt_pmux$3034
+    New input vector for $reduce_or cell $auto$opt_reduce.cc:128:opt_pmux$3029: { $procmux$2551_CMP $procmux$2031_CMP $procmux$2008_CMP $procmux$2004_CMP $procmux$1965_CMP $eq$../vz_engine2_node.sv:228$802_Y $eq$../vz_engine2_node.sv:227$801_Y }
+  Optimizing cells in module \vz_engine2_node.
+Performed a total of 5 changes.
+
+3.6.11. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vz_engine2_node'.
+<suppressed ~6 debug messages>
+Removed a total of 2 cells.
+
+3.6.12. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+Removed 0 unused cells and 2 unused wires.
+<suppressed ~1 debug messages>
+
+3.6.13. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+
+3.6.14. Rerunning OPT passes. (Maybe there is more to do..)
+
+3.6.15. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vz_engine2_node..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~89 debug messages>
+
+3.6.16. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vz_engine2_node.
+Performed a total of 0 changes.
+
+3.6.17. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vz_engine2_node'.
+Removed a total of 0 cells.
+
+3.6.18. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+
+3.6.19. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+
+3.6.20. Finished OPT passes. (There is nothing left to do.)
+
+3.7. Executing WREDUCE pass (reducing word size of cells).
+Removed top 29 bits (of 32) from port A of cell vz_engine2_node.$div$../vz_engine2_node.sv:137$488 ($div).
+Removed top 30 bits (of 32) from port B of cell vz_engine2_node.$div$../vz_engine2_node.sv:137$488 ($div).
+Removed top 29 bits (of 32) from port A of cell vz_engine2_node.$mod$../vz_engine2_node.sv:136$486 ($mod).
+Removed top 30 bits (of 32) from port B of cell vz_engine2_node.$mod$../vz_engine2_node.sv:136$486 ($mod).
+Removed top 29 bits (of 32) from port A of cell vz_engine2_node.$add$../vz_engine2_node.sv:131$473 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:131$473 ($add).
+Removed top 28 bits (of 32) from port Y of cell vz_engine2_node.$add$../vz_engine2_node.sv:131$473 ($add).
+Removed top 28 bits (of 32) from port A of cell vz_engine2_node.$add$../vz_engine2_node.sv:131$474 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:131$474 ($add).
+Removed top 27 bits (of 32) from port Y of cell vz_engine2_node.$add$../vz_engine2_node.sv:131$474 ($add).
+Removed top 27 bits (of 32) from port A of cell vz_engine2_node.$lt$../vz_engine2_node.sv:131$475 ($lt).
+Removed top 29 bits (of 32) from port B of cell vz_engine2_node.$lt$../vz_engine2_node.sv:131$475 ($lt).
+Removed top 7 bits (of 8) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:133$484 ($add).
+Removed top 30 bits (of 32) from mux cell vz_engine2_node.$ternary$../vz_engine2_node.sv:158$641 ($mux).
+Removed top 30 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:158$642 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:159$645 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:159$646 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:173$657 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:173$658 ($add).
+Removed top 23 bits (of 24) from port B of cell vz_engine2_node.$sub$../vz_engine2_node.sv:173$659 ($sub).
+Removed top 30 bits (of 32) from port A of cell vz_engine2_node.$add$../vz_engine2_node.sv:178$668 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:178$668 ($add).
+Removed top 29 bits (of 32) from port Y of cell vz_engine2_node.$add$../vz_engine2_node.sv:178$668 ($add).
+Removed top 29 bits (of 32) from port A of cell vz_engine2_node.$eq$../vz_engine2_node.sv:178$669 ($eq).
+Removed top 29 bits (of 32) from port B of cell vz_engine2_node.$eq$../vz_engine2_node.sv:178$669 ($eq).
+Removed top 30 bits (of 32) from mux cell vz_engine2_node.$ternary$../vz_engine2_node.sv:178$671 ($mux).
+Removed top 30 bits (of 32) from port A of cell vz_engine2_node.$add$../vz_engine2_node.sv:180$672 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:180$672 ($add).
+Removed top 29 bits (of 32) from port Y of cell vz_engine2_node.$add$../vz_engine2_node.sv:180$672 ($add).
+Removed top 29 bits (of 32) from port A of cell vz_engine2_node.$eq$../vz_engine2_node.sv:180$673 ($eq).
+Removed top 29 bits (of 32) from port B of cell vz_engine2_node.$eq$../vz_engine2_node.sv:180$673 ($eq).
+Removed top 30 bits (of 32) from mux cell vz_engine2_node.$ternary$../vz_engine2_node.sv:180$675 ($mux).
+Removed top 2 bits (of 3) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:181$677 ($add).
+Removed top 2 bits (of 3) from port B of cell vz_engine2_node.$sub$../vz_engine2_node.sv:181$679 ($sub).
+Removed top 10 bits (of 128) from mux cell vz_engine2_node.$ternary$../vz_engine2_node.sv:184$711 ($mux).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:196$777 ($add).
+Removed top 31 bits (of 32) from port B of cell vz_engine2_node.$add$../vz_engine2_node.sv:207$792 ($add).
+Removed top 1 bits (of 4) from port B of cell vz_engine2_node.$eq$../vz_engine2_node.sv:227$801 ($eq).
+Removed top 27 bits (of 32) from port A of cell vz_engine2_node.$le$../vz_engine2_node.sv:268$853 ($le).
+Removed top 29 bits (of 32) from port B of cell vz_engine2_node.$le$../vz_engine2_node.sv:268$853 ($le).
+Removed top 1 bits (of 2) from port B of cell vz_engine2_node.$procmux$1807_CMP0 ($eq).
+Removed top 1 bits (of 4) from port B of cell vz_engine2_node.$procmux$1965_CMP0 ($eq).
+Removed top 3 bits (of 4) from port B of cell vz_engine2_node.$procmux$2008_CMP0 ($eq).
+Removed top 2 bits (of 4) from port B of cell vz_engine2_node.$procmux$2031_CMP0 ($eq).
+Removed top 1 bits (of 2) from port B of cell vz_engine2_node.$procmux$2054_CMP0 ($eq).
+Removed top 2 bits (of 4) from port B of cell vz_engine2_node.$procmux$2354_CMP0 ($eq).
+Removed top 1 bits (of 3) from port B of cell vz_engine2_node.$procmux$2540_CMP0 ($eq).
+Removed top 1 bits (of 3) from port B of cell vz_engine2_node.$procmux$2541_CMP0 ($eq).
+Removed top 2 bits (of 3) from port B of cell vz_engine2_node.$procmux$2542_CMP0 ($eq).
+Removed top 1 bits (of 4) from port B of cell vz_engine2_node.$procmux$2547_CMP0 ($eq).
+Removed top 1 bits (of 3) from mux cell vz_engine2_node.$procmux$2549 ($mux).
+Removed top 1 bits (of 4) from port B of cell vz_engine2_node.$procmux$2551_CMP0 ($eq).
+Removed top 28 bits (of 32) from wire vz_engine2_node.$add$../vz_engine2_node.sv:131$473_Y.
+Removed top 27 bits (of 32) from wire vz_engine2_node.$add$../vz_engine2_node.sv:131$474_Y.
+Removed top 29 bits (of 32) from wire vz_engine2_node.$add$../vz_engine2_node.sv:178$668_Y.
+Removed top 29 bits (of 32) from wire vz_engine2_node.$add$../vz_engine2_node.sv:180$672_Y.
+Removed top 1 bits (of 3) from wire vz_engine2_node.$procmux$2549_Y.
+Removed top 30 bits (of 32) from wire vz_engine2_node.$ternary$../vz_engine2_node.sv:158$641_Y.
+Removed top 30 bits (of 32) from wire vz_engine2_node.$ternary$../vz_engine2_node.sv:178$671_Y.
+Removed top 30 bits (of 32) from wire vz_engine2_node.$ternary$../vz_engine2_node.sv:180$675_Y.
+
+3.8. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+Removed 0 unused cells and 8 unused wires.
+<suppressed ~1 debug messages>
+
+3.9. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+3.10. Executing OPT pass (performing simple optimizations).
+
+3.10.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+
+3.10.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vz_engine2_node'.
+Removed a total of 0 cells.
+
+3.10.3. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+
+3.10.4. Finished fast OPT passes.
+
+3.11. Printing statistics.
+
+=== vz_engine2_node ===
+
+   Number of wires:                439
+   Number of wire bits:           7790
+   Number of public wires:          92
+   Number of public wire bits:    1632
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                428
+     $add                           13
+     $adff                          63
+     $and                            2
+     $assert                         7
+     $dff                            1
+     $div                            1
+     $eq                            24
+     $le                             2
+     $logic_and                     23
+     $logic_not                     15
+     $logic_or                       8
+     $lt                             1
+     $mod                            1
+     $mux                          244
+     $not                            2
+     $pmux                          14
+     $reduce_bool                    2
+     $reduce_or                      3
+     $sub                            2
+
+3.12. Executing CHECK pass (checking for obvious problems).
+Checking module vz_engine2_node...
+Found and reported 0 problems.
+
+4. Executing ASYNC2SYNC pass.
+Replacing vz_engine2_node.$procdff$2900 ($adff): ARST=\rst_n, D=$0\inj_valid[0:0], Q=\inj_valid
+Replacing vz_engine2_node.$procdff$2901 ($adff): ARST=\rst_n, D=$0\inj_flit[127:0], Q=\inj_flit
+Replacing vz_engine2_node.$procdff$2902 ($adff): ARST=\rst_n, D=$0\imem_we[0:0], Q=\imem_we
+Replacing vz_engine2_node.$procdff$2903 ($adff): ARST=\rst_n, D=$0\imem_addr[15:0], Q=\imem_addr
+Replacing vz_engine2_node.$procdff$2904 ($adff): ARST=\rst_n, D=$0\imem_data[127:0], Q=\imem_data
+Replacing vz_engine2_node.$procdff$2905 ($adff): ARST=\rst_n, D=$0\h_we[0:0], Q=\h_we
+Replacing vz_engine2_node.$procdff$2906 ($adff): ARST=\rst_n, D=$0\h_wa[31:0], Q=\h_wa
+Replacing vz_engine2_node.$procdff$2907 ($adff): ARST=\rst_n, D=$0\h_wd[31:0], Q=\h_wd
+Replacing vz_engine2_node.$procdff$2908 ($adff): ARST=\rst_n, D=1'0, Q=\h_w2
+Replacing vz_engine2_node.$procdff$2909 ($adff): ARST=\rst_n, D=$0\h_wd2[31:0], Q=\h_wd2
+Replacing vz_engine2_node.$procdff$2910 ($adff): ARST=\rst_n, D=$0\h_ra[31:0], Q=\h_ra
+Replacing vz_engine2_node.$procdff$2911 ($adff): ARST=\rst_n, D=$0\start[0:0], Q=\start
+Replacing vz_engine2_node.$procdff$2912 ($adff): ARST=\rst_n, D=$0\start_pc[15:0], Q=\start_pc
+Replacing vz_engine2_node.$procdff$2913 ($adff): ARST=\rst_n, D=$0\rx_words[31:0], Q=\rx_words
+Replacing vz_engine2_node.$procdff$2914 ($adff): ARST=\rst_n, D=$0\refused[31:0], Q=\refused
+Replacing vz_engine2_node.$procdff$2915 ($adff): ARST=\rst_n, D=$0\n_req[31:0], Q=\n_req
+Replacing vz_engine2_node.$procdff$2916 ($adff): ARST=\rst_n, D=$0\bad[31:0], Q=\bad
+Replacing vz_engine2_node.$procdff$2917 ($adff): ARST=\rst_n, D=$0\st[2:0], Q=\st
+Replacing vz_engine2_node.$procdff$2918 ($adff): ARST=\rst_n, D=$0\done_pend[0:0], Q=\done_pend
+Replacing vz_engine2_node.$procdff$2919 ($adff): ARST=\rst_n, D=$0\ds_x[3:0], Q=\ds_x
+Replacing vz_engine2_node.$procdff$2920 ($adff): ARST=\rst_n, D=$0\ds_y[3:0], Q=\ds_y
+Replacing vz_engine2_node.$procdff$2921 ($adff): ARST=\rst_n, D=$0\rq_x[3:0], Q=\rq_x
+Replacing vz_engine2_node.$procdff$2922 ($adff): ARST=\rst_n, D=$0\rq_y[3:0], Q=\rq_y
+Replacing vz_engine2_node.$procdff$2923 ($adff): ARST=\rst_n, D=$0\rq_tag[10:0], Q=\rq_tag
+Replacing vz_engine2_node.$procdff$2924 ($adff): ARST=\rst_n, D=$0\rq_addr[31:0], Q=\rq_addr
+Replacing vz_engine2_node.$procdff$2925 ($adff): ARST=\rst_n, D=$0\wr2_a[31:0], Q=\wr2_a
+Replacing vz_engine2_node.$procdff$2926 ($adff): ARST=\rst_n, D=$0\wr2_d[31:0], Q=\wr2_d
+Replacing vz_engine2_node.$procdff$2927 ($adff): ARST=\rst_n, D=$0\stage[63:0], Q=\stage
+Replacing vz_engine2_node.$procdff$2928 ($adff): ARST=\rst_n, D=$0\cp_dst0[31:0], Q=\cp_dst0
+Replacing vz_engine2_node.$procdff$2929 ($adff): ARST=\rst_n, D=$0\rd_src[31:0], Q=\rd_src
+Replacing vz_engine2_node.$procdff$2930 ($adff): ARST=\rst_n, D=$0\rd_dst[31:0], Q=\rd_dst
+Replacing vz_engine2_node.$procdff$2931 ($adff): ARST=\rst_n, D=$0\rd_left[23:0], Q=\rd_left
+Replacing vz_engine2_node.$procdff$2932 ($adff): ARST=\rst_n, D=$0\cp_ref[0:0], Q=\cp_ref
+Replacing vz_engine2_node.$procdff$2933 ($adff): ARST=\rst_n, D=$0\cp_single[0:0], Q=\cp_single
+Replacing vz_engine2_node.$procdff$2934 ($adff): ARST=\rst_n, D=$0\cp_x[3:0], Q=\cp_x
+Replacing vz_engine2_node.$procdff$2935 ($adff): ARST=\rst_n, D=$0\cp_y[3:0], Q=\cp_y
+Replacing vz_engine2_node.$procdff$2936 ($adff): ARST=\rst_n, D=$0\cp_mask[7:0], Q=\cp_mask
+Replacing vz_engine2_node.$procdff$2937 ($adff): ARST=\rst_n, D=$0\em_rem[7:0], Q=\em_rem
+Replacing vz_engine2_node.$procdff$2938 ($adff): ARST=\rst_n, D=\rd_go, Q=\p1_v
+Replacing vz_engine2_node.$procdff$2939 ($adff): ARST=\rst_n, D=\p1_v, Q=\p2_v
+Replacing vz_engine2_node.$procdff$2940 ($adff): ARST=\rst_n, D=$0\p1_dst[31:0], Q=\p1_dst
+Replacing vz_engine2_node.$procdff$2941 ($adff): ARST=\rst_n, D=\p1_dst, Q=\p2_dst
+Replacing vz_engine2_node.$procdff$2942 ($adff): ARST=\rst_n, D=$0\p1_c2[0:0], Q=\p1_c2
+Replacing vz_engine2_node.$procdff$2943 ($adff): ARST=\rst_n, D=\p1_c2, Q=\p2_c2
+Replacing vz_engine2_node.$procdff$2944 ($adff): ARST=\rst_n, D=$0\q_hd[1:0], Q=\q_hd
+Replacing vz_engine2_node.$procdff$2945 ($adff): ARST=\rst_n, D=$0\q_tl[1:0], Q=\q_tl
+Replacing vz_engine2_node.$procdff$2946 ($adff): ARST=\rst_n, D=$0\q_cnt[2:0], Q=\q_cnt
+Replacing vz_engine2_node.$procdff$2948 ($adff): ARST=\rst_n, D=$0\q_dst[0][31:0], Q=\q_dst[0]
+Replacing vz_engine2_node.$procdff$2949 ($adff): ARST=\rst_n, D=$0\q_dst[1][31:0], Q=\q_dst[1]
+Replacing vz_engine2_node.$procdff$2950 ($adff): ARST=\rst_n, D=$0\q_dst[2][31:0], Q=\q_dst[2]
+Replacing vz_engine2_node.$procdff$2951 ($adff): ARST=\rst_n, D=$0\q_dst[3][31:0], Q=\q_dst[3]
+Replacing vz_engine2_node.$procdff$2952 ($adff): ARST=\rst_n, D=$0\q_w0[0][31:0], Q=\q_w0[0]
+Replacing vz_engine2_node.$procdff$2953 ($adff): ARST=\rst_n, D=$0\q_w0[1][31:0], Q=\q_w0[1]
+Replacing vz_engine2_node.$procdff$2954 ($adff): ARST=\rst_n, D=$0\q_w0[2][31:0], Q=\q_w0[2]
+Replacing vz_engine2_node.$procdff$2955 ($adff): ARST=\rst_n, D=$0\q_w0[3][31:0], Q=\q_w0[3]
+Replacing vz_engine2_node.$procdff$2956 ($adff): ARST=\rst_n, D=$0\q_w1[0][31:0], Q=\q_w1[0]
+Replacing vz_engine2_node.$procdff$2957 ($adff): ARST=\rst_n, D=$0\q_w1[1][31:0], Q=\q_w1[1]
+Replacing vz_engine2_node.$procdff$2958 ($adff): ARST=\rst_n, D=$0\q_w1[2][31:0], Q=\q_w1[2]
+Replacing vz_engine2_node.$procdff$2959 ($adff): ARST=\rst_n, D=$0\q_w1[3][31:0], Q=\q_w1[3]
+Replacing vz_engine2_node.$procdff$2960 ($adff): ARST=\rst_n, D=$0\q_c2[0][0:0], Q=\q_c2[0]
+Replacing vz_engine2_node.$procdff$2961 ($adff): ARST=\rst_n, D=$0\q_c2[1][0:0], Q=\q_c2[1]
+Replacing vz_engine2_node.$procdff$2962 ($adff): ARST=\rst_n, D=$0\q_c2[2][0:0], Q=\q_c2[2]
+Replacing vz_engine2_node.$procdff$2963 ($adff): ARST=\rst_n, D=$0\q_c2[3][0:0], Q=\q_c2[3]
+
+5. Executing MEMORY pass.
+
+5.1. Executing OPT_MEM pass (optimize memories).
+Performed a total of 0 transformations.
+
+5.2. Executing OPT_MEM_PRIORITY pass (removing unnecessary memory write priority relations).
+Performed a total of 0 transformations.
+
+5.3. Executing OPT_MEM_FEEDBACK pass (finding memory read-to-write feedback paths).
+
+5.4. Executing MEMORY_BMUX2ROM pass (converting muxes to ROMs).
+
+5.5. Executing MEMORY_DFF pass (merging $dff cells to $memrd).
+
+5.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+
+5.7. Executing MEMORY_SHARE pass (consolidating $memrd/$memwr cells).
+
+5.8. Executing OPT_MEM_WIDEN pass (optimize memories where all ports are wide).
+Performed a total of 0 transformations.
+
+5.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+
+5.10. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+6. Executing MEMORY_MAP pass (converting memories to logic and flip-flops).
+
+7. Executing OPT pass (performing simple optimizations).
+
+7.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+<suppressed ~4 debug messages>
+
+7.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vz_engine2_node'.
+Removed a total of 0 cells.
+
+7.3. Executing OPT_DFF pass (perform DFF optimizations).
+Adding SRST signal on $procdff$2942 ($sdff) from module vz_engine2_node (D = \p1_c2, Q = $auto$async2sync.cc:171:execute$3127, rval = 1'0).
+Adding SRST signal on $procdff$2911 ($sdff) from module vz_engine2_node (D = $procmux$1962_Y, Q = $auto$async2sync.cc:171:execute$3065, rval = 1'0).
+Adding SRST signal on $procdff$2902 ($sdff) from module vz_engine2_node (D = $procmux$1962_Y, Q = $auto$async2sync.cc:171:execute$3047, rval = 1'0).
+Setting constant 0-bit at position 0 on $procdff$2908 ($sdff) from module vz_engine2_node.
+
+7.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+Removed 9 unused cells and 12 unused wires.
+<suppressed ~10 debug messages>
+
+7.5. Rerunning OPT passes. (Removed registers in this run.)
+
+7.6. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vz_engine2_node.
+<suppressed ~5 debug messages>
+
+7.7. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vz_engine2_node'.
+<suppressed ~12 debug messages>
+Removed a total of 4 cells.
+
+7.8. Executing OPT_DFF pass (perform DFF optimizations).
+
+7.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vz_engine2_node..
+Removed 0 unused cells and 8 unused wires.
+<suppressed ~1 debug messages>
+
+7.10. Finished fast OPT passes.
+
+8. Executing SAT pass (solving SAT problems in the circuit).
+
+Setting up time step 1:
+Import set-constraint: \rst_n = 1'1
+Final constraint equation: \rst_n = 1'1
+Imported 482 cells to SAT database.
+Import set-constraint from init attribute: \f_past = 1'0
+Final init constraint equation: { $auto$async2sync.cc:171:execute$3167 $auto$async2sync.cc:171:execute$3165 $auto$async2sync.cc:171:execute$3163 $auto$async2sync.cc:171:execute$3161 $auto$async2sync.cc:171:execute$3159 $auto$async2sync.cc:171:execute$3157 $auto$async2sync.cc:171:execute$3155 $auto$async2sync.cc:171:execute$3153 $auto$async2sync.cc:171:execute$3151 $auto$async2sync.cc:171:execute$3149 $auto$async2sync.cc:171:execute$3147 $auto$async2sync.cc:171:execute$3145 $auto$async2sync.cc:171:execute$3143 $auto$async2sync.cc:171:execute$3141 $auto$async2sync.cc:171:execute$3139 $auto$async2sync.cc:171:execute$3137 $auto$async2sync.cc:171:execute$3135 $auto$async2sync.cc:171:execute$3133 $auto$async2sync.cc:171:execute$3131 $auto$async2sync.cc:171:execute$3129 $auto$async2sync.cc:171:execute$3125 $auto$async2sync.cc:171:execute$3123 $auto$async2sync.cc:171:execute$3121 $auto$async2sync.cc:171:execute$3119 $auto$async2sync.cc:171:execute$3117 $auto$async2sync.cc:171:execute$3115 $auto$async2sync.cc:171:execute$3113 $auto$async2sync.cc:171:execute$3111 $auto$async2sync.cc:171:execute$3109 $auto$async2sync.cc:171:execute$3107 $auto$async2sync.cc:171:execute$3105 $auto$async2sync.cc:171:execute$3103 $auto$async2sync.cc:171:execute$3101 $auto$async2sync.cc:171:execute$3099 $auto$async2sync.cc:171:execute$3097 $auto$async2sync.cc:171:execute$3095 $auto$async2sync.cc:171:execute$3093 $auto$async2sync.cc:171:execute$3091 $auto$async2sync.cc:171:execute$3089 $auto$async2sync.cc:171:execute$3087 $auto$async2sync.cc:171:execute$3085 $auto$async2sync.cc:171:execute$3083 $auto$async2sync.cc:171:execute$3081 $auto$async2sync.cc:171:execute$3079 $auto$async2sync.cc:171:execute$3077 $auto$async2sync.cc:171:execute$3075 $auto$async2sync.cc:171:execute$3073 $auto$async2sync.cc:171:execute$3071 $auto$async2sync.cc:171:execute$3069 $auto$async2sync.cc:171:execute$3067 $auto$async2sync.cc:171:execute$3063 $auto$async2sync.cc:171:execute$3061 $auto$async2sync.cc:171:execute$3057 $auto$async2sync.cc:171:execute$3055 $auto$async2sync.cc:171:execute$3053 $auto$async2sync.cc:171:execute$3051 $auto$async2sync.cc:171:execute$3049 $auto$async2sync.cc:171:execute$3045 $auto$async2sync.cc:171:execute$3043 $auto$async2sync.cc:171:execute$3047 $auto$async2sync.cc:171:execute$3065 $auto$async2sync.cc:171:execute$3127 \f_past } = 1349'00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+Setting up time step 1:
+Import set-constraint: \rst_n = 1'1
+Final constraint equation: \rst_n = 1'1
+Imported 482 cells to SAT database.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:263$453_CHECK[0:0]$831 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:265$454_CHECK[0:0]$833 when $0$formal$../vz_engine2_node.sv:265$454_EN[0:0]$834.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$455_CHECK[0:0]$835 when $0$formal$../vz_engine2_node.sv:266$455_EN[0:0]$836.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$456_CHECK[0:0]$837 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:267$457_CHECK[0:0]$839 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:269$458_CHECK[0:0]$841 when $0$formal$../vz_engine2_node.sv:269$458_EN[0:0]$842.
+Import proof for assert: 1'x when 1'0.
+
+** Trying induction with length 1 **
+
+Setting up time step 2:
+Import set-constraint: \rst_n = 1'1
+Final constraint equation: \rst_n = 1'1
+Imported 482 cells to SAT database.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:263$453_CHECK[0:0]$831 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:265$454_CHECK[0:0]$833 when $0$formal$../vz_engine2_node.sv:265$454_EN[0:0]$834.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$455_CHECK[0:0]$835 when $0$formal$../vz_engine2_node.sv:266$455_EN[0:0]$836.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$456_CHECK[0:0]$837 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:267$457_CHECK[0:0]$839 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:269$458_CHECK[0:0]$841 when $0$formal$../vz_engine2_node.sv:269$458_EN[0:0]$842.
+Import proof for assert: 1'x when 1'0.
+
+[base case 1] Solving problem with 116951 variables and 314767 clauses..
+Base case for induction length 1 proven.
+
+Setting up time step 2:
+Import set-constraint: \rst_n = 1'1
+Final constraint equation: \rst_n = 1'1
+Imported 482 cells to SAT database.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:263$453_CHECK[0:0]$831 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:265$454_CHECK[0:0]$833 when $0$formal$../vz_engine2_node.sv:265$454_EN[0:0]$834.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$455_CHECK[0:0]$835 when $0$formal$../vz_engine2_node.sv:266$455_EN[0:0]$836.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$456_CHECK[0:0]$837 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:267$457_CHECK[0:0]$839 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:269$458_CHECK[0:0]$841 when $0$formal$../vz_engine2_node.sv:269$458_EN[0:0]$842.
+Import proof for assert: 1'x when 1'0.
+
+[induction step 1] Solving problem with 114259 variables and 305348 clauses..
+Induction step failed. Incrementing induction length.
+
+  Time Signal Name                                       Dec       Hex                                                                                                                                 Bin
+  ---- ----------------------------------------- ----------- --------- -----------------------------------------------------------------------------------------------------------------------------------
+  init $auto$async2sync.cc:171:execute$3043                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3045               --        --    00000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3047                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3049                0         0                                                                                                                    0000000000000000
+  init $auto$async2sync.cc:171:execute$3051               --        --    00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3053                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3055                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3057                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3061                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3063                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3065                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3067                0         0                                                                                                                    0000000000000000
+  init $auto$async2sync.cc:171:execute$3069                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3071                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3073                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3075                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3077                4         4                                                                                                                                 100
+  init $auto$async2sync.cc:171:execute$3079                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3081                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3083                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3085                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3087                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3089                0         0                                                                                                                         00000000000
+  init $auto$async2sync.cc:171:execute$3091                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3093                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3095                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3097               --        --                                                                    0000000000000000000000000000000000000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3099                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3101                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3103                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3105                0         0                                                                                                            000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3107                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3109                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3111                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3113                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3115                0         0                                                                                                                            00000000
+  init $auto$async2sync.cc:171:execute$3117                0         0                                                                                                                            00000000
+  init $auto$async2sync.cc:171:execute$3119                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3121                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3123                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3125                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3127                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3129                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3131                3         3                                                                                                                                  11
+  init $auto$async2sync.cc:171:execute$3133                2         2                                                                                                                                  10
+  init $auto$async2sync.cc:171:execute$3135                6         6                                                                                                                                 110
+  init $auto$async2sync.cc:171:execute$3137                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3139                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3141                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3143                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3145                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3147                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3149                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3151                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3153                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3155                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3157                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3159                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3161                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3163                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3165                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3167                0         0                                                                                                                                   0
+  init \f_past                                             0         0                                                                                                                                   0
+  ---- ----------------------------------------- ----------- --------- -----------------------------------------------------------------------------------------------------------------------------------
+     1 \rst_n                                              1         1                                                                                                                                   1
+  ---- ----------------------------------------- ----------- --------- -----------------------------------------------------------------------------------------------------------------------------------
+     2 \rst_n                                              1         1                                                                                                                                   1
+
+** Trying induction with length 2 **
+
+Setting up time step 3:
+Import set-constraint: \rst_n = 1'1
+Final constraint equation: \rst_n = 1'1
+Imported 482 cells to SAT database.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:263$453_CHECK[0:0]$831 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:265$454_CHECK[0:0]$833 when $0$formal$../vz_engine2_node.sv:265$454_EN[0:0]$834.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$455_CHECK[0:0]$835 when $0$formal$../vz_engine2_node.sv:266$455_EN[0:0]$836.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$456_CHECK[0:0]$837 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:267$457_CHECK[0:0]$839 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:269$458_CHECK[0:0]$841 when $0$formal$../vz_engine2_node.sv:269$458_EN[0:0]$842.
+Import proof for assert: 1'x when 1'0.
+
+[base case 2] Solving problem with 181504 variables and 491738 clauses..
+Base case for induction length 2 proven.
+
+Setting up time step 3:
+Import set-constraint: \rst_n = 1'1
+Final constraint equation: \rst_n = 1'1
+Imported 482 cells to SAT database.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:263$453_CHECK[0:0]$831 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:265$454_CHECK[0:0]$833 when $0$formal$../vz_engine2_node.sv:265$454_EN[0:0]$834.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$455_CHECK[0:0]$835 when $0$formal$../vz_engine2_node.sv:266$455_EN[0:0]$836.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$456_CHECK[0:0]$837 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:267$457_CHECK[0:0]$839 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:269$458_CHECK[0:0]$841 when $0$formal$../vz_engine2_node.sv:269$458_EN[0:0]$842.
+Import proof for assert: 1'x when 1'0.
+
+[induction step 2] Solving problem with 182860 variables and 495811 clauses..
+Induction step failed. Incrementing induction length.
+
+  Time Signal Name                                       Dec       Hex                                                                                                                                 Bin
+  ---- ----------------------------------------- ----------- --------- -----------------------------------------------------------------------------------------------------------------------------------
+  init $auto$async2sync.cc:171:execute$3043                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3045               --        --    10111111000111111111110101111111111111111111111111111111111111111111111111111111111111111111111011111111111111111111111111111111
+  init $auto$async2sync.cc:171:execute$3047                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3049                0         0                                                                                                                    0000000000000000
+  init $auto$async2sync.cc:171:execute$3051               --        --    00100100010100000000100101010001010001000000000000000000100000000000000000000000000000000000000000000000000100000000000000000000
+  init $auto$async2sync.cc:171:execute$3053                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3055        268435456  10000000                                                                                                    00010000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3057          3915925    3bc095                                                                                                    00000000001110111100000010010101
+  init $auto$async2sync.cc:171:execute$3061        173084992   a511140                                                                                                    00001010010100010001000101000000
+  init $auto$async2sync.cc:171:execute$3063          4362326    429056                                                                                                    00000000010000101001000001010110
+  init $auto$async2sync.cc:171:execute$3065                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3067            23486      5bbe                                                                                                                    0101101110111110
+  init $auto$async2sync.cc:171:execute$3069         88081664   5400500                                                                                                    00000101010000000000010100000000
+  init $auto$async2sync.cc:171:execute$3071        357912576  15555000                                                                                                    00010101010101010101000000000000
+  init $auto$async2sync.cc:171:execute$3073      -1968505184  8aaafea0                                                                                                    10001010101010101111111010100000
+  init $auto$async2sync.cc:171:execute$3075              128        80                                                                                                    00000000000000000000000010000000
+  init $auto$async2sync.cc:171:execute$3077                4         4                                                                                                                                 100
+  init $auto$async2sync.cc:171:execute$3079                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3081                2         2                                                                                                                                0010
+  init $auto$async2sync.cc:171:execute$3083                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3085                4         4                                                                                                                                0100
+  init $auto$async2sync.cc:171:execute$3087                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3089              640       280                                                                                                                         01010000000
+  init $auto$async2sync.cc:171:execute$3091       -417332736  e7200200                                                                                                    11100111001000000000001000000000
+  init $auto$async2sync.cc:171:execute$3093                1         1                                                                                                    00000000000000000000000000000001
+  init $auto$async2sync.cc:171:execute$3095                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3097               --        --                                                                    0000000000000000000000000000000000000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3099                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3101           131072     20000                                                                                                    00000000000000100000000000000000
+  init $auto$async2sync.cc:171:execute$3103       1073742079  400000ff                                                                                                    01000000000000000000000011111111
+  init $auto$async2sync.cc:171:execute$3105          2097152    200000                                                                                                            001000000000000000000000
+  init $auto$async2sync.cc:171:execute$3107                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3109                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3111                8         8                                                                                                                                1000
+  init $auto$async2sync.cc:171:execute$3113                0         0                                                                                                                                0000
+  init $auto$async2sync.cc:171:execute$3115              146        92                                                                                                                            10010010
+  init $auto$async2sync.cc:171:execute$3117                0         0                                                                                                                            00000000
+  init $auto$async2sync.cc:171:execute$3119                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3121                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3123       -774902096  d1cfeeb0                                                                                                    11010001110011111110111010110000
+  init $auto$async2sync.cc:171:execute$3125        774902095  2e30114f                                                                                                    00101110001100000001000101001111
+  init $auto$async2sync.cc:171:execute$3127                1         1                                                                                                                                   1
+  init $auto$async2sync.cc:171:execute$3129                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3131                0         0                                                                                                                                  00
+  init $auto$async2sync.cc:171:execute$3133                3         3                                                                                                                                  11
+  init $auto$async2sync.cc:171:execute$3135                0         0                                                                                                                                 000
+  init $auto$async2sync.cc:171:execute$3137        267911284   ff80074                                                                                                    00001111111110000000000001110100
+  init $auto$async2sync.cc:171:execute$3139       -957097488  c6f3d9f0                                                                                                    11000110111100111101100111110000
+  init $auto$async2sync.cc:171:execute$3141        212369471   ca8803f                                                                                                    00001100101010001000000000111111
+  init $auto$async2sync.cc:171:execute$3143        774902095  2e30114f                                                                                                    00101110001100000001000101001111
+  init $auto$async2sync.cc:171:execute$3145         -1115265  ffeefb7f                                                                                                    11111111111011101111101101111111
+  init $auto$async2sync.cc:171:execute$3147      -1074392956  bff61084                                                                                                    10111111111101100001000010000100
+  init $auto$async2sync.cc:171:execute$3149       -969057029  c63d5cfb                                                                                                    11000110001111010101110011111011
+  init $auto$async2sync.cc:171:execute$3151       -671678543  d7f6ffb1                                                                                                    11010111111101101111111110110001
+  init $auto$async2sync.cc:171:execute$3153                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3155                0         0                                                                                                    00000000000000000000000000000000
+  init $auto$async2sync.cc:171:execute$3157      -2059272160  85420020                                                                                                    10000101010000100000000000100000
+  init $auto$async2sync.cc:171:execute$3159         -3146753  ffcffbff                                                                                                    11111111110011111111101111111111
+  init $auto$async2sync.cc:171:execute$3161                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3163                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3165                0         0                                                                                                                                   0
+  init $auto$async2sync.cc:171:execute$3167                0         0                                                                                                                                   0
+  init \f_past                                             0         0                                                                                                                                   0
+  ---- ----------------------------------------- ----------- --------- -----------------------------------------------------------------------------------------------------------------------------------
+     1 \rst_n                                              1         1                                                                                                                                   1
+  ---- ----------------------------------------- ----------- --------- -----------------------------------------------------------------------------------------------------------------------------------
+     2 \rst_n                                              1         1                                                                                                                                   1
+  ---- ----------------------------------------- ----------- --------- -----------------------------------------------------------------------------------------------------------------------------------
+     3 \rst_n                                              1         1                                                                                                                                   1
+
+** Trying induction with length 3 **
+
+Setting up time step 4:
+Import set-constraint: \rst_n = 1'1
+Final constraint equation: \rst_n = 1'1
+Imported 482 cells to SAT database.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:263$453_CHECK[0:0]$831 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:265$454_CHECK[0:0]$833 when $0$formal$../vz_engine2_node.sv:265$454_EN[0:0]$834.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$455_CHECK[0:0]$835 when $0$formal$../vz_engine2_node.sv:266$455_EN[0:0]$836.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$456_CHECK[0:0]$837 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:267$457_CHECK[0:0]$839 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:269$458_CHECK[0:0]$841 when $0$formal$../vz_engine2_node.sv:269$458_EN[0:0]$842.
+Import proof for assert: 1'x when 1'0.
+
+[base case 3] Solving problem with 250105 variables and 682201 clauses..
+Base case for induction length 3 proven.
+
+Setting up time step 4:
+Import set-constraint: \rst_n = 1'1
+Final constraint equation: \rst_n = 1'1
+Imported 482 cells to SAT database.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:263$453_CHECK[0:0]$831 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:265$454_CHECK[0:0]$833 when $0$formal$../vz_engine2_node.sv:265$454_EN[0:0]$834.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$455_CHECK[0:0]$835 when $0$formal$../vz_engine2_node.sv:266$455_EN[0:0]$836.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:266$456_CHECK[0:0]$837 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:267$457_CHECK[0:0]$839 when $0$formal$../vz_engine2_node.sv:263$453_EN[0:0]$832.
+Import proof for assert: $0$formal$../vz_engine2_node.sv:269$458_CHECK[0:0]$841 when $0$formal$../vz_engine2_node.sv:269$458_EN[0:0]$842.
+Import proof for assert: 1'x when 1'0.
+
+[induction step 3] Solving problem with 255509 variables and 699766 clauses..
+Induction step proven: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$    
+                 /$$__  $$    | $$_____/    | $$__  $$   
+                | $$  \ $$    | $$          | $$  \ $$   
+                | $$  | $$    | $$$$$       | $$  | $$   
+                | $$  | $$    | $$__/       | $$  | $$   
+                | $$/$$ $$    | $$          | $$  | $$   
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/                              
+
+Warnings: 4 unique messages, 8 total
+End of script. Logfile hash: 9cea1c763d, CPU: user 6.50s system 0.16s, MEM: 339.02 MB peak
+Yosys 0.33 (git sha1 2584903a060)
+Time spent: 83% 1x sat (5 sec), 3% 10x opt_clean (0 sec), ...

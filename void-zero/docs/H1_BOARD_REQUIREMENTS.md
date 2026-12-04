@@ -63,7 +63,7 @@ with vendor tools, no place & route, no timing, no board run.**
 | `irq` | level, high while `IRQ_STAT & IRQ_EN` | 1 | PCIe MSI / SoC interrupt controller |
 | `aclk`, `aresetn` | one clock domain, active-low reset | — | PLL / reset synchroniser in the board top |
 
-Register map (offsets in the 4 KB window): 0x000 ID `0x565A0002`, 0x004 CAPS, 0x008 CTRL (START / CLR),
+Register map (offsets in the 4 KB window): 0x000 ID `0x565A0003` (v3 = v2 + 0x070 START_PC), 0x004 CAPS, 0x008 CTRL (START / CLR),
 0x00C STATUS, 0x010–0x030 counters (PC, executed, cycles, VPU / QMV / DMA / attention cycles, QMV beats, max
 outstanding), 0x034 IRQ_EN, 0x038 IRQ_STAT (W1C), 0x040 MEM_ADDR, 0x044 MEM_DATA (auto-increment; SLVERR while busy),
 0x048 IMEM_ADDR, 0x04C–0x058 IMEM_D0..D3 (D3 commits one 128-bit instruction), 0x060–0x06C W_BASE / D_BASE (64-bit

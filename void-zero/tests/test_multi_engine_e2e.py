@@ -17,6 +17,12 @@ Acceptance (unchanged from the single-engine test tests/test_e2e_hw_path.py, plu
   * every DONE with status 0, every COPYDONE without refusal, nothing dropped, no timeout.
 Labels: HDL-SIM (cycles of this configuration and testbench memory models; no frequency; not hardware); the C runtime
 is MEASURED-CPU. If the model files are absent the test is SKIPPED with reason BLOCKED (never counted as PASS).
+
+Two runs, the same acceptance for both:
+  * Q6 protocol (DDW 32, one COPY per destination, one WR per word, programs re-loaded for every step)
+    -> results/a_items/multi_engine_e2e.json;
+  * R2 protocol (DDW 64 engines: two-word data flits; COPYM multicast broadcast; WR2 host writes; resident programs
+    started by pc; descriptor diffs) -> results/a_items/multi_engine_e2e_r2.json.
 """
 import json
 import os
@@ -43,6 +49,12 @@ AW = 18
 @unittest.skipUnless(HAVE, "BLOCKED: OLMoE model / token files or verilator not present")
 class TestMultiEngineEndToEnd(unittest.TestCase):
     def test_olmoe_layer_tensor_parallel_3_engines(self):
+        self._layer(32, "multi_engine_e2e.json")
+
+    def test_olmoe_layer_tensor_parallel_3_engines_r2(self):
+        self._layer(64, "multi_engine_e2e_r2.json", multicast=True, two=True, resident=True, diff=True)
+
+    def _layer(self, ddw, out_name, **opts):
         import vz_a5_olmoe as O
         import vz_vzx2h2 as X2
         from voidc.voidc import compile_source
@@ -59,7 +71,7 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
         D = tr.p["regs"][tr.p["out_reg"]]["cols"]
 
         # host script + single-engine reference, position by position
-        tp = TP.TPHost(NE=3)
+        tp = TP.TPHost(NE=3, **opts)
         ref = mem0.copy()
         nload = tp.write_nonzero(0, mem0)
         prog_len, ref_vpu, out_ref = [], [], []
@@ -87,7 +99,7 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
         tp.read(0, 0, N, tag=1)                                   # engine 0's whole data memory over the mesh
         tp.wait_reads()
 
-        exe = MU.compile_multi(AW=AW, L=16, DMAX=2048, IAW=9, QACT_AW=5)
+        exe = MU.compile_multi(AW=AW, L=16, DMAX=2048, IAW=9, QACT_AW=5, DDW=ddw)
         t0 = time.time()
         rx, _, res, eng, so = MU.run_multi(exe, tp.h, tr.ext_path, maxcyc=400000000)
         sim_s = time.time() - t0
@@ -127,7 +139,9 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
         out = dict(label="HDL-SIM (Verilator): VOID LANG -> voidc -> VZX -> vz_vzx2h2 -> VZX-H v2 -> vz_tp (tensor "
                          "parallel) -> rtl/vz_multi_engine2.sv (2 x 2 VC mesh, 3 x engine2); testbench AXI memory "
                          "models (latency 0); cycles only, no frequency, not hardware",
-                   model=os.path.basename(VZM), layer=LAYER, tokens=tokens.tolist(), engines=3,
+                   model=os.path.basename(VZM), layer=LAYER, tokens=tokens.tolist(), engines=3, engine_ddw=ddw,
+                   protocol_options=dict(multicast=False, two=False, resident=False, diff=False, **opts)
+                   if not opts else opts,
                    words_loaded_over_mesh=nload, scheduler=tp.stats, total_cycles_incl_load_and_readback=res["cycles"],
                    host_flits_received=res["received"], simulation_seconds=round(sim_s, 1), positions=rows,
                    whole_memory_bit_exact=True,
@@ -148,7 +162,7 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
             out["speedup_vs_single_engine"] = [round(single[t] / span[t - 1], 3) for t in range(1, T)]
         d = os.path.join(ROOT, "results", "a_items")
         os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "multi_engine_e2e.json"), "w") as f:
+        with open(os.path.join(d, out_name), "w") as f:
             json.dump(out, f, indent=1)
 
 

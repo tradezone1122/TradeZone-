@@ -48,7 +48,14 @@ module vz_engine2 #(
     input  logic [31:0]   h_wd,
     input  logic [31:0]   h_ra,
     output logic [31:0]   h_rd,
+    // R2 (multi-engine): two-word host write (h_w2: h_wd at h_wa, h_wd2 at h_wa + 1, one cycle) and the word after
+    // h_rd (h_rd2 = memory[h_ra + 1]); only for DDW >= 64 (the VPU memory's wide host port, WW = DDW / 32 >= 2).
+    // DDW = 32: h_w2 / h_wd2 are ignored (one word written) and h_rd2 = 0. Tie h_w2 = 0 for the old behaviour.
+    input  logic          h_w2,
+    input  logic [31:0]   h_wd2,
+    output logic [31:0]   h_rd2,
     input  logic          start,
+    input  logic [15:0]   start_pc,      // R2: first instruction of the run (resident programs); 0 = the old behaviour
     output logic          busy,
     output logic          done,
     output logic [3:0]    err_code,
@@ -242,7 +249,7 @@ module vz_engine2 #(
         if (e_busy) begin v_valid = e_valid; v_op = e_op; v_len = e_len; v_a = 32'(e_a); v_b = 32'(e_b); v_d = 32'(e_d);
                           v_s = 32'(e_s); v_rows = '0; v_stride = '0; end
         v_we = h_we && !busy; v_wa = h_wa; v_wd = h_wd; v_ra = h_ra;
-        v_wcnt = 5'd1;
+        v_wcnt = (h_w2 && DWN > 1) ? 5'd2 : 5'd1;
         if (rd_desc)     v_ra = 32'(f_a) + 32'(dri);
         if (st == DIX)   v_ra = DP[4];
         if (t_busy)      v_ra = t_ra;
@@ -250,10 +257,15 @@ module vz_engine2 #(
         if (q_busy)      begin v_we = q_we; v_wa = q_wa; v_wd = q_wd; v_ra = q_ra; end
         if (d_busy)      begin v_we = dl_we; v_wa = d_hi + 32'(dl_wa); v_wd = dl_wd; v_ra = d_hi + 32'(dl_ra);
                                v_wcnt = dl_wcnt; end
-        v_wwide = DDW'(v_wd);                       // single-word writers: word 0 (v_wcnt = 1)
+        v_wwide = DDW'({h_wd2, v_wd});              // single-word writers: word 0 (v_wcnt = 1); host 2-word write: word 1
         if (d_busy) v_wwide = dl_wdw;
     end
     assign h_rd = v_rd;
+    generate if (DWN > 1) begin : g_hrd2
+        assign h_rd2 = v_rwide[63:32];
+    end else begin : g_hrd2n
+        assign h_rd2 = '0;
+    end endgenerate
 
     // ---------------------------------------------------------------- sequencer FSM
     localparam logic [3:0] I = 4'd0, FE = 4'd1, DE = 4'd2, ISS = 4'd3, WV = 4'd4, WE = 4'd5, HALT = 4'd6, DRD = 4'd7,
@@ -281,7 +293,7 @@ module vz_engine2 #(
             if (h_we && busy && st != HALT) err_code <= 4'd12;
             case (st)
                 I: if (start) begin
-                    pc <= '0; err_code <= '0; qmv_err <= '0; dma_err <= '0; n_exec <= '0; cycles <= '0;
+                    pc <= start_pc; err_code <= '0; qmv_err <= '0; dma_err <= '0; n_exec <= '0; cycles <= '0;
                     qmv_cycles <= '0; dma_cycles <= '0; att_cycles <= '0; st <= FE;
                 end
                 FE: begin

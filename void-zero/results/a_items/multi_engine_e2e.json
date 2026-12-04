@@ -8,17 +8,31 @@
   6911
  ],
  "engines": 3,
+ "engine_ddw": 32,
+ "protocol_options": {
+  "multicast": false,
+  "two": false,
+  "resident": false,
+  "diff": false
+ },
  "words_loaded_over_mesh": 8196,
  "scheduler": {
   "qmvd": 84,
   "segments": 42,
   "x_words_broadcast": 294912,
   "y_words_gathered": 81216,
-  "write_flits": 26152
+  "write_flits": 26152,
+  "program_flits": 1718,
+  "start_flits": 294,
+  "copy_requests": 480,
+  "descriptor_words_written": 3696,
+  "resident_hits": 0,
+  "resident_loads": 0,
+  "resident_flushes": 0
  },
- "total_cycles_incl_load_and_readback": 5133325,
+ "total_cycles_incl_load_and_readback": 4500457,
  "host_flits_received": 269314,
- "simulation_seconds": 478.2,
+ "simulation_seconds": 389.8,
  "positions": [
   {
    "pos": 0,
@@ -342,16 +356,16 @@
   6708
  ],
  "first_output_read_cycle_per_position": [
-  1451491,
-  2763862,
-  4076505
+  1240535,
+  2341950,
+  3443637
  ],
  "cycles_per_position_3_engines": [
-  1312371,
-  1312643
+  1101415,
+  1101687
  ],
  "speedup_vs_single_engine": [
-  1.868,
-  1.868
+  2.226,
+  2.226
  ]
 }

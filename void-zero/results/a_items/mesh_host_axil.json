@@ -1,0 +1,19 @@
+{
+ "rx_overflow": {
+  "data_flits": 300,
+  "received": 88,
+  "copydone_received": 0,
+  "dropped_and_counted": 213
+ },
+ "tensor_parallel_through_axil": {
+  "bit_exact_vs_single_engine": true,
+  "total_cycles": 13172,
+  "flits_received": 199,
+  "rx_dropped": 0,
+  "axil_writes": 2529,
+  "axil_reads": 1845,
+  "max_outstanding": 64,
+  "irq_cycles": 5828
+ },
+ "label": "HDL-SIM (Verilator): rtl/vz_mesh_host_axil.sv + rtl/vz_multi_engine2.sv (2 x 2, 3 x engine2), driven only through AXI4-Lite; cycles only, no frequency, not hardware"
+}

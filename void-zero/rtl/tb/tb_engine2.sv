@@ -10,6 +10,7 @@ module tb_engine2;
     logic clk = 0, rst_n = 0;
     always #5 clk = ~clk;
     logic imem_we = 0, h_we = 0, start = 0, busy, done, nonfinite;
+    logic h_w2 = 0; logic [31:0] h_wd2 = 0, h_rd2; logic [15:0] start_pc = 0;
     logic [15:0] imem_addr, pc; logic [127:0] imem_data;
     logic [31:0] h_wa, h_wd, h_ra = 0, h_rd, n_exec, cycles, vpu_cycles, qmv_cycles, dma_cycles, att_cycles, qmv_beats,
                  qmv_max_outstanding;

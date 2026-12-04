@@ -1,0 +1,36 @@
+{
+ "copy_ddw32": {
+  "words": 1001,
+  "words_per_flit": 1,
+  "unicast_cycles_incl_request": 1012,
+  "unicast_cycles_per_word": 1.011,
+  "multicast_2_dest_cycles_incl_request": 2013,
+  "multicast_cycles_per_word_per_dest": 1.005,
+  "data_checked": true
+ },
+ "copy_ddw64": {
+  "words": 1001,
+  "words_per_flit": 2,
+  "unicast_cycles_incl_request": 512,
+  "unicast_cycles_per_word": 0.511,
+  "multicast_2_dest_cycles_incl_request": 1013,
+  "multicast_cycles_per_word_per_dest": 0.506,
+  "data_checked": true
+ },
+ "resident_programs": {
+  "programs": 2,
+  "start_pcs": [
+   40,
+   0
+  ],
+  "bit_exact_vs_device_model": true
+ },
+ "wr2_against_wrd_stream": {
+  "ddw": [
+   32,
+   64
+  ],
+  "data_checked": true
+ },
+ "label": "HDL-SIM (Verilator): rtl/vz_multi_engine2.sv (R2 node agent), 2 x 2 VC mesh, 3 x engine2, testbench AXI memory models; cycles only, no frequency, not hardware"
+}

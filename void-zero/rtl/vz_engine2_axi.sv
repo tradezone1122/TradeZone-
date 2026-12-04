@@ -9,7 +9,7 @@
 // Single clock domain (aclk); aresetn active low, asynchronous assertion (the board top releases it synchronously).
 //
 // AXI4-Lite registers (32-bit, byte address [11:0]; full-word writes, wstrb ignored; unmapped -> SLVERR):
-//   0x000 ID         RO  32'h565A_0002 ("VZ", engine2 wrapper v2)
+//   0x000 ID         RO  32'h565A_0003 ("VZ", engine2 wrapper v3: v2 + START_PC)
 //   0x004 CAPS       RO  [4:0] log2 L  [9:5] AW  [14:10] IAW  [17:15] QACT_AW  [21:18] log2(QWDW/32)  [25:22] log2(DDW/32)
 //                        [26] MFS  [27] VFP  [31:28] QOUTS
 //   0x008 CTRL       WO  bit0 START (ignored with SLVERR while busy)  bit1 CLR (sticky DONE / IRQ_STAT / WERR)
@@ -24,6 +24,8 @@
 //   0x04C IMEM_D0 .. 0x058 IMEM_D3  WO  instruction bits [31:0] .. [127:96]; the IMEM_D3 write commits the 128-bit word
 //   0x060 W_BASE_LO  0x064 W_BASE_HI   RW  64-bit base added to every weight-port address
 //   0x068 D_BASE_LO  0x06C D_BASE_HI   RW  64-bit base added to every DMA-port address (reads and writes)
+//   0x070 START_PC   RW  [15:0] first instruction of the next run (resident programs: several programs stay loaded in
+//                        the instruction memory and the host starts any of them); reset 0 = the v2 behaviour
 // Host data / program access while the engine runs is refused (SLVERR, STATUS[15]); the engine itself would report
 // error 12 for a host write while running — the wrapper never lets one through.
 /* verilator lint_off UNUSEDSIGNAL */
@@ -104,7 +106,8 @@ module vz_engine2_axi #(
     vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW), .QOUTS(QOUTS),
                  .VFP(VFP), .DDW(DDW), .MFS(MFS)) eng (
         .clk(aclk), .rst_n(aresetn), .imem_we(imem_we), .imem_addr(imem_addr), .imem_data(imem_data), .h_we(h_we),
-        .h_wa(h_wa), .h_wd(h_wd), .h_ra(h_ra), .h_rd(h_rd), .start(start), .busy(busy), .done(done),
+        .h_wa(h_wa), .h_wd(h_wd), .h_ra(h_ra), .h_rd(h_rd), .h_w2(1'b0), .h_wd2(32'd0), .h_rd2(),
+        .start(start), .start_pc(start_pc), .busy(busy), .done(done),
         .err_code(err_code), .qmv_err(qmv_err), .dma_err(dma_err), .pc(pc), .n_exec(n_exec), .cycles(cycles),
         .vpu_cycles(vpu_cycles), .qmv_cycles(qmv_cycles), .dma_cycles(dma_cycles), .att_cycles(att_cycles),
         .qmv_beats(qmv_beats), .qmv_max_outstanding(qmv_maxo), .nonfinite(nonfinite),
@@ -118,11 +121,12 @@ module vz_engine2_axi #(
         .d_wvalid(md_wvalid), .d_wready(md_wready), .d_bresp(md_bresp), .d_bvalid(md_bvalid), .d_bready(md_bready));
 
     logic [63:0] w_base, d_base;
+    logic [15:0] start_pc;
     assign mw_araddr = w_base + 64'(w_araddr);
     assign md_araddr = d_base + 64'(d_araddr);
     assign md_awaddr = d_base + 64'(d_awaddr);
 
-    localparam logic [31:0] ID = 32'h565A_0002;
+    localparam logic [31:0] ID = 32'h565A_0003;
     localparam logic [31:0] CAPS = {4'(QOUTS), 1'(VFP), 1'(MFS), 4'($clog2(DDW / 32)), 4'($clog2(QWDW / 32)),
                                     3'(QACT_AW), 5'(IAW), 5'(AW), 5'($clog2(L))};
 
@@ -152,7 +156,7 @@ module vz_engine2_axi #(
             s_bvalid <= 1'b0; s_bresp <= 2'b00; s_rvalid <= 1'b0; s_rdata <= '0; s_rresp <= 2'b00; rpend <= 2'd0;
             imem_we <= 1'b0; imem_addr <= '0; imem_data <= '0; h_we <= 1'b0; h_wa <= '0; h_wd <= '0; h_ra <= '0;
             start <= 1'b0; done_st <= 1'b0; werr <= 1'b0; irq_en <= '0; irq_st <= '0;
-            mem_addr <= '0; imem_a <= '0; id0 <= '0; id1 <= '0; id2 <= '0; w_base <= '0; d_base <= '0;
+            mem_addr <= '0; imem_a <= '0; id0 <= '0; id1 <= '0; id2 <= '0; w_base <= '0; d_base <= '0; start_pc <= '0;
         end else begin
             imem_we <= 1'b0; h_we <= 1'b0; start <= 1'b0;
             if (done) begin
@@ -190,6 +194,8 @@ module vz_engine2_axi #(
                     12'h064: w_base[63:32] <= s_wdata;
                     12'h068: d_base[31:0]  <= s_wdata;
                     12'h06C: d_base[63:32] <= s_wdata;
+                    12'h070: if (busy || start) begin werr <= 1'b1; s_bresp <= 2'b10; end
+                             else start_pc <= s_wdata[15:0];
                     default: s_bresp <= 2'b10;
                 endcase
             end
@@ -226,6 +232,7 @@ module vz_engine2_axi #(
                         12'h064: s_rdata <= w_base[63:32];
                         12'h068: s_rdata <= d_base[31:0];
                         12'h06C: s_rdata <= d_base[63:32];
+                        12'h070: s_rdata <= {16'b0, start_pc};
                         default: begin s_rdata <= '0; s_rresp <= 2'b10; end
                     endcase
                 end

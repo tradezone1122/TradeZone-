@@ -141,7 +141,7 @@ module vz_tile #(
     logic                     s1_valid;
     logic [OUT_AW-1:0]        s1_idx;
     logic [LANES-1:0]         s1_mask;
-    logic [255:0]             s1_codes [LANES];
+    logic [LANES*256-1:0]     s1_codes;              // lane l = [256*l +: 256], one slice per lane bank (R4)
     logic [511:0]             s1_act;
     logic [LANES-1:0]         lane_ov;
     logic signed [31:0]       lane_dot [LANES];
@@ -231,30 +231,42 @@ module vz_tile #(
         if (wr_valid && !wr_meta && !busy && wr_in_range && wr_sel) actbuf[wr_addr[ACT_AW-1:0]] <= wr_data;
     end
     generate
+        // R4: one memory per lane (identical behaviour to the former 2-D array bank[LANES][...], whose LANES read
+        // ports in one array made Yosys memory_libmap run out of memory on the whole engine)
+        logic wr_codes;
+        assign wr_codes = wr_valid && !wr_meta && !busy && wr_in_range && !wr_sel;
         if (CW == 1) begin : g_cw1
-            logic [255:0] bank [LANES][2**BANK_AW];
-            always_ff @(posedge clk) begin
-                if (en) for (int l = 0; l < LANES; l++) s1_codes[l] <= bank[l][BANK_AW'(iaddr)];
-                if (wr_valid && !wr_meta && !busy && wr_in_range && !wr_sel)
-                    bank[wr_addr[BANK_AW +: LB]][wr_addr[BANK_AW-1:0]] <= wr_data[255:0];
+            for (genvar l = 0; l < LANES; l++) begin : lb
+                logic [255:0] bank [2**BANK_AW];
+                logic [255:0] rq;
+                always_ff @(posedge clk) begin
+                    if (en) rq <= bank[BANK_AW'(iaddr)];
+                    if (wr_codes && wr_addr[BANK_AW +: LB] == LB'(l)) bank[wr_addr[BANK_AW-1:0]] <= wr_data[255:0];
+                end
+                assign s1_codes[256*l +: 256] = rq;
             end
         end else begin : g_cw2
-            logic [255:0] bank0 [LANES][2**(BANK_AW-1)];      // even words
-            logic [255:0] bank1 [LANES][2**(BANK_AW-1)];      // odd words
             logic [BANK_AW-1:0] w0, w1;
             assign w0 = wr_addr[BANK_AW-1:0];
             assign w1 = w0 + BANK_AW'(1);
-            always_ff @(posedge clk) begin
-                if (en) for (int l = 0; l < LANES; l++)
-                    s1_codes[l] <= iaddr[0] ? bank1[l][iaddr[BANK_AW-1:1]] : bank0[l][iaddr[BANK_AW-1:1]];
-                if (wr_valid && !wr_meta && !busy && wr_in_range && !wr_sel) begin
-                    if (w0[0]) bank1[wr_addr[BANK_AW +: LB]][w0[BANK_AW-1:1]] <= wr_data[255:0];
-                    else       bank0[wr_addr[BANK_AW +: LB]][w0[BANK_AW-1:1]] <= wr_data[255:0];
-                    if (wr_mcnt == 4'd2) begin
-                        if (w1[0]) bank1[wr_addr[BANK_AW +: LB]][w1[BANK_AW-1:1]] <= wr_data[511:256];
-                        else       bank0[wr_addr[BANK_AW +: LB]][w1[BANK_AW-1:1]] <= wr_data[511:256];
+            for (genvar l = 0; l < LANES; l++) begin : lb
+                logic [255:0] bank0 [2**(BANK_AW-1)];         // even words
+                logic [255:0] bank1 [2**(BANK_AW-1)];         // odd words
+                logic [255:0] rq;
+                logic         sel;
+                assign sel = wr_codes && wr_addr[BANK_AW +: LB] == LB'(l);
+                always_ff @(posedge clk) begin
+                    if (en) rq <= iaddr[0] ? bank1[iaddr[BANK_AW-1:1]] : bank0[iaddr[BANK_AW-1:1]];
+                    if (sel) begin
+                        if (w0[0]) bank1[w0[BANK_AW-1:1]] <= wr_data[255:0];
+                        else       bank0[w0[BANK_AW-1:1]] <= wr_data[255:0];
+                        if (wr_mcnt == 4'd2) begin
+                            if (w1[0]) bank1[w1[BANK_AW-1:1]] <= wr_data[511:256];
+                            else       bank0[w1[BANK_AW-1:1]] <= wr_data[511:256];
+                        end
                     end
                 end
+                assign s1_codes[256*l +: 256] = rq;
             end
         end
     endgenerate
@@ -263,7 +275,7 @@ module vz_tile #(
     genvar gl;
     generate
         for (gl = 0; gl < LANES; gl++) begin : lanes
-            vz_qmv_lane u_lane (.clk(clk), .rst_n(rst_n), .en(en), .in_valid(s1_valid), .codes(s1_codes[gl]), .act(s1_act),
+            vz_qmv_lane u_lane (.clk(clk), .rst_n(rst_n), .en(en), .in_valid(s1_valid), .codes(s1_codes[256*gl +: 256]), .act(s1_act),
                                 .out_valid(lane_ov[gl]), .dot(lane_dot[gl]));
         end
     endgenerate
