@@ -92,6 +92,26 @@ def rel(a, b):
     return float(np.abs(a - b).max() / np.abs(b).max())
 
 
+
+def _pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _remove_stale_images(ext_dir):
+    """images of a run that was killed (SIGKILL / kernel OOM: addCleanup never ran) stay in /dev/shm and hold RAM
+    (2 x 4.3 GB were found after two OOM kills); remove those whose process no longer exists"""
+    import re
+    for fn in os.listdir(ext_dir):
+        m = re.match(r"vz_fullm_(\d+)_d?ext\.bin$", fn)
+        if m and int(m.group(1)) != os.getpid() and not _pid_alive(int(m.group(1))):
+            os.remove(os.path.join(ext_dir, fn))
+
 class TestFullModelOnEngine(unittest.TestCase):
     @unittest.skipUnless(have(MODELS["qwen2"]), "BLOCKED: Qwen2.5-0.5B model / token files not present")
     def test_qwen2_5_0_5b_full_model_engine(self):
@@ -143,6 +163,7 @@ class TestFullModelOnEngine(unittest.TestCase):
                 emb_cache[name] = X2.c_runtime_embedding(VZM, name)
             return emb_cache[name]
         ext_dir = cfg["ext_dir"] or tmp
+        _remove_stale_images(ext_dir)
         ext_path = os.path.join(ext_dir, f"vz_fullm_{os.getpid()}_ext.bin")
         self.addCleanup(lambda: os.path.exists(ext_path) and os.remove(ext_path))
         dext_path = os.path.join(ext_dir, f"vz_fullm_{os.getpid()}_dext.bin") if cfg.get("split_ext") else None

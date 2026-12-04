@@ -10,3 +10,9 @@
   `regenerated_by_rerun/isolated_run_1/` and the committed originals restored.
 * The RTL changed after the run started (MXFP4, commit 97e84eb; default build parameters, QMX = 0); the next re-run
   must be done with NOTHING else running.
+
+## Found afterwards: leaked /dev/shm images (fixed)
+`/dev/shm` (RAM-backed tmpfs) still held 2 x 4.31 GB of engine images (`vz_fullm_22345_*`, `vz_fullm_4078_*`) from the two
+OOM-killed runs of this suite: a SIGKILL skips `addCleanup`. 8.6 GB of the 16 GB were therefore unavailable to every later
+job, which contributed to the later OOM kills. Both owning processes were verified dead and the files removed;
+`tests/test_full_model_engine.py` now removes images of dead processes before it writes its own (`_remove_stale_images`).
