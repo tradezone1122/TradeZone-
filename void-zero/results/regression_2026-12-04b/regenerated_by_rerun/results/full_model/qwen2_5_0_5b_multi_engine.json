@@ -1,0 +1,86 @@
+{
+ "label": "HDL-SIM (Verilator): VOID LANG -> voidc -> VZX -> vz_vzx2h2 -> VZX-H v2 -> vz_tp (R2 protocol) -> rtl/vz_multi_engine2.sv (2 x 2 VC mesh, 3 x engine2, DDW 64); testbench AXI memory models (latency 0); cycles only, no frequency, not hardware",
+ "model": "qwen2.5-0.5b-q4.vzm",
+ "engines": 3,
+ "positions": [
+  {
+   "pos": 0,
+   "input_token": 8922,
+   "next_token_engine": 68,
+   "next_token_c_runtime": 68,
+   "logits_bit_exact_vs_single_engine_model": true,
+   "engine_instructions_single": 1792
+  },
+  {
+   "pos": 1,
+   "input_token": 18145,
+   "next_token_engine": 3837,
+   "next_token_c_runtime": 3837,
+   "logits_bit_exact_vs_single_engine_model": true,
+   "engine_instructions_single": 1792
+  },
+  {
+   "pos": 2,
+   "input_token": 3837,
+   "next_token_engine": 14623,
+   "next_token_c_runtime": 14623,
+   "logits_bit_exact_vs_single_engine_model": true,
+   "engine_instructions_single": 1792
+  }
+ ],
+ "tokens": [
+  8922,
+  18145,
+  3837
+ ],
+ "whole_memory_bit_exact": true,
+ "words_loaded_over_mesh": 71556,
+ "scheduler": {
+  "qmvd": 507,
+  "segments": 435,
+  "x_words_broadcast": 1479936,
+  "y_words_gathered": 908640,
+  "write_flits": 53875,
+  "program_flits": 13722,
+  "start_flits": 1956,
+  "copy_requests": 1521,
+  "descriptor_words_written": 5164,
+  "resident_hits": 741,
+  "resident_loads": 1215,
+  "resident_flushes": 3,
+  "ep_batches": 0,
+  "ep_groups": 0,
+  "ep_tp_remainder_groups": 0,
+  "ep_rejected": 0,
+  "ep_words_in": 0,
+  "ep_words_back": 0
+ },
+ "total_cycles": 22414187,
+ "host_flits_received": 495050,
+ "simulation_seconds": 2265.3,
+ "device_model_seconds": 17.7,
+ "cycles_per_position_incl_logits_readback": [
+  7359213,
+  7362237
+ ],
+ "logits_readback_cycles": [
+  126637,
+  126637,
+  126637
+ ],
+ "cycles_per_position_without_logits_readback": [
+  7232576,
+  7235600
+ ],
+ "single_engine_cycles_per_position": [
+  18226843,
+  18229867,
+  18232891,
+  18235915,
+  18238939
+ ],
+ "speedup_vs_single_engine_cycles": [
+  2.521,
+  2.52
+ ]
+}
