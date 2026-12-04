@@ -57,7 +57,9 @@ module vz_moe #(
     output logic [31:0]  mem_wd,
     output logic [15:0]  mem_ra,
     input  logic [31:0]  mem_rd,
-    input  logic [31:0]  mem_rd2,     // word at mem_wa, the cycle after (FSIG: bias[e])
+    /* verilator lint_off UNUSEDSIGNAL */
+    input  logic [31:0]  mem_rd2,     // word at mem_wa, the cycle after (FSIG: bias[e]); unused when FSIG = 0
+    /* verilator lint_on UNUSEDSIGNAL */
     output logic         nonfinite,
     input  logic         nf_clr
 );
@@ -159,19 +161,21 @@ module vz_moe #(
     logic [31:0] nv;
     // ---- A3 fused sigmoid pipeline (FSIG): stage s applies micro-op SB + s to its copy of the 16 registers
     localparam int SB = 34;                                    // uentry(SIGMOID), checked below
-    function automatic integer sig_len(input integer start);     // micro-ops before END (plain form for Yosys)
+    function automatic integer sig_len(input integer s0);     // micro-ops before END (plain form for Yosys)
         integer n;
         begin
             sig_len = 0;
             for (n = 0; n < 64; n = n + 1)
-                if (sig_len == n && (urom(9'(start + n)) >> 16) != 20'hF) sig_len = n + 1;
+                if (sig_len == n && (urom(9'(s0 + n)) >> 16) != 20'hF) sig_len = n + 1;
         end
     endfunction
     localparam int NS = (FSIG != 0) ? sig_len(SB) : 1;
+    /* verilator lint_off UNUSEDSIGNAL */                      // pipeline registers: used only when FSIG != 0
     logic [31:0] PR [0:NS][0:15];
     logic [31:0] PB [0:NS];
     logic [10:0] PI [0:NS];
     logic        PV [0:NS];
+    /* verilator lint_on UNUSEDSIGNAL */
     logic [31:0] fk, fs;                                       // key / value leaving the pipeline
     logic [10:0] fi;
     logic        fv, pipe_busy;
@@ -187,15 +191,15 @@ module vz_moe #(
         genvar gs;
         for (gs = 0; gs < NS; gs++) begin : g_st
             localparam logic [19:0] UWD = urom(9'(SB + gs));
-            logic [31:0] A, Bv, Y;
+            logic [31:0] A, Bv, SY;
             assign A  = UWD[11] ? ucon(UWD[10:6]) : PR[gs][UWD[9:6]];
             assign Bv = UWD[5] ? ucon(UWD[4:0]) : PR[gs][UWD[3:0]];
-            assign Y  = ua_alu(UWD[19:16], A, Bv);
+            assign SY = ua_alu(UWD[19:16], A, Bv);
             always_ff @(posedge clk or negedge rst_n)
                 if (!rst_n) PV[gs+1] <= 1'b0;
                 else begin
                     PV[gs+1] <= PV[gs]; PB[gs+1] <= PB[gs]; PI[gs+1] <= PI[gs];
-                    for (int r = 0; r < 16; r++) PR[gs+1][r] <= (4'(r) == UWD[15:12]) ? Y : PR[gs][r];
+                    for (int r = 0; r < 16; r++) PR[gs+1][r] <= (4'(r) == UWD[15:12]) ? SY : PR[gs][r];
                 end
         end
         always_ff @(posedge clk or negedge rst_n)

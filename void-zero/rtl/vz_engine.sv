@@ -47,6 +47,7 @@ module vz_engine #(
     /* verilator lint_off UNUSEDSIGNAL */
     logic        v_busy;
     logic [31:0] v_last;
+    logic        e_nf;                 // vz_moe FSIG ports (FSIG = 0 here): tied off / not used
     /* verilator lint_on UNUSEDSIGNAL */
     logic [4:0]  v_op;
     logic [15:0] v_len, v_a, v_b, v_d, v_s, v_wa, v_ra;
@@ -86,7 +87,7 @@ module vz_engine #(
         .mode(f_sub[6]), .no_renorm(f_sub[7]), .dd(f_len), .busy(e_busy), .done(e_done), .err(e_err),
         .m_valid(e_valid), .m_ready(v_ready), .m_op(e_op), .m_len(e_len), .m_a(e_a), .m_b(e_b), .m_d(e_d), .m_s(e_s),
         .m_done(v_done), .m_err(v_derr), .m_code(v_err), .mem_we(e_we), .mem_wa(e_wa), .mem_wd(e_wd), .mem_ra(e_ra),
-        .mem_rd(v_rd));
+        .mem_rd(v_rd), .mem_rd2(32'd0), .nonfinite(e_nf), .nf_clr(1'b0));
 
     // command / memory port multiplexing: one owner at a time
     always_comb begin
