@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تقرير مشروع VOID ZERO</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+  body { font-family: "DejaVu Sans", "FreeSerif", sans-serif; font-size: 10.5pt; line-height: 1.65; color: #1b1f24; }
+  h1 { font-size: 22pt; margin: 0 0 4px; color: #0b3d6e; }
+  h2 { font-size: 14pt; color: #0b3d6e; border-bottom: 2px solid #0b3d6e; padding-bottom: 3px; margin: 22px 0 8px; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14px 0 6px; color: #23405e; page-break-after: avoid; }
+  p { margin: 5px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.2pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid #b9c3cf; padding: 4px 6px; vertical-align: top; text-align: right; }
+  th { background: #e7eef6; }
+  code, .en { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; direction: ltr; unicode-bidi: embed; }
+  .cover { border: 2px solid #0b3d6e; padding: 18px; margin-bottom: 14px; background: #f5f8fb; }
+  .meta { color: #45525f; font-size: 9.5pt; }
+  .ok { color: #116329; font-weight: bold; }
+  .part { color: #9a6700; font-weight: bold; }
+  .no { color: #a40e26; font-weight: bold; }
+  .box { border-right: 4px solid #0b3d6e; background: #f5f8fb; padding: 6px 10px; margin: 8px 0; }
+  .warn { border-right: 4px solid #a40e26; background: #fdf1f2; padding: 6px 10px; margin: 8px 0; }
+  ul { margin: 4px 22px 6px 0; padding: 0; }
+  li { margin: 2px 0; }
+  pre { direction: ltr; text-align: left; background: #f3f5f7; border: 1px solid #d3dae2; padding: 8px; font-size: 8.4pt; line-height: 1.4; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>VOID ZERO</h1>
+  <p style="font-size:13pt;margin:0">تقرير المشروع الكامل وتطوره حتى الآن</p>
+  <p class="meta">التاريخ: 4 ديسمبر 2026 · المستودع: <span class="en">tradezone1122/TradeZone-</span> · الفرع:
+  <span class="en">claude/void-zero-memory-computing-qcfhzy</span> · آخر commit عند كتابة التقرير: <span class="en">23fe2e1</span> (110 commit منذ 18 فبراير 2026)</p>
+</div>
+
+<div class="warn"><b>قاعدة الأدلة في هذا التقرير:</b> كل رقم معلَّم بنوع دليله.
+<b>CPU</b> = قياس فعلي على معالج هذه الآلة ·
+<b>ARCH-SIM</b> = محاكي معماري ·
+<b>HDL-SIM</b> = محاكاة RTL (عدد cycles فقط، بدون تردد) ·
+<b>FORMAL</b> = إثبات رياضي (PROVEN / FAILED / TIMEOUT) ·
+<b>SYNTH-EST</b> = تقدير موارد بدون timing ·
+<b>FPGA / ASIC</b> = لم يُشغَّل أبدًا (لا يوجد عتاد).
+لا يوجد في التقرير أي ادعاء بتردد أو استهلاك طاقة أو سرعة على عتاد حقيقي.</div>
+
+<h2>1. الملخص التنفيذي</h2>
+<p>VOID ZERO معمارية حوسبة مستقلة للذكاء الاصطناعي لا تعتمد على NVIDIA أو CUDA أو أي كرت شاشة. لها لغتها
+(VOID LANG)، ومترجمها (voidc)، وتمثيلها الوسيط (IR)، ومجموعات تعليماتها (VZX وVZX-H)، وصيغ ملفاتها (VZM للأوزان
+وVZX للبرامج)، وruntime بلغة C، وتصميم عتاد كامل بلغة SystemVerilog.</p>
+<div class="box">
+<b>أهم إنجاز في المرحلة الأخيرة:</b> أُغلق المسار المتكامل من اللغة إلى العتاد آليًا لأول مرة:
+برنامج مكتوب بلغة VOID يُترجَم بـ voidc إلى VZX، ثم يُحوَّل تلقائيًا إلى برنامج للمحرك (VZX-H v2)، ثم ينفّذه تصميم
+العتاد في المحاكاة — طبقة كاملة من نموذج OLMoE-1B-7B بأوزان حقيقية، 3 مواضع، <b>مطابقة bit-by-bit</b> لنموذج الجهاز،
+وبفرق نسبي أقل من 1.6×10<sup>-7</sup> عن الـ runtime على الـ CPU. (HDL-SIM)
+</div>
+<ul>
+  <li><b>البرمجيات:</b> تعمل نماذج لغوية حقيقية كاملة (Qwen2.5-0.5B، OLMo-1B، OLMoE-1B-7B) على مكدّس VOID بدون GPU. (CPU)</li>
+  <li><b>العتاد:</b> كل وحدة وظيفية لخطوة الـ decode موجودة كتصميم RTL مُختبَر، وجزء كبير منها مُثبَت رياضيًا. لا يوجد عتاد فعلي (FPGA أو شريحة) — هذا BLOCKED لعدم توفر لوحة وأدوات.</li>
+  <li><b>المقارنة مع NVIDIA:</b> معمارية/هندسية فقط. لا مقارنة سرعة ممكنة ولا مُدَّعاة.</li>
+</ul>
+
+<h2>2. تطور المشروع (المراحل)</h2>
+<table>
+<tr><th style="width:22%">المرحلة</th><th>ما تم</th><th style="width:16%">نوع الدليل</th></tr>
+<tr><td>البداية (فبراير 2026)</td><td>تحليل الورقة البحثية، دراسة الجدوى، المعمارية الأولى، نموذج أولي</td><td>وثائق</td></tr>
+<tr><td>المراحل 6–8</td><td>تشغيل نماذج لغوية حقيقية، إدارة الذاكرة التكيفية (residency)، محرك ميزانية الذاكرة، KV cache مقسّم وINT8، تحسين LM head</td><td>CPU</td></tr>
+<tr><td>المرحلة 9 (M1–M8)</td><td>VOID ISA وruntime، لغة VOID LANG والمترجم والـ IR والـ passes، طبقة MoE بلغة VOID، OLMoE كامل</td><td>CPU</td></tr>
+<tr><td>المرحلة 10 (A–E)</td><td>نماذج dense (OLMo، Qwen)، تدفق الأوزان من التخزين، دعم SSD خارجي، عمليات متوازية، جلب مسبق للـ experts، KV تديره المحركة</td><td>CPU</td></tr>
+<tr><td>المراحل 11–16</td><td>محاكي معماري، واجهة backends، مقارنة FPGA الموثقة، حزمة قياس NVIDIA (مسارها BLOCKED)، قابلية إعادة الإنتاج، AMX</td><td>CPU / ARCH-SIM</td></tr>
+<tr><td>F1–F6 وG1–G3</td><td>جرد كامل، تكميم Q4 واعٍ للتنشيط (AWQ)، اختبارات أمن وfuzzing، أول tile حسابي RTL، تقارير نهائية</td><td>CPU / HDL-SIM</td></tr>
+<tr><td>H1–H9</td><td>epilogue fp32 مُوَصَّل بالأنابيب، NoC حلقي و2D mesh، وحدة vector، محرك attention، محرك MoE، sequencer، DMA، إثباتات رياضية (135 PROVEN)</td><td>HDL-SIM / FORMAL</td></tr>
+<tr><td>S1–S8</td><td>batching، MXFP4، محاكي توازي الـ experts، عمليات متقدمة (MLA، sparse attention، sigmoid routing)، مُكيّف Kimi (بدون تشغيل — النموذج غير متوفر)، تكميم GPTQ</td><td>CPU / ARCH-SIM</td></tr>
+<tr><td>A1–A8 (الجلسة الحالية والسابقة)</td><td>VPU بـ 16 مسار، attention بالـ MAC، محرك VZX-H v2 بتعليمات QMV/DMA، top-k متوازي، DMA متعدد الطلبات، شبكة بقنوات افتراضية، مسار MXFP4، <b>المسار المتكامل من اللغة للعتاد</b></td><td>HDL-SIM / FORMAL</td></tr>
+</table>
+
+<h2>3. المعمارية: الطبقات العشرون</h2>
+<pre>
+ software (CPU, measured)                       hardware (RTL; HDL-SIM / FORMAL / SYNTH-EST)
+ VOID LANG  lang/*.void                         rtl/vz_engine2.sv   VZX-H v2 sequencer
+   | voidc: lexer, parser                         |- vz_vpu_simd    16 fp32 lanes, microcode (exp, rsqrt, recip)
+   v                                              |- vz_qmv_unit    Q4/Q8 weights over AXI4 256-bit, int8 MAC lanes
+ IR (SSA + regions; fusion, DCE, placement)       |- vz_attn2       ATTD: QK^T, online softmax, P.V, GQA
+   | codegen                                      |- vz_moe         ROUTE (streaming top-k) + COMB
+   v                                              '- vz_dma_mo      AXI4 DMA, 4 outstanding bursts
+ VZX (binary)                                   NoC: vz_noc_ring, vz_mesh, vz_mesh_vc (2 VCs)
+   |-> C runtime src/vz_rt.c (CPU / NDP / MOCK) Formats: vz_fmt_dec (BF16/FP8/MXFP4), vz_mx_lane (MXFP4)
+   '-> tools/vz_vzx2h2.py  VZX -> VZX-H v2  ------> engine2
+ VZM weights: F32, Q8, Q4G64, Q4-AW, MXFP4
+</pre>
+<table>
+<tr><th style="width:4%">#</th><th style="width:16%">الطبقة</th><th>التنفيذ</th><th style="width:22%">الحالة</th></tr>
+<tr><td>1</td><td>Language</td><td>VOID LANG: برامج OLMoE وOLMo وQwen2</td><td class="ok">متكاملة</td></tr>
+<tr><td>2</td><td>Compiler</td><td>voidc: lexer، parser، passes (fusion، DCE، placement، exactness، liveness)</td><td class="ok">متكاملة</td></tr>
+<tr><td>3</td><td>IR</td><td>قيم SSA ومناطق dispatch</td><td class="ok">متكاملة</td></tr>
+<tr><td>4</td><td>ISA</td><td>VZX v1 للـ runtime، وVZX-H v1/v2 للمحرك</td><td class="ok">متكاملة</td></tr>
+<tr><td>5</td><td>Binary formats</td><td>VZM وVZX — لم تتغير</td><td class="ok">متكاملة</td></tr>
+<tr><td>6</td><td>Runtime</td><td>src/vz_rt.c (CPU، NDP، FPGA MOCK)</td><td class="ok">متكاملة (CPU)</td></tr>
+<tr><td>7</td><td>Sequencer</td><td>vz_engine2 (10 عمليات)</td><td class="ok">متكاملة (HDL-SIM) + FORMAL</td></tr>
+<tr><td>8</td><td>VPU</td><td>vz_vpu_simd، 16 مسار fp32</td><td class="ok">متكاملة + FORMAL للتحكم</td></tr>
+<tr><td>9</td><td>QMV / MAC</td><td>vz_qmv_unit + tile + lanes بدون مضاعِفات</td><td class="ok">متكاملة + FORMAL للـ lanes</td></tr>
+<tr><td>10</td><td>Attention</td><td>ATTD، online softmax، GQA</td><td class="part">متكاملة؛ K/V streaming غير منجز (A2)</td></tr>
+<tr><td>11</td><td>MoE</td><td>ROUTE (top-k متوازي) + مناطق experts + COMB</td><td class="ok">متكاملة</td></tr>
+<tr><td>12</td><td>Precision</td><td>fp32، Q4G64، Q8، MXFP4 (CPU)، decoder RTL، MX lane</td><td class="part">جزئي (A7)</td></tr>
+<tr><td>13</td><td>Memory</td><td>residency، تدفق من التخزين، KV مقسّم (CPU)</td><td class="ok">متكاملة (CPU)</td></tr>
+<tr><td>14</td><td>DMA</td><td>vz_dma_mo داخل المحرك</td><td class="part">متكاملة؛ هدف 32 B/cycle غير محقق</td></tr>
+<tr><td>15</td><td>NoC</td><td>ring، mesh، mesh بقناتين افتراضيتين</td><td class="part">مبنية؛ غير موصولة بالمحرك</td></tr>
+<tr><td>16</td><td>Cache</td><td>لا cache عتادي؛ cache برمجي للـ experts والـ KV</td><td class="part">برمجي فقط</td></tr>
+<tr><td>17</td><td>Scheduling</td><td>threads، prefetch، محاكي توازي الـ experts</td><td class="ok">متكاملة (CPU / ARCH-SIM)</td></tr>
+<tr><td>18</td><td>Compression</td><td>تكميم AWQ / GPTQ، KV INT8</td><td class="ok">متكاملة (CPU)</td></tr>
+<tr><td>19</td><td>Reliability</td><td>أكواد أخطاء توقف المحرك، fuzzing، إثباتات</td><td class="ok">متكاملة</td></tr>
+<tr><td>20</td><td>HW integration</td><td>vz_axi_tile، قوالب FPGA</td><td class="no">جزئي؛ FPGA/ASIC BLOCKED</td></tr>
+</table>
+
+<h2>4. الاختبار المتكامل من اللغة إلى العتاد (جديد)</h2>
+<p>الملف: <span class="en">tests/test_e2e_hw_path.py</span> — النتيجة: <span class="en">results/e2e_hw/e2e_hw_path.json</span></p>
+<table>
+<tr><th>الموضع</th><th>تعليمات المحرك</th><th>Cycles (HDL-SIM)</th><th>مطابقة bit-exact للنموذج</th><th>الفرق النسبي عن CPU</th></tr>
+<tr><td>0</td><td>136</td><td>2,582,851</td><td class="ok">نعم</td><td>1.43×10<sup>-7</sup></td></tr>
+<tr><td>1</td><td>132</td><td>2,451,983</td><td class="ok">نعم</td><td>1.59×10<sup>-7</sup></td></tr>
+<tr><td>2</td><td>132</td><td>2,452,255</td><td class="ok">نعم</td><td>1.23×10<sup>-7</sup></td></tr>
+</table>
+<p>الـ experts المختارة متطابقة تمامًا مع الحساب المرجعي. الفرق الصغير عن الـ CPU سببه ترتيب عمليات fp32 فقط.
+هذا الاختبار اكتشف خطأً حقيقيًا في المترجم (منطقة expert يتشارك فيها سجل الدخل والخرج) وتم إصلاحه.
+<b>لا يغطي:</b> الـ embedding والـ LM head (طبقة واحدة فقط)، الـ prefill، والشبكة (tile واحد).</p>
+
+<h2>5. بنود A1–A8</h2>
+<table>
+<tr><th style="width:6%">البند</th><th style="width:22%">الهدف (لم يتغير)</th><th style="width:16%">الحالة</th><th>التفاصيل</th></tr>
+<tr><td>A1</td><td>مضاعِف مُوَصَّل بالأنابيب في الـ VPU</td><td class="no">غير منجز</td><td>الوحدة vz_fmul_pipe موجودة ومطابقة، غير موصولة</td></tr>
+<tr><td>A2</td><td>K/V لا تُحمَّل كاملة محليًا</td><td class="no">غير منجز</td><td>يحتاج وضع attention يحفظ الحالة بين الأجزاء</td></tr>
+<tr><td>A3</td><td>توجيه Kimi (896 expert، k=16) ≤ 2000 cycle</td><td class="part">جزئي</td><td>الاختيار: 959 cycle (كان 74,703) ✓؛ الإجمالي 3,867 لأن حساب sigmoid في الـ VPU يأخذ 2,908</td></tr>
+<tr><td>A4</td><td>DMA متعدد الطلبات، ≥ 32 B/cycle</td><td class="part">جزئي</td><td>موصول ومُثبت؛ 3,842 cycle مقابل 14,848 عند زمن استجابة 100؛ عرض النطاق 15.7 B/cycle فقط</td></tr>
+<tr><td>A5</td><td>طبقة OLMoE كاملة bit-exact</td><td class="ok">منجز</td><td>أعيد تشغيلها بعد A3/A4: مطابقة، الـ experts متطابقة</td></tr>
+<tr><td>A6</td><td>شبكة بقناتين افتراضيتين</td><td class="ok">منجز (محاكاة)</td><td>2×2 إلى 4×4: كل الحزم وصلت مرة واحدة بالترتيب؛ مع إيقاف القناة 1 وصلت كل حزم القناة 0 (480/480). الإثبات الرياضي للـ router: انظر §7</td></tr>
+<tr><td>A7</td><td>MXFP4 داخل وحدة الضرب</td><td class="part">جزئي</td><td>MX lane مبني ومُثبت رياضيًا على 64 موضع؛ لم يُوصل بالـ epilogue. <b>تعارض في الهدف</b> يحتاج قرارك (§12)</td></tr>
+<tr><td>A8</td><td>تحضير ASIC</td><td class="no">BLOCKED</td><td>يحتاج PDK ومترجم SRAM وأدوات EDA</td></tr>
+</table>
+
+<h2>6. الاختبارات (Regression)</h2>
+<p><b>خط الأساس قبل هذه الجلسة</b> (commit <span class="en">8cceb0a</span>): 298 PASS · 0 FAIL · 0 SKIPPED.</p>
+<p><b>التشغيل الحالي:</b> بدأ من جديد بعد إعادة تشغيل الحاوية وما زال يعمل عند كتابة هذا التقرير.
+النتائج حتى الآن: <b>32 مجموعة اختبار · 203 PASS · 0 FAIL · 0 SKIPPED</b>، بما فيها الاختبارات الجديدة
+(top-k، DMA، MX lane، الشبكة بالقنوات الافتراضية). اختبار E2E الجديد نجح منفردًا قبل ذلك.
+الأرقام النهائية ستُسجَّل في <span class="en">docs/VOID_ZERO_FINAL_REGRESSION.md</span>.</p>
+<p>قواعد العدّ: الـ timeout يُحسب FAIL؛ الـ SKIPPED لا يُحسب PASS أبدًا؛ الاختبارات التي تحتاج عتادًا تُعلَّم BLOCKED.</p>
+
+<h2>7. الإثبات الرياضي (Formal)</h2>
+<table>
+<tr><th>الوحدة</th><th>النتيجة</th></tr>
+<tr><td>H9: الـ lanes، الـ mesh router، الـ DMA وغيرها</td><td class="ok">135 PROVEN</td></tr>
+<tr><td>engine2 sequencer (مع DMA الجديد)</td><td class="ok">PROVEN</td></tr>
+<tr><td>vz_dma_mo (بروتوكول AXI)</td><td class="ok">PROVEN</td></tr>
+<tr><td>تحكم vz_vpu_simd</td><td class="ok">PROVEN</td></tr>
+<tr><td>MX lane (جديد): 64 موضعًا</td><td class="ok">PROVEN 64/64</td></tr>
+<tr><td>VC router (جديد)، المعاملات الكاملة</td><td class="no">TIMEOUT (توقف بعد 30 دقيقة — لا يُحسب نجاحًا)</td></tr>
+<tr><td>VC router بمعاملات مصغرة (FIFO بعمق 2)</td><td class="part">قيد التشغيل</td></tr>
+</table>
+<p>تم التحقق من أن الإثبات قادر على كشف الأخطاء: إدخال خطأ متعمد في الـ MX lane جعل الإثبات يفشل.</p>
+
+<h2>8. تقديرات الموارد (SYNTH-EST، بدون timing)</h2>
+<table>
+<tr><th>الوحدة</th><th>LUT</th><th>FF</th><th>DSP</th><th>BRAM</th></tr>
+<tr><td>vz_qmv_unit (LANES 2)</td><td>58,794</td><td>6,510</td><td>33</td><td>10</td></tr>
+<tr><td>vz_vpu_simd (L 2)</td><td>12,167</td><td>2,302</td><td>16</td><td>0</td></tr>
+<tr><td>vz_mx_lane (جديد)</td><td>9,962</td><td>478</td><td>0</td><td>0</td></tr>
+<tr><td>vz_mesh_router_vc</td><td>7,681</td><td>2,672</td><td>0</td><td>0</td></tr>
+<tr><td>vz_dma_mo</td><td>448</td><td>360</td><td>0</td><td>0</td></tr>
+</table>
+
+<h2>9. مستوى الجاهزية لكل مستوى</h2>
+<p>المقياس: 0 لا شيء · 1 على الورق · 2 مبني ومختبَر منفردًا · 3 متكامل · 4 متحقق منه مقابل مرجع مستقل · 5 مُثبت على الهدف الحقيقي.</p>
+<table>
+<tr><th>المستوى</th><th>الدرجة</th><th>الناقص</th></tr>
+<tr><td>CPU</td><td>4</td><td>—</td></tr>
+<tr><td>ARCH-SIM</td><td>3</td><td>لم يُتحقق منه مقابل عتاد</td></tr>
+<tr><td>HDL-SIM</td><td>4</td><td>النموذج كاملًا على المحرك؛ أكثر من tile</td></tr>
+<tr><td>FORMAL</td><td>3</td><td>حسابات الوحدات كاملة، top-k، الشبكة كاملة</td></tr>
+<tr><td>SYNTH-EST</td><td>2</td><td>تخليق المصنّع، P&amp;R، timing</td></tr>
+<tr><td>FPGA</td><td>0–1</td><td>لوحة وأدوات (B1، B2)</td></tr>
+<tr><td>ASIC</td><td>0–1</td><td>PDK وأدوات (B7)</td></tr>
+</table>
+<div class="box"><b>عنق الزجاجة المقاس (HDL-SIM):</b> وحدة الضرب QMV تستهلك 97.7% من cycles الطبقة. منفذ الأوزان 256-bit
+يعمل بنصف طاقته (0.49 beat/cycle) لأن مراحل الجلب والحساب متتالية وليست متداخلة، والـ tile فيه منفذ كتابة واحد.
+الحل المقترح (منفذ ثانٍ + double buffering) هو البند R2 في الأعمال المتبقية.</div>
+
+<h2>10. المقارنة مع NVIDIA Blackwell (هندسية فقط)</h2>
+<table>
+<tr><th style="width:14%">المجال</th><th style="width:28%">Blackwell (من الوثائق المرفقة)</th><th style="width:30%">VOID ZERO</th><th>الفجوة</th></tr>
+<tr><td>Compute</td><td>SMs + Tensor Cores، شريحتان</td><td>محرك واحد كامل (HDL-SIM)</td><td>تعدد الـ tiles غير موصول</td></tr>
+<tr><td>Matrix</td><td>Tensor Cores من FP4 إلى FP64</td><td>QMV: int8 × Q4/Q8، epilogue fp32</td><td>محدود بمنفذ الأوزان</td></tr>
+<tr><td>Vector</td><td>CUDA cores</td><td>VPU بـ 16 مسار fp32</td><td>عمليات fp أحادية الدورة (A1)</td></tr>
+<tr><td>Attention</td><td>Tensor Cores + مكتبات</td><td>محرك ATTD، online softmax</td><td>K/V محلية (A2)</td></tr>
+<tr><td>Precision</td><td>FP4/6/8، BF16، FP16، TF32، FP32، FP64</td><td>F32، Q8، Q4، MXFP4 (CPU)؛ decoder وMX lane في RTL</td><td>MXFP4 غير موصول (A7)</td></tr>
+<tr><td>Memory BW</td><td>HBM3e حتى 8 TB/s؛ GDDR7 1,792 GB/s</td><td>لا ذاكرة فعلية؛ 15.7 B/cycle في المحاكاة</td><td>R2 + متحكم ذاكرة (B1)</td></tr>
+<tr><td>DMA</td><td>copy engines</td><td>4 طلبات متزامنة، مُثبت</td><td>منفذ محلي 32-bit</td></tr>
+<tr><td>Interconnect</td><td>NVLink 5، NVLink Switch</td><td>mesh مُثبت، mesh بقناتين</td><td>غير موصول بالمحركات</td></tr>
+<tr><td>Scheduling</td><td>in-flight batching</td><td>batching، prefetch (CPU)</td><td>المحرك ينفذ تعليمة واحدة في المرة</td></tr>
+<tr><td>MoE</td><td>expert parallelism</td><td>top-k متوازي + مناطق experts</td><td>حساب الـ sigmoid (R3)</td></tr>
+<tr><td>Reliability</td><td>RAS engine، ECC</td><td>أكواد أخطاء مُثبتة، fuzzing</td><td>لا ECC ولا BIST</td></tr>
+<tr><td>Software</td><td>CUDA، TensorRT-LLM</td><td>VOID LANG ← voidc ← VZX ← runtime / محرك</td><td>المحرك يغطي طبقة واحدة</td></tr>
+</table>
+
+<h2>11. الاستفادة من الملفات التي أرسلتها</h2>
+<table>
+<tr><th style="width:24%">الملف</th><th>ما خرج منه</th></tr>
+<tr><td>CUDA samples (4 أجزاء)</td><td>أُعيد تجميعها بالترتيب وتم التحقق منها (SHA-256، 1,792 ملف، ترخيص BSD-3). <b>لم يُنسخ أي كود.</b>
+فكرة <span class="en">sortingNetworks</span> ← top-k المتوازي (A3: الاختيار من 74,703 إلى 959 cycle).
+فكرة <span class="en">globalToShmemAsyncCopy</span> ← DMA متعدد الطلبات (A4: أسرع 3.9× عند زمن استجابة 100).
+<span class="en">matrixMul / immaTensorCoreGemm / reduction</span> ← تأكيد سلامة تصميم وحدة الضرب والـ reduction.</td></tr>
+<tr><td>Blackwell brief وRTX PRO 6000 datasheet</td><td>جدول المقارنة (§10) بأرقام الصفحات. فكرة micro-scaling ← MXFP4 lane (مُثبت 64/64).
+تحديد الفجوات: عرض النطاق، الـ reliability، الدقة المنخفضة. لا ادعاء أداء.</td></tr>
+<tr><td>البراءة US20230118662A1</td><td class="no">BLOCKED — الملف لم يصل ضمن المرفقات. أرسله وسيُحلَّل.</td></tr>
+</table>
+
+<h2>12. قرارات مطلوبة منك</h2>
+<table>
+<tr><th style="width:8%">#</th><th>القرار</th></tr>
+<tr><td>D1</td><td>فئة لوحة الـ FPGA المستهدفة (UltraScale+ متوسطة لـ tile واحد، أم لوحة HBM لتدفق الأوزان).</td></tr>
+<tr><td>D2</td><td><b>MXFP4:</b> الهدف الحالي يطلب مطابقة bit-exact مع kernel الـ CPU، لكن ذلك الـ kernel يستخدم تنشيطات fp32
+بينما العتاد يستخدم int8. الخيار (أ): الإبقاء على مسار int8 وتعديل الهدف. الخيار (ب): بناء مسار fp32 منفصل (مساحة أكبر بكثير). لم يُغيَّر الهدف بدون قرارك.</td></tr>
+<tr><td>D3</td><td>إرسال ملف البراءة، وهل يُستعان بمحامي براءات.</td></tr>
+</table>
+
+<h2>13. ما لا يمكن إنهاؤه بدون عتاد أو ملفات</h2>
+<ul>
+<li><b>B1</b> لوحة FPGA وأدوات المصنّع: P&amp;R، timing، تردد، تشغيل على لوحة.</li>
+<li><b>B2</b> وثائق اللوحة المختارة.</li>
+<li><b>B3</b> نموذج Kimi (حوالي 1.56 TB) — لم يُشغَّل ولا يُدَّعى تشغيله.</li>
+<li><b>B4</b> كرت NVIDIA — للقياس المقارن فقط.</li>
+<li><b>B5</b> قياس الطاقة.</li>
+<li><b>B6</b> SSD خارجي 5 TB.</li>
+<li><b>B7</b> موارد ASIC: PDK، مترجم SRAM، أدوات EDA (A8).</li>
+<li>ملف البراءة.</li>
+</ul>
+
+<h2>14. الأعمال المتبقية الممكنة هنا</h2>
+<table>
+<tr><th style="width:7%">#</th><th>البند</th></tr>
+<tr><td>R1</td><td>إكمال MXFP4 داخل وحدة الضرب (بعد القرار D2)</td></tr>
+<tr><td>R2</td><td>تداخل الجلب والحساب في QMV (لتحقيق هدف A4)</td></tr>
+<tr><td>R3</td><td>دمج حساب الـ sigmoid في الـ top-k (لتحقيق هدف A3 الكلي)</td></tr>
+<tr><td>R4</td><td>K/V streaming (A2)</td></tr>
+<tr><td>R5</td><td>وحدات fp مُوَصَّلة بالأنابيب في الـ VPU (A1)</td></tr>
+<tr><td>R6</td><td>النموذج كاملًا على المحرك (embedding + 16 طبقة + LM head)</td></tr>
+<tr><td>R7</td><td>أكثر من محرك على الشبكة</td></tr>
+<tr><td>R8–R10</td><td>إثبات الـ top-k، إثبات خلو الشبكة من الـ deadlock، parity على الذواكر</td></tr>
+</table>
+
+<h2>15. التراخيص والمصادر</h2>
+<ul>
+<li>كود VOID ZERO مكتوب داخل المشروع؛ لا كود من طرف ثالث. لا يوجد ملف LICENSE للمشروع — اختيار الترخيص قرارك.</li>
+<li>CUDA samples: BSD-3 — دُرست الأفكار فقط ولم تُضَف للمستودع.</li>
+<li>النماذج (OLMoE، OLMo، Qwen2.5): Apache-2.0 — ليست داخل المستودع.</li>
+<li>الأدوات: Icarus (GPL-2.0)، Verilator (LGPL-3.0)، Yosys (ISC) — أدوات فقط، غير مدمجة في VOID.</li>
+<li>الأرشيف (<span class="en">scripts/package.sh</span>) يحتوي الملفات المتتبعة فقط: بدون نماذج أو أسرار.</li>
+</ul>
+
+<h2>16. أماكن الملفات</h2>
+<table>
+<tr><th style="width:30%">المكان</th><th>المحتوى</th></tr>
+<tr><td><span class="en">void-zero/lang/</span></td><td>برامج لغة VOID</td></tr>
+<tr><td><span class="en">void-zero/tools/voidc/</span></td><td>المترجم</td></tr>
+<tr><td><span class="en">void-zero/tools/vz_vzx2h2.py</span></td><td>المحوِّل من VZX إلى برنامج المحرك (جديد)</td></tr>
+<tr><td><span class="en">void-zero/src/</span></td><td>الـ runtime بلغة C</td></tr>
+<tr><td><span class="en">void-zero/rtl/</span></td><td>تصميم العتاد والإثباتات (<span class="en">rtl/formal</span>)</td></tr>
+<tr><td><span class="en">void-zero/tests/</span></td><td>الاختبارات</td></tr>
+<tr><td><span class="en">void-zero/docs/</span></td><td>التقارير، أهمها <span class="en">VOID_ZERO_ARCHITECTURE_MASTER.md</span> و<span class="en">VOID_ZERO_FINAL_COMPLETION_REPORT.md</span></td></tr>
+<tr><td><span class="en">void-zero/results/</span></td><td>نتائج التشغيل والإثباتات</td></tr>
+</table>
+
+<p class="meta" style="margin-top:18px">هذا التقرير يعكس حالة المشروع عند commit <span class="en">23fe2e1</span>. الأرقام النهائية للاختبارات وإثبات
+الـ VC router ستُضاف عند انتهاء تشغيلها.</p>
+</body>
+</html>
