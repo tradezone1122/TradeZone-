@@ -1,0 +1,29 @@
+FORMAL (yosys sat -tempinduct), rtl/vz_qmv_unit.sv OUTS 8 / MW 8 / WDW 512 (LANES 16, BANK_AW 6, ACT_AW 2, OUT_AW 3), tile outputs free, any memory contents.
+Run 2026-12-04 15:06-19:06 UTC, 3 h wall limit (timeout 10800 s).
+RESULT: INCONCLUSIVE (timeout). Base case k=1 PROVEN, base case k=2 PROVEN (= bounded proof: no assertion violation reachable in 2 cycles from reset);
+induction step k=1 FAILED (not inductive at depth 1 -> length incremented, no counterexample from reset); induction step k=2 still solving (371,972 vars / 1,061,615 clauses) when the limit hit.
+The OUTS 4 / MW 1 configuration remains fully proven (formal report). Script: below. Log tail:
+# Q3: rtl/vz_qmv_unit.sv control / AXI master / memory-port properties (`ifdef FORMAL block) for ANY tile behaviour
+# (the vz_tile instance is deleted, its outputs become free inputs) and any data-memory contents.
+read_verilog -sv -formal -I.. -DFORMAL ../vz_qmv_unit.sv
+read_verilog -sv -lib -I/tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/reg_wt/void-zero/rtl /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/reg_wt/void-zero/rtl/vz_tile.sv
+chparam -set LANES 16 -set BANK_AW 6 -set ACT_AW 2 -set OUT_AW 3 -set OUTS 8 -set MW 8 -set WDW 512 vz_qmv_unit
+hierarchy -top vz_qmv_unit
+proc
+delete t:vz_tile
+setundef -anyseq -undriven
+async2sync
+flatten
+opt -fast
+memory -nomap
+memory_map
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set rst_n 1 -seq 1 -maxsteps 16 -timeout 10500 -verify
+1901:[base case 1] Solving problem with 243719 variables and 694147 clauses..
+1902:Base case for induction length 1 proven.
+1947:[induction step 1] Solving problem with 241480 variables and 686323 clauses..
+1948:Induction step failed. Incrementing induction length.
+2102:[base case 2] Solving problem with 370772 variables and 1057980 clauses..
+2103:Base case for induction length 2 proven.
+2148:[induction step 2] Solving problem with 371972 variables and 1061615 clauses..
+2149:rc=124 t=10800

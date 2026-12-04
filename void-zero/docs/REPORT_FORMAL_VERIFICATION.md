@@ -35,7 +35,7 @@ proof and the claim is limited to it. Re-run: `rtl/formal/run_formal.sh` (H9) an
 | **node_agent** (R) | `rtl/vz_engine2_node.sv` | WN 1, CQ 4 | **PROVEN** | 7-9 s |
 | **node_agent** (R) | `rtl/vz_engine2_node.sv` | WN 2, CQ 4 | **PROVEN** | 6-9 s |
 | **mesh_host_axil** (R) | `rtl/vz_mesh_host_axil.sv` | TXD 4, RXD 4 | **PROVEN** | 5-6 s |
-| qmv_unit OUTS 8 re-run (R) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 8, MW 8, WDW 512 | see §2.6 (R) | ≤ 10,800 s budget |
+| qmv_unit OUTS 8 re-run (R) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 8, MW 8, WDW 512 | **TIMEOUT** at 10,800 s (base cases k = 1, 2 proven; induction k = 2 unfinished) — not counted | 10,800 s |
 
 **Re-run at the end of the Chief-Architect phase (2026-12-04)** after the engine changes of this phase (512-bit QMV
 port, `QMW` / `QOUTS` / `MFS` / `VFP` parameters, second VPU read port, fused-sigmoid pipeline in `vz_moe`):
@@ -117,7 +117,7 @@ is never dropped** (the unit ends with err 3 and never computes or stores with i
 a real issue in its first run (a descriptor stride that was not beat-aligned was not rejected); the unit now checks it
 (commit 80ee86d). Results: OUTS 2 / MW 1 / WDW 256 **PROVEN** (16 s), OUTS 4 / MW 1 / WDW 256 **PROVEN** (21 s),
 OUTS 4 / MW 8 / WDW 512 **PROVEN** (35 s, the 512-bit / 8-matrix configuration used by the engine); OUTS 8 / MW 8 / WDW
-512 **TIMEOUT** at 3,600 s — not counted. The tile arithmetic is covered by the lane proofs and simulation, not here.
+512 **TIMEOUT** at 3,600 s — not counted. Phase R re-run with a 3 h budget: base case k = 1 and k = 2 **proven** (a 2-cycle bounded proof), induction step k = 1 not inductive (length incremented, no counterexample), induction step k = 2 (371,972 variables, 1,061,615 clauses) unfinished at 10,800 s — **TIMEOUT, not counted** (`results/a_items/formal/formal_qmv_unit_outs8_mw8_w512_R_10800s.{txt,log}`). OUTS 8 is not used by any engine build. The tile arithmetic is covered by the lane proofs and simulation, not here.
 
 ### 2.7 Mesh-level deadlock freedom (Q6)
 Three parts, each labelled by what it is:
