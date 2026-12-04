@@ -1,1 +1,1 @@
-engine2_sequencer PROVEN 7s
+engine2_sequencer PROVEN 10s

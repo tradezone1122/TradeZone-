@@ -67,7 +67,7 @@ module vz_vpu #(
     logic [16:0] a_end, b_end, d_end;
     logic [3:0]  chk;
     always_comb begin
-        pr    = uprop(cmd_op[3:0]);
+        pr    = uprop({1'b0, cmd_op[3:0]});
         a_end = 17'(cmd_a) + 17'(cmd_len);
         b_end = 17'(cmd_b) + 17'(cmd_len);
         d_end = 17'(cmd_d) + (pr[2] ? 17'd1 : 17'(cmd_len));
@@ -172,7 +172,7 @@ module vz_vpu #(
                     end else begin
                         op <= cmd_op[3:0]; n <= cmd_len; a <= cmd_a; b <= cmd_b; d <= cmd_d; cmd_s_q <= cmd_s;
                         red <= pr[2]; ub <= pr[1]; i <= '0;
-                        R[4] <= ucon(uinit(cmd_op[3:0]));
+                        R[4] <= ucon(uinit({1'b0, cmd_op[3:0]}));
                         cyc <= 32'd1; total_cycles <= total_cycles + 32'd1;
                         st <= pr[0] ? S_SRD : S_RD;
                     end
@@ -180,7 +180,7 @@ module vz_vpu #(
                 S_SRD: st <= S_SLD;
                 S_SLD: begin R[2] <= rda; st <= S_RD; end
                 S_RD:  st <= S_LD;
-                S_LD:  begin R[0] <= rda; R[1] <= ub ? rdb : 32'h0; upc <= uentry(op); st <= S_EX; end
+                S_LD:  begin R[0] <= rda; R[1] <= ub ? rdb : 32'h0; upc <= uentry({1'b0, op}); st <= S_EX; end
                 S_EX: begin
                     if (uop == 4'd15) begin
                         if (!red) st <= S_ST;

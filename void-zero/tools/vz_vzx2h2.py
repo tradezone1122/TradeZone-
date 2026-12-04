@@ -132,11 +132,13 @@ class Translator:
         q8_layout: how a Q8G64 matrix is re-expressed as an exact Q4 [M, 2K] matrix.
           "group"  (default, the original layout): per 64-group the lo group then the hi group; the input is duplicated
                    group by group (2 * K / 64 VPU copies per QMV);
-          "halves" : all lo groups, then all hi groups; the input is [x, x] (2 VPU copies per QMV, independent of K).
-                   Same integer dots; only the order in which the float epilogue sums the groups differs (rounding
-                   level). Used where the per-group copies would not fit the program / descriptor space (OLMo-1B:
-                   16 Q8 matrices with K = 8,192)."""
-        if q8_layout not in ("group", "halves"):
+          "split"  : two separate Q4 [M, K] matrices, lo nibbles (scale s, min m) and hi nibbles (scale 16 s, min 0),
+                   run as two QMVDs on the SAME input x (the second re-uses the quantised activation: reuse = 1) and one
+                   VPU ADD (y = y_lo + y_hi). No input copies, and K / 64 groups instead of 2 K / 64, so a Q8 matrix
+                   with K = 8,192 fits QACT_AW 7 (the QMV tile's group count is 8 bits: <= 255 groups). Same integer
+                   dots; the float sums differ from the CPU kernel at rounding level only. Used for OLMo-1B (16 Q8
+                   matrices with K = 8,192)."""
+        if q8_layout not in ("group", "split"):
             raise Unsupported(f"q8_layout {q8_layout}")
         self.q8_layout = q8_layout
         from voidc import vzx
@@ -257,15 +259,20 @@ class Translator:
         u = np.frombuffer(b, np.uint8, nw).reshape(M, G, 64)
         lo, hi = u & 15, u >> 4
         pack = lambda q: (q[:, :, :32] | (q[:, :, 32:] << 4)).astype(np.uint8)          # noqa: E731
-        ax = 2 if self.q8_layout == "group" else 1          # "halves": [lo groups | hi groups]
-        codes = np.stack([pack(lo), pack(hi)], axis=ax).reshape(M, 2 * G, 32)
+        if self.q8_layout == "split":
+            codes = (pack(lo).tobytes(), pack(hi).tobytes())
+        else:
+            codes = np.stack([pack(lo), pack(hi)], axis=2).reshape(M, 2 * G, 32)
         sh = s16.view(np.float16)
         with np.errstate(over="ignore"):
             s2 = (sh.astype(np.float32) * 16).astype(np.float16)
         if not np.array_equal(s2.astype(np.float32), sh.astype(np.float32) * 16):
             raise Unsupported("Q8 scale * 16 not exact in f16")
-        meta = np.stack([s16.astype(np.uint32) | (m16.astype(np.uint32) << 16),
-                         s2.view(np.uint16).astype(np.uint32)], axis=ax).reshape(M, 2 * G)
+        mlo = (s16.astype(np.uint32) | (m16.astype(np.uint32) << 16)).astype("<u4")
+        mhi = s2.view(np.uint16).astype("<u4")
+        if self.q8_layout == "split":
+            return codes, (mlo.tobytes(), mhi.tobytes())
+        meta = np.stack([mlo, mhi], axis=2).reshape(M, 2 * G)
         return codes.tobytes(), meta.astype("<u4").tobytes()
 
     def _q4(self, name):
@@ -273,6 +280,17 @@ class Translator:
             e, b = self._raw(name)
             if e["dtype"] == self.I.DT_Q8:
                 M, K = e["shape"]
+                if self.q8_layout == "split":
+                    if K // 64 > (1 << self.QACT_AW):
+                        raise Unsupported(f"{name}: K = {K} > 64 * 2**QACT_AW (raise QACT_AW)")
+                    (clo, chi), (mlo, mhi) = self._q8_as_q4(b, M, K)
+                    self.qw[name] = (self.img.add(clo), self.img.add(mlo), M, K)
+                    self.q8hi = getattr(self, "q8hi", {})
+                    self.q8tmp = getattr(self, "q8tmp", {})
+                    if M not in self.q8tmp:                # y_hi scratch, one per M (used right after its QMVD)
+                        self.q8tmp[M] = self._alloc(M, high=self.lo + M > LOW - self.low_reserve)
+                    self.q8hi[name] = (self.img.add(chi), self.img.add(mhi), self.q8tmp[M])
+                    return self.qw[name]
                 if 2 * K // 64 > (1 << self.QACT_AW):
                     raise Unsupported(f"{name}: Q8 as Q4 pairs needs 2K / 64 <= 2**QACT_AW")
                 c, m = self._q8_as_q4(b, M, K)
@@ -525,15 +543,17 @@ class Translator:
                 else:
                     wn = p["weights"][im[0]]["name"]
                     c, m, M, K = self.qw[wn]
-                    if wn in self.q8dup:                    # Q8 as Q4 pairs: duplicate the input per 64-group
+                    if wn in getattr(self, "q8hi", {}):      # Q8, "split": lo and hi Q4 matrices on the same x
+                        ch, mh, tmp = self.q8hi[wn]
+                        qmvd(c, m, M, K, r(1), r(0))
+                        qmvd(ch, mh, M, K, r(1), tmp)            # reuse = 1: x is still quantised in the tile
+                        vpu(VOP["ADD"], M, r(0), tmp, r(0), 0)
+                        wrote(r(0))
+                    elif wn in self.q8dup:                  # Q8 as Q4 pairs: duplicate the input per 64-group
                         xd = self.q8dup[wn]
-                        if self.q8_layout == "halves":
-                            for h in (0, K // 2):
-                                vpu(VOP["SCALE"], K // 2, r(1), 0, xd + h, self.ONE, nb=0)
-                        else:
-                            for g in range(K // 128):
-                                for h in (0, 64):
-                                    vpu(VOP["SCALE"], 64, r(1) + 64 * g, 0, xd + 128 * g + h, self.ONE, nb=0)
+                        for g in range(K // 128):
+                            for h in (0, 64):
+                                vpu(VOP["SCALE"], 64, r(1) + 64 * g, 0, xd + 128 * g + h, self.ONE, nb=0)
                         state["qx"] = None
                         qmvd(c, m, M, K, xd, r(0))
                     else:

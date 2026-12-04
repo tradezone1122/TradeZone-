@@ -175,5 +175,28 @@ module vz_mesh_router_vc #(
             for (int sl = 0; sl < D; sl++)
                 if (32'(DA'(sl - 32'(rp[r][DA-1:0]))) < 32'(f_n[r])) assert (32'(vc_of(q[r][sl])) == r % V);
     end
+`ifdef FV_WAIT
+    // Q6 (mesh deadlock freedom, rtl/formal/fv_mesh_vc_wait.ys): bounded wait of the round-robin arbiters. A head that
+    // is in-mesh and whose downstream FIFO (its output port, its VC) has space is forwarded within R - 1 further cycles
+    // (R = 5 V requesters), whatever the other requesters do. f_wait = consecutive cycles it was eligible but not
+    // popped; invariant f_wait + (cyclic distance from the output's round-robin pointer to it) <= R - 1.
+    logic [7:0] f_wait [0:R-1];
+    logic [R-1:0] f_el;
+    always_comb
+        for (int r = 0; r < R; r++)
+            f_el[r] = !empty[r] && !bad[r] && out_ready[32'(want[r]) * V + 32'(vc_of(head[r]))];
+    always_ff @(posedge clk or negedge rst_n)
+        if (!rst_n) for (int r = 0; r < R; r++) f_wait[r] <= '0;
+        else for (int r = 0; r < R; r++) f_wait[r] <= (f_el[r] && !pop[r]) ? f_wait[r] + 8'd1 : 8'd0;
+    always_comb begin
+        for (int o = 0; o < 5; o++) assert (32'(rr[o]) < R);
+        for (int r = 0; r < R; r++)
+            if (f_el[r]) begin
+                assert (32'(want[r]) < 5);
+                assert (32'(f_wait[r]) + ((r >= 32'(rr[want[r]])) ? r - 32'(rr[want[r]]) : r + R - 32'(rr[want[r]]))
+                        <= R - 1);
+            end
+    end
+`endif
 `endif
 endmodule

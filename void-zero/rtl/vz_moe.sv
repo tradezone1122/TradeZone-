@@ -186,7 +186,7 @@ module vz_moe #(
     logic [31:0] ns_ [0:31];
     generate if (FSIG != 0) begin : g_fsig
 `ifndef SYNTHESIS
-        initial if (uentry(4'd5) != 9'(SB)) $fatal(1, "vz_moe FSIG: SIGMOID microcode entry moved (regenerate SB)");
+        initial if (uentry(5'd5) != 9'(SB)) $fatal(1, "vz_moe FSIG: SIGMOID microcode entry moved (regenerate SB)");
 `endif
         genvar gs;
         for (gs = 0; gs < NS; gs++) begin : g_st

@@ -58,3 +58,24 @@ Reading the numbers (facts, not a recommendation):
 - (b) chosen: specify the fp32 lane and the reduction order of `matmul_mxfp4`; synthesise for area before building.
 - Owner may also choose to change the CPU kernel's reference instead (e.g. an int8-activation CPU kernel) — that too is
   a change of the gate's reference and is listed only as a possibility.
+
+## 6. Trade-off review, 2026-12-04 (Q-phase; facts only — no option chosen, the gate is unchanged)
+Additional measured / derived facts for the owner's decision. Labels per line.
+
+| Aspect | (a) int8-activation MX path | (b) fp32-activation MX datapath | source / label |
+|---|---|---|---|
+| Datapath per 64-element group per cycle | `vz_mx_lane`: 9,962 LUT, 478 FF, **0 DSP** (multiplier-free bit planes) | ≥ 64 fp32 multipliers: 64 × `vz_fmul_pipe` = 64 × (182 LUT, 181 FF, 2 DSP) = **11,648 LUT, 11,584 FF, 128 DSP**, *plus* 63 fp32 adders for the block / tree sums (not synthesised; an fp32 adder is typically larger than the multiplier's LUT part) | SYNTH-EST (Yosys `synth_xilinx -family xcup`, `results/a_items/synth_summary.json`); the (b) total is a lower bound composed from a measured unit, not a synthesised design |
+| Lanes in the shipped engine build (L = 16) | 16 lanes → ~159 K LUT, 0 DSP for the MX lanes | ≥ 186 K LUT, ≥ 2,048 DSP for the multipliers alone | same composition, × 16; no P&R, no timing |
+| Reduction order | free (integers are exact; one fp32 epilogue per group, order modelled bit-exactly like Q4) | must copy `matmul_mxfp4`'s AVX-512 order (16-lane block sums, 4 chains by block index mod 4, final tree) to be bit-exact — ties the hardware to one CPU kernel's implementation detail | `src/vz_qgemm.c` reading |
+| Activation buffer | shared with Q4 / Q8 (int8, one quantisation per QMV, `reuse` across QMVs works) | separate fp32 activation buffer (4× the int8 buffer: 2^QACT_AW × 64 × 4 B = 32 KB at QACT_AW 7, per tile) | arithmetic from the RTL parameters |
+| Accuracy vs `VZ_DT_MXFP4` | rel L2 0.45-1.1 % mean (same as the Q4 path's own activation effect, §3) | 0 if bit-exact; otherwise float-order level (~1e-7) | MEASURED-CPU (§3) |
+| Weight bytes per element | MXFP4: 4 bits + one 8-bit E8M0 per 32 = **4.25 bits** (vs Q4G64 on the engine: 4 bits + f16 scale + f16 min per 64 = **4.5 bits**: MXFP4 streams 5.6 % fewer weight bytes) | same | format arithmetic; on the bandwidth-bound decode path the weight bytes set the QMV time (42.5 B / cycle measured on the Q4 path, HDL-SIM) |
+| Gate wording | needs the owner to change "bit-exact vs `VZ_DT_MXFP4`" to "bit-exact vs `mx_int8_ref`; accuracy vs `VZ_DT_MXFP4` reported" | unchanged | — |
+| Remaining RTL work | two-scale epilogue + descriptor `fmt` flag + image builder (small; lane already formally proven) | new fp32 lane, fp32 activation buffer and port, reduction tree in the CPU order, formal / HDL tests (large) | engineering estimate, not measured |
+| Risk | accuracy is bounded by the same int8-activation effect already accepted for Q4 / Q8 end to end | area / DSP budget on an FPGA (B1) and frequency of a deep fp32 tree (unknown until P&R, B2) | — |
+
+Other possible directions the owner may consider (listed, not recommended): (c) keep (a) in hardware and add an
+int8-activation MXFP4 **CPU** kernel as the bit-exact reference (changes the reference, not the hardware);
+(d) (b) with a tolerance-based gate instead of bit-exactness (removes the summation-order coupling, changes the gate).
+Every option except (b)-bit-exact changes the A7 acceptance criterion and therefore needs the owner's decision. No
+option is implemented in this phase.
