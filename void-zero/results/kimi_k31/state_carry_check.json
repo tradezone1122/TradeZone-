@@ -1,0 +1,29 @@
+{
+ "label": "MEASURED-CPU: real Kimi K3.1 whole model, state carry: logits of one prefill over 'The capital of France is Paris.' (8 positions) vs the prefill+decode steps of gen_paris (top-10 logits)",
+ "rows": [
+  {
+   "step": 0,
+   "prefill_pos": 5,
+   "top10_ids_identical": true,
+   "max_rel_top10_logit": 2.062275212001892e-07,
+   "argmax": 17374,
+   "decode_next": 17374
+  },
+  {
+   "step": 1,
+   "prefill_pos": 6,
+   "top10_ids_identical": true,
+   "max_rel_top10_logit": 3.4622149783452303e-07,
+   "argmax": 13,
+   "decode_next": 13
+  },
+  {
+   "step": 2,
+   "prefill_pos": 7,
+   "top10_ids_identical": true,
+   "max_rel_top10_logit": 3.9697058514125867e-07,
+   "argmax": 17374,
+   "decode_next": 17374
+  }
+ ]
+}
