@@ -81,16 +81,39 @@ from ≈ 0.50 M to ≈ 0.94 M per token (+0.45 M cycles, +6 %). The pipeline exi
 be measured after place & route (B1); at equal clock it is slower. Without `VFP` the same build takes 7,048,711 cycles
 (§4).
 
-### OLMo-1B — NOT RUN (engineering gaps, not a hardware blocker)
-`tools/vz_vzx2h2.py` on `lang/olmo.void`:
-- `olmo-1b-q4mix.vzm`: `blk.0.w_down` is Q8 with K = 8,192; as exact Q4 pairs it needs 256 activation groups
-  (`QACT_AW` 8; the builds above use 7). With 8, the next refusals are:
-- `CLIP` (OLMo's `clip_qkv`): the VPU has no element-wise clamp command. The microcode has FMAX / FMIN micro-ops, but
-  adding a VPU command extends the VZX-H VPU command set (4-bit microcode entry index today) — a VZX-H change that
-  needs its own compatibility tests; not done in this phase.
-- `NORM` without weight (OLMo's non-parametric LayerNorm): expressible with existing commands (SUM, SCALE, SUBS,
-  SUMSQ, ADDS, RSQRT); translator support not written.
-- `olmo-1b-f32.vzm`: F32 matrices are not a QMV format (the data memory would have to hold them).
+### OLMo-1B (`olmo-1b-q4mix.vzm`) — PASS (`olmo_1b_engine.json`, Q-phase commits `8d5ace0`, `0fa8331` + this run)
+16 layers, d 2,048, MHA 16 heads, **non-parametric LayerNorm** (no weight / bias), **clip_qkv** (clamp of q, k, v to
+±c), SwiGLU (intermediate 8,192), Q4 + Q8 mixed weights (`w_down` is Q8 with K = 8,192), untied LM head (50,304
+logits). Prompt [535, 426, 6911], 2 generated tokens; engine = C runtime = C LLM: **[426, 13, 426]**. Build: default
+engine (QWDW 256, QMW 1, QOUTS 4), AW 20, IAW 11, QACT_AW 7.
+
+How the three earlier gaps were closed (no acceptance criterion changed):
+- `CLIP`: VZX-H v2 VPU op 20 (append-only microcode `XOR / FMAX / FMIN`; v1 rejects it, ops 18, 19, 21-31 stay
+  error 1) — compatibility plan and tests `docs/VZXH_COMPAT_CLIP.md`, `tests/test_vzxh_clip.py`. One documented
+  semantic difference: NaN input → the C runtime returns NaN, the engine ±c (no NaN occurred in this run; the
+  engine's `nonfinite` flag reports it).
+- weight-less LayerNorm: translated to SUM → SCALE 1/n → SUBS → SUMSQ → SCALE 1/n → ADDS eps → RSQRT → SCALE (existing
+  commands).
+- Q8 with K = 8,192: the translator's `q8_layout = "split"` stores the low / high Q4 halves as two matrices
+  (`qmvd(lo, x→y)`, `qmvd(hi, x→tmp, reuse)`, `VPU ADD`) so the activation fits QACT_AW 7 (the tile group count
+  `cmd_groups` is 8 bits, so QACT_AW 8 is not a supported build). The default `"group"` layout is unchanged for the
+  other models.
+
+| pos | phase | token in | next | instructions | cycles | QMV cycles | weight B / cycle | rel vs C | bound (3 x C self) | simulation |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | prompt | 535 | 187 | 1,949 | 66,349,861 | 65,597,424 | 15.97 | 0.0063 | 0.0225 | 1,080 s |
+| 1 | prompt | 426 | 64 | 1,949 | 66,354,213 | 65,597,424 | 15.97 | 0.0261 | 0.0760 | 1,091 s |
+| 2 | prompt | 6911 | 426 | 1,949 | 66,358,565 | 65,597,424 | 15.97 | 0.0154 | 0.0583 | 1,008 s |
+| 3 | generate | 426 | 13 | 1,949 | 66,362,917 | 65,597,424 | 15.97 | 0.0178 | 0.0573 | 958 s |
+| 4 | generate | 13 | 426 | 1,949 | 66,367,269 | 65,597,424 | 15.97 | 0.0151 | 0.0545 | 957 s |
+
+Bit-exact vs the device model at all 5 positions; next token = C runtime = C LLM at all 5; top-5 overlap 4-5 / 5.
+Memory: data 698,624 of 1,048,576 words; low 64 K window 43,231 words; external image 1,471,709,248 B (F32 embedding
+table 412,090,368 B); KV cache 32,768 words per layer (8 positions). 308 VZX instructions (48 CLIP, 33 NORM, 113 QMV)
+→ 1,949 engine instructions per position. QMV is 98.9 % of the cycles (default build, 16 B/cycle); the P2 / A-item
+options (§4) are expected to cut this as they did for Qwen, **not run for OLMo** in this phase.
+Test runtime 5,283 s (`tests/test_full_model_engine.py::test_olmo_1b_full_model_engine`, run alone).
+`olmo-1b-f32.vzm` (F32 matrices) remains outside the QMV formats.
 
 ## 4. Engine build with the P2 / A-item options
 Options (all default off; results identical by construction, checked bit-exact): `QWDW = 512` (64-byte weight beats),

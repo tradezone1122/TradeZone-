@@ -27,7 +27,7 @@ proof and the claim is limited to it. Re-run: `rtl/formal/run_formal.sh` (H9) an
 | **qmv_unit** (Q3) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 4, MW 8, WDW 512 | **PROVEN** | 35 s |
 | qmv_unit (Q3) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 8, MW 8, WDW 512 | **TIMEOUT** (not counted) | 3,600 s |
 | mesh deadlock, structural (Q6) | `tools/vz_mesh_cdg.py` (routing + protocol model) | 2×2 … 16×16 | acyclic (see §2.7) | < 1 s |
-| mesh_router_vc_wait (Q6) | `rtl/vz_mesh_router_vc.sv` `FV_WAIT` | FW 10, DA 1, V 2, position (1,1) | see §2.7 | — |
+| **mesh_router_vc_wait** (Q6) | `rtl/vz_mesh_router_vc.sv` `FV_WAIT` | FW 10, DA 1, V 2, position (1,1) | **PROVEN** | 5,541 s |
 | mesh delivery BMC (Q6) | `rtl/formal/fv_mesh_vc_deliver.*` | 2×2, 2×1 mesh | **BLOCKED** (2×2 out of memory; 2×1 only short bounded depths, see §2.7) | 21-85 s |
 
 **Re-run at the end of the Chief-Architect phase (2026-12-04)** after the engine changes of this phase (512-bit QMV
@@ -123,7 +123,8 @@ Three parts, each labelled by what it is:
 2. **FORMAL (per router)** — that bounded-time condition: `FV_WAIT` in `rtl/vz_mesh_router_vc.sv` counts, per input,
    the cycles its head flit is eligible (output VC has space) and not forwarded, and asserts it stays ≤ R − 1 (the
    round-robin pointer distance). `rtl/formal/fv_mesh_vc_wait.ys`, position (1,1) of a 3×3 mesh, FW 10, DA 1, V 2:
-   WAIT_RESULT.
+   **PROVEN** (5,541 s, together with all the A6 router properties). Other positions: not run (each ≈ 1-2 h);
+   the centre position has the most ports (R = 5), the worst case for the bound.
 3. **BMC of a whole mesh** — `rtl/formal/fv_mesh_vc_deliver.*` (a marked flit, any node / VC / time, arbitrary
    traffic everywhere else, all ejection ports ready, must be ejected at its destination on its VC within B cycles):
    2×2: minisat **out of memory** (4 GB, 14 steps). 2×1 (`results/a_items/formal/formal_mesh_vc_deliver_2x1.txt`):

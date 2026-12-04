@@ -1,0 +1,1 @@
+mesh_router_vc_wait_x1_y1 (FW 10, DA 1, V 2, 3x3 position (1,1); all A6 properties + bounded wait) PROVEN 5541s
