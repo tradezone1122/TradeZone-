@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""VOID ZERO — unified progress (VOID_ZERO_MASTER_PROGRESS.md) from a FIXED item list with a FIXED scoring rule.
+
+Scoring rule (fixed; do not change it to move a percentage):
+  * every item of an area weighs the same; DONE = 1, PARTIAL = 0.5, NOT DONE = 0, BLOCKED (hardware / tool / PDK) = 0;
+  * an item may only be DONE / PARTIAL if every evidence path it cites exists in the repository (checked here; a
+    missing path turns the item into "EVIDENCE MISSING" = 0);
+  * development completion (software, architecture, RTL, formal, tests) and hardware readiness (FPGA, ASIC) are
+    separate tables; hardware readiness additionally shows the share of items that are BLOCKED by absent hardware,
+    and never counts them as done.
+Items are added (never removed) when the scope grows; a removed item would raise percentages without work.
+    python3 tools/vz_master_progress.py [regression.json] > VOID_ZERO_MASTER_PROGRESS.md
+"""
+import json
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCORE = {"DONE": 1.0, "PARTIAL": 0.5, "NOT DONE": 0.0, "BLOCKED": 0.0}
+
+# (area, id, item, status, evidence paths, note)
+ITEMS = [
+    # ------------------------------------------------------------------ software
+    ("software", "S1", "VOID LANG front-end, IR, passes, codegen (voidc -> VZX)", "DONE",
+     ["tests/test_voidc.py", "tests/test_void_model.py"], "OLMoE / OLMo / Qwen programs"),
+    ("software", "S2", "VOID ISA / VZX runtime on CPU (C kernels)", "DONE", ["tests/test_void_isa.py", "tests/test_vz.py"], ""),
+    ("software", "S3", "Quantisation on CPU: Q4 / Q8 / AWQ / GPTQ / MXFP4", "DONE",
+     ["tests/test_quant_awq.py", "tests/test_quant_gptq.py", "tests/test_mxfp4.py"], ""),
+    ("software", "S4", "Storage streaming, residency, prefetch, KV cache", "DONE",
+     ["tests/test_void_stream.py", "tests/test_void_prefetch.py", "tests/test_void_kv.py"], ""),
+    ("software", "S5", "External SSD support (software; simulated volume) + Kimi SSD mirror (resume, no re-download)", "DONE",
+     ["tests/test_external.py", "tests/test_kimi_hub_cache.py"], "acceptance on a real 5 TB SSD is item H-SSD (BLOCKED)"),
+    ("software", "S6", "Full models on CPU: Qwen2.5-0.5B, OLMoE-1B-7B, OLMo-1B", "DONE",
+     ["tests/test_void_model.py", "tests/test_void_dense.py"], ""),
+    ("software", "S7", "Kimi K3.1 whole model on CPU with REAL weights (streamed), generation + state carry", "DONE",
+     ["results/kimi_k31/gen_paris.json", "results/kimi_k31/state_carry_check.json"], "' Paris' '.' ' Paris'"),
+    ("software", "S8", "Kimi ops (KDA, MLA/DSA latent, SiTU, AttnRes, sigmoid routing, shared experts) as C kernels", "DONE",
+     ["tests/test_kimi_ops.py", "tests/test_kimi_real.py"], ""),
+    ("software", "S9", "Kimi long context > 2048 positions (DSA top-k actually selecting)", "NOT DONE", [],
+     "CPU cost ~15 min per decode token with streamed weights; needs the SSD mirror / more RAM"),
+    ("software", "S10", "Security: loader fuzzing, defensive checks, storage safety", "DONE",
+     ["tests/test_security.py", "tests/test_storage_safety.py"], ""),
+    ("software", "S11", "Multi-device / expert-parallel simulator + Kimi EP placement analysis (real routing)", "DONE",
+     ["tests/test_cluster.py", "results/kimi_k31/ep_analysis.json"], "ARCH-level"),
+    # ------------------------------------------------------------------ architecture
+    ("architecture", "A1", "VZX-H v2 ISA + translator VZX -> VZX-H (one connected path)", "DONE",
+     ["tests/test_e2e_hw_path.py", "tests/test_vzx2h2_q8pair.py"], ""),
+    ("architecture", "A2", "QMV with Q4 / Q8-as-Q4 / MXFP4 / BF16-as-Q4-planes", "DONE",
+     ["results/a_items/qmv_mx.json", "results/a_items/qmv_bf16.json"], "BF16 = 4 Q4 passes (2.55x cycles)"),
+    ("architecture", "A3", "Attention (ATTD, GQA, online softmax streaming) incl. Kimi MLA on HDL", "DONE",
+     ["results/a_items/a2_stream_results.json", "results/kimi_k31/prefill_paris_hdl_mla.json"], ""),
+    ("architecture", "A4", "MoE routing (sigmoid, bias, top-k) incl. 736 real Kimi routes on HDL", "DONE",
+     ["results/kimi_k31/prefill_paris_hdl_route.json", "results/a_items/topk_results.json"], ""),
+    ("architecture", "A5", "DMA (multi-outstanding, 256-bit), NoC (VC mesh), multi-engine, EP", "DONE",
+     ["results/a_items/dma_w.json", "results/a_items/mesh_vc_results.json", "results/a_items/multi_engine_e2e_r2_ep.json"], ""),
+    ("architecture", "A6", "Kimi DSA indexer on the engine (scores + top-k over > 2048 positions)", "NOT DONE", [],
+     "at <= 2048 positions the indexer selects every position, so dense ATTD is exact; > 2048 not exercised"),
+    ("architecture", "A7", "Shared-x quantisation across engines (decided by measurement: not implemented)", "DONE",
+     ["results/a_items/shared_xq_measure.json"], "saves engine-cycles, not latency"),
+    ("architecture", "A8", "Reliability: error codes / range checks in every unit", "DONE", ["tests/test_rtl_a5.py"], ""),
+    ("architecture", "A9", "Reliability: ECC / parity on memories and links", "NOT DONE", [], "not designed"),
+    ("architecture", "A10", "Tanh / SiTU as one microcode op (accuracy: composed form 8.1e-6 vs float64)", "NOT DONE", [],
+     "composed from SIGMOID / SCALE / ADDS works; dedicated op would remove the cancellation"),
+    # ------------------------------------------------------------------ RTL (HDL-SIM)
+    ("rtl", "R1", "Compute tile / QMV unit / lanes (Q4, Q8, MXFP4) bit-exact vs model", "DONE",
+     ["tests/test_rtl.py", "tests/test_rtl_qmv_mx.py", "tests/test_rtl_mx_lane.py"], ""),
+    ("rtl", "R2", "SIMD VPU (microcode), pipelined fp32 add / mul", "DONE", ["tests/test_rtl_simd.py", "tests/test_rtl_fmul.py"], ""),
+    ("rtl", "R3", "engine2 sequencer + ATTD + MoE + DMA, AXI board wrapper", "DONE",
+     ["tests/test_rtl_engine.py", "tests/test_fpga_board_engine2.py"], ""),
+    ("rtl", "R4", "VC mesh, host bridge, multi-engine top", "DONE",
+     ["tests/test_rtl_mesh_vc.py", "tests/test_rtl_multi_engine_r2.py"], ""),
+    ("rtl", "R5", "Full models on the engine RTL: Qwen2.5-0.5B, OLMoE-1B-7B (16 layers), OLMo-1B", "DONE",
+     ["results/full_model/qwen2_5_0_5b_engine.json", "results/full_model/olmoe_1b_7b_engine.json",
+      "results/full_model/olmo_1b_engine.json"], ""),
+    ("rtl", "R6", "Kimi on HDL with real data: routing (92 layers), MLA (24 layers), KDA core (layer 0), SiTU, AttnRes, "
+                  "2 real MXFP4 experts", "DONE",
+     ["results/kimi_k31/prefill_paris_hdl_route.json", "results/kimi_k31/prefill_paris_hdl_mla.json",
+      "results/kimi_k31/capture_paris_hdl_layer.json"], ""),
+    ("rtl", "R7", "Kimi BF16 projections on HDL with real weights", "PARTIAL", ["results/a_items/qmv_bf16.json"],
+     "BF16 path proven on random BF16 at Kimi K; real projection matrices not run on HDL"),
+    ("rtl", "R8", "Kimi whole-model HDL simulation (all 93 layers, all experts, one token)", "NOT DONE", [],
+     "every op class has run on HDL with real data; the whole chain (~ 10^10+ cycles) was not simulated"),
+    ("rtl", "R9", "Kimi on the multi-engine RTL", "NOT DONE", [], "EP placement analysed at ARCH level only"),
+    # ------------------------------------------------------------------ formal
+    ("formal", "F1", "QMV unit control / AXI / memory port (OUTS 2/4, MW 1/8, MXF 0/1)", "DONE",
+     ["results/a_items/formal/formal_qmv_unit_mxf1_outs4_mw8_w512.txt"], "PROVEN"),
+    ("formal", "F2", "QMV unit OUTS 8", "PARTIAL", ["results/a_items/formal/formal_qmv_unit_outs8_mw8_w512_R_10800s.txt"],
+     "TIMEOUT (base cases only) - used by the FPGA board build"),
+    ("formal", "F3", "Q4 / Q8 / MXFP4 lane datapath (per element position)", "DONE",
+     ["results/a_items/formal/formal_mx_lane.txt", "results/h9/formal_fv_q4_lane_el0.txt"], "PROVEN"),
+    ("formal", "F4", "engine2 sequencer, SIMD VPU control, DMA (mo, 64 / 256-bit)", "DONE",
+     ["results/a_items/formal/formal_engine2_sequencer.txt", "results/a_items/formal/formal_vpu_simd_control.txt",
+      "results/a_items/formal/formal_dma_w_axi_dw256.txt"], "PROVEN"),
+    ("formal", "F5", "MoE top-k", "DONE", ["results/a_items/formal/formal_moe_topk.txt"], "PROVEN"),
+    ("formal", "F6", "Mesh routers (3x3, all positions), bounded wait, host bridge, node agent", "DONE",
+     ["results/a_items/formal/formal_mesh_router_vc_x1_y1.txt", "results/a_items/formal/formal_node_agent.txt"], "PROVEN"),
+    ("formal", "F7", "Whole-mesh delivery / latency bound (multi-engine communication)", "PARTIAL",
+     ["results/a_items/formal/formal_mesh_vc_deliver_z3.txt"], "bounded only; TIMEOUT / solver OOM"),
+    ("formal", "F8", "Attention datapath (ATTD) and fp32 arithmetic units", "NOT DONE", [],
+     "verified by bit-exact simulation against the model, not formally"),
+    # ------------------------------------------------------------------ tests
+    ("tests", "T1", "Full regression at the final HEAD (all suites PASS)", "@REGRESSION", [], ""),
+    ("tests", "T2", "OOM / ENOSPC failures re-run in isolation", "@ISOLATED", [], ""),
+    ("tests", "T3", "Kimi real-weights CPU tests (generation, state carry, HDL replays) recorded", "DONE",
+     ["results/kimi_k31/gen_paris.json", "results/kimi_k31/capture_paris_hdl_layer.json"],
+     "long runs, outside the regression"),
+    # ------------------------------------------------------------------ FPGA readiness
+    ("fpga", "P1", "Board top / AXI wrapper + driver architecture", "DONE",
+     ["rtl/vz_engine2_axi.sv", "docs/VOID_ZERO_FPGA_DEPLOYMENT.md"], ""),
+    ("fpga", "P2", "Constraints templates (xdc / sdc), build scripts (Vivado / Quartus templates)", "DONE",
+     ["fpga/constraints/vz_engine2_axi.xdc.template", "fpga/vivado/build_engine2.tcl.template"], "templates, unvalidated"),
+    ("fpga", "P3", "Vendor-free synthesis estimate of the engine (Yosys)", "DONE",
+     ["fpga/yosys/synth_engine2_small.ys"], "SYNTH-EST, small parameters"),
+    ("fpga", "P4", "Testbenches + simulation scripts for board-level wrapper", "DONE", ["rtl/tb/tb_engine2_axi.sv"], ""),
+    ("fpga", "P5", "Vendor synthesis, place & route, timing closure", "BLOCKED", [], "needs vendor tools + a chosen board"),
+    ("fpga", "P6", "Bitstream load + on-board run + measured cycles", "BLOCKED", [], "needs an FPGA board"),
+    # ------------------------------------------------------------------ ASIC readiness
+    ("asic", "C1", "RTL structure review (one clock, no latches, SRAM-shaped memories)", "DONE",
+     ["docs/REPORT_ASIC_READINESS.md", "asic/scripts/synth_generic.ys"], ""),
+    ("asic", "C2", "Timing constraints template (SDC)", "DONE", ["asic/constraints/vz_engine2_axi.sdc.template"], "template"),
+    ("asic", "C3", "DFT plan / power-intent sketch", "PARTIAL", ["docs/REPORT_ASIC_READINESS.md"], "plan only"),
+    ("asic", "C4", "SRAM macro wrappers + MBIST", "BLOCKED", [], "needs an SRAM compiler (PDK)"),
+    ("asic", "C5", "Technology synthesis, STA, power estimate", "BLOCKED", [], "needs a PDK + tools"),
+    ("asic", "C6", "Floorplan, P&R, sign-off, tape-out", "BLOCKED", [], "needs a PDK, tools, a foundry"),
+    # ------------------------------------------------------------------ hardware-dependent acceptance (listed, not scored)
+]
+
+HW_ONLY = [
+    ("H-SSD", "Real external 5 TB SSD acceptance (streaming / resume / bandwidth measured)", "laptop + SSD"),
+    ("H-FPGA", "Engine on an FPGA board: P&R, timing, on-board bit-exact run, measured cycles / bandwidth", "FPGA board"),
+    ("H-ASIC", "Any ASIC result (area, frequency, power)", "PDK + SRAM compiler + tools"),
+    ("H-PERF", "Tokens/s, frequency, power of VOID hardware; comparison with NVIDIA", "VOID hardware (FPGA or ASIC)"),
+    ("H-KIMI", "Kimi K3.1 from a local checkpoint copy (1.56 TB) with SSD streaming", "laptop + 5 TB SSD"),
+]
+
+
+def git(*a):
+    return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+def resolve(items, reg):
+    out = []
+    for area, iid, item, status, ev, note in items:
+        if status == "@REGRESSION":
+            if reg is None:
+                status, note = "NOT DONE", "final regression not run yet"
+            else:
+                ok = reg["fail"] == 0
+                status = "DONE" if ok else "PARTIAL"
+                note = f"{reg['pass']} PASS / {reg['fail']} FAIL / {reg['skip']} SKIP ({reg['path']})"
+                ev = [reg["path"]]
+        elif status == "@ISOLATED":
+            status = "DONE" if reg and reg.get("isolated_ok") else "NOT DONE"
+            note = reg.get("isolated_note", "") if reg else "pending"
+        missing = [p for p in ev if not os.path.exists(os.path.join(ROOT, p))]
+        if missing and status in ("DONE", "PARTIAL"):
+            status, note = "EVIDENCE MISSING", "missing: " + ", ".join(missing)
+        out.append((area, iid, item, status, ev, note))
+    return out
+
+
+def pct(rows):
+    return 100.0 * sum(SCORE.get(r[3], 0.0) for r in rows) / len(rows)
+
+
+def main():
+    reg = None
+    if len(sys.argv) > 1:
+        d = json.load(open(sys.argv[1]))
+        tests = [t for s in d["suites"].values() for t in s["tests"]]
+        reg = dict(path=os.path.relpath(os.path.abspath(sys.argv[1]), ROOT),
+                   **{k: sum(1 for t in tests if t[1] == v) for k, v in
+                               (("pass", "PASS"), ("fail", "FAIL"), ("skip", "SKIPPED"))})
+        if len(sys.argv) > 2:
+            reg["isolated_ok"] = sys.argv[2] == "isolated_ok"
+            reg["isolated_note"] = sys.argv[3] if len(sys.argv) > 3 else ""
+    rows = resolve(ITEMS, reg)
+    areas = [("software", "Software"), ("architecture", "Architecture"), ("rtl", "RTL (HDL-SIM)"), ("formal", "Formal"),
+             ("tests", "Tests")]
+    hw = [("fpga", "FPGA readiness"), ("asic", "ASIC readiness")]
+    L = ["# VOID ZERO — MASTER PROGRESS", "",
+         f"Generated by `tools/vz_master_progress.py` at commit `{git('rev-parse', '--short', 'HEAD')}` "
+         f"(branch `{git('rev-parse', '--abbrev-ref', 'HEAD')}`).", "",
+         "**Scoring rule (fixed):** every item of an area weighs the same; DONE = 1, PARTIAL = 0.5, NOT DONE = 0, "
+         "BLOCKED = 0. An item is DONE / PARTIAL only if its evidence files exist (checked by the script). Development "
+         "completion and hardware readiness are separate; BLOCKED items are never counted as done. Labels of every "
+         "number in the evidence: CPU / ARCH-SIM / HDL-SIM / FORMAL / SYNTH-EST; there is no FPGA or ASIC result.", "",
+         "## Development completion", "", "| Area | Items | DONE | PARTIAL | NOT DONE | Completion |", "|---|---|---|---|---|---|"]
+    for a, name in areas:
+        r = [x for x in rows if x[0] == a]
+        c = lambda s: sum(1 for x in r if x[3] == s)  # noqa: E731
+        L.append(f"| {name} | {len(r)} | {c('DONE')} | {c('PARTIAL')} | {len(r) - c('DONE') - c('PARTIAL')} | "
+                 f"**{pct(r):.0f} %** |")
+    L += ["", "## Hardware readiness (preparation only; nothing ran on hardware)", "",
+          "| Area | Items | DONE | PARTIAL | BLOCKED by hardware / PDK | Readiness | Share blocked |", "|---|---|---|---|---|---|---|"]
+    for a, name in hw:
+        r = [x for x in rows if x[0] == a]
+        c = lambda s: sum(1 for x in r if x[3] == s)  # noqa: E731
+        L.append(f"| {name} | {len(r)} | {c('DONE')} | {c('PARTIAL')} | {c('BLOCKED')} | **{pct(r):.0f} %** | "
+                 f"{100 * c('BLOCKED') / len(r):.0f} % |")
+    for a, name in areas + hw:
+        L += ["", f"### {name}", "", "| Id | Item | Status | Evidence | Note |", "|---|---|---|---|---|"]
+        for x in rows:
+            if x[0] == a:
+                ev = "<br>".join(f"`{p}`" for p in x[4]) or "—"
+                L.append(f"| {x[1]} | {x[2]} | **{x[3]}** | {ev} | {x[5]} |")
+    L += ["", "## Hardware-dependent acceptance (outside the percentages; all BLOCKED here)", "",
+          "| Id | What | Needs |", "|---|---|---|"]
+    L += [f"| {i} | {w} | {n} |" for i, w, n in HW_ONLY]
+    print("\n".join(L))
+
+
+if __name__ == "__main__":
+    main()

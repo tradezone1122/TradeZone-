@@ -1,6 +1,7 @@
 # VOID ZERO — Kimi K3.1 Execution Report
 
-**Status: 2026-12-04 22:00 UTC.** Kimi K1–K10 are complete apart from the items listed in §17 and §19. Nothing below is projected.
+**Status: 2026-12-04 22:00 UTC; updated in the pre-hardware phase (2026-12-05 UTC) with MXFP4 / BF16 on the QMV path
+and the real KDA core, SiTU, AttnRes and MXFP4 experts on the engine HDL (§9, §11, §15–§20).** Nothing below is projected.
 
 **Labels used:**
 - **MEASURED-CPU**: run on this machine's CPU.
@@ -148,13 +149,23 @@ What maps to the RTL, and its status:
 |---|---|---|
 | MoE routing (896 experts, top-16, sigmoid + bias, renormalise) | ROUTE (vz_moe) | **DONE, PASS**: real router logits from all 92 MoE layers × 8 positions = **736 routes** in 46 simulations. Memory bit-exact vs the device model; expert ids identical to the CPU path in 736 / 736 (set and order) and to float64 in 736 / 736; weights within 1.2e-7. 2,844,042 cycles (`results/kimi_k31/prefill_paris_hdl_route.json`). |
 | MLA attention core (24 layers, 96 heads, D 192, V zero-padded) | ATTD (vz_attn2) | **DONE, PASS**: real q / K / V from all **24 MLA layers** × 8 positions × 96 heads = **18,432 ATTD**. Memory bit-exact vs the device model; padding columns exactly 0; max relative error 4.6e-7 vs float64 and 2.5e-6 vs the CPU path. 5,041,224 cycles, 210,051 per layer (`results/kimi_k31/prefill_paris_hdl_mla.json`). |
-| Latent MoE experts, MXFP4 | QMV | **BLOCKED**: the engine's QMV takes Q4G64 / Q8 only. An MXFP4 lane exists (`vz_mx_lane.sv`) but is not wired in, pending decision D2, which is yours. |
-| BF16 dense projections | QMV | **BLOCKED**: no BF16 QMV format in RTL |
-| KDA delta rule, short convolution, gates | — | **NOT IMPLEMENTED in RTL** |
-| situ activation, AttnRes, DSA indexer | — | **NOT IMPLEMENTED in RTL** |
+| Latent MoE experts, MXFP4 | QMVD flags bit 1 (engine build QMX = 1: `vz_tile` OP_QMVX, `vz_epi_lane` mx mode, `vz_mx_lane` per lane) | **DONE, PASS** (pre-hardware phase): 2 REAL experts of layer 1 (ids 295, 809; checkpoint MXFP4 bytes, no requantisation), 8 real latent activations each: QMVD w1, QMVD w3 (x reused), SiTU on the VPU, QMVD w2. Bit-exact vs the device model; **0.50 % / 0.44 %** vs float64 — the engine quantises activations to int8 per 64-group (the CPU MXFP4 kernel keeps fp32 x: 2.3e-7 / 5.2e-7). 9,505,035 cycles per expert for 8 tokens (`results/kimi_k31/capture_paris_hdl_layer.json`, `tests/test_rtl_qmv_mx.py`). |
+| BF16 dense projections | 4 × QMVD (Q4 planes) + 3 ADD + SCALE — no new RTL | **DONE on random BF16 at Kimi K = 7168** (`tests/test_rtl_qmv_bf16.py`): block-aligned int16 per (row, 64-group) as four Q4 planes; bit-exact vs model; 0.35 % vs float64 (int8 activations); **2.55×** the cycles of one Q4 QMVD. Real Kimi projection matrices were **not** run on HDL. |
+| KDA short conv + SiLU, q/k L2 norm, gate, beta, gated delta rule, gated RMSNorm | VPUD programs (MUL, ADD, SILU, SUMSQ, ADDS, RSQRT, SCALE, EXP, SIGMOID, AXPY, VM) — existing microcode ops | **DONE, PASS** on the REAL layer-0 data (8 tokens), the stages CHAINED on HDL outputs: end to end **3.7e-7 vs float64** (CPU path 4.4e-7), 1.5e-7 vs CPU; 17,031,600 cycles (delta rule 96 heads: 14,286,624). Projections (BF16) are inputs here. |
+| SiTU activation | VPUD: b·tanh(g/b) = 2b·σ(2g/b) − b, composed | **DONE, PASS with a stated accuracy limit**: 270,336 real elements (layer-0 dense FFN) **8.1e-6 vs float64** (CPU tanhf 1.4e-7; max abs error 7.4e-7) — cancellation of 2σ−1 near 0; a dedicated tanh microcode op would remove it (not built). |
+| AttnRes (block attention residual) | VPUD (ADD, DOT, SUMSQ, RSQRT, MAX, SUBS, EXP, SUM, RECIP, AXPY, MUL) | **DONE, PASS**: the 4 real AttnRes calls of layers 0–1 (d 7168, 1–2 sources), ≤ 3.5e-7 vs CPU and ≤ 3.2e-7 vs float64. |
+| DSA indexer (scores + top-k) | — | **NOT RUN on HDL**: at ≤ 2048 positions it selects every position (checked from the capture), so dense ATTD is the exact result; longer contexts were not run. |
 
-**Whole-model HDL execution of Kimi is therefore not possible today.** The largest parts the RTL can run, routing for
-every MoE layer and the attention core of every MLA layer, were run on the real model's data and pass.
+**Whole-model HDL execution of Kimi has still not been done.** Every operation class of a Kimi layer has now run on
+the engine RTL with real Kimi data (routing all 92 MoE layers, attention all 24 MLA layers, the KDA core of layer 0,
+SiTU, AttnRes, 2 real MXFP4 experts; BF16 on random data at Kimi K). The whole chain (93 layers, ~1,500 experts per
+token, BF16 projections) was not simulated: at the measured cycle counts it is ~10^10 cycles per token.
+
+Capture of the layer-0/1 data: `tools/vz_kimi_capture.py` (real weights, the recorded prompt ids; the instrumented
+KDA equals `KimiReal.kda` bit for bit). Replay: `tools/vz_kimi_hdl_layer.py`. A first replay run was interrupted:
+the testbench loads / dumps the whole 1 M-word memory through the host port one word per cycle, so a program took
+minutes; the harness now loads / dumps only the words in use and runs one KDA head per program (log kept as
+`capture_paris_hdl_layer_run1_INTERRUPTED_slow_harness.log`; its two completed stages gave identical numbers).
 
 Harness problems found and fixed during this work (the engine was not at fault in either case):
 - **Route replay, first run:** 64 routes were packed per simulation, so operand addresses went past 65,535 and overflowed
@@ -196,7 +207,11 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
   separate change and was not made.
 
 ## 11. Formal (FORMAL)
-- **No new Kimi-specific RTL**, so there are no new Kimi proofs.
+- **MXFP4 change (pre-hardware phase):** `vz_qmv_unit` gained assertions that flags bit 1 reaches the tile only in an
+  MXF build; MXF 0 / 1 × (OUTS 4 MW 1 WDW 256, OUTS 2, OUTS 4 MW 8 WDW 512): **6 / 6 PROVEN** (k-induction;
+  `rtl/formal/run_formal_mxf.sh`). One run was OOM-killed by a concurrent job (kept as `_OOMKILLED`) and re-run alone:
+  PROVEN. The MXFP4 lane datapath itself was proven earlier (64 / 64 positions).
+- The tile epilogue mx mode (`vz_epi_lane`) is verified by bit-exact simulation, not formally.
 - **QMV unit, OUTS 8 / MW 8 / WDW 512** (the FPGA board configuration), Phase R re-run with a 3-hour limit:
   - base cases k = 1 and k = 2 proven;
   - induction step unfinished → **TIMEOUT, not counted**.
@@ -204,7 +219,8 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
 - All earlier proofs stand (`docs/REPORT_FORMAL_VERIFICATION.md`).
 
 ## 12. Synthesis
-- Nothing new for Kimi. The existing engine2 synthesis results are unchanged (`docs/` FPGA / synthesis reports).
+- Generic (vendor-free) synthesis of the engine with QMX 0 / 1: `asic/scripts/synth_generic.ys`
+  (see `docs/VOID_ZERO_FINAL_PRE_HARDWARE_COMPLETION_REPORT.md` for the outcome). SYNTH-EST only.
 - No FPGA or ASIC run, and no frequency claim.
 
 ## 13. RAM (MEASURED)
@@ -224,6 +240,10 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
 - **QMVD decomposition:** §10.
 - **Kimi ROUTE:** 2,844,042 cycles for 736 routes, about 3,864 per route including program overhead.
 - **Kimi MLA ATTD:** 5,041,224 cycles for 18,432 head-queries (24 layers × 210,051).
+- **Kimi KDA core, layer 0, 8 tokens:** 17,031,600 (conv 1,512,451; l2norm 317,958; gate 391,425; delta rule
+  14,286,624 = 148,819 per head; gated RMSNorm 523,142).
+- **SiTU (270,336 elements):** 3,008,431. **AttnRes:** 117,155 – 193,851 per call.
+- **One real MXFP4 expert, 8 tokens (w1 + w3 + SiTU + w2):** 9,505,035.
 - No cycle figure is converted to time.
 
 ## 16. Accuracy
@@ -232,7 +252,8 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
   - output is coherent and correct ("Paris"), with " Paris" at +1.39 logits over the next candidate;
   - all logits finite;
   - a single pass over the whole text reproduces all 3 decode steps: top-10 identical, relative difference ≤ 4.0e-7 (§8).
-- **On the HDL engine:** routing is identical in 736 / 736 routes; MLA attention is within 4.6e-7 of float64 (§9).
+- **On the HDL engine:** routing is identical in 736 / 736 routes; MLA attention is within 4.6e-7 of float64; the KDA
+  core 3.7e-7; AttnRes ≤ 3.2e-7; SiTU 8.1e-6 (composed tanh); MXFP4 experts 0.44–0.50 % (int8 activations) (§9).
 - **Limitation:** no reference for the whole model. An official implementation of a 1.56 TB model cannot run on this
   machine (vLLM needs GPUs, and the transformers port needs the full checkpoint in memory). Whole-model logits are
   therefore **not** compared against an official reference, and are not claimed to be.
@@ -245,6 +266,10 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
 - **`test_full_model_engine`, final-head re-run:** FAIL (0 of 1). The kernel OOM-killed the test process (5.7 GB RSS) while
   the Kimi run was going. The same suite passed 4 of 4 in the full 53-suite regression. It will be re-run in isolation.
 - **Formal, QMV OUTS 8:** TIMEOUT (§11).
+- **`test_full_model_engine`, "isolated" re-run 1:** FAIL again — OOM-killed because other jobs (Kimi capture, HDL
+  replay, BF16 test, formal) ran at the same time; in addition, `/dev/shm` still held 8.6 GB of engine images from the
+  two killed runs. Leak fixed (`_remove_stale_images`); the suite is part of the final regression
+  (`results/regression_2026-12-05_final/`).
 
 ## 18. Limitations
 - **Wall time:** prefill took 43 minutes and decoding 14–16 minutes per token. This is network streaming at
@@ -257,12 +282,13 @@ Source: `results/a_items/shared_xq_measure.json`, HDL-SIM, every run bit-exact a
 - **Vision tower:** not used.
 
 ## 19. Blockers
-1. **D2 (your decision):** MXFP4 in the engine's QMV. Without it, Kimi's experts (93% of the bytes) cannot run on the RTL.
-2. **RTL for KDA, situ, AttnRes, the DSA indexer and BF16 QMV:** not implemented.
+1. ~~D2: MXFP4 in the engine's QMV~~ — done (the directive asked for it); real experts run on HDL.
+2. ~~RTL for KDA, situ, AttnRes, BF16~~ — run as engine programs on existing ops (no new RTL); the DSA indexer for
+   > 2048 positions and a whole-model HDL run remain.
 3. **No local storage for 1.56 TB:** each forward re-streams about 112 GB of dense weights.
 4. **No GPU or other hardware**, so there is no official whole-model reference.
 
 ## 20. Exact next step
-1. Re-run `test_full_model_engine` in isolation, then publish the final-head regression.
-2. On a D2 decision: wire `vz_mx_lane` into `vz_qmv_unit` as a third weight format, then replay one real Kimi expert
-   (w1 / w3 / w2) through QMVD bit-exactly against the CPU MXFP4 kernel.
+1. Final regression (running) and the final pre-hardware report.
+2. With the laptop + SSD: mirror the checkpoint (`VZ_KIMI_CACHE=... tools/vz_kimi_hub.py mirror`), then run long
+   contexts (> 2048, DSA top-k active) and replay the indexer on HDL.

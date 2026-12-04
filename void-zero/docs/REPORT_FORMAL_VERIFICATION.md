@@ -181,6 +181,23 @@ whole-mesh delivery bound remains **BLOCKED by tooling** (minisat: memory; z3: t
 attempted. The evidence stays: per-router bounded wait (PROVEN, centre position), acyclic CDG with negative controls
 (STRUCTURAL, up to 16×16), and HDL-SIM stress.
 
+### 2.12 QMV unit with MXFP4 (pre-hardware phase)
+`rtl/formal/run_formal_mxf.sh` (template `fv_qmv.ys`, `-set MXF 0/1`). New assertions in `vz_qmv_unit` (`ifdef FORMAL`):
+flags bit 1 (MXFP4) is never present in a state past the descriptor check of an MXF = 0 build, and the tile command is
+never issued with it there. Results (k-induction, tile outputs free, any memory contents):
+
+| MXF | OUTS / MW / WDW | Result |
+|---|---|---|
+| 0 | 4 / 1 / 256 | PROVEN 24 s (first attempt OOM-killed by a concurrent job: kept as `_OOMKILLED`, re-run alone) |
+| 1 | 4 / 1 / 256 | PROVEN 23 s |
+| 0 | 2 / 1 / 256 | PROVEN 13 s |
+| 1 | 2 / 1 / 256 | PROVEN 13 s |
+| 0 | 4 / 8 / 512 | PROVEN 26 s |
+| 1 | 4 / 8 / 512 | PROVEN 20 s |
+
+OUTS 8 (the board build) stays TIMEOUT (§2.6). The mx epilogue arithmetic (`vz_epi_lane` mx mode) is checked by
+bit-exact simulation against the model (`tests/test_rtl_qmv_mx.py`, real Kimi experts), not formally.
+
 ## 3. What is NOT formally proved (stated, not hidden)
 - **Datapath arithmetic** (fp32 add / mul / div, exp, rsqrt, attention, quantiser, epilogue): checked by simulation
   (bit-exact against models and IEEE references), not by proof.
