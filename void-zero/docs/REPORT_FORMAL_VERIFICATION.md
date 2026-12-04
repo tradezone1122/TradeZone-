@@ -20,6 +20,15 @@ proof and the claim is limited to it. Re-run: `rtl/formal/run_formal.sh` (H9) an
 | **vpu_simd_control_fp1** (new, A1) | `rtl/vz_vpu_simd.sv` + `vz_fmul_pipe.sv` | FP 1, L 2, AW 6, DMAX 8 | **PROVEN** | 22 s |
 | mx_lane ×64 elements | `rtl/vz_mx_lane.sv` (A7) | compositional, one element each | 64/64 PROVEN | — |
 | mesh_router_vc | `rtl/vz_mesh_router_vc.sv` (A6) | FW 10, DA 1, V 2; 3×3 positions | see §2.4 | ~1 h each |
+| **dma_w_axi** (Q2) | `rtl/vz_dma_w.sv` | DW 64, OUTS 4, MAXB 16, LAW 6 | **PROVEN** | 147 s |
+| **dma_w_axi** (Q2) | `rtl/vz_dma_w.sv` | DW 256, OUTS 4, MAXB 16, LAW 6 | **PROVEN** | 446 s |
+| **qmv_unit** (Q3) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 2, MW 1, WDW 256 | **PROVEN** | 16 s |
+| **qmv_unit** (Q3) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 4, MW 1, WDW 256 | **PROVEN** | 21 s |
+| **qmv_unit** (Q3) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 4, MW 8, WDW 512 | **PROVEN** | 35 s |
+| qmv_unit (Q3) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 8, MW 8, WDW 512 | **TIMEOUT** (not counted) | 3,600 s |
+| mesh deadlock, structural (Q6) | `tools/vz_mesh_cdg.py` (routing + protocol model) | 2×2 … 16×16 | acyclic (see §2.7) | < 1 s |
+| mesh_router_vc_wait (Q6) | `rtl/vz_mesh_router_vc.sv` `FV_WAIT` | FW 10, DA 1, V 2, position (1,1) | see §2.7 | — |
+| mesh delivery BMC (Q6) | `rtl/formal/fv_mesh_vc_deliver.*` | 2×2 mesh | **BLOCKED** (solver out of memory) | — |
 
 **Re-run at the end of the Chief-Architect phase (2026-12-04)** after the engine changes of this phase (512-bit QMV
 port, `QMW` / `QOUTS` / `MFS` / `VFP` parameters, second VPU read port, fused-sigmoid pipeline in `vz_moe`):
@@ -82,9 +91,44 @@ flit never changes VC, edge ports are never driven, malformed flits only at the 
 positions: all **PROVEN** — (0,0) 894 s, (0,1) 5,843 s, (0,2) 1,140 s, (1,0) 1,517 s, (1,2) 4,962 s,
 (2,0) 538 s, (2,1) 1,675 s, (2,2) 2,803 s: **9 / 9 positions PROVEN** at these reduced parameters. At the full
 parameters (FW 12, DA 2) the proof TIMED OUT and is not counted.
-What this does **not** prove: deadlock freedom of a whole mesh. That rests on the standard argument (XY routing has no
-cyclic channel dependency inside one class; the classes use separate VCs, so a blocked class cannot hold resources of
-the other) plus the random mesh tests (`tests/test_rtl_mesh_vc.py`), not on a mesh-level proof.
+What this does **not** prove: deadlock freedom of a whole mesh — see §2.7 for the structural CDG analysis and the
+per-router bounded-wait property that it relies on.
+
+### 2.5 General DMA `vz_dma_w` (Q2, 64 / 256-bit data path)
+The AXI master properties of `vz_dma_mo` (§2.2) carried over to the wide engine: payload stable while VALID and not READY,
+≤ 16 beats, no 4 KB crossing, beat-aligned addresses, ≤ OUTS bursts in flight, no new burst after an error, local writes
+only before the first failing burst, never AR and AW together. **PROVEN** at DW 64 (147 s) and DW 256 (446 s)
+(`rtl/formal/fv_dma_w_64.ys`, `fv_dma_w_256.ys`).
+
+### 2.6 QMV unit `vz_qmv_unit` (Q3)
+`rtl/formal/fv_qmv.ys`: the `vz_tile` instance is deleted (its outputs are free every cycle) and the data memory holds
+arbitrary words; the AXI slave is modelled only by its obligations (R beats only for accepted bursts, in order, RLAST on
+the last beat). Properties: AR payload held until accepted; weight reads only in the weight phases; ≤ 16 beats, beat
+aligned, never across 4 KB; **≤ OUTS bursts in flight**; every phase ends with nothing requested and nothing in flight
+(no abandoned burst); data-memory writes only while storing results and only inside y[0 .. M); **an AXI error response
+is never dropped** (the unit ends with err 3 and never computes or stores with it); `done` only in idle. The proof found
+a real issue in its first run (a descriptor stride that was not beat-aligned was not rejected); the unit now checks it
+(commit 80ee86d). Results: OUTS 2 / MW 1 / WDW 256 **PROVEN** (16 s), OUTS 4 / MW 1 / WDW 256 **PROVEN** (21 s),
+OUTS 4 / MW 8 / WDW 512 **PROVEN** (35 s, the 512-bit / 8-matrix configuration used by the engine); OUTS 8 / MW 8 / WDW
+512 **TIMEOUT** at 3,600 s — not counted. The tile arithmetic is covered by the lane proofs and simulation, not here.
+
+### 2.7 Mesh-level deadlock freedom (Q6)
+Three parts, each labelled by what it is:
+1. **STRUCTURAL** — `tools/vz_mesh_cdg.py` builds the channel-dependency graph of the RTL's routing (XY, per VC,
+   router FIFOs + ejection) **plus the protocol's message-dependency edges** (`rtl/vz_engine2_node.sv`: VC 1 requests may
+   wait for VC 0 responses; VC 0 is always consumed). Acyclic for 2×2, 3×3, 4×4, 8×8, 16×16, 4×2, 2×8; the four negative
+   controls (one VC for both classes, XY + YX in one VC, a wrap ring, both classes waiting on each other) are all cyclic,
+   so the check can fail (`results/a_items/mesh_cdg.json`). An acyclic CDG is the classical sufficient condition
+   (Dally & Seitz; message-dependency extension) given that every router forwards an eligible head in bounded time.
+2. **FORMAL (per router)** — that bounded-time condition: `FV_WAIT` in `rtl/vz_mesh_router_vc.sv` counts, per input,
+   the cycles its head flit is eligible (output VC has space) and not forwarded, and asserts it stays ≤ R − 1 (the
+   round-robin pointer distance). `rtl/formal/fv_mesh_vc_wait.ys`, position (1,1) of a 3×3 mesh, FW 10, DA 1, V 2:
+   WAIT_RESULT.
+3. **BMC of a whole mesh** — `rtl/formal/fv_mesh_vc_deliver.*` (2×2 mesh, a marked flit must be delivered within a
+   bound): the Yosys SAT back end (minisat) ran **out of memory** (4 GB, 14 steps); no SMT solver (z3 / boolector /
+   yices / sby) is installed here. **BLOCKED by tooling**, not proven, not counted.
+Simulation evidence (HDL-SIM, not proof): `tests/test_rtl_mesh_vc.py` and the cyclic COPY rings of
+`tests/test_rtl_multi_engine.py`.
 
 ## 3. What is NOT formally proved (stated, not hidden)
 - **Datapath arithmetic** (fp32 add / mul / div, exp, rsqrt, attention, quantiser, epilogue): checked by simulation
@@ -92,9 +136,10 @@ the other) plus the random mesh tests (`tests/test_rtl_mesh_vc.py`), not on a me
 - The Q4 / Q8 lane proofs are **compositional**: each element's product is proved; the summation of the 64 terms is
   argued from structure and simulation, not machine-proved.
 - Reduced parameters: the engine2 / VPU proofs use 2 lanes and tiny memories; the full-size designs are not proved.
-- `vz_qmv_unit` (incl. its AXI master and the new 512-bit path), `vz_attn2`, `vz_moe` (incl. the fused-sigmoid
-  pipeline), `vz_tile`: **no formal proof** (simulation only, bit-exact against models). `vz_mesh_router_vc`: per-router
-  properties only (§2.4).
+- `vz_attn2`, `vz_moe` (incl. the fused-sigmoid pipeline), `vz_tile`, `vz_engine2_node`, `vz_multi_engine2`: **no formal
+  proof** (simulation only, bit-exact against models). `vz_qmv_unit`: control / AXI / memory-port properties only
+  (§2.6), with the tile abstracted. Mesh: per-router properties plus the structural CDG argument (§2.4, §2.7); no
+  whole-mesh machine proof.
 - `vz_fmt_dec`: no proof, but an **exhaustive** simulation of every code (70,144 inputs) is a complete check of the
   input bits each format reads (BF16: code[15:0]; FP8: code[7:0]; MXFP4: code[3:0] × all 256 scales).
 - No equivalence checking RTL ↔ netlist (no ASIC flow), no CDC formal (single clock domain).

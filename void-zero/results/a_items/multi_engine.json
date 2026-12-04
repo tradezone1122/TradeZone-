@@ -1,0 +1,65 @@
+{
+ "deadlock_stress": {
+  "streams": [
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    0
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    2,
+    1
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "first_ring_copydone_cycles": [
+   5408,
+   5410,
+   5414
+  ],
+  "words_per_stream": 600,
+  "all_completed": true,
+  "data_checked": true,
+  "total_cycles": 21657,
+  "host_flits_received": 3633,
+  "last_copydone_cycle": 7217
+ },
+ "refusals": {
+  "refused": 5,
+  "rd_flag": 1,
+  "copy_flag": 1,
+  "memory_unchanged": true,
+  "dropped": 0
+ },
+ "tensor_parallel": {
+  "M": 96,
+  "K": 256,
+  "engines": 3,
+  "rows_per_engine": 32,
+  "bit_exact_vs_single_engine": true,
+  "total_cycles": 3768,
+  "engine_cycles_last_run": {
+   "engine0": 290,
+   "engine1": 879,
+   "engine2": 879
+  },
+  "cycle_all_three_qmv_done": 2521,
+  "cycle_gather_done": 2629,
+  "flits_received_by_host": 199
+ },
+ "label": "HDL-SIM (Verilator): rtl/vz_multi_engine2.sv, 2 x 2 VC mesh, 3 x engine2, testbench AXI memory models; cycles only, no frequency, not hardware"
+}
