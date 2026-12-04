@@ -1,0 +1,10 @@
+Warning: Replacing memory \QB with list of registers. See ../vz_qmv_unit.sv:242
+Warning: Replacing memory \XB with list of registers. See ../vz_qmv_unit.sv:230
+Warning: Replacing memory \P with list of registers. See ../vz_qmv_unit.sv:192
+Warning: Replacing memory \rd_lane with list of registers. See ../vz_tile.sv:348
+Warning: Replacing memory \mx_hi with list of registers. See ../vz_tile.sv:304
+Warning: Replacing memory \mx_lo with list of registers. See ../vz_tile.sv:303
+Warning: Replacing memory \rd_lane with list of registers. See ../vz_tile.sv:415
+Warning: Replacing memory \genblk4.g_epi.s1_wm with list of registers. See ../vz_tile.sv:385
+Warning: Replacing memory \genblk4.g_epi.s3_wm with list of registers. See ../vz_tile.sv:367
+Warning: Replacing memory \genblk4.g_epi.s2_wm with list of registers. See ../vz_tile.sv:367

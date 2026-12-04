@@ -447,6 +447,9 @@ module vz_qmv_unit #(
         if (st == S_RES) assert (ri_res <= nb);
         if (f_rerr && (st == S_WC || st == S_WM)) assert (err == 4'd3);
         if (f_rerr) assert (st != S_ARD && st != S_AQ && st != S_AW && st != S_IDX && st != S_IDX2 && st != S_CHK && st != S_DESC);
+        // MXFP4 (flags bit 1) reaches the tile only in an MXF build: a default build rejects it at S_CHK (error 1)
+        if (MXF == 0 && st != S_I && st != S_DESC && st != S_CHK && st != S_DONE) assert (!P[9][1]);
+        if (t_cv) assert (MXF != 0 || !P[9][1]);
     end
 `endif
 endmodule
