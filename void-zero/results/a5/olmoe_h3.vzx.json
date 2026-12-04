@@ -33,7 +33,7 @@
    "instructions": 65,
    "register_cols_total": 18513
   },
-  "compile_seconds": 0.016531082000255992,
-  "model_read_seconds": 0.015294554000320204
+  "compile_seconds": 0.016818413999999393,
+  "model_read_seconds": 0.01546265499999322
  }
 }
