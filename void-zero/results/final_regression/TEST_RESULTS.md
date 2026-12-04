@@ -1,50 +1,54 @@
-# TEST RESULTS (2026-12-03T21:38:01)
+# TEST RESULTS (2026-12-04T00:08:03)
 
 Produced by `python3 tools/run_tests.py`. Errors are counted as FAIL; SKIPPED is never counted as PASS.
 
 | Suite | PASS | FAIL | SKIPPED | Time |
 |---|---|---|---|---|
-| test_amx | 3 | 0 | 0 | 9 s |
+| test_amx | 3 | 0 | 0 | 18 s |
 | test_bench | 8 | 0 | 0 | 0 s |
-| test_cluster | 7 | 0 | 0 | 4 s |
-| test_e2e_stack | 3 | 0 | 0 | 406 s |
-| test_external | 11 | 0 | 0 | 7 s |
-| test_fpga_backend | 12 | 0 | 0 | 10 s |
+| test_cluster | 7 | 0 | 0 | 31 s |
+| test_e2e_hw_path | 1 | 0 | 0 | 261 s |
+| test_e2e_stack | 3 | 0 | 0 | 992 s |
+| test_external | 11 | 0 | 0 | 157 s |
+| test_fpga_backend | 12 | 0 | 0 | 261 s |
 | test_fpga_flow | 3 | 0 | 0 | 0 s |
-| test_h1_recal | 2 | 0 | 0 | 15 s |
-| test_kimi_adapter | 9 | 0 | 0 | 10 s |
+| test_h1_recal | 2 | 0 | 0 | 20 s |
+| test_kimi_adapter | 9 | 0 | 0 | 12 s |
 | test_kimi_ops | 7 | 0 | 0 | 0 s |
 | test_mxfp4 | 7 | 0 | 0 | 1 s |
-| test_ndp | 6 | 0 | 0 | 43 s |
-| test_nvidia_harness | 5 | 0 | 0 | 122 s |
+| test_ndp | 6 | 0 | 0 | 386 s |
+| test_nvidia_harness | 5 | 0 | 0 | 131 s |
 | test_ops2 | 17 | 0 | 0 | 0 s |
 | test_quant_awq | 5 | 0 | 0 | 0 s |
-| test_quant_gptq | 4 | 0 | 0 | 0 s |
-| test_rtl | 13 | 0 | 0 | 163 s |
-| test_rtl_a5 | 5 | 0 | 0 | 110 s |
-| test_rtl_dma_mo | 2 | 0 | 0 | 1 s |
-| test_rtl_engine | 11 | 0 | 0 | 8 s |
+| test_quant_gptq | 4 | 0 | 0 | 3 s |
+| test_rtl | 13 | 0 | 0 | 233 s |
+| test_rtl_a5 | 6 | 0 | 0 | 150 s |
+| test_rtl_dma_mo | 2 | 0 | 0 | 3 s |
+| test_rtl_engine | 11 | 0 | 0 | 11 s |
 | test_rtl_fmt | 2 | 0 | 0 | 1 s |
 | test_rtl_fmul | 1 | 0 | 0 | 1 s |
-| test_rtl_noc_vc | 2 | 0 | 0 | 5 s |
-| test_rtl_simd | 8 | 0 | 0 | 44 s |
-| test_security | 10 | 0 | 0 | 17 s |
-| test_serve | 7 | 0 | 0 | 3 s |
-| test_storage_safety | 21 | 0 | 0 | 2 s |
-| test_threads_tiny | 3 | 0 | 0 | 3 s |
-| test_void_dense | 6 | 0 | 0 | 214 s |
+| test_rtl_mesh_vc | 2 | 0 | 0 | 73 s |
+| test_rtl_mx_lane | 1 | 0 | 0 | 2 s |
+| test_rtl_noc_vc | 2 | 0 | 0 | 6 s |
+| test_rtl_simd | 8 | 0 | 0 | 58 s |
+| test_rtl_topk | 4 | 0 | 0 | 20 s |
+| test_security | 10 | 0 | 0 | 37 s |
+| test_serve | 7 | 0 | 0 | 182 s |
+| test_storage_safety | 21 | 0 | 0 | 3 s |
+| test_threads_tiny | 3 | 0 | 0 | 5 s |
+| test_void_dense | 6 | 0 | 0 | 557 s |
 | test_void_isa | 7 | 0 | 0 | 2 s |
-| test_void_kv | 5 | 0 | 0 | 15 s |
-| test_void_model | 5 | 0 | 0 | 39 s |
-| test_void_moe | 6 | 0 | 0 | 14 s |
-| test_void_parallel | 1 | 0 | 0 | 48 s |
-| test_void_prefetch | 5 | 0 | 0 | 35 s |
-| test_void_sim | 10 | 0 | 0 | 6 s |
-| test_void_stream | 9 | 0 | 0 | 46 s |
-| test_void_tiny | 1 | 0 | 0 | 0 s |
-| test_voidc | 9 | 0 | 0 | 2 s |
-| test_vz | 40 | 0 | 0 | 10 s |
-| **Total** | **298** | **0** | **0** | |
+| test_void_kv | 5 | 0 | 0 | 16 s |
+| test_void_model | 5 | 0 | 0 | 43 s |
+| test_void_moe | 6 | 0 | 0 | 15 s |
+| test_void_parallel | 1 | 0 | 0 | 54 s |
+| test_void_prefetch | 5 | 0 | 0 | 40 s |
+| test_void_sim | 10 | 0 | 0 | 8 s |
+| test_void_stream | 9 | 0 | 0 | 55 s |
+| test_void_tiny | 1 | 0 | 0 | 1 s |
+| test_voidc | 9 | 0 | 0 | 3 s |
+| test_vz | 40 | 0 | 0 | 8 s |
+| **Total** | **307** | **0** | **0** | |
 
 ## Not PASS
 - none
