@@ -41,6 +41,14 @@
    "LUTRAM": 0,
    "CARRY8": 0
   },
+  "vz_moe_fsig1": {
+   "LUT": 16435,
+   "FF": 6257,
+   "DSP": 31,
+   "BRAM36_equiv": 0.0,
+   "LUTRAM": 0,
+   "CARRY8": 0
+  },
   "vz_mx_lane": {
    "LUT": 9962,
    "FF": 478,
