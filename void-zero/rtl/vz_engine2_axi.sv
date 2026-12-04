@@ -1,6 +1,6 @@
 // VOID ZERO RTL (Q4, FPGA preparation) — generic board wrapper of the VZX-H v2 engine (rtl/vz_engine2.sv).
 // Vendor-neutral: no PLL, no PCIe / DMA IP, no memory controller, no pins — the board top instantiates this wrapper and
-// connects (docs/FPGA_ENGINE2_BOARD.md):
+// connects (docs/H1_BOARD_REQUIREMENTS.md §6, fpga/README.md):
 //   * the AXI4-Lite slave to the host link (PCIe DMA IP's AXI-Lite master, or an embedded CPU);
 //   * the two AXI4 masters to the external memory (DDR4 / HBM controller via an interconnect): weights (read only,
 //     QWDW bits) and data DMA (read / write, DDW bits). Engine addresses are 32-bit; the wrapper adds a 64-bit base per

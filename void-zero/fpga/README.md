@@ -28,3 +28,10 @@ vivado -mode batch -source vivado/build.tcl.template -tclargs <part> <top> build
 ```
 Acceptance (H1.5 gate, docs/FINAL_ROADMAP.md): timing met at a stated clock (report_timing_summary WNS ≥ 0) — only a
 real tool report may be quoted; the Yosys numbers in results/ are ESTIMATES without timing.
+
+## engine2 (Q4, 2026-12-04)
+* `sources_engine2.f` — dependency-ordered sources of the engine2 board wrapper (`rtl/vz_engine2_axi.sv` last).
+* `vivado/build_engine2.tcl.template` — Vivado non-project synth / place / route / bitstream TEMPLATE, NEVER RUN.
+* `constraints/vz_engine2_axi.xdc.template` — clock / reset / IP-constraint placeholders, NOT VALIDATED.
+* Interfaces, register map, memory sizes and toolchain: `docs/H1_BOARD_REQUIREMENTS.md` §6.
+* HDL-SIM verification of the wrapper: `tests/test_fpga_board_engine2.py`; static template check: `check_templates.py`.

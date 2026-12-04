@@ -47,3 +47,64 @@ Each item replaces an UNVERIFIED entry of docs/PHASE12 once checked against the 
 PCIe DMA IP, `vz_axi_tile`) → P&R with a stated clock → real driver behind `vz_fdev_open()` (the MOCK model's
 register-level calls are the contract) → `tests/test_fpga_backend.py` on the real device → measured cycles per row vs
 the HDL simulation (1068 cycles for 128 rows × 32 groups) → recalibrate `tools/void_sim` (H1.7).
+
+## 6. engine2 board wrapper (Q4, 2026-12-04) — requirements for the full VZX-H v2 engine
+The integration target is now `rtl/vz_engine2_axi.sv` (engine2 = sequencer + VPU SIMD + attention + MoE + QMV unit +
+DMA), not only `vz_axi_tile`. Verified in HDL simulation only (`tests/test_fpga_board_engine2.py`: the full program
+bit-exact through AXI-Lite on the default and all-options builds; error reporting; busy-write refusal). **No synthesis
+with vendor tools, no place & route, no timing, no board run.**
+
+### 6.1 Interfaces the board top must provide
+| port | protocol | width | connect to |
+|---|---|---|---|
+| `s_*` | AXI4-Lite slave, 12-bit address | 32 | host BAR (PCIe DMA IP AXI-Lite master) or SoC CPU |
+| `mw_*` | AXI4 read-only master, INCR bursts ≤ 16 beats, no 4 KB crossing, 64-bit address | `QWDW` (256 / 512) | quantised weight image in board memory |
+| `md_*` | AXI4 read/write master, same burst rules, byte strobes | `DDW` (32 / 64 / 128 / 256 / 512) | embedding / router / activation image in board memory |
+| `irq` | level, high while `IRQ_STAT & IRQ_EN` | 1 | PCIe MSI / SoC interrupt controller |
+| `aclk`, `aresetn` | one clock domain, active-low reset | — | PLL / reset synchroniser in the board top |
+
+Register map (offsets in the 4 KB window): 0x000 ID `0x565A0002`, 0x004 CAPS, 0x008 CTRL (START / CLR),
+0x00C STATUS, 0x010–0x030 counters (PC, executed, cycles, VPU / QMV / DMA / attention cycles, QMV beats, max
+outstanding), 0x034 IRQ_EN, 0x038 IRQ_STAT (W1C), 0x040 MEM_ADDR, 0x044 MEM_DATA (auto-increment; SLVERR while busy),
+0x048 IMEM_ADDR, 0x04C–0x058 IMEM_D0..D3 (D3 commits one 128-bit instruction), 0x060–0x06C W_BASE / D_BASE (64-bit
+board addresses added to the engine's 32-bit port addresses).
+
+### 6.2 Memory sizes (from the full-model runs; HDL-SIM / CPU facts, not board measurements)
+| model | on-chip data memory (`AW`) | weight image (`mw_*`) | data image (`md_*`) |
+|---|---|---|---|
+| test programs (`tests/test_fpga_board_engine2.py`) | 2^18 words = 1 MB | < 1 MB | < 1 MB |
+| Qwen2.5-0.5B (5 positions) | 2^19 words = 2 MB | ≈ 823 MB total external image | (included) |
+| OLMoE-1B-7B | 2^22 words = 16 MB (2,643,136 words used: routers + KV) | 3,890,774,080 B | 420,479,040 B |
+
+Consequences for the board (R4 / R5 of §2 extended):
+* **On-chip memory:** the data memory is one array of `2^AW` 32-bit words with L-way banked access. 2 MB (Qwen) needs
+  block RAM / UltraRAM of that order **plus** the QMV tile banks and the instruction memory; 16 MB (OLMoE) exceeds the
+  on-chip RAM of most single devices — that build either needs a device with very large on-chip RAM (check the
+  datasheet) or a change that moves the KV cache / router tables to board memory through the DMA (an architecture
+  change, not done).
+* **Board memory:** ≥ 1 GB for Qwen2.5-0.5B, ≥ 8 GB for OLMoE (4.3 GB of images + host buffers). Both images sit in
+  their own 64-bit windows (`W_BASE`, `D_BASE`), so one 4 GB+ DDR4 / HBM space is enough if the interconnect maps both.
+* **Bandwidth:** HDL simulation shows 42.5 weight bytes per cycle on the QMV phases (512-bit port, 8 outstanding bursts,
+  testbench latency 100). At a clock *f* the port asks for ≈ 42.5 × *f* B/s (e.g. 8.5 GB/s at 200 MHz). Whether a
+  given board's memory sustains this is a measurement for the board, not a claim made here.
+
+### 6.3 Toolchain
+* **Supported (scripts present, never run):** AMD Vivado non-project flow — `fpga/vivado/build_engine2.tcl.template`
+  with `fpga/sources_engine2.f` and `fpga/constraints/vz_engine2_axi.xdc.template`. The RTL is plain
+  SystemVerilog-2012 (no vendor primitives), so Intel Quartus is possible with `fpga/quartus/` adapted; not prepared.
+* **Licence (owner decision):** devices large enough for engine2 at L = 16 are generally outside the free
+  (WebPACK / Standard) device lists; a paid licence or a vendor evaluation licence may be needed. Not purchased.
+* **Open-source flow:** Yosys is used here only for resource ESTIMATES (`rtl/synth_a.sh`, `synth_xilinx -family xcup`,
+  small parameters). Open-source place & route for UltraScale+ devices of this size is not production-ready; it is not
+  offered as the supported flow.
+* **Simulation:** Verilator 5 / Icarus Verilog (the repository's tests); no vendor simulator needed.
+
+### 6.4 Bring-up order on a board (after purchase approval)
+1. Out-of-context synthesis of `vz_engine2_axi` with the chosen parameters (template, `<top> = vz_engine2_axi`) → real
+   LUT / FF / BRAM / URAM / DSP and timing at a stated clock.
+2. Board top: PCIe DMA IP (AXI-Lite master → `s_*`), memory controller(s) + AXI interconnect (`mw_*`, `md_*`), PLL,
+   reset synchroniser, `irq` → MSI.
+3. Host driver: the same register sequence as `rtl/tb/tb_engine2_axi.sv` (ID check, bases, MEM / IMEM load, START,
+   STATUS / irq, counters, MEM read-back).
+4. Re-run the bit-exact tests on the board (memory compared with `tools/vz_a5.py seq2_exec`), then measure cycles,
+   clock, bandwidth and power (R10) — the first hardware numbers of the project.

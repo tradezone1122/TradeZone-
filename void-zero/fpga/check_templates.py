@@ -12,14 +12,16 @@ RTL = os.path.join(os.path.dirname(HERE), "rtl")
 
 
 def main():
-    srcs = [ln.strip() for ln in open(os.path.join(HERE, "sources.f")) if ln.strip()]
+    lists = sorted(f for f in os.listdir(HERE) if f.startswith("sources") and f.endswith(".f"))
+    srcs = [ln.strip() for f in lists for ln in open(os.path.join(HERE, f)) if ln.strip()]
     missing = [s for s in srcs if not os.path.exists(os.path.join(RTL, s))]
     tpl = []
     for d, _, fs in os.walk(HERE):
         tpl += [os.path.join(d, f) for f in fs if f.endswith(".template")]
     ph = sorted({p for t in tpl for p in re.findall(r"@@([A-Z0-9_]+)@@", open(t).read())})
-    uses_sources = all("sources.f" in open(t).read() for t in tpl if t.endswith(".tcl.template"))
-    res = dict(label="STATIC CHECK of templates (no vendor tool run, no timing)", sources=len(srcs), missing=missing,
+    uses_sources = all(re.search(r"sources(_\w+)?\.f", open(t).read()) for t in tpl if t.endswith(".tcl.template"))
+    res = dict(label="STATIC CHECK of templates (no vendor tool run, no timing)", source_lists=lists, sources=len(srcs),
+               missing=missing,
                templates=len(tpl), tcl_templates_use_sources_f=uses_sources, placeholders=ph,
                status="TEMPLATES ONLY - BLOCKED on board + vendor tools (B1, B2)")
     print(json.dumps(res))

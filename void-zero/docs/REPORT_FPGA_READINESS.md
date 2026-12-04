@@ -70,3 +70,19 @@ for one wrapped tile), **not** to claim a fit or a frequency.
 4. Replace the MOCK backend with a driver; re-run the tile tests against the board and compare bit-exactly with
    HDL-SIM.
 5. Add an AXI-Lite wrapper for `vz_engine2` and a DDR/HBM controller, then repeat the A5 OLMoE layer on hardware.
+
+## 5. Update 2026-12-04 (Q4): engine2 board wrapper
+* Step 5 of §4 is now written and verified in **HDL-SIM**: `rtl/vz_engine2_axi.sv` (AXI4-Lite control, two AXI4
+  masters with 64-bit board addresses, interrupt). `tests/test_fpga_board_engine2.py`: full program bit-exact through
+  AXI-Lite only, default build 3,372 cycles and all-options build (`QWDW 512, QMW 8, QOUTS 8, MFS 1, VFP 1, DDW 256`)
+  2,738 cycles (simulation cycles, no clock); errors reported in STATUS; a host write while busy is refused (SLVERR).
+* §3 correction: `vz_fmul_pipe` is now wired into the VPU behind `VFP = 1` (bit-identical; +4 cycles per FMUL).
+* Wide general DMA (`vz_dma_w`, `DDW` up to 512) is formally proven for AXI protocol rules + local bounds (k-induction,
+  64- and 256-bit, REPORT_FORMAL_VERIFICATION.md); the QMV unit's AXI master is proven too.
+* Flow files: `fpga/sources_engine2.f`, `fpga/vivado/build_engine2.tcl.template`,
+  `fpga/constraints/vz_engine2_axi.xdc.template` (NEVER RUN); board / memory / toolchain requirements in
+  `docs/H1_BOARD_REQUIREMENTS.md` §6.
+* Resource figures remain Yosys SYNTH-EST at small parameters (`results/a_items/synth_summary.json`); full-size
+  figures and any frequency need vendor synthesis (B2) — **no FPGA performance is claimed**.
+* Readiness: RTL + wrapper + scripts ready for a first out-of-context vendor synthesis; blocked on B1 (board) / B2
+  (vendor tools, licence decision).

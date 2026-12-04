@@ -22,3 +22,6 @@ syn vz_qmv_unit_l2_w512_mw8 vz_qmv_unit "vz_qmv_lane.sv vz_epi_lane.sv vz_epi_pi
 syn vz_vpu_simd_l2_fp1 vz_vpu_simd "vz_fmul_pipe.sv vz_vpu_simd.sv" "chparam -set L 2 -set AW 8 -set DMAX 16 -set FP 1 vz_vpu_simd;"
 syn vz_moe_fsig0 vz_moe "vz_moe.sv" "chparam -set MAXE 1024 -set FSIG 0 vz_moe;"
 syn vz_moe_fsig1 vz_moe "vz_moe.sv" "chparam -set MAXE 1024 -set FSIG 1 vz_moe;"
+# Q2 / Q4 (2026-12-04, later): the wide DMA and the engine2 board wrapper (small engine: L 2, AW 10, small buffers)
+syn vz_dma_w_256 vz_dma_w "vz_dma_w.sv" "chparam -set DW 256 -set OUTS 8 -set MAXB 16 -set LAW 16 vz_dma_w;"
+syn vz_engine2_axi_small vz_engine2_axi "$(tr '\n' ' ' < ../fpga/sources_engine2.f)" "chparam -set L 2 -set AW 10 -set DMAX 16 -set IAW 6 -set QACT_AW 3 -set DDW 256 vz_engine2_axi;"
