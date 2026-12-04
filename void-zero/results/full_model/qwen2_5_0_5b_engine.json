@@ -76,7 +76,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.010723829696300641,
    "rel_logits_vs_c_llm_forward": 0.010723829696300641,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 255.1,
+   "simulation_seconds": 302.5,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.008585989791218681,
@@ -109,7 +109,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03213611057529217,
    "rel_logits_vs_c_llm_forward": 0.03213611057529217,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 240.4,
+   "simulation_seconds": 270.5,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.031221404293287545,
@@ -142,7 +142,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.05161146257377771,
    "rel_logits_vs_c_llm_forward": 0.05161146257377771,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 248.9,
+   "simulation_seconds": 270.1,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.05140854375576326,
@@ -175,7 +175,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03259920491279537,
    "rel_logits_vs_c_llm_forward": 0.03259920491279537,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 237.1,
+   "simulation_seconds": 254.5,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.03384005716066364,
@@ -208,7 +208,7 @@
    "rel_logits_vs_c_runtime_vzx": 0.03143360345123607,
    "rel_logits_vs_c_llm_forward": 0.03143360345123607,
    "rel_c_vzx_vs_c_llm": 0.0,
-   "simulation_seconds": 243.9,
+   "simulation_seconds": 268.7,
    "c_x_entry_equals_c_runtime": true,
    "c_self_divergence_1e7": [
     0.0338669064114433,
