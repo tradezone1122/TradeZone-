@@ -142,15 +142,106 @@ kept resident in each engine.
 The cycle counts are in the JSON. They are HDL-SIM cycles of this configuration and testbench memory latency, and are
 not a throughput claim.
 
-## 5. Limits (honest)
+## 5. Limits (honest) — Q6 text, with the R-phase status in brackets
 
-- **Engine count is cycle-limited.** One engine per mesh node; X, Y ≤ 15 by the 4-bit coordinates.
-- **Host bridge.** The host is a mesh port. A board-level bridge (AXI-Lite or PCIe to the node-0 port) is not written. On
-  one FPGA the per-engine `vz_engine2_axi.sv` wrapper remains the integration path.
-- **Data movement.** COPY moves 32 bits per flit (one word per 128-bit flit), which is simple but not
-  bandwidth-efficient. A burst / multi-word flit format would be the next step.
-- **Multi-engine runtime.** Tensor-parallel QMV scheduling of any single-engine VZX-H program exists
-  (`tools/vz_tp.py`, §4.1). Expert-parallel placement (whole experts per engine, as in the S2 ARCH-SIM) and pipeline
-  parallelism are not written. The CPU multi-device runtime (`docs/S6_MULTI_DEVICE_RUNTIME.md`) is not connected to
-  this RTL. The host is a testbench script, not a driver.
+- **Engine count is cycle-limited.** One engine per mesh node; X, Y ≤ 15 by the 4-bit coordinates. COPYM's node mask
+  covers node indices 0-7 only (R2).
+- **Host bridge.** [R2: written — `rtl/vz_mesh_host_axil.sv`, AXI4-Lite → node-0 port, §6.4.] A PCIe endpoint is vendor
+  IP and is not in the repository; it only has to present AXI4-Lite to the bridge.
+- **Data movement.** [R2: two words per data flit when DDW ≥ 64; COPY pipelined to ~1 flit / cycle, §6.1.] Multicast
+  is done by the node agent (one read, one flit per destination from one injection port), **not** by replication in
+  the routers, so it saves memory reads and request flits but not link bandwidth at the source.
+- **Multi-engine runtime.** Tensor-parallel scheduling of any single-engine VZX-H program (`tools/vz_tp.py`), now with
+  multicast / two-word / resident / descriptor-diff options (§6.3), expert-parallel placement of the routed experts'
+  whole FFNs (§6.3a; static slot → engine assignment, NOT weight-partitioned EP), and a WHOLE model (Qwen2.5-0.5B) on
+  3 engines (§6.5). Pipeline parallelism is not written. The CPU multi-device runtime is not connected to this RTL.
+  The host is a testbench driver loop (the reference procedure for a driver: `docs/VOID_ZERO_FPGA_DEPLOYMENT.md` §2.2).
 - **Not on hardware.** Not synthesized for a board, and no timing has been measured.
+
+## 6. R phase (2026-12-04): data movement, multicast, resident programs, host bridge, whole model
+
+All results HDL-SIM (Verilator, testbench AXI memory models with latency 0, cycles only). Not hardware speed-ups.
+
+### 6.1 Protocol additions (VZX / VZX-H / VZM unchanged; old commands unchanged)
+
+| VC | cmd | name | effect |
+|---|---|---|---|
+| 1 | 4 | START | (extended) addr[15:0] = first instruction (resident programs; 0 = the Q6 behaviour) |
+| 1 | 13 | COPYM | multicast COPY: d1[31:24] = node mask (node index y·X + x < 8), n = d1[23:0]; memory is read ONCE, one data flit per destination; one COPYDONE |
+| 1 | 14 | WR2 | memory[addr] = d1, memory[addr + 1] = d0 (one wide write when the engine has the 2-word port, else two writes) |
+| 0 | 15 | WRD2 | two-word peer / host data flit (memory[addr] = d1, memory[addr + 1] = d0); used only when WN = 2 (DDW ≥ 64) |
+
+engine2's host port gained a second word (`h_w2` / `h_wd2` / `h_rd2`, through the VPU memory's existing wide port, only
+when DDW ≥ 64) and `start_pc`. The node agent's COPY path is now a pipeline (read issue → 2-cycle memory latency → a
+CQ-entry queue → emit) with an occupancy invariant, instead of the Q6 read / wait / send state machine.
+
+### 6.2 Unit results (`tests/test_rtl_multi_engine_r2.py`, `results/a_items/multi_engine_r2.json`)
+
+| Measurement (1,001 words, odd on purpose) | DDW 32 (1 word / flit) | DDW 64 (2 words / flit) |
+|---|---|---|
+| COPY, cycles per word incl. the request | 1.011 (Q6: ~3) | **0.511** |
+| COPYM to 2 destinations, cycles per word per destination | 1.005 | 0.506 |
+| destination data checked word by word | yes | yes |
+
+Also: WR2 host writes racing a WRD stream (DDW 32 and 64), data checked; two resident programs (start pcs 40 and 0)
+bit-exact vs the device model. Formal: the node agent's protocol / occupancy invariants PROVEN by k-induction for
+WN = 1 and WN = 2 (`results/a_items/formal/formal_node_agent.txt`, with a mutation check that the proof detects a
+broken invariant).
+
+### 6.3 OLMoE-1B-7B layer 3 on 3 engines, Q6 protocol vs R2 protocol (`results/a_items/multi_engine_e2e*.json`)
+
+Same test as §4.1 (unmodified single-engine program, bit-exact output and whole engine-0 memory at every position).
+
+| | Q6 doc (§4.1, old agent) | Q6 protocol, R2 RTL (DDW 32) | R2 protocol (DDW 64, COPYM, 2-word, resident, diff) | R2 protocol + expert-parallel (§6.3a) |
+|---|---|---|---|---|
+| cycles per decode position (positions 1, 2) | 1,312,371 | 1,101,415 / 1,101,687 | 1,030,760 / 1,030,915 | **923,353 / 923,314** |
+| speed-up vs single engine (2,451,983 / 2,452,255) | 1.87× | 2.226× | 2.379× | **2.656×** |
+| scaling efficiency (speed-up / 3) | 62 % | 74 % | 79.3 % | **88.5 %** |
+| sum of engine busy cycles per position vs single engine | — | +10 % | +10.1 % | **+4.7 %** |
+| x words broadcast / y words gathered (3 positions) | — | 294,912 / 81,216 | 294,912 / 81,216 | 110,592 / 32,544 (+ EP: 12,300 in, 24,576 back) |
+| write flits / program flits / copy requests (3 positions) | — | 26,152 / 1,718 / 480 | 12,041 / 608 / 324 | 11,680 / 500 / 135 |
+| START flits (engine runs) | — | 294 | 294 | 123 |
+| descriptor words written | — | 3,696 | 1,196 | 677 |
+| resident program hits / loads | — | 0 / 0 | 190 / 104 | 67 / 56 |
+| bit-exact (output, whole memory); vs C runtime rel | yes; ≤ 1.6e-7 | yes | yes | yes; 1.2e-7 - 1.6e-7 |
+
+### 6.3a Expert-parallel placement (`tools/vz_tp.py` option `ep`, `tests/test_multi_engine_e2e.py`, `results/a_items/multi_engine_e2e_r2_ep.json`)
+The OLMoE MoE block is 8 routed slots, each `QMVD gate (idx k) → QMVD up (idx k, reuse) → SILU_MUL → QMVD down (idx k)`,
+all slots sharing the gate / up scratch buffers. With `ep`, the scheduler cuts that run into one group per slot and runs
+each group **unsplit on one engine** (6 slots = 2 rounds of 3 engines; the 2 remaining slots tensor-parallel). It does
+not assume the pattern: it derives each group's read / write address sets and uses EP only if no group reads what an
+earlier group of the batch writes (the shared scratch is private per engine, since every engine has its own memory);
+inputs are copied in (x and the slot's index word, COPYM), and for every address written in the batch the last writer's
+value is copied back to engine 0 — so engine 0's whole memory is again bit-exact (checked). Per position: 3 × 2 slots in
+2 rounds, ~4,100 words in, ~8,200 words back, instead of 18 separate split QMVDs with broadcast + gather each.
+**Why it is faster:** one engine run per slot instead of three split QMVDs, no x re-quantisation per slice (the up
+projection keeps its `reuse` flag), and far fewer host round trips (123 vs 294 START flits). **Limits:** the slot →
+engine assignment is static and every engine's weight port reaches every expert (testbench: each engine sees the whole
+image); placing expert WEIGHTS per engine (true weight-partitioned EP) needs the routing result on the host before
+dispatch — not implemented. With 8 slots on 3 engines the round structure leaves 2 slots for tensor parallelism.
+
+**Where the remaining 20.7 % goes (positions 1, 2, R2 protocol without EP).** Sum of the engines' busy cycles (from DONE flits) is
+2,699,378 per position, +10.1 % over the single engine's 2,451,983: every engine quantises its own copy of x
+(per-engine activation quantisation) and pays the QMVD fill / drain once per slice. Perfectly overlapped, those busy
+cycles would take 899,793 cycles; the measured 1,030,760 leaves **130,967 cycles (12.7 %)** for communication, the host
+script's round trips and the segments that only engine 0 runs (attention, norms, routing). Next levers, in order of
+size: per-engine x quantisation shared (quantise once, multicast the INT8 x), overlap of the broadcast with the previous
+segment, and expert-parallel placement for the MoE part (done in §6.3a: 2.379× → 2.656×).
+
+### 6.4 AXI4-Lite host bridge (`rtl/vz_mesh_host_axil.sv`, `tests/test_rtl_mesh_host_axil.py`)
+
+Register map in the RTL header and `docs/VOID_ZERO_FPGA_DEPLOYMENT.md` §2.2. VC 0 is never back-pressured (the
+deadlock argument needs it), so the RX queue is protected by **driver credits**; a violation is dropped and counted,
+never silent.
+
+| Test (`results/a_items/mesh_host_axil.json`) | Result |
+|---|---|
+| tensor-parallel QMV + gather + SiLU driven only through AXI4-Lite | bit-exact; 2,529 AXI-Lite writes, 1,845 reads; 192 read responses through a 64-entry RX queue with max 64 outstanding; 0 dropped; DONE interrupt seen |
+| contract violation: 300-word COPY to the host with a 64-entry RX queue | 88 received + 213 dropped-and-counted (= 301 incl. COPYDONE); the mesh did not block |
+
+### 6.5 A whole model on 3 engines
+
+`tests/test_multi_engine_full_model.py` — Qwen2.5-0.5B (24 layers, embedding, GQA + KV cache, tied LM head over 151,936
+tokens), compiled from VOID LANG, run tensor-parallel with the R2 protocol on the 2 × 2 mesh (DDW 64), logits of every
+position streamed engine 0 → host over the mesh. Result file: `results/full_model/qwen2_5_0_5b_multi_engine.json`.
+Status and numbers: see §6.6 (filled in from the run, not estimated).

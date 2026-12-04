@@ -1,0 +1,4 @@
+# R4 whole-engine SYNTH-EST run (Yosys Yosys 0.33 (git sha1 2584903a060)), RTL at commit 0d5f44b (vz_tile banks recoded one memory per lane)
+# script: fpga/yosys/synth_engine2_small.ys (same commands; stat written to the .txt next to this log); ulimit -v 7 GB; wall 448 s; rc 0
+rc=0 t=448
+# 47 'Replacing memory ... with list of registers' and 4240 'Resizing cell port' warnings omitted (BRAM port-width adaptation and register-mapped small memories; nothing else was printed)

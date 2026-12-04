@@ -1,0 +1,13 @@
+mesh_host_axil (rtl/vz_mesh_host_axil.sv `ifdef FORMAL, rtl/formal/fv_mesh_host_axil.ys), R phase 2026-12-04
+Parameters: X 2, Y 2, TXD 4, RXD 4 (queue memories bit-blasted); every input free (any AXI-Lite master, any mesh).
+Tool: Yosys 0.33 sat -tempinduct (minisat), ulimit -v 4 GB.
+Result: PROVEN — k-induction closes at length 1; 6 s wall; rc 0.
+Properties: VC 0 never back-pressured; VC 1 ready only with RX room; queue counters / pointers consistent (no over- / underflow);
+  AXI-Lite B / R responses held stable until accepted, no request accepted while one is pending; flit accounting
+  RX_TOTAL + RX_DROPPED == flits offered since the last CLR; TX and RX FIFO integrity (a freely chosen flit leaves unchanged and in order).
+Mutation checks (each must make the proof FAIL):
+  vc0_backpressure: ERROR: Called with -verify and proof did fail!
+  drop_not_counted: ERROR: Called with -verify and proof did fail!
+  fifo_write_at_head: ERROR: Called with -verify and proof did fail!
+  bvalid_dropped: ERROR: Called with -verify and proof did fail!
+  tx_order: ERROR: Called with -verify and proof did fail!

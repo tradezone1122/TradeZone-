@@ -18,11 +18,12 @@ Acceptance (unchanged from the single-engine test tests/test_e2e_hw_path.py, plu
 Labels: HDL-SIM (cycles of this configuration and testbench memory models; no frequency; not hardware); the C runtime
 is MEASURED-CPU. If the model files are absent the test is SKIPPED with reason BLOCKED (never counted as PASS).
 
-Two runs, the same acceptance for both:
+Three runs, the same acceptance for all:
   * Q6 protocol (DDW 32, one COPY per destination, one WR per word, programs re-loaded for every step)
     -> results/a_items/multi_engine_e2e.json;
   * R2 protocol (DDW 64 engines: two-word data flits; COPYM multicast broadcast; WR2 host writes; resident programs
-    started by pc; descriptor diffs) -> results/a_items/multi_engine_e2e_r2.json.
+    started by pc; descriptor diffs) -> results/a_items/multi_engine_e2e_r2.json;
+  * R2 protocol + expert-parallel placement of the routed experts -> results/a_items/multi_engine_e2e_r2_ep.json.
 """
 import json
 import os
@@ -53,6 +54,11 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
 
     def test_olmoe_layer_tensor_parallel_3_engines_r2(self):
         self._layer(64, "multi_engine_e2e_r2.json", multicast=True, two=True, resident=True, diff=True)
+
+    def test_olmoe_layer_r2_expert_parallel(self):
+        """R2 + expert-parallel placement (tools/vz_tp.py ep): every routed expert's whole FFN on one engine, 3 at a
+        time; the 8th-slot remainder tensor-parallel. Same acceptance (bit-exact output and whole memory)."""
+        self._layer(64, "multi_engine_e2e_r2_ep.json", multicast=True, two=True, resident=True, diff=True, ep=True)
 
     def _layer(self, ddw, out_name, **opts):
         import vz_a5_olmoe as O
@@ -95,6 +101,9 @@ class TestMultiEngineEndToEnd(unittest.TestCase):
             tp.read(0, xout, D, tag=10 + t)
             tp.wait_reads()
             out_ref.append(ref[xout:xout + D].copy())
+        if opts.get("ep"):                                        # EP really used, never silently TP only
+            self.assertGreater(tp.stats["ep_groups"], 0)
+            self.assertEqual(tp.stats["ep_rejected"], 0)
         N = 1 << AW
         tp.read(0, 0, N, tag=1)                                   # engine 0's whole data memory over the mesh
         tp.wait_reads()

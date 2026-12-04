@@ -43,7 +43,15 @@
  },
  "busy_write_refused": {
   "slverr": 1,
-  "memory_unchanged": true
+  "memory_unchanged": true,
+  "start_pc_write_refused": 1,
+  "start_pc_unchanged": true
+ },
+ "resident_program_start_pc": {
+  "start_pc": 300,
+  "final_pc": 302,
+  "bit_exact": true,
+  "irq": 1
  },
  "label": "HDL-SIM (Verilator) of rtl/vz_engine2_axi.sv driven over AXI4-Lite; not an FPGA run"
 }

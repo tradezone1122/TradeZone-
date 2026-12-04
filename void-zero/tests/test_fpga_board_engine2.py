@@ -116,8 +116,29 @@ class TestBoardWrapper(unittest.TestCase):
         self.assertEqual(st["err"], 0)
         self.assertEqual(st["busy_write_refused"], 1)
         self.assertEqual(st["werr"], 1)
+        self.assertEqual(st["start_pc_busy_refused"], 1)  # R2: a START_PC write while running is refused as well
+        self.assertEqual(st["start_pc_after"], 0)          # ... and does not change START_PC
         self.assertTrue(np.array_equal(out, ref))      # word 0 not overwritten by the refused write
-        REC["busy_write_refused"] = dict(slverr=1, memory_unchanged=True)
+        REC["busy_write_refused"] = dict(slverr=1, memory_unchanged=True, start_pc_write_refused=1,
+                                         start_pc_unchanged=True)
+
+    def test_resident_program_start_pc(self):
+        """R2 (register map v3): START_PC selects the first instruction. The program is loaded at instruction 300 and
+        instructions 0..299 hold an illegal opcode, so a wrapper that ignored START_PC would stop with err 9."""
+        c, stats = self.case("default")
+        t = self.t
+        N = 1 << t.AW
+        mem = np.zeros(N, np.uint32)
+        mem[0:200] = T.f32w(np.arange(200) * 0.25)
+        P = [A.h2_ins("VPU", sub=V.VOP["ADD"], ln=200, a=0, b=0, d=1000),
+             A.h2_ins("VPU", sub=V.VOP["SILU"], ln=200, a=1000, d=2000), A.h2_ins("END")]
+        ref, m, out, st, _, so = c.run_both(mem, P, extra=["+PBASE=300"])
+        self.assertEqual(m["err"], "done")
+        self.assertEqual(st["err"], 0, so[-500:])
+        self.assertEqual(st["start_pc"], 300)
+        self.assertEqual(st["pc"], 300 + len(P) - 1)    # stopped on the END of the resident program
+        self.assertTrue(np.array_equal(out, ref))
+        REC["resident_program_start_pc"] = dict(start_pc=300, final_pc=st["pc"], bit_exact=True, irq=st["irq"])
 
 
 if __name__ == "__main__":

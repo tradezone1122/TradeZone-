@@ -1,0 +1,329 @@
+
+20. Printing statistics.
+
+=== $paramod$325d702654bd44c9497a1b4777f2bf8cc6bff48a\vz_qmv_unit ===
+
+   Number of wires:              57120
+   Number of wire bits:         220615
+   Number of public wires:         280
+   Number of public wire bits:    6530
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              86019
+     $paramod$8e09d832a71290a7fc596976e2c18f852bdf6b3a\vz_tile      1
+     CARRY4                       6753
+     DSP48E2                        20
+     FDCE                         1923
+     FDRE                         2560
+     INV                          9648
+     LUT1                         9800
+     LUT2                         5690
+     LUT3                         7703
+     LUT4                         1021
+     LUT5                         1356
+     LUT6                        10711
+     MUXF7                       17294
+     MUXF8                        8134
+     MUXF9                        3405
+
+=== $paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\vz_vpu_simd ===
+
+   Number of wires:              12089
+   Number of wire bits:          49274
+   Number of public wires:         408
+   Number of public wire bits:    9044
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              20488
+     CARRY4                        773
+     DSP48E2                        16
+     FDCE                         1592
+     FDRE                          601
+     FDSE                            9
+     INV                          1981
+     LUT1                          733
+     LUT2                         3003
+     LUT3                         2232
+     LUT4                         1225
+     LUT5                         1390
+     LUT6                         3126
+     MUXF7                        2535
+     MUXF8                        1023
+     MUXF9                         247
+     RAMB36E2                        2
+
+=== $paramod$888b94be3c3dede74f472ae7b68a1ab8cc6e5886\vz_dma_w ===
+
+   Number of wires:               1390
+   Number of wire bits:           5715
+   Number of public wires:          65
+   Number of public wire bits:    1564
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2815
+     CARRY4                         94
+     FDCE                          556
+     INV                           608
+     LUT1                            2
+     LUT2                          288
+     LUT3                          376
+     LUT4                          110
+     LUT5                          309
+     LUT6                          451
+     MUXF7                          14
+     MUXF8                           6
+     MUXF9                           1
+
+=== $paramod$8e09d832a71290a7fc596976e2c18f852bdf6b3a\vz_tile ===
+
+   Number of wires:               5271
+   Number of wire bits:         119012
+   Number of public wires:         180
+   Number of public wire bits:   12977
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               5264
+     CARRY4                         80
+     DSP48E2                         1
+     FDCE                          203
+     FDRE                         1785
+     INV                          2039
+     LUT2                          153
+     LUT3                           24
+     LUT4                           35
+     LUT5                           40
+     LUT6                          254
+     MUXF7                          21
+     MUXF8                           9
+     MUXF9                           2
+     RAM32M16                       42
+     RAMB18E2                       16
+     RAMB36E2                      528
+     vz_epi_lane                    16
+     vz_qmv_lane                    16
+
+=== $paramod$8f4904ac8d808245ddc6f240019ee013a393c603\vz_engine2 ===
+
+   Number of wires:               1521
+   Number of wire bits:           8684
+   Number of public wires:         188
+   Number of public wire bits:    4132
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2916
+     $paramod$325d702654bd44c9497a1b4777f2bf8cc6bff48a\vz_qmv_unit      1
+     $paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\vz_vpu_simd      1
+     $paramod$888b94be3c3dede74f472ae7b68a1ab8cc6e5886\vz_dma_w      1
+     $paramod\vz_moe\FSIG=s32'00000000000000000000000000000000      1
+     CARRY4                         99
+     DSP48E2                         3
+     FDCE                          625
+     INV                           667
+     LUT1                           43
+     LUT2                          391
+     LUT3                          198
+     LUT4                          165
+     LUT5                          251
+     LUT6                          354
+     MUXF7                          74
+     MUXF8                          17
+     MUXF9                           4
+     RAM64M8                        19
+     vz_attn                         1
+     vz_attn2                        1
+
+=== $paramod\vz_moe\FSIG=s32'00000000000000000000000000000000 ===
+
+   Number of wires:               4055
+   Number of wire bits:          11303
+   Number of public wires:         236
+   Number of public wire bits:    4688
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               7063
+     CARRY4                        146
+     FDCE                         1999
+     FDPE                            1
+     INV                          2006
+     LUT1                            1
+     LUT2                          261
+     LUT3                          118
+     LUT4                          159
+     LUT5                           61
+     LUT6                         2265
+     MUXF7                          39
+     MUXF8                           6
+     MUXF9                           1
+
+=== vz_attn ===
+
+   Number of wires:                535
+   Number of wire bits:           2215
+   Number of public wires:          36
+   Number of public wire bits:     393
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1058
+     CARRY4                         59
+     FDCE                          168
+     INV                           174
+     LUT1                           48
+     LUT2                          160
+     LUT3                           88
+     LUT4                           40
+     LUT5                           44
+     LUT6                          180
+     MUXF7                          76
+     MUXF8                          21
+
+=== vz_attn2 ===
+
+   Number of wires:                608
+   Number of wire bits:           2564
+   Number of public wires:          44
+   Number of public wire bits:     820
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1363
+     CARRY4                         60
+     DSP48E2                         4
+     FDCE                          404
+     INV                           420
+     LUT2                          200
+     LUT3                           47
+     LUT4                           49
+     LUT5                           38
+     LUT6                          123
+     MUXF7                          12
+     MUXF8                           5
+     MUXF9                           1
+
+=== vz_engine2_axi ===
+
+   Number of wires:               1089
+   Number of wire bits:           5773
+   Number of public wires:          98
+   Number of public wire bits:    2150
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               3058
+     $paramod$8f4904ac8d808245ddc6f240019ee013a393c603\vz_engine2      1
+     BUFG                            1
+     CARRY4                         66
+     FDCE                          591
+     FDPE                            1
+     IBUF                          594
+     INV                           599
+     LUT1                            3
+     LUT2                          125
+     LUT3                           75
+     LUT4                           70
+     LUT5                           84
+     LUT6                          238
+     MUXF7                          40
+     MUXF8                           1
+     OBUF                          569
+
+=== vz_epi_lane ===
+
+   Number of wires:               2500
+   Number of wire bits:          13353
+   Number of public wires:         112
+   Number of public wire bits:    2455
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               4474
+     CARRY4                        255
+     DSP48E2                         6
+     FDRE                          110
+     FDSE                           18
+     INV                           171
+     LUT1                          167
+     LUT2                         1047
+     LUT3                          740
+     LUT4                          315
+     LUT5                          322
+     LUT6                          597
+     MUXF7                         459
+     MUXF8                         207
+     MUXF9                          60
+
+=== vz_qmv_lane ===
+
+   Number of wires:              10220
+   Number of wire bits:          26362
+   Number of public wires:          44
+   Number of public wire bits:    1200
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              13304
+     CARRY4                        689
+     FDCE                          372
+     INV                           372
+     LUT1                         3168
+     LUT2                          715
+     LUT3                         1125
+     LUT4                          367
+     LUT5                         1149
+     LUT6                         1372
+     MUXF7                        2382
+     MUXF8                        1183
+     MUXF9                         410
+
+=== design hierarchy ===
+
+   vz_engine2_axi                    1
+     $paramod$8f4904ac8d808245ddc6f240019ee013a393c603\vz_engine2      1
+       $paramod$325d702654bd44c9497a1b4777f2bf8cc6bff48a\vz_qmv_unit      1
+         $paramod$8e09d832a71290a7fc596976e2c18f852bdf6b3a\vz_tile      1
+           vz_epi_lane              16
+           vz_qmv_lane              16
+       $paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\vz_vpu_simd      1
+       $paramod$888b94be3c3dede74f472ae7b68a1ab8cc6e5886\vz_dma_w      1
+       $paramod\vz_moe\FSIG=s32'00000000000000000000000000000000      1
+       vz_attn                       1
+       vz_attn2                      1
+
+   Number of wires:             287198
+   Number of wire bits:         1060595
+   Number of public wires:        4031
+   Number of public wire bits:  100778
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:             414452
+     BUFG                            1
+     CARRY4                      23234
+     DSP48E2                       140
+     FDCE                        14013
+     FDPE                            2
+     FDRE                         6706
+     FDSE                          297
+     IBUF                          594
+     INV                         26830
+     LUT1                        63990
+     LUT2                        38463
+     LUT3                        40701
+     LUT4                        13786
+     LUT5                        27109
+     LUT6                        49206
+     MUXF7                       65561
+     MUXF8                       31462
+     MUXF9                       11181
+     OBUF                          569
+     RAM32M16                       42
+     RAM64M8                        19
+     RAMB18E2                       16
+     RAMB36E2                      530
+

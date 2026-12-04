@@ -113,3 +113,42 @@ for one wrapped tile), **not** to claim a fit or a frequency.
 | Constraints / build scripts | templates with explicit placeholders (clock, pins, memory part) — need B2 |
 | P&R, timing closure, frequency, bitstream, board run | **BLOCKED** (B1 board + vendor tools, B2 documents, D1 board class) |
 | Software side | VZ_BK_FPGA backend exists with a MOCK device; real driver needs the board |
+
+## 7. Update 2026-12-04 (R phase): whole-engine synthesis estimate obtained, START_PC, host bridge, deployment plan
+
+### 7.1 Whole-engine SYNTH-EST — COMPLETED at small engine parameters (supersedes the §6 failure for these parameters)
+**Root cause of the §6 `bad_alloc`:** `rtl/vz_tile.sv` held the 16 lane weight banks in one 2-D array read by 16 ports;
+Yosys `memory_libmap` explodes on that shape. R4 recoded it as **one memory per lane** (the CW = 2 build: one even /
+odd pair per lane). Behaviour unchanged: the engine / tile / QMV HDL-SIM suites re-run on the recoded RTL (regression
+§ in `docs/VOID_ZERO_COMPLETION_REPORT_R.md`). The failed log of §6 is kept.
+
+Run: `fpga/yosys/synth_engine2_small.ys`, Yosys 0.33 `synth_xilinx -family xcup`, RTL commit `0d5f44b`, ulimit 7 GB,
+448 s, rc 0. Files: `results/a_items/hdl/synth_xcup_vz_engine2_axi_small_r4.{txt,log}`,
+`results/a_items/hdl/synth_engine2_small_r4.json`.
+
+| `vz_engine2_axi`, L 2, AW 10, DMAX 16, IAW 6, QACT_AW 3, DDW 256, QWDW 256, QMV tile at production size (16 lanes, BANK_AW 12) | count |
+|---|---|
+| LUT cells (LUT1-LUT6, Yosys mapping, not packed) | 233,255 |
+| flip-flops | 21,018 |
+| CARRY4 / MUXF7-9 | 23,234 / 108,204 |
+| DSP48E2 | 140 |
+| RAMB36E2 / RAMB18E2 (528 RAMB36 = QMV tile weight banks) | 530 / 16 |
+| LUT-RAM cells | 61 |
+
+Per instance (cells): QMV lane 13,304 × 16, epilogue lane 4,474 × 16, QMV unit 86,019, SIMD VPU (L 2) 20,488, MoE
+7,063, wrapper 3,058, sequencer 2,916, DMA (256-bit) 2,815, attention 1,058 + 1,363.
+
+**What this is not:** not the production engine (VPU L 16, data memory 2^18-2^22 words, DMAX 2048 are larger and were not
+synthesised as a whole), not a vendor result, no packing, no timing, no frequency, no fit claim. The QMV subsystem (unit, tile,
+QMV and epilogue lanes) is ≈ 91 % of the cells, the 16 QMV lanes alone ≈ 51 %; `vz_qmv_unit`'s activation / partial-sum buffers are mapped to registers ("list of registers"),
+which is a known area item for a vendor flow (they could be BRAM / LUT-RAM).
+
+### 7.2 Other R-phase changes relevant to a board
+* Engine wrapper register map **v3** (ID `0x565A0003`): `0x070 START_PC` (resident programs). HDL-SIM: a program loaded
+  at instruction 300 above 300 illegal instructions runs bit-exact (so START_PC is really used); a START_PC write while
+  busy is refused (SLVERR) and leaves the register unchanged (`tests/test_fpga_board_engine2.py`).
+* Multi-engine host bridge `rtl/vz_mesh_host_axil.sv` (AXI4-Lite → mesh node 0) + `fpga/sources_multi_engine2.f`.
+* `docs/VOID_ZERO_FPGA_DEPLOYMENT.md`: board top responsibilities, driver architecture for both configurations (credits,
+  interrupts, resident programs, model loading), on-board verification plan.
+* Still BLOCKED: board (B1 / D1), vendor tools (B1), board documents for constraints (B2); the flow templates are NEVER
+  RUN; no frequency, timing, power or board-fit claim.

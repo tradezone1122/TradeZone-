@@ -1,0 +1,4 @@
+Warning: Replacing memory \q_c2 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_w1 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_w0 with list of registers. See ../vz_engine2_node.sv:151
+Warning: Replacing memory \q_dst with list of registers. See ../vz_engine2_node.sv:151

@@ -1,0 +1,7 @@
+# R3: AXI4-Lite -> mesh host bridge (rtl/vz_mesh_host_axil.sv `ifdef FORMAL block), every input free.
+# Queue depths reduced (TX 4, RX 4) so the queue memories can be bit-blasted; the control logic is depth-generic.
+read_verilog -sv -formal -DFORMAL ../vz_mesh_host_axil.sv
+chparam -set TXD 4 -set RXD 4 vz_mesh_host_axil
+prep -top vz_mesh_host_axil
+async2sync; memory -nomap; memory_map; opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set aresetn 1 -seq 1 -maxsteps 12 -timeout 1800 -verify

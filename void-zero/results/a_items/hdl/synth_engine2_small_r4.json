@@ -1,0 +1,64 @@
+{
+ "label": "SYNTH-EST: Yosys 0.33 generic UltraScale+ mapping (synth_xilinx -family xcup), cell counts only; no timing, no place and route, no frequency; not a vendor result",
+ "design": "rtl/vz_engine2_axi.sv (whole engine2 + AXI-Lite board wrapper)",
+ "rtl_commit": "0d5f44b",
+ "script": "fpga/yosys/synth_engine2_small.ys",
+ "status": "COMPLETED (rc 0, 448 s, ulimit -v 7 GB)",
+ "parameters": {
+  "L": 2,
+  "AW": 10,
+  "DMAX": 16,
+  "IAW": 6,
+  "QACT_AW": 3,
+  "DDW": 256,
+  "QWDW": 256,
+  "QOUTS": 4,
+  "QMW": 1,
+  "MFS": 0,
+  "VFP": 0,
+  "qmv_tile": "LANES 16, BANK_AW 12, OUT_AW 8 (production tile size)"
+ },
+ "not_production": [
+  "VPU lanes L 2 (production 16)",
+  "data memory 2^10 words (production 2^18 - 2^22)",
+  "DMAX 16 (production 2048)",
+  "instruction memory 2^6 (production 2^9 - 2^11)",
+  "QACT_AW 3 (production 5 - 7)"
+ ],
+ "totals": {
+  "cells": 414452,
+  "lut_cells": 233255,
+  "ff": 21018,
+  "carry4": 23234,
+  "muxf7_f8_f9": 108204,
+  "dsp48e2": 140,
+  "ramb36e2": 530,
+  "ramb18e2": 16,
+  "lutram": 61,
+  "ibuf": 594,
+  "obuf": 569
+ },
+ "cells_per_module_instance": {
+  "vz_qmv_unit": 86019,
+  "vz_vpu_simd": 20488,
+  "vz_dma_w": 2815,
+  "vz_tile": 5264,
+  "vz_engine2": 2916,
+  "vz_attn": 1058,
+  "vz_attn2": 1363,
+  "vz_engine2_axi": 3058,
+  "vz_epi_lane": 4474,
+  "vz_qmv_lane": 13304,
+  "vz_moe (FSIG 0)": 7063
+ },
+ "instances": {
+  "vz_qmv_lane": 16,
+  "vz_epi_lane": 16
+ },
+ "notes": [
+  "The previous whole-engine attempts (Q phase) aborted with std::bad_alloc in memory_libmap (results/a_items/hdl/synth_xcup_vz_engine2_axi_small.log, kept). Cause: vz_tile held the 16 lane weight banks in ONE 2-D array with 16 read ports; recoded as one memory per lane (R4), simulation unchanged.",
+  "528 of the 530 RAMB36E2 are the QMV tile weight banks (16 lanes x 4096 x 256 bit).",
+  "IBUF / OBUF: Yosys inserted I/O buffers on every top-level port; a board top would not expose them.",
+  "LUT cells are Yosys mapping counts (LUT1 .. LUT6 summed), not packed LUTs; vendor synthesis usually differs. No fit, timing or frequency claim."
+ ]
+}

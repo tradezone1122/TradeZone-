@@ -30,6 +30,12 @@ proof and the claim is limited to it. Re-run: `rtl/formal/run_formal.sh` (H9) an
 | **mesh_router_vc_wait** (Q6) | `rtl/vz_mesh_router_vc.sv` `FV_WAIT` | FW 10, DA 1, V 2, position (1,1) | **PROVEN** | 5,541 s |
 | **moe_topk** (R8) | `rtl/vz_moe.sv` streaming top-k queue | PTOPK 1, FSIG 0, MAXE 64, 32-entry queue | **PROVEN** | 54 s |
 | mesh delivery BMC (Q6) | `rtl/formal/fv_mesh_vc_deliver.*` | 2×2, 2×1 mesh | **BLOCKED** (2×2 out of memory; 2×1 only short bounded depths, see §2.7) | 21-85 s |
+| mesh delivery BMC, z3 (R) | same, through yosys-smtbmc + z3 5.4.2 | 2×1 mesh, B 12, depth 24 | **TIMEOUT** at 1,800 s (step 8 of 24; not counted) | 1,800 s |
+| **engine2_sequencer** re-run (R) | `rtl/vz_engine2.sv` after the start_pc / two-word host-port additions | as above | **PROVEN** | 7 s |
+| **node_agent** (R) | `rtl/vz_engine2_node.sv` | WN 1, CQ 4 | **PROVEN** | 7-9 s |
+| **node_agent** (R) | `rtl/vz_engine2_node.sv` | WN 2, CQ 4 | **PROVEN** | 6-9 s |
+| **mesh_host_axil** (R) | `rtl/vz_mesh_host_axil.sv` | TXD 4, RXD 4 | **PROVEN** | 5-6 s |
+| qmv_unit OUTS 8 re-run (R) | `rtl/vz_qmv_unit.sv` | LANES 16, BANK_AW 6, OUTS 8, MW 8, WDW 512 | see §2.6 (R) | ≤ 10,800 s budget |
 
 **Re-run at the end of the Chief-Architect phase (2026-12-04)** after the engine changes of this phase (512-bit QMV
 port, `QMW` / `QOUTS` / `MFS` / `VFP` parameters, second VPU read port, fused-sigmoid pipeline in `vz_moe`):
@@ -148,14 +154,41 @@ not close by induction step 7 and was stopped (not counted). Mutation check: mak
 non-strict (ties placed before earlier equal keys) makes the proof **fail** — caught. FSIG = 1 (fused sigmoid
 stream) is not covered by this proof.
 
+### 2.9 Multi-engine node agent `vz_engine2_node` (R2)
+`rtl/formal/fv_node.ys` (`ifdef FORMAL` block of `rtl/vz_engine2_node.sv`), every input free (any mesh traffic, any
+engine behaviour): VC 0 ejection is always ready (the deadlock-freedom contract), the agent injects only on VC 0, VC 1
+is accepted only in IDLE with nothing pending, the state stays in range, the copy pipeline's occupancy (queue + two
+read stages) never exceeds the CQ-entry queue, pipeline / queue contents exist only in the COPY state, and the two-word
+engine write is used only with the two-word port (WN ≥ 2). **PROVEN** for WN 1 and WN 2 (6-9 s;
+`results/a_items/formal/formal_node_agent*.{txt,log}`, re-run script `rtl/formal/run_formal_r.sh`). Mutation check: the
+copy-queue admission `< CQ` changed to `<= CQ` makes the proof fail. Not covered: data values (checked word by word in
+HDL-SIM, `tests/test_rtl_multi_engine_r2.py`).
+
+### 2.10 AXI4-Lite → mesh host bridge `vz_mesh_host_axil` (R2)
+`rtl/formal/fv_mesh_host_axil.ys`, TX / RX queues of 4 (the queue memories are bit-blasted; the logic is depth-generic),
+every input free (any AXI-Lite master, any mesh): VC 0 never back-pressured; VC 1 ready only with RX room; queue
+counters / pointers consistent; AXI-Lite B and R responses held stable until accepted and no request accepted while one
+is pending; flit accounting RX_TOTAL + RX_DROPPED = flits offered since the last CLR (nothing lost silently); TX and RX
+FIFO integrity (a freely chosen flit leaves unchanged and in order). **PROVEN** (k-induction length 1, 5-6 s,
+`results/a_items/formal/formal_mesh_host_axil.{txt,log}`). Five mutations (VC 0 back-pressure, uncounted drop, RX
+write at the head, B response dropped before acceptance, TX head skipping an entry) each make the proof fail.
+
+### 2.11 Whole-mesh delivery bound with an SMT solver (R3)
+z3 5.4.2 (open source, PyPI) was installed and driven through yosys-smtbmc on the 2×1 delivery model (B 12, depth 24,
+3.5 GB, 1,800 s): **TIMEOUT** at step 8 of 24 (step 7 ≈ 4 min, step 8 ≈ 23 min) — slower than minisat on this model,
+which reached depth 14 before running out of memory. `results/a_items/formal/formal_mesh_vc_deliver_z3.txt`. The
+whole-mesh delivery bound remains **BLOCKED by tooling** (minisat: memory; z3: time); larger meshes were therefore not
+attempted. The evidence stays: per-router bounded wait (PROVEN, centre position), acyclic CDG with negative controls
+(STRUCTURAL, up to 16×16), and HDL-SIM stress.
+
 ## 3. What is NOT formally proved (stated, not hidden)
 - **Datapath arithmetic** (fp32 add / mul / div, exp, rsqrt, attention, quantiser, epilogue): checked by simulation
   (bit-exact against models and IEEE references), not by proof.
 - The Q4 / Q8 lane proofs are **compositional**: each element's product is proved; the summation of the 64 terms is
   argued from structure and simulation, not machine-proved.
 - Reduced parameters: the engine2 / VPU proofs use 2 lanes and tiny memories; the full-size designs are not proved.
-- `vz_attn2`, `vz_moe` (except the top-k queue with FSIG = 0, §2.8; the fused-sigmoid pipeline is not proved), `vz_tile`, `vz_engine2_node`, `vz_multi_engine2`: **no formal
-  proof** (simulation only, bit-exact against models). `vz_qmv_unit`: control / AXI / memory-port properties only
+- `vz_attn2`, `vz_moe` (except the top-k queue with FSIG = 0, §2.8; the fused-sigmoid pipeline is not proved), `vz_tile`, `vz_multi_engine2` as a whole: **no formal
+  proof** (the node agent's control and the host bridge are proved, §2.9 / §2.10) (simulation only, bit-exact against models). `vz_qmv_unit`: control / AXI / memory-port properties only
   (§2.6), with the tile abstracted. Mesh: per-router properties plus the structural CDG argument (§2.4, §2.7); no
   whole-mesh machine proof.
 - `vz_fmt_dec`: no proof, but an **exhaustive** simulation of every code (70,144 inputs) is a complete check of the

@@ -1,0 +1,4 @@
+760:** Trying induction with length 1 **
+785:[base case 1] Solving problem with 68715 variables and 188175 clauses..
+811:[induction step 1] Solving problem with 65474 variables and 176824 clauses..
+812:Induction step proven: SUCCESS!

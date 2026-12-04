@@ -4,6 +4,8 @@
 // same RESULT line as rtl/tb/tb_engine2.sv, so tools/vz_a5.py run_tb_engine2 runs the same bit-exact tests on it.
 // The AXI memory models see the engine address (wrapper address - base); the bench checks the upper bits.
 //   +MEM +NLOAD +PROG +NPROG +OUT +NDUMP +WOUT +EXT [+DEXT] [+GAP] [+LAT] [+MAXCYC] [+BUSYW: try a refused write]
+//   [+PBASE=n: R2 resident programs — the program is loaded at instruction n, instructions 0..n-1 are filled with an
+//    illegal opcode, and START_PC (0x070) = n; a wrapper that ignored START_PC would stop with err 9]
 module tb_engine2_axi;
     parameter int AW = 18, L = 16, DMAX = 2048, IAW = 9, QACT_AW = 5, QMW = 1, QWDW = 256, MFS = 0, QOUTS = 4, VFP = 0,
                   DDW = 32;
@@ -76,7 +78,7 @@ module tb_engine2_axi;
     logic [31:0] img [0:N-1];
     logic [127:0] prog [0:(1<<IAW)-1];
     logic [31:0] st, v, c [0:8];
-    integer np, j, f, nload, ndump, maxcyc, tout, cyc, irq_seen, slv_busy;
+    integer np, j, f, nload, ndump, maxcyc, tout, cyc, irq_seen, slv_busy, pbase, spc_busy, spc_rb;
     string memf, progf, outf, woutf;
     initial begin
         if (!$value$plusargs("MEM=%s", memf) || !$value$plusargs("PROG=%s", progf) || !$value$plusargs("NPROG=%d", np) ||
@@ -87,14 +89,20 @@ module tb_engine2_axi;
         wf = $fopen(woutf, "w");
         $readmemh(memf, img, 0, nload - 1); $readmemh(progf, prog, 0, np - 1);
         #12 aresetn = 1;
-        lr(12'h000, v); if (v != 32'h565A_0002) $fatal(1, "ID %h", v);
+        lr(12'h000, v); if (v != 32'h565A_0003) $fatal(1, "ID %h", v);
+        if (!$value$plusargs("PBASE=%d", pbase)) pbase = 0;
+        lr(12'h070, v); if (v != 32'd0) $fatal(1, "START_PC reset value %h", v);
         lw(12'h060, WB[31:0]); lw(12'h064, WB[63:32]); lw(12'h068, DB[31:0]); lw(12'h06C, DB[63:32]);
         lw(12'h040, 32'd0);
         for (j = 0; j < nload; j++) lw(12'h044, img[j]);
         lw(12'h048, 32'd0);
+        for (j = 0; j < pbase; j++) begin                     // poison below the resident program: illegal opcode 10
+            lw(12'h04C, 32'd0); lw(12'h050, 32'd0); lw(12'h054, 32'd0); lw(12'h058, 32'h0A00_0000);
+        end
         for (j = 0; j < np; j++) begin
             lw(12'h04C, prog[j][31:0]); lw(12'h050, prog[j][63:32]); lw(12'h054, prog[j][95:64]); lw(12'h058, prog[j][127:96]);
         end
+        lw(12'h070, 32'(pbase)); lr(12'h070, v); spc_rb = int'(v);
         if (nslv != 0) $fatal(1, "SLVERR during load");
         lw(12'h034, 32'd3);                                   // interrupts on
         lw(12'h008, 32'd1);                                   // START
@@ -103,6 +111,10 @@ module tb_engine2_axi;
         slv_busy = -1;
         if ($test$plusargs("BUSYW")) begin
             lw(12'h040, 32'd0); slv_busy = nslv; lw(12'h044, 32'hDEAD_BEEF); slv_busy = nslv - slv_busy;
+        end
+        spc_busy = -1;                                        // a START_PC write while running must be refused too
+        if ($test$plusargs("BUSYW")) begin
+            spc_busy = nslv; lw(12'h070, 32'd7); spc_busy = nslv - spc_busy;
         end
         cyc = 0; tout = 0; irq_seen = 0;
         st = 0;
@@ -113,9 +125,10 @@ module tb_engine2_axi;
         end
         if (irq) irq_seen = 1;
         for (j = 0; j < 9; j++) lr(12'(12'h010 + 4 * j), c[j]);
-        $display("RESULT timeout=%0d err=%0d qmv_err=%0d dma_err=%0d pc=%0d exec=%0d cycles=%0d vpu_cycles=%0d qmv_cycles=%0d dma_cycles=%0d att_cycles=%0d qmv_beats=%0d max_outstanding=%0d nonfinite=%0d dma_writes=%0d irq=%0d busy_write_refused=%0d werr=%0d bad_base=%0d",
+        lr(12'h070, v);                                       // START_PC after the run (unchanged by a refused write)
+        $display("RESULT timeout=%0d err=%0d qmv_err=%0d dma_err=%0d pc=%0d exec=%0d cycles=%0d vpu_cycles=%0d qmv_cycles=%0d dma_cycles=%0d att_cycles=%0d qmv_beats=%0d max_outstanding=%0d nonfinite=%0d dma_writes=%0d irq=%0d busy_write_refused=%0d werr=%0d bad_base=%0d start_pc=%0d start_pc_busy_refused=%0d start_pc_after=%0d",
                  tout, st[5:2], st[9:6], st[12:10], c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], st[13], nw,
-                 irq_seen, slv_busy, st[15], bad_base);
+                 irq_seen, slv_busy, st[15], bad_base, spc_rb, spc_busy, v);
         $fclose(wf);
         lw(12'h008, 32'd2);                                   // CLR
         lw(12'h040, 32'd0);

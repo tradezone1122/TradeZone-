@@ -153,4 +153,70 @@ module vz_mesh_host_axil #(
             end
         end
     end
+
+`ifdef FORMAL
+    // R3 formal (rtl/formal/fv_mesh_host_axil.ys): for ANY AXI-Lite master and ANY mesh behaviour (every input free),
+    //   * VC 0 is never back-pressured; VC 1 only while the RX queue has room (deadlock-freedom contract);
+    //   * queue counters / pointers consistent, never over- or underflow;
+    //   * AXI-Lite slave obligations: a pending B / R response is held (valid, resp, data stable) until accepted, and
+    //     no new request is accepted while one is pending;
+    //   * flit accounting: every flit the mesh offers since the last CLR is either queued (RX_TOTAL) or dropped and
+    //     counted (RX_DROPPED) — nothing silently lost;
+    //   * FIFO integrity (TX and RX): an arbitrarily chosen flit (free choice at push time) leaves the queue unchanged
+    //     and in order (tracked by its distance from the head).
+    (* anyseq *) logic f_pick_rx, f_pick_tx;
+    logic         f_past = 1'b0, f_bhold = 1'b0, f_rhold = 1'b0;
+    logic [1:0]   f_bresp = '0, f_rresp = '0;
+    logic [31:0]  f_rdata = '0, f_offered = '0;
+    logic [1:0]   f_rx_st = '0, f_tx_st = '0;                 // 0 free, 1 tracking, 2 checked
+    logic [RW:0]  f_rx_off = '0;
+    logic [TW:0]  f_tx_off = '0;
+    logic [127:0] f_rx_d = '0, f_tx_d = '0;
+    logic         f_clr;
+    assign f_clr = wgo && s_awaddr == 12'h008 && s_wdata[0];
+    always_ff @(posedge aclk) begin
+        f_past  <= 1'b1;
+        f_bhold <= s_bvalid && !s_bready; f_bresp <= s_bresp;
+        f_rhold <= s_rvalid && !s_rready; f_rresp <= s_rresp; f_rdata <= s_rdata;
+        f_offered <= f_clr ? 32'd0 : f_offered + (h_ej_valid ? 32'd1 : 32'd0);
+        // RX tracked flit
+        if (f_rx_st == 2'd0 && rx_push && f_pick_rx) begin
+            f_rx_st <= 2'd1; f_rx_d <= h_ej_flit;
+            f_rx_off <= rx_cnt - (rx_pop ? 1'b1 : 1'b0);
+        end else if (f_rx_st == 2'd1 && rx_pop) begin
+            if (f_rx_off == '0) f_rx_st <= 2'd2; else f_rx_off <= f_rx_off - 1'b1;
+        end
+        // TX tracked flit
+        if (f_tx_st == 2'd0 && tx_push && f_pick_tx) begin
+            f_tx_st <= 2'd1; f_tx_d <= {s_wdata, tx_stage};
+            f_tx_off <= tx_cnt - (tx_pop ? 1'b1 : 1'b0);
+        end else if (f_tx_st == 2'd1 && tx_pop) begin
+            if (f_tx_off == '0) f_tx_st <= 2'd2; else f_tx_off <= f_tx_off - 1'b1;
+        end
+    end
+    always @* begin
+        assert (h_ej_ready[0]);
+        if (h_ej_ready[1]) assert (rx_cnt < (RW+1)'(RXD));
+        assert (rx_cnt <= (RW+1)'(RXD) && tx_cnt <= (TW+1)'(TXD));
+        assert (RW'(rx_tl - rx_hd) == RW'(rx_cnt));
+        assert (TW'(tx_tl - tx_hd) == TW'(tx_cnt));
+        if (rx_cnt == (RW+1)'(RXD)) assert (rx_tl == rx_hd);
+        if (tx_cnt == (TW+1)'(TXD)) assert (tx_tl == tx_hd);
+        if (s_bvalid) assert (!s_awready && !s_wready);
+        if (s_rvalid) assert (!s_arready);
+        if (f_past && f_bhold) assert (s_bvalid && s_bresp == f_bresp);
+        if (f_past && f_rhold) assert (s_rvalid && s_rresp == f_rresp && s_rdata == f_rdata);
+        assert (rx_total + rx_drop == f_offered);
+        if (rx_pop) assert (rx_cnt != '0);
+        if (tx_pop) assert (tx_cnt != '0);
+        if (f_rx_st == 2'd1) begin
+            assert (f_rx_off < rx_cnt);
+            assert (rxq[RW'(rx_hd + RW'(f_rx_off))] == f_rx_d);
+        end
+        if (f_tx_st == 2'd1) begin
+            assert (f_tx_off < tx_cnt);
+            assert (txq[TW'(tx_hd + TW'(f_tx_off))] == f_tx_d);
+        end
+    end
+`endif
 endmodule

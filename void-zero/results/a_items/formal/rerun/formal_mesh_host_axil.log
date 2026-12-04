@@ -1,0 +1,2 @@
+Warning: Replacing memory \rxq with list of registers. See ../vz_mesh_host_axil.sv:108
+Warning: Replacing memory \txq with list of registers. See ../vz_mesh_host_axil.sv:104
