@@ -17,3 +17,8 @@ syn vz_qmv_unit_l2 vz_qmv_unit "vz_qmv_lane.sv vz_epi_lane.sv vz_epi_pipe.sv vz_
 syn vz_vpu_simd_l2 vz_vpu_simd "vz_vpu_simd.sv" "chparam -set L 2 -set AW 8 -set DMAX 16 vz_vpu_simd;"
 syn vz_mx_lane vz_mx_lane "vz_mx_lane.sv" ""
 syn vz_mesh_vc_2x2 vz_mesh_vc "vz_mesh_router_vc.sv vz_mesh_vc.sv" "chparam -set X 2 -set Y 2 vz_mesh_vc;"
+# Chief-Architect phase (2026-12-04): the new build options, same small sizes as above for comparison
+syn vz_qmv_unit_l2_w512_mw8 vz_qmv_unit "vz_qmv_lane.sv vz_epi_lane.sv vz_epi_pipe.sv vz_epi_prod.sv vz_fadd_pipe.sv vz_tile.sv vz_qmv_unit.sv" "chparam -set LANES 2 -set BANK_AW 8 -set WDW 512 -set MW 8 -set OUTS 8 vz_qmv_unit;"
+syn vz_vpu_simd_l2_fp1 vz_vpu_simd "vz_fmul_pipe.sv vz_vpu_simd.sv" "chparam -set L 2 -set AW 8 -set DMAX 16 -set FP 1 vz_vpu_simd;"
+syn vz_moe_fsig0 vz_moe "vz_moe.sv" "chparam -set MAXE 1024 -set FSIG 0 vz_moe;"
+syn vz_moe_fsig1 vz_moe "vz_moe.sv" "chparam -set MAXE 1024 -set FSIG 1 vz_moe;"
