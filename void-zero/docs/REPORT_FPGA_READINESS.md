@@ -20,6 +20,16 @@ same register protocol in software; it is never reported as FPGA. Labels below: 
 | Clock frequency, power, tokens/s on FPGA | none | **NOT MEASURED** |
 | Host driver / runtime backend | `fpga` backend = MOCK (same registers, software) | real driver **BLOCKED** |
 
+### 1a. Changes of the Chief-Architect phase (2026-12-04) relevant to a board
+| Item | State | Note |
+|---|---|---|
+| Whole models on `vz_engine2` | HDL-SIM PASS: Qwen2.5-0.5B (24 layers) and OLMoE-1B-7B (16 layers) token by token (`docs/VOID_ZERO_FULL_MODEL_ENGINE.md`) | a board run would execute the same VZX-H programs; the host steps per token are argmax + writing one token id and one RoPE row |
+| Weight port width | `QWDW = 512` (64-byte beats) reaches ≥ 32 B / cycle on QMV in HDL-SIM | matches a 512-bit AXI port of typical DDR4 / HBM controller IP; the real sustained rate depends on that controller (**not measured**) |
+| Outstanding requests | `QOUTS = 8` hides a 100-cycle testbench latency | real DRAM / HBM latency and bank behaviour **not modelled** |
+| External memory size | OLMoE needs 3.9 GB of weights + 0.42 GB (two AXI ports, each < 4 GiB) | board needs ≥ 8 GB attached DRAM / HBM for OLMoE-1B-7B; Qwen2.5-0.5B needs 0.82 GB |
+| Data memory | Qwen 2^19 words (2 MB), OLMoE 2^22 words (16 MB: F32 routers + KV) | 16 MB of on-chip RAM is beyond BRAM / URAM of mid-size FPGAs: OLMoE on a board would need the routers / KV moved to external memory (DMA-fed, as A2 does for attention) — design work, **not done** |
+| New units not yet synthesised | `vz_qmv_unit` with `WDW = 512`, `vz_moe` with `FSIG = 1` (42-stage fp pipeline), `vz_vpu_simd` with `FP = 1`, engine2 with the second VPU read port | **no SYNTH-EST yet** for these configurations; the FSIG pipeline is expected to be large (≈ 20 fp multiply / add units) |
+
 ## 2. Resource estimates (SYNTH-EST, UltraScale+ family, no timing)
 
 `results/a_items/synth_summary.json` (A-items) and `docs/H1_BOARD_REQUIREMENTS.md` (tile).

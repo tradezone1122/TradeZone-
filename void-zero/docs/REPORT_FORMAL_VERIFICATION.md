@@ -17,6 +17,14 @@ proof and the claim is limited to it. Re-run: `rtl/formal/run_formal.sh` (H9) an
 | **engine2_sequencer** (new) | `rtl/vz_engine2.sv` | L 2, AW 8, DMAX 16, IAW 2; sub-units abstracted | **PROVEN** | 6 s |
 | **dma_mo_axi** (new) | `rtl/vz_dma_mo.sv` | OUTS 4, MAXB 16, LAW 6 | **PROVEN** (k = 6) | 15 s |
 | **vpu_simd_control** (new) | `rtl/vz_vpu_simd.sv` | L 2, AW 6, DMAX 8 | **PROVEN** | 22 s |
+| mx_lane ×64 elements | `rtl/vz_mx_lane.sv` (A7) | compositional, one element each | 64/64 PROVEN | — |
+| mesh_router_vc | `rtl/vz_mesh_router_vc.sv` (A6) | FW 10, DA 1, V 2; 3×3 positions | see §2.4 | ~1 h each |
+
+**Re-run at the end of the Chief-Architect phase (2026-12-04)** after the engine changes of this phase (512-bit QMV
+port, `QMW` / `QOUTS` / `MFS` / `VFP` parameters, second VPU read port, fused-sigmoid pipeline in `vz_moe`):
+engine2_sequencer **PROVEN** (6-9 s) and vpu_simd_control **PROVEN** (default parameters, i.e. `FP = 0`; the `FP = 1`
+datapath variant is checked by simulation, not by this proof). The engine2 proof abstracts every sub-unit (QMV unit,
+`vz_moe` with its new pipeline, DMA, VPU) as arbitrary behaviour, so it covers the sequencer only.
 
 The H9 proofs (mesh, DMA) were re-run on the current RTL at the end of this session; see
 `results/h9/formal_*.txt` and REPORT_FINAL_REGRESSION.md.
@@ -64,13 +72,26 @@ OUTS + 1 bursts — **both caught**.
 `done_err` up, so a consumer could see an error with code 0. Fixed: `err_clr` also clears `done` / `done_err`
 (acknowledge). With `stall = 0`, as wired in `vz_engine2`, behaviour is unchanged (engine2 tests re-run: PASS).
 
+### 2.4 VC mesh router (A6)
+Properties (`ifdef FORMAL` in `rtl/vz_mesh_router_vc.sv`): no flit lost or duplicated (accepted = forwarded + dropped
++ buffered), no FIFO over/underflow, a flit leaves only through its XY output port and only when its VC has space, a
+flit never changes VC, edge ports are never driven, malformed flits only at the local port. Runner:
+`rtl/formal/run_formal_mesh_vc.sh` (positions of a 3×3 mesh; FW 10, DA 1, V 2; results
+`results/a_items/formal/formal_mesh_router_vc_x<x>_y<y>.txt`). Position (1,1): PROVEN (3,432 s). The other eight
+positions: @@MESHVC@@
+What this does **not** prove: deadlock freedom of a whole mesh. That rests on the standard argument (XY routing has no
+cyclic channel dependency inside one class; the classes use separate VCs, so a blocked class cannot hold resources of
+the other) plus the random mesh tests (`tests/test_rtl_mesh_vc.py`), not on a mesh-level proof.
+
 ## 3. What is NOT formally proved (stated, not hidden)
 - **Datapath arithmetic** (fp32 add / mul / div, exp, rsqrt, attention, quantiser, epilogue): checked by simulation
   (bit-exact against models and IEEE references), not by proof.
 - The Q4 / Q8 lane proofs are **compositional**: each element's product is proved; the summation of the 64 terms is
   argued from structure and simulation, not machine-proved.
 - Reduced parameters: the engine2 / VPU proofs use 2 lanes and tiny memories; the full-size designs are not proved.
-- `vz_mesh_router_vc` (virtual channels), `vz_qmv_unit`, `vz_attn2`, `vz_moe`, `vz_tile`: **no formal proof** (simulation only).
+- `vz_qmv_unit` (incl. its AXI master and the new 512-bit path), `vz_attn2`, `vz_moe` (incl. the fused-sigmoid
+  pipeline), `vz_tile`: **no formal proof** (simulation only, bit-exact against models). `vz_mesh_router_vc`: per-router
+  properties only (§2.4).
 - `vz_fmt_dec`: no proof, but an **exhaustive** simulation of every code (70,144 inputs) is a complete check of the
   input bits each format reads (BF16: code[15:0]; FP8: code[7:0]; MXFP4: code[3:0] × all 256 scales).
 - No equivalence checking RTL ↔ netlist (no ASIC flow), no CDC formal (single clock domain).

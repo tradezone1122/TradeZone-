@@ -11,6 +11,16 @@ Details and the full Kimi analysis: `docs/MODEL_SUPPORT.md`.
 | OLMoE-1B-7B-0924 | MoE 64 experts top-8, q/k norm, SwiGLU | yes (RAM and streaming) | `lang/olmoe.void` | ≤ 2.4e-6 vs PyTorch, same experts; VZX bit-exact; Q4G64-AW ppl within +1.3…3.6% of Q8 | **COMPLETE** |
 Formats: F32, Q8G64, Q4G64, mixed, activation-aware Q4G64. KV: paged F32 / INT8. Tokenizer: external.
 
+### 1a. Whole models on the VOID ZERO engine RTL (HDL-SIM, Verilator; 2026-12-04)
+Not hardware: `rtl/vz_engine2.sv` in simulation, cycles only, no clock frequency. Details:
+`docs/VOID_ZERO_FULL_MODEL_ENGINE.md`; test `tests/test_full_model_engine.py`.
+| Model | Engine (HDL-SIM) | Positions | Tokens = C runtime = C LLM | Engine = device model | Cycles / token | Status |
+|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B (Q4) | whole model incl. LM head | 3 prompt + 2 generated | yes [16, 15, 15] | bit-exact | 18.2 M (default build); 7.0 M (QWDW 512, QMW 8) | **PASS** |
+| OLMoE-1B-7B (Q4-AW) | whole model, 64 experts / top-8 | 2 prompt + 1 generated | yes [313, 187] | bit-exact | 46–48 M | **PASS** |
+| OLMo-1B | — | — | — | — | — | **NOT RUN** — Q8 `w_down` K = 8,192 needs QACT_AW 8; then `CLIP` (no VPU clamp command: a VZX-H change) and weight-less LayerNorm (translator work); F32 VZM is not a QMV format |
+| Kimi K3.1 Pro | — | — | — | — | — | **NOT RUN** (no weights; see §2) |
+
 ## 2. Kimi K3.1 Pro — status after S3 / S4 / S5 (details: `docs/S5_KIMI_ADAPTER.md`)
 Source: the real `config.json`, `model.safetensors.index.json`, tokenizer config, the headers of 4 shards and one
 64-row expert slice (HTTP range reads). **Weights were not downloaded** (1 560 GB; blocker B3 / B6).

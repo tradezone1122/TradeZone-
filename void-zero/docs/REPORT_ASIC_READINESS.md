@@ -92,6 +92,15 @@ Power gating, isolation, retention and DVFS are design decisions that need a tar
 | Equivalence RTL ↔ netlist | **BLOCKED** |
 | Physical design, DRC/LVS, signoff | **BLOCKED** |
 
+## 7a. Changes of the Chief-Architect phase (2026-12-04)
+- New register-heavy blocks an ASIC flow would have to size: the fused-sigmoid pipeline in `vz_moe` (`FSIG = 1`:
+  42 stages, each holding a 16 × 32-bit register copy before synthesis prunes dead registers), the per-lane pipelined
+  multipliers in `vz_vpu_simd` (`FP = 1`), the 512-bit beat buffers in `vz_qmv_unit` (`WDW = 512`). All default off.
+- The CW = 2 / MW = 8 tile sub-banks split the code / meta memories into 2 / 8 banks: more, smaller SRAM macros
+  (memory-compiler choice, **needs a PDK**, B7).
+- Still single clock domain, synchronous active-low reset in the new logic; no new CDC.
+- Nothing here is manufacturability evidence: no PDK, no memory compiler, no DFT insertion, no STA (B7).
+
 ## 8. What has to happen before tape-out (ordered)
 
 1. Choose a process and get its cell library + SRAM compiler (not purchasable under this session's rules).

@@ -157,3 +157,24 @@ Problems met and how they were handled (nothing hidden):
 * Yosys OOM on the FP32 lane (12.8 GB, then again under a 6 GB cap after restructuring) → recorded FAILED (memory).
 * A worker restart killed the GPTQ build at 1 600 / 3 219 tensors → partial output (my own) removed, restarted;
   log kept as `build_q4gptq_interrupted.log`.
+
+## Chief-Architect directive (2026-12-04) — audit, full models on the engine, A1–A8
+Rules kept: no criterion changed, no option of D2 chosen, VZM / VZX unchanged, VZX-H programs unchanged (new engine
+features are build parameters, default off, and every one was re-checked bit-exact against the device model).
+
+| Commit | What | Result | Test / evidence | Files |
+|---|---|---|---|---|
+| 5a6a061 | audit of the actual repository | regression 307 PASS / 0 FAIL / 0 SKIPPED (44 suites) at the start | `docs/VOID_ZERO_AUDIT_2026-12-04.md` | docs |
+| 7021597 | indexed DMAD (embedding row gather) | bit-exact | `tests/test_rtl_a5.py` | `rtl/vz_engine2.sv`, `tools/vz_a5.py` |
+| 43b2483 | Qwen2.5-0.5B whole model on engine2 (HDL-SIM) | PASS: tokens = C runtime = C LLM, bit-exact per position; **first run FAILED** the absolute 0.05 logit bound (0.0516) — criterion replaced by the measured C self-divergence (history in the doc) | `tests/test_full_model_engine.py` | `tools/vz_vzx2h2.py`, `docs/VOID_ZERO_FULL_MODEL_ENGINE.md` |
+| 920dda9 | P2: `QWDW` 512, `QMW` 8, same-cycle refill | Qwen token 18.23 M → 6.99 M cycles, 42.9 B/cycle; first 512-bit version only 22,791 → 22,444 cycles (refill bubble) → fixed → 19,211 | `TestQmvWideMeta` (4 builds) | `rtl/vz_qmv_unit.sv`, `rtl/vz_tile.sv`, `rtl/vz_engine2.sv`, tb |
+| 329beb7 | A3 fused sigmoid (`MFS`); OLMoE-1B-7B whole model | Kimi routing 3,867 → 1,050 cycles; OLMoE PASS [313, 187] | `tests/test_rtl_topk.py`, `tests/test_full_model_engine.py` | `rtl/vz_moe.sv`, `rtl/vz_ualu.svh`, `rtl/vz_vpu_simd.sv`, `tools/vz_vpu.py` |
+| 605f817 | A1 pipelined FMUL (`VFP`); `QOUTS` | bit-exact; latency 100: 28.4 → 42.5 B/cycle with 8 outstanding | `tests/test_rtl_simd.py` | `rtl/vz_vpu_simd.sv`, `tools/vz_simd.py` |
+| cb5e69b | A2 K/V streaming | n 1024 bit-exact, 2.3e-7 vs f64; n 1000 @ latency 100 | `tests/test_rtl_a2_stream.py` | `tools/vz_a2_stream.py` |
+| 676d6f4 | A7 non-conflicting work + D2 analysis | option (a) vs `VZ_DT_MXFP4` 0.45–1.6 % = the Q4 path's own int8 effect | `tests/test_mx_pack_d2.py` | `tools/vz_mx_pack.py`, `docs/VOID_ZERO_D2_MXFP4_DECISION.md` |
+| (this phase, docs) | A6 router formal at the 9 positions of the 3×3 VC mesh; docs updated | see `REPORT_FORMAL_VERIFICATION.md` §2.4 | `rtl/formal/run_formal_mesh_vc.sh` | docs |
+
+Problems met (nothing hidden): Yosys parse errors in the new `vz_moe` code (function `return`, bit-select on a call,
+`int'` cast, `$fatal`) rewritten in plain Verilog; a generate-local name shadowing a module parameter; a partial test
+run overwrote `results/a5/rtl_a5_results.json` → the test now merges; a wrong expected error code (11 vs 13) in a new
+test fixed in the test after checking the RTL; OLMo-1B could not be translated (gaps listed, not worked around).

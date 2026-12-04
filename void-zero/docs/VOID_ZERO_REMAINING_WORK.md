@@ -4,6 +4,22 @@ Every open item, classified. Classes: **can be done here** (software / RTL / sim
 · **needs a decision** (from the project owner) · **needs hardware** (board, GPU, power meter, SSD) · **needs files** (not
 available in this environment) · **needs ASIC resources**. Blocker numbers B1–B7 are those of `docs/FINAL_BLOCKERS.md`.
 
+## 0. Status update 2026-12-04 (Chief-Architect phase)
+| # | State now | Where |
+|---|---|---|
+| R1 | **still open — waits for decision D2**; non-conflicting work done (MX weight-image packer, option-(a) reference, measured data) | `docs/VOID_ZERO_D2_MXFP4_DECISION.md` |
+| R2 | **met for the QMV weight path** by a different route than planned: 512-bit weight port, 8 meta entries per tile write, same-cycle beat-buffer refill, 8 outstanding bursts → 42.9 / 42.5 B/cycle (HDL-SIM, latency 0 / 100). Still open: 256-bit general DMA, tile-memory double buffering | `docs/VOID_ZERO_FULL_MODEL_ENGINE.md` §4 |
+| R3 | **done** — fused sigmoid pipeline in `vz_moe` (`FSIG` / `MFS`): 1,050 cycles total | `tests/test_rtl_topk.py` |
+| R4 | **done for one head** with existing commands (`tools/vz_a2_stream.py`, no ATTD change); translator emission for long contexts still open | `tests/test_rtl_a2_stream.py` |
+| R5 | **multiplier done** (`FP` / `VFP`); the pipelined adder is not wired (it would change every reduction's timing; not needed by the A1 gate) | `tests/test_rtl_simd.py` |
+| R6 | **done beyond the item**: whole Qwen2.5-0.5B and OLMoE-1B-7B (all layers, LM head, decode positions) — prefill T > 1 still open; OLMo-1B open (CLIP command, LayerNorm translation, QACT_AW 8) | `docs/VOID_ZERO_FULL_MODEL_ENGINE.md` |
+| R7 | open | — |
+| R8 | open | — |
+| R9 | open; per-router proofs at all 9 positions of the 3×3 VC mesh run this phase (`REPORT_FORMAL_VERIFICATION.md` §2.4) | — |
+| R10 | open | — |
+| new R11 | OLMo-1B on the engine: an element-wise clamp VPU command (VZX-H extension, needs compatibility tests), weight-less LayerNorm in `tools/vz_vzx2h2.py`, QACT_AW 8 build | `docs/VOID_ZERO_FULL_MODEL_ENGINE.md` §3 |
+| new R12 | formal proof of the QMV unit itself (the engine2 proof abstracts it) incl. the new BYP refill path | — |
+
 ## 1. Can be done here (ordered by value)
 
 | # | Item | What exactly | Why not done in this session |

@@ -79,8 +79,8 @@ in one phase. Fixed; regression test `TestQmvUnit.test_long_burst_stream` hangs 
 | Pipelined fp32 multiplier | `tests/test_rtl_fmul.py` | bit-identical to `fp_mul`, with random stalls; = IEEE where no flush-to-zero applies |
 | NoC router with 2 virtual channels | `tests/test_rtl_noc_vc.py` | no loss / duplication / reordering; with class 0 blocked, class 1 still delivered (2,255 vs 0 flits) |
 
-## 4. Not integrated yet (stated, not hidden)
-The A-item units are verified **standalone**; the engine still uses the earlier units:
+## 4. Not integrated yet — state of the previous session (kept for history; superseded by §5)
+The A-item units were verified **standalone**; the engine then still used the earlier units:
 - `vz_engine2` instantiates `vz_dma` (one burst outstanding), not `vz_dma_mo` (port-compatible; NOT DONE).
 - QMV supports Q4G64 only; `vz_fmt_dec` (MXFP4 / FP8 / BF16) is not wired into a datapath (NOT DONE).
 - `vz_fmul_pipe` is not used by `vz_vpu_simd` (the VPU still uses single-cycle fp functions) (NOT DONE).
@@ -93,3 +93,23 @@ The A-item units are verified **standalone**; the engine still uses the earlier 
   (an earlier statement here that both simulators agreed was wrong — it had not been re-checked in Icarus). Fixed with
   generate blocks and continuous assigns; now `test_rtl_simd` (Icarus, 8/8) and the engine2 tests (Verilator, 16/16)
   pass on the same RTL, and the VPU formal proof was re-run (PROVEN).
+
+## 5. Update 2026-12-04 (Chief-Architect phase)
+Of the §4 list: `vz_dma_mo` **is** in engine2 (previous session); `vz_fmul_pipe` **is** used by `vz_vpu_simd` when
+`FP = 1` (engine2 `VFP = 1`); whole models (not one layer) run on the engine. Still not integrated: `vz_fmt_dec` /
+`vz_mx_lane` in the QMV datapath (decision D2), `vz_mesh_router_vc` / `vz_mesh_vc` with engines (single engine).
+
+New engine2 build parameters (defaults = previous behaviour; each re-verified bit-exact against the device model):
+
+| Parameter | Unit | Effect | Verification (HDL-SIM) |
+|---|---|---|---|
+| `QWDW` 256 / 512 | `vz_qmv_unit` | weight-port width; 64-byte beats, 4 KB rule and DECERR in beats; alignment error on 64-byte bases | `TestQmvWideMeta` 4 builds, misaligned-base error (13, 2); Qwen token |
+| `QMW` 1 / 8 | `vz_tile`, `vz_qmv_unit` | meta entries per tile write (8 sub-banks) | idem |
+| `QOUTS` | `vz_qmv_unit` | outstanding QMV bursts | Qwen token at latency 100 |
+| same-cycle refill (`BYP`, automatic when `QMW > 1` or `QWDW > 256`) | `vz_qmv_unit` | beat buffer accepts a new beat in the cycle it drains | idem |
+| `MFS` 0 / 1 | `vz_moe`, `vz_vpu_simd` (`rd2_data`) | sigmoid + bias of routing fused into a pipeline in `vz_moe` (shared microcode ALU `rtl/vz_ualu.svh`) | `tests/test_rtl_topk.py TestFusedSigmoidTopK` (ties, NaN, ±inf, cross-check with the unfused path) |
+| `VFP` 0 / 1 | `vz_vpu_simd` | FMUL on 3-stage `vz_fmul_pipe` | `tests/test_rtl_simd.py` (L16, L8 with stalls) |
+
+Full-model results: `docs/VOID_ZERO_FULL_MODEL_ENGINE.md`. Formal status of engine2 after these changes: the
+sequencer proof was re-run (PROVEN, `results/a_items/formal/formal_engine2_sequencer.*`); the QMV unit and `vz_moe`
+have no proof of their own (they are abstracted / tested).
