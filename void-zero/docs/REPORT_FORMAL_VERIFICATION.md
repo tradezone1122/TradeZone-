@@ -79,7 +79,9 @@ Properties (`ifdef FORMAL` in `rtl/vz_mesh_router_vc.sv`): no flit lost or dupli
 flit never changes VC, edge ports are never driven, malformed flits only at the local port. Runner:
 `rtl/formal/run_formal_mesh_vc.sh` (positions of a 3×3 mesh; FW 10, DA 1, V 2; results
 `results/a_items/formal/formal_mesh_router_vc_x<x>_y<y>.txt`). Position (1,1): PROVEN (3,432 s). The other eight
-positions: @@MESHVC@@
+positions: all **PROVEN** — (0,0) 894 s, (0,1) 5,843 s, (0,2) 1,140 s, (1,0) 1,517 s, (1,2) 4,962 s,
+(2,0) 538 s, (2,1) 1,675 s, (2,2) 2,803 s: **9 / 9 positions PROVEN** at these reduced parameters. At the full
+parameters (FW 12, DA 2) the proof TIMED OUT and is not counted.
 What this does **not** prove: deadlock freedom of a whole mesh. That rests on the standard argument (XY routing has no
 cyclic channel dependency inside one class; the classes use separate VCs, so a blocked class cannot hold resources of
 the other) plus the random mesh tests (`tests/test_rtl_mesh_vc.py`), not on a mesh-level proof.

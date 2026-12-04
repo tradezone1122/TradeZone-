@@ -178,3 +178,11 @@ Problems met (nothing hidden): Yosys parse errors in the new `vz_moe` code (func
 `int'` cast, `$fatal`) rewritten in plain Verilog; a generate-local name shadowing a module parameter; a partial test
 run overwrote `results/a5/rtl_a5_results.json` → the test now merges; a wrong expected error code (11 vs 13) in a new
 test fixed in the test after checking the RTL; OLMo-1B could not be translated (gaps listed, not worked around).
+
+| Commit | What | Result | Test / evidence | Files |
+|---|---|---|---|---|
+| 329beb7 → 6983e4f | **regression FAIL caused by this phase**: `test_rtl_engine.test_lint` (VARHIDDEN / UNUSEDSIGNAL / PINMISSING from the fused-sigmoid change) | fixed; `test_rtl_engine` 11/11 | `results/regression_2026-12-04/test_results.json` keeps the FAIL | `rtl/vz_moe.sv`, `rtl/vz_engine.sv` |
+| 54b2d09, 8cfd346 | engine2 `-Wall` clean (default and all-options builds); formal re-run | engine2 sequencer PROVEN 7 s, `vz_dma_mo` PROVEN 16 s | `rtl/formal/run_formal_a.sh` | `rtl/vz_qmv_unit.sv`, `rtl/vz_tile.sv`, `rtl/vz_dma_mo.sv` |
+| 21fd730 | full regression (48 suites, suite limit 10,800 s because the full-model suite takes ≈ 4,600 s) | **325 PASS / 1 FAIL / 0 SKIPPED** | `results/regression_2026-12-04/` | `tools/run_tests.py` (`--suites`) |
+| 7f20e0f | re-run of the 18 RTL-related suites on the final RTL | **86 PASS / 0 FAIL / 0 SKIPPED**; cycles unchanged | `RERUN_FINAL_RTL.md` | results |
+| (final) | VC router formal: 9 / 9 positions PROVEN (FW 10, DA 1, V 2; 538-5,843 s); full parameters TIMEOUT | — | `results/a_items/formal/formal_mesh_router_vc_*.txt` | docs |

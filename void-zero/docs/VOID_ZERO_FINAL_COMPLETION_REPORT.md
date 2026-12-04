@@ -37,7 +37,7 @@ no paid service; timeouts counted as FAIL, missing hardware as BLOCKED.
 | `cb5e69b` | A2 attention with K/V streamed from external memory |
 | `676d6f4` | A7 non-conflicting work + decision D2 analysis |
 | `defedcd`, `08c104a`, `6bd4122` | reports, formal re-run, Qwen full model on the all-options build |
-| (final commits) | synthesis estimates of the new options, VC-router formal positions, regression, this report |
+| `e61082a`–`7f20e0f` and the final commit | synthesis estimates, lint fix after the regression FAIL, VC-router formal 9/9, regression + re-run, this report |
 
 ## 4. Full models on the engine (TOP PRIORITY of the directive)
 `docs/VOID_ZERO_FULL_MODEL_ENGINE.md`, `tests/test_full_model_engine.py`, `results/full_model/*.json`.
@@ -69,7 +69,7 @@ format. Listed as R11 in `docs/VOID_ZERO_REMAINING_WORK.md`.
 | A3 top-k + fused sigmoid | **DONE** | Kimi routing 3,867 → 1,050 cycles (gate ≤ 2,000) |
 | A4 DMA ≥ 32 B/cycle, AXI proofs kept | **DONE for the QMV weight path** | 42.9 / 42.5 B/cycle; general DMA still 32-bit |
 | A5 OLMoE layer bit-exact | **DONE**, extended to whole models | §4 |
-| A6 VCs, formal, deadlock freedom | **PARTIAL** | router PROVEN per position (§8); mesh-level deadlock freedom argued, not proven; not connected to engines |
+| A6 VCs, formal, deadlock freedom | **PARTIAL** | router PROVEN at all 9 positions of a 3×3 mesh, reduced parameters (§8); mesh-level deadlock freedom argued, not proven; not connected to engines |
 | A7 MXFP4 in the compute path | **PARTIAL — decision D2 open** | option (a) vs `VZ_DT_MXFP4` 0.45–1.6 % = the Q4 path's own int8 effect |
 | A8 ASIC docs | **BLOCKED (B7)**; docs updated, no manufacturability claim | `docs/REPORT_ASIC_READINESS.md` §7a |
 
@@ -82,9 +82,18 @@ format. Listed as R11 in `docs/VOID_ZERO_REMAINING_WORK.md`.
 Next bottleneck: the 32-bit general DMA (92 % of the A2 streaming cycles).
 
 ## 8. Tests and proofs
-**Regression:** @@REGRESSION@@
+**Regression:** full run (48 suites, `results/regression_2026-12-04/`): **325 PASS / 1 FAIL / 0 SKIPPED**. The FAIL
+was `test_rtl_engine.test_lint`, a lint regression this phase introduced (fused-sigmoid change `329beb7`: hidden names,
+unused signals, unconnected new ports in the older `vz_engine` top); fixed in `6983e4f` / `54b2d09`. Re-run of the 18
+RTL-related suites on the final RTL: **86 PASS / 0 FAIL / 0 SKIPPED** (`RERUN_FINAL_RTL.md`), full-model cycle counts
+identical. Suite time limit 10,800 s (the full-model suite takes ≈ 4,600-4,900 s); a timeout remains a FAIL.
+`docs/REPORT_FINAL_REGRESSION.md`.
 
-**Formal:** @@FORMAL@@
+**Formal (Yosys SAT k-induction):** engine2 sequencer PROVEN (7 s); multi-outstanding AXI DMA PROVEN (16 s);
+VPU SIMD control `FP 0` and `FP 1` PROVEN (22 s each); MX lane 64/64 PROVEN; VC mesh router **9/9 positions of a 3×3
+mesh PROVEN** at FW 10, DA 1, V 2 (538-5,843 s) — at full parameters (FW 12, DA 2) TIMEOUT, not counted; H9 set 135
+PROVEN (previous session, RTL unchanged). Not proved: mesh-level deadlock freedom, `vz_qmv_unit`, `vz_attn2`,
+`vz_moe`, datapath arithmetic (`docs/REPORT_FORMAL_VERIFICATION.md`).
 
 **Synthesis estimates (SYNTH-EST, Yosys `synth_xilinx -family xcup`, no timing):** QMV 512-bit / 8-meta build
 68,506 LUT / 24,245 FF / 33 DSP (default 58,794 / 6,510 / 33; FF inflated by register-mapped small meta banks at the
@@ -115,4 +124,6 @@ been placed, routed or run on a board (B1, B2). ASIC: `docs/REPORT_ASIC_READINES
    board, compared bit for bit against this HDL-SIM result (`results/full_model/qwen2_5_0_5b_engine*.json`).
 
 ## 12. Final commit and archive
-@@FINAL@@
+Branch `claude/void-zero-memory-computing-qcfhzy` of `tradezone1122/TradeZone-`; the last commit is the one that adds
+this section (see `git log -1`). Archive: `scripts/package.sh` (`git archive` of the tracked files only — no model
+files, no build products, no credentials).
