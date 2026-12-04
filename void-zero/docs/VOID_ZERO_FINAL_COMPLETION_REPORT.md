@@ -5,6 +5,9 @@ Labels: **CPU** measured on this VM · **ARCH-SIM** · **HDL-SIM** (RTL simulati
 never run (BLOCKED). Nothing below is a hardware measurement; no frequency, power, FPGA or ASIC result is claimed.
 The previous session's version of this file (a draft with unfilled sections) is in git history (`0e221c7`); this
 version replaces it.
+**Later update:** the Q-phase continuation (`docs/VOID_ZERO_COMPLETION_REPORT_Q.md`) closed several items listed here
+as open — OLMo-1B now PASSES on the engine, the multi-engine top, the QMV unit proof and the 256-bit general DMA exist.
+This report is kept as the record of its phase.
 
 ## 1. Summary
 VOID ZERO's own engine RTL (`rtl/vz_engine2.sv`) now runs **whole language models** in HDL simulation, compiled from

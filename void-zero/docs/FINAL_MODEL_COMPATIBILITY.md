@@ -18,7 +18,7 @@ Not hardware: `rtl/vz_engine2.sv` in simulation, cycles only, no clock frequency
 |---|---|---|---|---|---|---|
 | Qwen2.5-0.5B (Q4) | whole model incl. LM head | 3 prompt + 2 generated | yes [16, 15, 15] | bit-exact | 18.2 M (default build); 7.0 M (QWDW 512, QMW 8) | **PASS** |
 | OLMoE-1B-7B (Q4-AW) | whole model, 64 experts / top-8 | 2 prompt + 1 generated | yes [313, 187] | bit-exact | 46–48 M | **PASS** |
-| OLMo-1B | — | — | — | — | — | **NOT RUN** — Q8 `w_down` K = 8,192 needs QACT_AW 8; then `CLIP` (no VPU clamp command: a VZX-H change) and weight-less LayerNorm (translator work); F32 VZM is not a QMV format |
+| OLMo-1B (Q4 / Q8 mix) | whole model incl. LM head, CLIP (VPU op 20), weight-less LayerNorm, Q8 split layout | 3 prompt + 2 generated | yes [426, 13, 426] | bit-exact | 66.4 M (default build) | **PASS** (Q phase; was NOT RUN) |
 | Kimi K3.1 Pro | — | — | — | — | — | **NOT RUN** (no weights; see §2) |
 
 ## 2. Kimi K3.1 Pro — status after S3 / S4 / S5 (details: `docs/S5_KIMI_ADAPTER.md`)
