@@ -25,7 +25,8 @@ import vz_a5 as A  # noqa: E402
 
 AW, L, DMAX = 18, 16, 256
 REG = 4096                     # words per route region (layout of tests/test_rtl_topk.py, offset by the region base)
-RPS = (1 << AW) // REG         # routes per simulation
+RPS = (1 << 16) // REG         # routes per simulation: instruction address fields are 16 bits (h2_ins), so every
+                               # operand address must stay < 65536 (a larger value spills into the next field)
 
 
 def f32(a):
@@ -54,6 +55,7 @@ def run(npz, out_json, max_routes=None):
         for j, i in enumerate(idx):
             R = j * REG
             l = int(keys[i][0])
+            assert R + 4000 < (1 << 16), "ROUTE operand address exceeds the 16-bit instruction field"
             mem[R:R + E] = f32(logits[i])
             mem[R + 1000:R + 1000 + E] = f32(bias[l])
             mem[R + 4000] = f32([1.0])[0]
