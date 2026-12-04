@@ -15,6 +15,8 @@ Nothing in this document is a hardware measurement.
 | Host helpers | `tools/vz_multi.py` (new) | flit encoding, `Host` program builder, Verilator build / run |
 | Deadlock analysis | `tools/vz_mesh_cdg.py` | channel-dependency graph incl. message-dependency edges, with negative controls |
 | Tests | `tests/test_rtl_multi_engine.py` | tensor-parallel QMV + gather + SiLU (bit-exact), deadlock stress, refusals |
+| TP scheduler | `tools/vz_tp.py` (new) | runs an unmodified single-engine VZX-H program tensor-parallel over the engines |
+| Integration test | `tests/test_multi_engine_e2e.py` (new) | OLMoE-1B-7B layer from VOID LANG on 3 engines, bit-exact (§4.1) |
 
 engine2 itself is unchanged: the node agent drives the same host port (`imem_we`, `h_we`, `h_ra`/`h_rd`, `start`,
 `busy`, `done`, status) that `rtl/vz_engine2_axi.sv` drives from AXI-Lite. VZX / VZX-H / VZM are unchanged.
@@ -100,6 +102,43 @@ right node, on its VC). It is recorded as BLOCKED by tooling, not as proven.
 - **Refusals.** While engine 0 runs, the agent consumes and refuses WR, IWH, START, RD and COPY (5 refused). RD and
   COPYDONE carry the refused flag, memory is unchanged, and one DONE is returned.
 
+### 4.1 A real model layer, compiled from VOID LANG, tensor-parallel on 3 engines
+`tools/vz_tp.py` + `tests/test_multi_engine_e2e.py` (`results/a_items/multi_engine_e2e.json`), HDL-SIM:
+
+```
+lang/olmoe.void (attention_block + moe, unmodified) -> voidc -> VZX -> tools/vz_vzx2h2.py -> VZX-H v2 (single-engine
+program, unchanged) -> tools/vz_tp.py -> host script -> rtl/vz_multi_engine2.sv (2 x 2 mesh, 3 x engine2)
+```
+
+The scheduler splits every QMVD by output rows over the 3 engines; each engine streams only its slice from its own
+weight port. It broadcasts x (and, for expert QMVDs, the routed expert index) from engine 0 to the others over the
+mesh, gathers the y slices back to engine 0, and restores engine 0's descriptor afterwards. Attention, routing,
+norms and element-wise ops run on engine 0. VZX-H has no control flow, so cutting the program at QMVDs is exact.
+
+The test uses OLMoE-1B-7B layer 3 with real Q4-AW weights and real top-8 expert routing over 3 decode positions
+(tokens 535, 426, 6911):
+
+| Check | Result |
+|---|---|
+| Layer output at every position == single-engine device model | **bit-exact** (3/3) |
+| Engine 0's **entire** data memory (262,144 words: KV cache, routing, all intermediates) after 3 positions == single-engine model | **bit-exact** |
+| vs C runtime full-model hidden state after layer 3 | rel 1.2e-7 - 1.6e-7 (< 1e-5) |
+| DONE status / COPYDONE refusals / dropped flits / timeouts | all 0 |
+| QMVD split / program segments on engine 0 | 84 / 42 (28 and 14 per position) |
+| x words broadcast / y words gathered over the mesh | 294,912 / 81,216 |
+| Cycles per decode position, 3 engines (positions 1, 2) | 1,312,371 / 1,312,643 |
+| Same positions, single engine (`results/e2e_hw/e2e_hw_path.json`) | 2,451,983 / 2,452,255 |
+| Speed-up | **1.87×** (HDL-SIM, testbench AXI latency 0, each engine with its own weight port) |
+
+**Why 1.87× and not 3×.** QMV is 2.39 M of the 2.45 M single-engine cycles, so the ideal is close to 3×. Two costs
+remain:
+- Broadcast and gather move one 32-bit word per 128-bit flit: each QMVD sends K words to 2 engines and receives 2/3
+  of M back.
+- Every QMVD and every segment is a separate host-driven program (load, START, DONE round trip).
+
+Both are protocol costs, not engine costs. Next steps: multi-word data flits, a multicast broadcast, and programs
+kept resident in each engine.
+
 The cycle counts are in the JSON. They are HDL-SIM cycles of this configuration and testbench memory latency, and are
 not a throughput claim.
 
@@ -110,7 +149,8 @@ not a throughput claim.
   one FPGA the per-engine `vz_engine2_axi.sv` wrapper remains the integration path.
 - **Data movement.** COPY moves 32 bits per flit (one word per 128-bit flit), which is simple but not
   bandwidth-efficient. A burst / multi-word flit format would be the next step.
-- **Multi-engine runtime.** No compiler / runtime partitioning (tensor or expert parallel across engines) generates
-  these scripts yet. The tests build them by hand with `tools/vz_multi.py Host`. The existing CPU multi-device runtime
-  (`docs/S6_MULTI_DEVICE_RUNTIME.md`) is not yet connected to this RTL.
+- **Multi-engine runtime.** Tensor-parallel QMV scheduling of any single-engine VZX-H program exists
+  (`tools/vz_tp.py`, §4.1). Expert-parallel placement (whole experts per engine, as in the S2 ARCH-SIM) and pipeline
+  parallelism are not written. The CPU multi-device runtime (`docs/S6_MULTI_DEVICE_RUNTIME.md`) is not connected to
+  this RTL. The host is a testbench script, not a driver.
 - **Not on hardware.** Not synthesized for a board, and no timing has been measured.
