@@ -135,16 +135,18 @@ module vz_vpu_simd #(
     logic [2:0]  pr;
     logic [32:0] a_end, b_end, d_end, kv_end;
     logic [3:0]  chk;
+    logic        mxop;                         // MV / VM (ops 16, 17); op 20 (CLIP) is an element-wise microprogram
+    assign mxop = (cmd_op == 5'd16) || (cmd_op == 5'd17);
     always_comb begin
-        pr     = (cmd_op == 5'd16) ? 3'b011 : (cmd_op == 5'd17) ? 3'b010 : uprop(cmd_op[3:0]);
+        pr     = (cmd_op == 5'd16) ? 3'b011 : (cmd_op == 5'd17) ? 3'b010 : uprop(cmd_op);
         kv_end = 33'(cmd_b) + 33'((32'(cmd_rows) - 32'd1) * 32'(cmd_stride)) + 33'(cmd_len);
         a_end  = 33'(cmd_a) + ((cmd_op == 5'd17) ? 33'(cmd_rows) : 33'(cmd_len));
-        b_end  = (cmd_op >= 5'd16) ? kv_end : 33'(cmd_b) + 33'(cmd_len);
+        b_end  = mxop ? kv_end : 33'(cmd_b) + 33'(cmd_len);
         d_end  = 33'(cmd_d) + ((cmd_op == 5'd16) ? 33'(cmd_rows) : (pr[2] ? 33'd1 : 33'(cmd_len)));
         chk    = 4'd0;
-        if (cmd_op > 5'd17)                                       chk = 4'd1;
-        else if (cmd_len == 16'd0 || (cmd_op >= 5'd16 && cmd_rows == 16'd0)) chk = 4'd2;
-        else if (cmd_op >= 5'd16 && 32'(cmd_len) > 32'(DMAX))     chk = 4'd12;
+        if (cmd_op > 5'd17 && cmd_op != 5'd20)                    chk = 4'd1;   // 20: CLIP (VZX-H v2 extension)
+        else if (cmd_len == 16'd0 || (mxop && cmd_rows == 16'd0))   chk = 4'd2;
+        else if (mxop && 32'(cmd_len) > 32'(DMAX))                 chk = 4'd12;
         else if (a_end > 33'(N))                                  chk = 4'd3;
         else if (pr[1] && b_end > 33'(N))                         chk = 4'd4;
         else if (d_end > 33'(N))                                  chk = 4'd5;
@@ -334,7 +336,7 @@ module vz_vpu_simd #(
                         rows <= cmd_rows; stride <= cmd_stride;
                         red <= pr[2]; ub <= pr[1]; us <= pr[0]; r <= '0;
                         nrow <= (17'(cmd_len) + 17'(L - 1)) >> LW;
-                        for (int i = 0; i < L; i++) R[i][4] <= ucon(uinit(cmd_op[3:0]));
+                        for (int i = 0; i < L; i++) R[i][4] <= ucon(uinit(cmd_op));
                         cyc <= 32'd1; total_cycles <= total_cycles + 32'd1;
                         ji <= '0; rb <= cmd_b; ci <= '0; iss_done <= 1'b0; vph <= 1'b0;
                         v1 <= 1'b0; v2 <= 1'b0; yv <= 1'b0;
@@ -356,7 +358,7 @@ module vz_vpu_simd #(
                         R[i][1] <= ub ? rotB[i] : 32'h0;
                         act[i]  <= (17'(e0[15:0]) + 17'(i)) < 17'(n);
                     end
-                    upc <= uentry(op[3:0]);
+                    upc <= uentry(op);
                     st  <= S_EX;
                 end
                 S_EX: begin

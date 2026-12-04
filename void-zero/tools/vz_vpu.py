@@ -104,7 +104,13 @@ PROGS = {  # VPU command op -> (microprogram, reduce?, accumulator init constant
     13: ("DOT", [ui("FMUL", 5, 0, 1), ui("FADD", 4, 4, 5)], True, "ZERO", True, False),
     14: ("SUMSQ", [ui("FMUL", 5, 0, 0), ui("FADD", 4, 4, 5)], True, "ZERO", False, False),
     15: ("SUBS", [ui("FSUB", 3, 0, 2)], False, None, False, True),
+    # VZX-H v2 extension (SIMD VPU only; the v1 scalar VPU keeps rejecting every op >= 16 with error 1).
+    # Appended after op 15, so the ROM addresses of ops 0..15 do not move. Ops 18, 19 stay undefined (error 1).
+    # CLIP: d = clamp(a, -s, s) (OLMo clip_qkv; the C runtime's VOP_CLIP for every non-NaN input; a NaN input gives
+    # +s / -s by the total order of FMAX / FMIN instead of NaN - see docs/VZXH_COMPAT_CLIP.md).
+    20: ("CLIP", [ui("XOR", 5, 2, C["SIGN"]), ui("FMAX", 3, 0, 5), ui("FMIN", 3, 3, 2)], False, None, False, True),
 }
+V1_MAX_OP = 15          # rtl/vz_vpu.sv (scalar VPU) decodes 4-bit ops only
 VOP = {v[0]: k for k, v in PROGS.items()}
 
 
@@ -209,6 +215,14 @@ def vpu_cycles(op, n):
 
 
 def vpu_exec(mem, op, n, a, b, d, s):
+    """the v1 scalar VPU (rtl/vz_vpu.sv): ops 0..15"""
+    if op not in PROGS or op > V1_MAX_OP:
+        raise VpuError(1)
+    return vpu_exec_any(mem, op, n, a, b, d, s)
+
+
+def vpu_exec_any(mem, op, n, a, b, d, s):
+    """one element-wise / reduction microprogram, any op of PROGS (used by the SIMD model as well)"""
     if op not in PROGS:
         raise VpuError(1)
     name, prog, red, init, use_b, use_s = PROGS[op]
@@ -381,23 +395,23 @@ def gen_svh(path=os.path.join(ROOT, "rtl", "vz_vpu_ucode.svh")):
          "function automatic logic [19:0] urom(input logic [8:0] a);", "    case (a)"]
     L += [f"        9'd{i}: urom = 20'h{w:05X};" for i, w in enumerate(rom)]
     L += ["        default: urom = 20'hF0000;", "    endcase", "endfunction", "",
-          "function automatic logic [8:0] uentry(input logic [3:0] op);", "    case (op)"]
-    L += [f"        4'd{op}: uentry = 9'd{e};   // {PROGS[op][0]}" for op, e in sorted(entry.items())]
+          "function automatic logic [8:0] uentry(input logic [4:0] op);", "    case (op)"]
+    L += [f"        5'd{op}: uentry = 9'd{e};   // {PROGS[op][0]}" for op, e in sorted(entry.items())]
     L += ["        default: uentry = 9'd0;", "    endcase", "endfunction", "",
           "function automatic logic [31:0] ucon(input logic [4:0] i);", "    case (i)"]
     L += [f"        5'd{i}: ucon = 32'h{v:08X};   // {n}" for i, (n, v) in enumerate(CONSTS)]
     L += ["        default: ucon = 32'h0;", "    endcase", "endfunction", "",
           "// op properties: {reduce, uses_b, uses_s}, reduction init constant index",
-          "function automatic logic [2:0] uprop(input logic [3:0] op);", "    case (op)"]
+          "function automatic logic [2:0] uprop(input logic [4:0] op);", "    case (op)"]
     for op in sorted(PROGS):
         _, _, red, init, ub, us = PROGS[op]
-        L.append(f"        4'd{op}: uprop = 3'b{int(red)}{int(ub)}{int(us)};")
+        L.append(f"        5'd{op}: uprop = 3'b{int(red)}{int(ub)}{int(us)};")
     L += ["        default: uprop = 3'b000;", "    endcase", "endfunction",
-          "function automatic logic [4:0] uinit(input logic [3:0] op);", "    case (op)"]
+          "function automatic logic [4:0] uinit(input logic [4:0] op);", "    case (op)"]
     for op in sorted(PROGS):
         init = PROGS[op][3]
         if init:
-            L.append(f"        4'd{op}: uinit = 5'd{C[init] - 32};")
+            L.append(f"        5'd{op}: uinit = 5'd{C[init] - 32};")
     L += ["        default: uinit = 5'd2;", "    endcase", "endfunction", ""]
     with open(path, "w") as f:
         f.write("\n".join(L))

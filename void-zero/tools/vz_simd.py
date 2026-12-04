@@ -30,7 +30,7 @@ from vz_vpu import PROGS, CONSTS, VpuError, run_ucode, fmax_bits, _b2f, _f2b, _f
 
 OP_MV, OP_VM = 16, 17
 ERR12 = "length > DMAX buffer"
-_SCALAR_EXEC = V.vpu_exec          # captured: tools/vz_a5.py seq2_exec temporarily routes V.vpu_exec to the SIMD model
+_SCALAR_EXEC = V.vpu_exec_any          # captured: tools/vz_a5.py seq2_exec temporarily routes V.vpu_exec to the SIMD model
 
 
 def _add(a, b):
@@ -79,9 +79,9 @@ def simd_cycles(op, n, L, rows=1, DMAX=256, FP=0):
 def simd_exec(mem, op, n, a, b, d, s, L, rows=0, stride=0, DMAX=256):
     """one command on the memory image (uint32 words); raises VpuError(code) exactly like the RTL"""
     N = len(mem)
-    if op > OP_VM:
+    if op not in PROGS and op not in (OP_MV, OP_VM):        # 0..15, 16 MV, 17 VM, 20 CLIP; anything else: error 1
         raise VpuError(1)
-    if n == 0 or (op >= OP_MV and rows == 0):
+    if n == 0 or (op in (OP_MV, OP_VM) and rows == 0):
         raise VpuError(2)
     if op == OP_MV:
         if n > DMAX:

@@ -1,0 +1,121 @@
+{
+ "engine2": {
+  "bit_exact": true,
+  "vpu_cycles": 1755,
+  "cycles": 1778
+ },
+ "simd_rtl": {
+  "L16_stall0": {
+   "bit_exact": true,
+   "cycles": [
+    25,
+    11,
+    270,
+    116,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "L16_stall30": {
+   "bit_exact": true,
+   "cycles": [
+    25,
+    11,
+    270,
+    116,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "L8_stall20": {
+   "bit_exact": true,
+   "cycles": [
+    39,
+    11,
+    529,
+    228,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "L4_stall0": {
+   "bit_exact": true,
+   "cycles": [
+    74,
+    11,
+    1054,
+    452,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "v1_vpu_rtl": {
+  "op20_error": 1,
+  "op16_error": 1
+ },
+ "semantics": {
+  "bound_values": {
+   "8.0": "bit-exact",
+   "0.5": "bit-exact",
+   "1e-30": "bit-exact",
+   "3e+38": "bit-exact",
+   "inf": "bit-exact",
+   "0.0": "bit-exact"
+  },
+  "n_values": 4514,
+  "nan_inputs_hex": [
+   "7FC00000",
+   "FFC00000"
+  ],
+  "nan_outputs": [
+   8.0,
+   -8.0
+  ],
+  "nan_note": "C runtime keeps NaN; the engine returns +-c (total order of FMAX / FMIN). The engine's nonfinite flag is not raised by CLIP itself."
+ },
+ "compat": {
+  "rom_prefix_ops_0_15": true,
+  "clip_entry": 212,
+  "rom_words": 216,
+  "simd_error1_ops": [
+   18,
+   19,
+   21,
+   25,
+   31
+  ],
+  "v1_error1_ops": [
+   16,
+   17,
+   18,
+   20,
+   31
+  ]
+ },
+ "label": "MODEL + HDL-SIM (Icarus / Verilator); no hardware"
+}

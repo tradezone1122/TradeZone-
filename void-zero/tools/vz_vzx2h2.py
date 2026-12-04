@@ -6,6 +6,10 @@ the engine program is generated from the instructions the compiler emitted, not 
 
 Supported VZX instructions (anything else raises Unsupported with the instruction index; nothing is skipped):
   NORM  kind 0 (RMS) with an F32 weight          -> NORM (weight vector in the data memory)
+  NORM  kind 1 (LayerNorm without affine, OLMo)   -> 8 SIMD commands: SUM, SCALE 1/n (mean), SUBS (x - mean), SUMSQ,
+                                                     SCALE 1/n, ADDS eps, RSQRT, SCALE (single-precision accumulation;
+                                                     the C runtime accumulates in double: rounding-level difference)
+  CLIP  (OLMo clip_qkv)                           -> VPU op 20 CLIP (VZX-H v2 extension, docs/VZXH_COMPAT_CLIP.md)
   QMV   Q4G64 weight                              -> QMVD (weights in the external image; activation re-use when the
                                                      previous QMVD quantised the same, unmodified input)
         F32 weight [N, K] (e.g. the MoE router)  -> DMAD of the matrix into the data memory (first position only) +
@@ -32,7 +36,7 @@ Supported VZX instructions (anything else raises Unsupported with the instructio
                                                      quantisation of both halves equals that of the original group.
                                                      Integer dot lo + 16 hi = the Q8 dot; only the float epilogue
                                                      order differs from the CPU kernel (rounding level).
-Not supported (reported): CLIP, PF, LayerNorm, Q8 / other weight types, T > 1 (prefill runs as T = 1 per position).
+Not supported (reported): PF, LayerNorm with weights, other weight types, T > 1 (prefill runs as T = 1 per position).
 
 Memory: words 0 .. 64 K hold registers, constants, RoPE tables, descriptors (16-bit fields of the v1 opcodes NORM /
 VPU / ROUTE / COMB) and as many F32 vectors as fit (a reserve is kept for descriptors); above 64 K: KV caches, F32
@@ -119,12 +123,22 @@ def c_runtime_embedding(vzm_path, name, chunk=4096):
 
 class Translator:
     def __init__(self, vzx_path, vzm_path, ext_path, AW=18, max_pos=16, IAW=9, QACT_AW=5, emb_rows=None,
-                 low_reserve=24576, ext_align=4096, dext_path=None):
+                 low_reserve=24576, ext_align=4096, dext_path=None, q8_layout="group"):
         """emb_rows(weight name) -> F32 table bytes [rows, cols] (needed only for EMB); IAW / QACT_AW: engine2
         parameters the program must fit (program 2**IAW instructions, QMV K <= 64 * 2**QACT_AW). ext_align: alignment of
         each region of the external image (>= 32, the QMV unit's rule; 4096 = the original layout). dext_path: give
         the DMA port its own image (the F32 tables only DMAD reads: embedding, F32 matrices); otherwise both AXI ports
-        read the one image at ext_path. Each image must fit the 32-bit AXI address space of its port."""
+        read the one image at ext_path. Each image must fit the 32-bit AXI address space of its port.
+        q8_layout: how a Q8G64 matrix is re-expressed as an exact Q4 [M, 2K] matrix.
+          "group"  (default, the original layout): per 64-group the lo group then the hi group; the input is duplicated
+                   group by group (2 * K / 64 VPU copies per QMV);
+          "halves" : all lo groups, then all hi groups; the input is [x, x] (2 VPU copies per QMV, independent of K).
+                   Same integer dots; only the order in which the float epilogue sums the groups differs (rounding
+                   level). Used where the per-group copies would not fit the program / descriptor space (OLMo-1B:
+                   16 Q8 matrices with K = 8,192)."""
+        if q8_layout not in ("group", "halves"):
+            raise Unsupported(f"q8_layout {q8_layout}")
+        self.q8_layout = q8_layout
         from voidc import vzx
         import vz_import as I
         self.I = I
@@ -243,14 +257,15 @@ class Translator:
         u = np.frombuffer(b, np.uint8, nw).reshape(M, G, 64)
         lo, hi = u & 15, u >> 4
         pack = lambda q: (q[:, :, :32] | (q[:, :, 32:] << 4)).astype(np.uint8)          # noqa: E731
-        codes = np.stack([pack(lo), pack(hi)], axis=2).reshape(M, 2 * G, 32)
+        ax = 2 if self.q8_layout == "group" else 1          # "halves": [lo groups | hi groups]
+        codes = np.stack([pack(lo), pack(hi)], axis=ax).reshape(M, 2 * G, 32)
         sh = s16.view(np.float16)
         with np.errstate(over="ignore"):
             s2 = (sh.astype(np.float32) * 16).astype(np.float16)
         if not np.array_equal(s2.astype(np.float32), sh.astype(np.float32) * 16):
             raise Unsupported("Q8 scale * 16 not exact in f16")
         meta = np.stack([s16.astype(np.uint32) | (m16.astype(np.uint32) << 16),
-                         s2.view(np.uint16).astype(np.uint32)], axis=2).reshape(M, 2 * G)
+                         s2.view(np.uint16).astype(np.uint32)], axis=ax).reshape(M, 2 * G)
         return codes.tobytes(), meta.astype("<u4").tobytes()
 
     def _q4(self, name):
@@ -262,7 +277,12 @@ class Translator:
                     raise Unsupported(f"{name}: Q8 as Q4 pairs needs 2K / 64 <= 2**QACT_AW")
                 c, m = self._q8_as_q4(b, M, K)
                 self.qw[name] = (self.img.add(c), self.img.add(m), M, 2 * K)
-                self.q8dup[name] = self._alloc(2 * K, high=self.lo + 2 * K > LOW - self.low_reserve)
+                # one duplication buffer per K, shared by every Q8 matrix of that K (each QMV re-duplicates its own
+                # input right before it, so sharing is safe); a model with one Q8 matrix gets the same layout as before
+                self.q8buf = getattr(self, "q8buf", {})
+                if K not in self.q8buf:
+                    self.q8buf[K] = self._alloc(2 * K, high=self.lo + 2 * K > LOW - self.low_reserve)
+                self.q8dup[name] = self.q8buf[K]
                 return self.qw[name]
             if e["dtype"] != self.I.DT_Q4:
                 raise Unsupported(f"{name}: dtype {e['dtype']} (only Q4G64 matrices run on the QMV unit)")
@@ -327,15 +347,21 @@ class Translator:
                 if im[0] not in self.bias:
                     self.bias[im[0]] = self._f32vec(im[0])
             elif op == "NORM":
-                if im[1] != 0 or im[0] == 0xFFFFFFFF:
-                    self.unsupported.append((k, "NORM kind / no weight"))
+                if not ((im[1] == 0 and im[0] != 0xFFFFFFFF) or (im[1] == 1 and im[0] == 0xFFFFFFFF)):
+                    self.unsupported.append((k, "NORM kind / weight combination"))
                     continue
-                if im[0] not in self.nw:
+                if im[1] == 0 and im[0] not in self.nw:
                     self.nw[im[0]] = self._f32vec(im[0])
                 n = p["regs"][o[1]]["cols"]
                 key = (_eps(im), n)
                 if key not in self.eps:
                     self.eps[key] = (self._const(np.float32(key[0])), self._const(1.0 / n))
+            elif op == "CLIP":
+                self.clipc = getattr(self, "clipc", {})
+                if im[0] not in self.clipc:
+                    a = self._alloc(1)
+                    self.mem[a] = [int(im[0]) & 0xFFFFFFFF]  # the bound's f32 bits, exactly as in the VZX
+                    self.clipc[im[0]] = a
             elif op == "QMV":
                 if im[0] & 0x8000:
                     self._expert_set((im[0] >> 4) & 0x7FF, im[0] & 0xF)
@@ -451,10 +477,27 @@ class Translator:
                     return regmap["in"][o[i]]
                 return R[o[i]]
             cols = lambda i: p["regs"][o[i]]["cols"]                      # noqa: E731
-            if op == "NORM":
+            if op == "NORM" and im[1] == 1:               # LayerNorm without affine parameters
+                n = cols(1)
+                e, inv = self.eps[(_eps(im), n)]
+                x, y, mu, vr = r(1), r(0), self.NSCR + 2, self.NSCR + 3
+                vpu(VOP["SUM"], n, x, 0, mu, 0, nb=0)
+                vpu(VOP["SCALE"], 1, mu, 0, mu, inv, nb=0)
+                vpu(VOP["SUBS"], n, x, 0, y, mu, nb=0)
+                vpu(VOP["SUMSQ"], n, y, 0, vr, 0, nb=0)
+                vpu(VOP["SCALE"], 1, vr, 0, vr, inv, nb=0)
+                vpu(VOP["ADDS"], 1, vr, 0, vr, e, nb=0)
+                vpu(VOP["RSQRT"], 1, vr, 0, vr, 0, nb=0)
+                vpu(VOP["SCALE"], n, y, 0, y, vr, nb=0)
+                wrote(y)
+            elif op == "NORM":
                 n = cols(1)
                 e, inv = self.eps[(_eps(im), n)]
                 normv(n, r(1), self.nw[im[0]], r(0), e, inv, self.NSCR)
+                wrote(r(0))
+            elif op == "CLIP":
+                n = cols(0)
+                vpu(VOP["CLIP"], n, r(0), 0, r(0), self.clipc[im[0]], nb=0)
                 wrote(r(0))
             elif op == "EMB":
                 off, rows, K = self.emb[im[0]]
@@ -484,9 +527,13 @@ class Translator:
                     c, m, M, K = self.qw[wn]
                     if wn in self.q8dup:                    # Q8 as Q4 pairs: duplicate the input per 64-group
                         xd = self.q8dup[wn]
-                        for g in range(K // 128):
-                            for h in (0, 64):
-                                vpu(VOP["SCALE"], 64, r(1) + 64 * g, 0, xd + 128 * g + h, self.ONE, nb=0)
+                        if self.q8_layout == "halves":
+                            for h in (0, K // 2):
+                                vpu(VOP["SCALE"], K // 2, r(1), 0, xd + h, self.ONE, nb=0)
+                        else:
+                            for g in range(K // 128):
+                                for h in (0, 64):
+                                    vpu(VOP["SCALE"], 64, r(1) + 64 * g, 0, xd + 128 * g + h, self.ONE, nb=0)
                         state["qx"] = None
                         qmvd(c, m, M, K, xd, r(0))
                     else:

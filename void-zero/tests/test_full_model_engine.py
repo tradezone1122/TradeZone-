@@ -72,6 +72,13 @@ MODELS = {
                   layers=16, result="olmoe_1b_7b_engine.json", ext_dir="/dev/shm",
                   split_ext=True),      # weights 3.9 GB (QMV port) + F32 embedding / routers 0.42 GB (DMA port):
                                         # together beyond one 32-bit (4 GiB) AXI address space
+    # OLMo-1B (Q4 / Q8 mix): 16 layers, non-parametric LayerNorm (8 SIMD commands), clip_qkv (VPU op 20 CLIP, the
+    # VZX-H v2 extension of docs/VZXH_COMPAT_CLIP.md), MHA 16 heads, SwiGLU; the 16 Q8 w_down (K 8,192) run as exact
+    # Q4 pairs in the "halves" layout (needs QACT_AW 8: 256 activation groups). Same tokens as tests/test_void_dense.py
+    # (the OLMoE tokenizer is OLMo's). Data memory 2**20 words; the 1.47 GB external image is written to /dev/shm.
+    "olmo": dict(vzm="/home/user/models/vzm/olmo-1b-q4mix.vzm", tok="/home/user/models/data/olmoe_en_wiki_eval.npy",
+                 src="olmo.void", entry="olmo", AW=20, IAW=11, max_pos=8, prompt=3, gen=2, layers=16,
+                 result="olmo_1b_engine.json", ext_dir="/dev/shm", QACT_AW=8, q8_layout="halves"),
 }
 
 
@@ -96,12 +103,17 @@ class TestFullModelOnEngine(unittest.TestCase):
     def test_olmoe_1b_7b_full_model_engine(self):
         self.run_full(MODELS["olmoe"])
 
+    @unittest.skipUnless(have(MODELS["olmo"]), "BLOCKED: OLMo-1B model / token files not present")
+    def test_olmo_1b_full_model_engine(self):
+        self.run_full(MODELS["olmo"])
+
     def run_full(self, cfg):
         import mmap
         import vz_lib
         import vz_vzx2h2 as X2
         from voidc.voidc import compile_source
         VZM, PROMPT, GEN, AW, IAW, ent = cfg["vzm"], cfg["prompt"], cfg["gen"], cfg["AW"], cfg["IAW"], cfg["entry"]
+        QACT_AW = cfg.get("QACT_AW", globals()["QACT_AW"])
         tmp = tempfile.mkdtemp(prefix="fullm_")
         self.addCleanup(shutil.rmtree, tmp, True)
         src = open(os.path.join(ROOT, "lang", cfg["src"])).read()
@@ -135,7 +147,8 @@ class TestFullModelOnEngine(unittest.TestCase):
         if dext_path:
             self.addCleanup(lambda: os.path.exists(dext_path) and os.remove(dext_path))
         tr = X2.Translator(vzx_path, VZM, ext_path, AW=AW, max_pos=cfg["max_pos"], IAW=IAW, QACT_AW=QACT_AW,
-                           emb_rows=emb_rows, ext_align=cfg.get("ext_align", 4096), dext_path=dext_path)
+                           emb_rows=emb_rows, ext_align=cfg.get("ext_align", 4096), dext_path=dext_path,
+                           q8_layout=cfg.get("q8_layout", "group"))
         mem = tr.finalize()
         t_translate = time.time() - t0
         with open(ext_path, "rb") as f:

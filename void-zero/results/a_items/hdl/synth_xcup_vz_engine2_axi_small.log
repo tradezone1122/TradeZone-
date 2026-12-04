@@ -1,0 +1,51 @@
+Warning: Replacing memory \TT with list of registers. See vz_vpu_simd.sv:236
+Warning: Replacing memory \AS with list of registers. See vz_vpu_simd.sv:235
+Warning: Replacing memory \AB with list of registers. See vz_vpu_simd.sv:234
+Warning: Replacing memory \PP with list of registers. See vz_vpu_simd.sv:233
+Warning: Replacing memory \TRS with list of registers. See vz_vpu_simd.sv:196
+Warning: Replacing memory \fm_y with list of registers. See vz_vpu_simd.sv:184
+Warning: Replacing memory \fm_v with list of registers. See vz_vpu_simd.sv:184
+Warning: Replacing memory \bd1 with list of registers. See vz_vpu_simd.sv:121
+Warning: Replacing memory \bd0 with list of registers. See vz_vpu_simd.sv:120
+Warning: Replacing memory \T with list of registers. See vz_vpu_simd.sv:427
+Warning: Replacing memory \BUF with list of registers. See vz_vpu_simd.sv:401
+Warning: Replacing memory \R with list of registers. See vz_vpu_simd.sv:316
+Warning: Replacing memory \ACC with list of registers. See vz_vpu_simd.sv:315
+Warning: Replacing memory \m2 with list of registers. See vz_vpu_simd.sv:315
+Warning: Replacing memory \P with list of registers. See vz_vpu_simd.sv:315
+Warning: Replacing memory \act with list of registers. See vz_vpu_simd.sv:315
+Warning: Replacing memory \tj with list of registers. See vz_vpu_simd.sv:313
+Warning: Replacing memory \tv with list of registers. See vz_vpu_simd.sv:313
+Warning: Replacing memory \p1_wd with list of registers. See vz_vpu_simd.sv:261
+Warning: Replacing memory \Y with list of registers. See vz_vpu_simd.sv:170
+Warning: Replacing memory \OB with list of registers. See vz_vpu_simd.sv:170, vz_vpu_simd.sv:169
+Warning: Replacing memory \OA with list of registers. See vz_vpu_simd.sv:170, vz_vpu_simd.sv:168
+Warning: Replacing memory \rotB with list of registers. See vz_vpu_simd.sv:128
+Warning: Replacing memory \rotA with list of registers. See vz_vpu_simd.sv:127
+Warning: Replacing memory \P with list of registers. See vz_attn2.sv:66
+Warning: Replacing memory \ns_ with list of registers. See vz_moe.sv:230
+Warning: Replacing memory \ni with list of registers. See vz_moe.sv:229
+Warning: Replacing memory \nk with list of registers. See vz_moe.sv:228
+Warning: Replacing memory \selv with list of registers. See vz_moe.sv:245
+Warning: Replacing memory \qs with list of registers. See vz_moe.sv:245
+Warning: Replacing memory \qi with list of registers. See vz_moe.sv:245
+Warning: Replacing memory \qk with list of registers. See vz_moe.sv:245
+Warning: Replacing memory \sel with list of registers. See vz_moe.sv:245
+Warning: Replacing memory \plane with list of registers. See vz_qmv_lane.sv:48
+Warning: Replacing memory \part with list of registers. See vz_qmv_lane.sv:31
+Warning: Replacing memory \c_tag with list of registers. See vz_epi_pipe.sv:48
+Warning: Replacing memory \rd_lane with list of registers. See vz_tile.sv:310
+Warning: Replacing memory \lane_dot with list of registers. See vz_tile.sv:0
+Warning: Replacing memory \s1_codes with list of registers. See vz_tile.sv:237
+Warning: Replacing memory \QB with list of registers. See vz_qmv_unit.sv:239
+Warning: Replacing memory \XB with list of registers. See vz_qmv_unit.sv:227
+Warning: Replacing memory \P with list of registers. See vz_qmv_unit.sv:189
+Warning: Replacing memory \bl_q with list of registers. See vz_dma_mo.sv:121
+Warning: Replacing memory \DP with list of registers. See vz_engine2.sv:273
+Warning: Replacing memory \rd_lane with list of registers. See vz_tile.sv:376
+Warning: Replacing memory \genblk4.g_epi.s1_wm with list of registers. See vz_tile.sv:347
+Warning: Replacing memory \genblk4.g_epi.s3_wm with list of registers. See vz_tile.sv:329
+Warning: Replacing memory \genblk4.g_epi.s2_wm with list of registers. See vz_tile.sv:329
+terminate called after throwing an instance of 'std::bad_alloc'
+  what():  std::bad_alloc
+Aborted
