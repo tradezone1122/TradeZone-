@@ -182,6 +182,32 @@ class TestEngine2(unittest.TestCase):
         REC["engine2_dmad_latency"] = dict(words=2048, cycles_lat0=res[0], cycles_lat100=res[100],
                                            one_outstanding_lower_bound_lat100=one_outstanding_bound)
 
+    def test_dmad_indexed_gather(self):
+        """Indexed DMAD (word 0 bit 1): ext = word1 + mem[word4] * word5. This is the embedding gather of a full model
+        (the token id is read from device memory, not known when the program is built). Three different row numbers,
+        engine == model, and the rows land where the image says. An index word beyond memory halts with error 15."""
+        N = 1 << self.AW
+        ext = np.frombuffer(open(self.ext, "rb").read(), np.uint32)
+        row_words = 64
+        res = []
+        for row in (0, 3, 17):
+            mem = np.zeros(N, np.uint32)
+            mem[100:106] = [2, 0, 2000, row_words, 120, row_words * 4]
+            mem[120] = row
+            P = [A.h2_ins("DMAD", a=100), A.h2_ins("END")]
+            ref, m, out, st, _, _ = self.run_both(mem, P)
+            self.assertEqual(st["err"], 0)
+            self.assertTrue(np.array_equal(out, ref))
+            self.assertTrue(np.array_equal(out[2000:2000 + row_words], ext[row * row_words:(row + 1) * row_words]))
+            res.append(dict(row=row, cycles=st["cycles"]))
+        mem = np.zeros(N, np.uint32)
+        mem[100:106] = [2, 0, 2000, row_words, N + 5, row_words * 4]
+        P = [A.h2_ins("DMAD", a=100), A.h2_ins("END")]
+        ref, m, out, st, _, _ = self.run_both(mem, P)
+        self.assertEqual(m["err"], 15)
+        self.assertEqual(st["err"], 15)
+        REC["engine2_dmad_indexed"] = dict(row_words=row_words, runs=res, out_of_range_err=15)
+
     def test_full_program(self):
         rng = np.random.default_rng(12)
         N = 1 << self.AW

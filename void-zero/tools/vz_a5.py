@@ -194,6 +194,10 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048):
                         dr, ea, la, n = DP[0] & 1, DP[1], DP[2], DP[3]
                         if n == 0 or n > 0xFFFF or (la & 0xFFFF) + n > 0x10000 or la + n > N:
                             raise V.VpuError(14)
+                        if DP[0] & 2:                                   # indexed row (rtl: DIX / DIX2)
+                            if DP[4] >= N:
+                                raise V.VpuError(15)
+                            ea = (ea + int(mem[DP[4]]) * DP[5]) & 0xFFFFFFFF
                         de = 1 if ea & 3 else (6 if ea + 4 * n > 1 << 32 else 0)
                         if not de and dr == 0 and ea + 4 * n > len(ext):
                             de = 4                                      # DECERR from the AXI model

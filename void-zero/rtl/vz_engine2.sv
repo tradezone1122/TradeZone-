@@ -9,7 +9,9 @@
 //   6 ATTD  a = descriptor (rtl/vz_attn2.sv: GQA, KV-cache stride, 32-bit addresses)
 //   7 QMVD  a = descriptor (rtl/vz_qmv_unit.sv: Q4G64 weights streamed from AXI, exact activation quantisation,
 //           optional expert index -> data-dependent weight address)
-//   8 DMAD  a = descriptor: 0 dir (0 ext -> local, 1 local -> ext)  1 ext byte address  2 local word address  3 words
+//   8 DMAD  a = descriptor: 0 flags (bit 0 dir: 0 ext -> local, 1 local -> ext; bit 1 indexed)  1 ext byte address
+//           2 local word address  3 words  [indexed: 4 word address of an index i, 5 stride in bytes: the ext address
+//           becomes word1 + i * word5 (low 32 bits) — a data-dependent row, e.g. the embedding row of a token]
 //           (the local range must not cross a 64 K-word boundary: the DMA has a 16-bit local window). DMA unit: rtl/vz_dma_mo.sv
 //           (up to 4 read bursts outstanding, A4; same ports and error semantics as rtl/vz_dma.sv)
 //   9 VPUD  a = descriptor: 0 op 1 len 2 a 3 b 4 d 5 s 6 rows 7 stride   (any SIMD command, 32-bit addresses, MV / VM)
@@ -209,6 +211,7 @@ module vz_engine2 #(
                           v_s = 32'(e_s); v_rows = '0; v_stride = '0; end
         v_we = h_we && !busy; v_wa = h_wa; v_wd = h_wd; v_ra = h_ra;
         if (rd_desc)     v_ra = 32'(f_a) + 32'(dri);
+        if (st == DIX)   v_ra = DP[4];
         if (t_busy)      v_ra = t_ra;
         if (e_busy)      begin v_we = e_we; v_wa = 32'(e_wa); v_wd = e_wd; v_ra = 32'(e_ra); end
         if (q_busy)      begin v_we = q_we; v_wa = q_wa; v_wd = q_wd; v_ra = q_ra; end
@@ -218,7 +221,7 @@ module vz_engine2 #(
 
     // ---------------------------------------------------------------- sequencer FSM
     localparam logic [3:0] I = 4'd0, FE = 4'd1, DE = 4'd2, ISS = 4'd3, WV = 4'd4, WE = 4'd5, HALT = 4'd6, DRD = 4'd7,
-                           DGO = 4'd8, WQ = 4'd9, WD = 4'd10;
+                           DGO = 4'd8, WQ = 4'd9, WD = 4'd10, DIX = 4'd11, DIX2 = 4'd12;
     logic [3:0] st;
     logic [7:0] dop;                                // instruction that requested the descriptor read
     logic [31:0] c0;
@@ -281,11 +284,19 @@ module vz_engine2 #(
                     else begin                              // DMAD
                         if (DP[3] == 32'd0 || DP[3] > 32'hFFFF || (DP[2] & 32'hFFFF) + DP[3] > 32'h10000 ||
                             DP[2] + DP[3] > 32'(N)) begin err_code <= 4'd14; st <= HALT; end
-                        else begin
+                        else if (DP[0][1]) begin                  // indexed: read the index word first
+                            if (DP[4] >= 32'(N)) begin err_code <= 4'd15; st <= HALT; end
+                            else st <= DIX;
+                        end else begin
                             d_dir <= DP[0][0]; d_ext <= DP[1]; d_loc <= DP[2][15:0]; d_len <= DP[3][15:0];
                             d_hi <= DP[2] & 32'hFFFF0000; d_start <= 1'b1; st <= WD;
                         end
                     end
+                end
+                DIX: st <= DIX2;                            // index address on the memory port, read latency 1
+                DIX2: begin
+                    d_dir <= DP[0][0]; d_ext <= DP[1] + v_rd * DP[5]; d_loc <= DP[2][15:0]; d_len <= DP[3][15:0];
+                    d_hi <= DP[2] & 32'hFFFF0000; d_start <= 1'b1; st <= WD;
                 end
                 ISS: if (v_ready) begin s_valid <= 1'b0; st <= WV; end
                 WV: if (v_done) begin
@@ -328,7 +339,7 @@ module vz_engine2 #(
     end
     always_comb begin
         assume (!(v_done && v_derr) || v_err != 4'd0);                 // contract: a VPU error carries a nonzero code
-        assert (st <= WD);                                              // legal state
+        assert (st <= DIX2);                                            // legal state
         assert (s_valid == (st == ISS));                                // a command is offered only while issuing
         assert (rd_desc == (st == DRD));
         assert ($onehot0({a_start, t_start, e_route, e_comb, q_start, d_start}));   // one unit started at a time
