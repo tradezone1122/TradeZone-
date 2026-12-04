@@ -20,6 +20,20 @@ available in this environment) · **needs ASIC resources**. Blocker numbers B1�
 | new R11 | OLMo-1B on the engine: an element-wise clamp VPU command (VZX-H extension, needs compatibility tests), weight-less LayerNorm in `tools/vz_vzx2h2.py`, QACT_AW 8 build | `docs/VOID_ZERO_FULL_MODEL_ENGINE.md` §3 |
 | new R12 | formal proof of the QMV unit itself (the engine2 proof abstracts it) incl. the new BYP refill path | — |
 
+## 0b. Status update 2026-12-04 (Q phase)
+| # | State now | Where |
+|---|---|---|
+| R1 | **still open — waits for decision D2**; trade-off table added (area, accuracy, format, effort for (a), (b) and two further options); nothing chosen | `docs/VOID_ZERO_D2_MXFP4_DECISION.md` §6 |
+| R2 | 256-bit general DMA **done** (`vz_dma_w`, DDW 64-512 in engine2, PROVEN at 64 / 256); tile double buffering still open | `tests/test_rtl_dma_w.py` |
+| R6 | **OLMo-1B done** (whole model, 5 positions, PASS); prefill T > 1 still open | `docs/VOID_ZERO_FULL_MODEL_ENGINE.md` |
+| R7 | **done (first version)**: multi-engine top on the VC mesh + tensor-parallel scheduler; OLMoE layer on 3 engines bit-exact, 1.87×. Open: expert-parallel placement, multi-word data flits / multicast, resident programs, host bridge | `docs/VOID_ZERO_MULTI_ENGINE.md` |
+| R8 | properties written (sorted prefix, ties by lower id, nothing dropped beats a kept key); proof result in `docs/REPORT_FORMAL_VERIFICATION.md` | `rtl/formal/fv_moe_topk.ys` |
+| R9 | **structural CDG analysis done** (acyclic 2×2 … 16×16, negative controls cyclic) + per-router bounded wait **PROVEN**; whole-mesh delivery BMC **BLOCKED** (solver memory; no SMT solver) | `REPORT_FORMAL_VERIFICATION.md` §2.7 |
+| R10 | open | — |
+| R11 | **done** (CLIP op 20, LayerNorm translation, Q8 split layout) | `docs/VZXH_COMPAT_CLIP.md` |
+| R12 | **done** (QMV unit PROVEN in 3 configurations incl. 512-bit / 8-matrix; OUTS 8 TIMEOUT) | `REPORT_FORMAL_VERIFICATION.md` §2.6 |
+| new R13 | whole-engine synthesis estimate: Yosys out of memory here (≥ 7.5 GB) | `docs/REPORT_FPGA_READINESS.md` §6 |
+
 ## 1. Can be done here (ordered by value)
 
 | # | Item | What exactly | Why not done in this session |

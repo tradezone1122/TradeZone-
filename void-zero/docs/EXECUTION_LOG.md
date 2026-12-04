@@ -186,3 +186,32 @@ test fixed in the test after checking the RTL; OLMo-1B could not be translated (
 | 21fd730 | full regression (48 suites, suite limit 10,800 s because the full-model suite takes ≈ 4,600 s) | **325 PASS / 1 FAIL / 0 SKIPPED** | `results/regression_2026-12-04/` | `tools/run_tests.py` (`--suites`) |
 | 7f20e0f | re-run of the 18 RTL-related suites on the final RTL | **86 PASS / 0 FAIL / 0 SKIPPED**; cycles unchanged | `RERUN_FINAL_RTL.md` | results |
 | (final) | VC router formal: 9 / 9 positions PROVEN (FW 10, DA 1, V 2; 538-5,843 s); full parameters TIMEOUT | — | `results/a_items/formal/formal_mesh_router_vc_*.txt` | docs |
+
+## Q phase (2026-12-04, continuation from `523d17f`) — regression, remaining engine work, FPGA preparation, integration
+Rules kept: no acceptance criterion changed; VZM / VZX unchanged; one VZX-H change (VPU op 20 CLIP, append-only) with
+a compatibility plan and tests; no D2 option chosen; no purchase, no paid service; timeouts = FAIL, solver
+out-of-memory = BLOCKED.
+
+| Commit | What | Result | Evidence |
+|---|---|---|---|
+| 80ee86d | A4 general DMA `vz_dma_w` (DDW 64-512) in engine2; QMV unit formal; engine2 board wrapper | DMA PROVEN 64 / 256-bit; QMV PROVEN (found + fixed: unaligned descriptor stride not rejected); wrapper bit-exact through AXI-Lite | `tests/test_rtl_dma_w.py`, `tests/test_fpga_board_engine2.py`, `results/a_items/formal/` |
+| 7123be6 | FPGA flow templates (Vivado tcl, XDC — never run), source list, board / memory / toolchain requirements | templates checked by `fpga/check_templates.py` | `docs/H1_BOARD_REQUIREMENTS.md` §6 |
+| 8d5ace0 | VZX-H v2 VPU op 20 CLIP; LayerNorm without weight, CLIP, Q8 layouts in the translator; OLMo test | CLIP bit-exact SIMD L 4/8/16, v1 rejects op 20 | `tests/test_vzxh_clip.py`, `docs/VZXH_COMPAT_CLIP.md` |
+| 0fa8331 | **lint regression caused by the CLIP change** (`test_rtl_engine.test_lint`: WIDTHEXPAND in v1 VPU / MoE microcode calls) fixed; Q8 "split" layout (QACT_AW 8 is not a valid build: 8-bit tile group count); CDG analysis; router bounded-wait property; MXFP4 trade-offs | `test_rtl_engine` 11/11 | `tools/vz_mesh_cdg.py`, `docs/VOID_ZERO_D2_MXFP4_DECISION.md` §6 |
+| 668f948 | multi-engine RTL (node agent, 2×2 top, tb, host helpers) | 3/3 PASS (TP QMV bit-exact, cyclic COPY rings, refusals) | `tests/test_rtl_multi_engine.py` |
+| b9a1968 | whole-mesh delivery BMC | 2×2 OOM; 2×1 short depths; counterexamples = legal latencies → BLOCKED | `results/a_items/formal/formal_mesh_vc_deliver_2x1.txt` |
+| c2f84f1 | tensor-parallel scheduler; OLMoE layer from VOID LANG on 3 engines | bit-exact output + whole memory; 1.87× cycles / position | `tests/test_multi_engine_e2e.py` |
+| 0c95e96 | **OLMo-1B whole model on engine2**; router bounded wait | PASS [426, 13, 426]; PROVEN 5,541 s | `results/full_model/olmo_1b_engine.json` |
+| a8130a4 | top-k queue formal properties; engine2_axi SYNTH-EST | synth FAILED (Yosys bad_alloc in memory_libmap at 5 / 7.5 GB) | `results/a_items/hdl/` |
+
+Problems met (nothing hidden):
+- The first OLMo translation failed: "descriptor area beyond 64 K", caused by per-group Q8 input copies. A shared
+  buffer and then the split layout fixed it.
+- A QACT_AW 8 attempt was abandoned: the tile `cmd_groups` field is 8 bits, so QACT_AW 8 would be wrong.
+- One earlier regression run was OOM-killed when it ran alongside the OLMo test. The stale worktree regression at
+  `523d17f` was stopped because it did not include the lint fix; its partial log, 37 suites all PASS except
+  `test_full_model_engine` (killed: OOM), is not counted.
+- Multi-engine testbench: the poll loop read a value written by an always block in the same time step (stale value,
+  apparent hang). Fixed with per-node status arrays written only in the always block.
+- Minisat out of memory on the mesh BMC.
+- The QMV OUTS 8 / MW 8 / W 512 proof timed out at 3,600 s.

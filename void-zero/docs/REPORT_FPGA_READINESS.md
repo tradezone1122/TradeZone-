@@ -86,3 +86,30 @@ for one wrapped tile), **not** to claim a fit or a frequency.
   figures and any frequency need vendor synthesis (B2) — **no FPGA performance is claimed**.
 * Readiness: RTL + wrapper + scripts ready for a first out-of-context vendor synthesis; blocked on B1 (board) / B2
   (vendor tools, licence decision).
+
+## 6. Update 2026-12-04 (Q phase, later): what changed for a board, and the synthesis-estimate failure
+* **Whole-engine SYNTH-EST: FAILED (tool memory).** `vz_engine2_axi` with small engine parameters (L 2, AW 10, DMAX 16,
+  IAW 6, QACT_AW 3, DDW 256) was attempted 3 times: once at those parameters (6 GB limit), then with the QMV buffers
+  also reduced (BANK_AW 6, OUT_AW 3) at 5 GB and 7.5 GB. Every run aborted with std::bad_alloc; the logged runs
+  stop in Yosys `memory_libmap`, ≈ 200 s in — `results/a_items/hdl/synth_xcup_vz_engine2_axi_small.log`. The per-unit estimates of §2 /
+  `results/a_items/synth_summary.json` (QMV unit, VPU, MoE, DMA) stand; a whole-engine figure needs vendor
+  synthesis (B1 / B2) or a machine with more memory. **No whole-engine LUT / FF / BRAM number is claimed.**
+* Multi-engine top (`rtl/vz_multi_engine2.sv`, `docs/VOID_ZERO_MULTI_ENGINE.md`): HDL-SIM only. Each engine exposes its
+  own AXI weight / data masters, so a board can give each engine its own memory channel (HBM pseudo-channels) or share
+  one through an interconnect. The host port is a mesh port; a board-level bridge (AXI-Lite / PCIe → mesh) is not
+  written. On a single mid-range FPGA one engine2 (`vz_engine2_axi.sv`) remains the first target.
+* OLMo-1B joins Qwen2.5-0.5B and OLMoE-1B-7B as a whole-model HDL-SIM reference (`results/full_model/olmo_1b_engine.json`)
+  for the first board run's bit-for-bit comparison.
+* Unchanged: the flow templates are NEVER RUN; no FPGA performance, frequency, power or resource figure for the whole
+  engine is claimed.
+
+### 6a. Readiness assessment (honest)
+| Area | State |
+|---|---|
+| RTL of one engine (sequencer, SIMD VPU, QMV, attention, MoE, DMA) | complete for the supported models; bit-exact in HDL-SIM on 3 whole models |
+| Board wrapper (AXI-Lite + 2 × AXI4, 64-bit addresses, IRQ) | written, HDL-SIM tested through AXI-Lite only |
+| Formal coverage of the board-facing logic | AXI masters of DMA (64 / 256-bit) and QMV PROVEN; sequencer PROVEN; wrapper's AXI-Lite slave: simulation only |
+| Synthesis | per-unit Yosys estimates only; whole engine: tool out of memory here |
+| Constraints / build scripts | templates with explicit placeholders (clock, pins, memory part) — need B2 |
+| P&R, timing closure, frequency, bitstream, board run | **BLOCKED** (B1 board + vendor tools, B2 documents, D1 board class) |
+| Software side | VZ_BK_FPGA backend exists with a MOCK device; real driver needs the board |
