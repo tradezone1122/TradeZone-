@@ -61,8 +61,25 @@ Memory: data 2,643,136 of 4,194,304 words (routers 16 x 64 x 2048 words are in t
 weights 3,890,774,080 B on the QMV port + F32 embedding / routers 420,479,040 B on the DMA port (together beyond one
 32-bit AXI space, so one image per port); KV 16,384 words per layer. Simulation ≈ 12.5 min per token.
 
-### Qwen2.5-0.5B on the P2 / A-item build — see §4
-`qwen2_5_0_5b_engine_fast_build.json` (`test_qwen2_5_0_5b_full_model_engine_fast_build`).
+### Qwen2.5-0.5B on the P2 / A-item build — PASS (`qwen2_5_0_5b_engine_fast_build.json`)
+Test `test_qwen2_5_0_5b_full_model_engine_fast_build`: the same 5 positions with **all** new options on
+(`QWDW 512, QMW 8, QOUTS 8, MFS 1, VFP 1`) and testbench AXI latency 100. Tokens [16, 15, 15] = C runtime = C LLM;
+bit-exact vs the device model at every position; logits rel vs C identical to the default build (0.0107 / 0.0321 /
+0.0516 / 0.0326 / 0.0314 — same values, as the options do not change any result bit).
+
+| pos | cycles | QMV cycles | VPU cycles | weight B / cycle (whole token) | weight B / QMV cycle | simulation |
+|---|---|---|---|---|---|---|
+| 0 | 7,496,512 | 6,543,962 | 933,686 | 37.06 | 42.46 | 138 s |
+| 1 | 7,499,536 | 6,543,962 | 936,710 | 37.05 | 42.46 | 132 s |
+| 2 | 7,502,560 | 6,543,962 | 939,734 | 37.03 | 42.46 | 135 s |
+| 3 | 7,505,584 | 6,543,962 | 942,758 | 37.02 | 42.46 | 132 s |
+| 4 | 7,508,608 | 6,543,962 | 945,782 | 37.01 | 42.46 | 134 s |
+
+2.43× fewer cycles per token than the default build (18.23 M at latency 0), at latency 100. **Cost of `VFP = 1`
+(reported, not hidden):** the pipelined multiplier makes every FMUL micro-op 4 cycles instead of 1, so VPU cycles grow
+from ≈ 0.50 M to ≈ 0.94 M per token (+0.45 M cycles, +6 %). The pipeline exists to allow a higher clock, which can only
+be measured after place & route (B1); at equal clock it is slower. Without `VFP` the same build takes 7,048,711 cycles
+(§4).
 
 ### OLMo-1B — NOT RUN (engineering gaps, not a hardware blocker)
 `tools/vz_vzx2h2.py` on `lang/olmo.void`:
@@ -87,6 +104,7 @@ Options (all default off; results identical by construction, checked bit-exact):
 | QWDW 512, QMW 8 | 0 | 6,986,909 | 6,482,962 | 42.9 |
 | QWDW 512, QMW 8 | 100 | 10,288,333 | 9,783,584 | 28.4 |
 | QWDW 512, QMW 8, QOUTS 8 | 100 | 7,048,711 | 6,543,962 | 42.5 |
+| QWDW 512, QMW 8, QOUTS 8, MFS 1, VFP 1 (full 5-position test) | 100 | 7,496,512 | 6,543,962 | 42.5 |
 
 (277,853,184 weight bytes per token.) The A4 target (≥ 32 B / cycle) is met on the QMV phases with the 512-bit
 port and 8 outstanding bursts, at testbench latency 0 and 100. This is HDL simulation against a testbench memory
