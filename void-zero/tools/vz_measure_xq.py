@@ -67,7 +67,7 @@ def main(out):
             return st["cycles"]
         base = cycles([A.qmv_desc(co, mo, 64, K, 4096, 16384, blk=64)])
         rows = []
-        for M in (64, 128, 256, 342, 512, 683, 1024, 2048):
+        for M in (64, 128, 256, 336, 512, 688, 1024, 2048):  # blk: multiple of the lane count
             c0 = cycles([A.qmv_desc(co, mo, M, K, 4096, 16384, blk=min(M, 1024))])
             c1 = cycles([A.qmv_desc(co, mo, 64, K, 4096, 16384, blk=64),
                          A.qmv_desc(co, mo, M, K, 4096, 32768, reuse=1, blk=min(M, 1024))]) - base

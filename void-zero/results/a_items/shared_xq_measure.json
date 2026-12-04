@@ -1,0 +1,132 @@
+{
+ "label": "HDL-SIM (Verilator) rtl/vz_engine2.sv, single QMVD cycle decomposition; testbench memory latency 0; cycles only",
+ "engine": {
+  "AW": 17,
+  "L": 16,
+  "DMAX": 2048,
+  "QACT_AW": 7,
+  "QWDW": 256
+ },
+ "results": {
+  "K1024": {
+   "rows": [
+    {
+     "M": 64,
+     "cycles": 4455,
+     "cycles_reuse": 2340,
+     "quantisation": 2115
+    },
+    {
+     "M": 128,
+     "cycles": 6759,
+     "cycles_reuse": 4644,
+     "quantisation": 2115
+    },
+    {
+     "M": 256,
+     "cycles": 11367,
+     "cycles_reuse": 9252,
+     "quantisation": 2115
+    },
+    {
+     "M": 336,
+     "cycles": 14247,
+     "cycles_reuse": 12132,
+     "quantisation": 2115
+    },
+    {
+     "M": 512,
+     "cycles": 20583,
+     "cycles_reuse": 18468,
+     "quantisation": 2115
+    },
+    {
+     "M": 688,
+     "cycles": 26919,
+     "cycles_reuse": 24804,
+     "quantisation": 2115
+    },
+    {
+     "M": 1024,
+     "cycles": 39015,
+     "cycles_reuse": 36900,
+     "quantisation": 2115
+    },
+    {
+     "M": 2048,
+     "cycles": 75896,
+     "cycles_reuse": 73781,
+     "quantisation": 2115
+    }
+   ],
+   "quantisation_cycles_median": 2115.0,
+   "fixed_cycles_fit": 33.0,
+   "cycles_per_row_fit": 36.008,
+   "tp_overhead_per_qmvd_3_engines": 4296.0,
+   "removable_by_shared_x_3_engines": 4230.0,
+   "tp_overhead_per_qmvd_7_engines": 12888.1,
+   "removable_by_shared_x_7_engines": 12690.0
+  },
+  "K2048": {
+   "rows": [
+    {
+     "M": 64,
+     "cycles": 8807,
+     "cycles_reuse": 4580,
+     "quantisation": 4227
+    },
+    {
+     "M": 128,
+     "cycles": 13351,
+     "cycles_reuse": 9124,
+     "quantisation": 4227
+    },
+    {
+     "M": 256,
+     "cycles": 22439,
+     "cycles_reuse": 18212,
+     "quantisation": 4227
+    },
+    {
+     "M": 336,
+     "cycles": 28119,
+     "cycles_reuse": 23892,
+     "quantisation": 4227
+    },
+    {
+     "M": 512,
+     "cycles": 40615,
+     "cycles_reuse": 36388,
+     "quantisation": 4227
+    },
+    {
+     "M": 688,
+     "cycles": 53111,
+     "cycles_reuse": 48884,
+     "quantisation": 4227
+    },
+    {
+     "M": 1024,
+     "cycles": 76967,
+     "cycles_reuse": 72740,
+     "quantisation": 4227
+    },
+    {
+     "M": 2048,
+     "cycles": 149688,
+     "cycles_reuse": 145461,
+     "quantisation": 4227
+    }
+   ],
+   "quantisation_cycles_median": 4227.0,
+   "fixed_cycles_fit": 33.0,
+   "cycles_per_row_fit": 71.008,
+   "tp_overhead_per_qmvd_3_engines": 8520.0,
+   "removable_by_shared_x_3_engines": 8454.0,
+   "tp_overhead_per_qmvd_7_engines": 25560.1,
+   "removable_by_shared_x_7_engines": 25362.0
+  }
+ },
+ "finding": "Per QMVD: cycles = q(K) + 33 + r(K)*M exactly (q = 2115 @K1024, 4227 @K2048 ~= 2.06 cycles/element, independent of M; r = 36 / 71 cycles per row). When a QMVD is row-sliced over NE engines, every engine quantises the same x, so (NE-1)*q engine-cycles are duplicated work (98.5% of the slicing overhead). But the engines quantise concurrently: the critical path per engine is q + 33 + r*M/NE whether or not x is shared. A 'quantise once + multicast int8' scheme lowers total engine-cycles (utilisation / energy) by (NE-1)*q but does NOT shorten latency unless the multicast int8 x reaches the other engines in fewer than q cycles AND they start streaming earlier; the receiving engines still wait for the quantising engine. Latency share of q at K2048: 15% of a 336-row slice, 5.5% of 1024 rows.",
+ "decision": "NOT implemented: measured benefit is engine-cycle (energy) only, not latency, for the current parallel slicing; the existing reuse flag already removes q for consecutive QMVDs on the same x inside one engine (e.g. gate + up). A latency gain needs quantisation overlapped with weight streaming inside vz_qmv \u2014 a different change."
+}
