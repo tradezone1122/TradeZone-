@@ -49,10 +49,13 @@ def main():
     ap.add_argument("--json", required=True)
     ap.add_argument("--md")
     ap.add_argument("--suite-timeout", type=int, default=2400, help="seconds per suite; exceeded = FAIL (TIMEOUT)")
+    ap.add_argument("--suites", nargs="*", help="run only these suites (module names, e.g. test_rtl_engine); default all")
     a = ap.parse_args()
     out = dict(time=time.strftime("%Y-%m-%dT%H:%M:%S"), suites={}, blocked=BLOCKED)
     for f in sorted(glob.glob(os.path.join(ROOT, "tests", "test_*.py"))):
         mod = os.path.basename(f)[:-3]
+        if a.suites and mod not in a.suites:
+            continue
         t0 = time.time()
         # A hung suite (e.g. a simulator stuck in delta cycles) is killed with its children and counted as FAIL
         # (TIMEOUT), never skipped: before this limit existed one hang blocked the whole regression silently.
