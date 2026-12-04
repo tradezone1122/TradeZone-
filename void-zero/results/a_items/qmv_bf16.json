@@ -1,0 +1,31 @@
+{
+ "label": "HDL-SIM (Verilator): BF16 as four Q4 planes on rtl/vz_engine2.sv (no new RTL); cycles only",
+ "results": {
+  "M40_K512_edges": {
+   "cycles": 4373,
+   "P": -113,
+   "clamped_groups": 318,
+   "inexact_elements": 20415,
+   "weight_rel_err": 6.696676887980952e-40,
+   "row2_rel": 0.0015906228702418305,
+   "bit_exact": true,
+   "note": "with a 3e38 weight in the matrix, P = -113 and small groups lose bits (step >= 2^-24 * 2^113): one pre-scale per matrix is a stated limit"
+  },
+  "M64_K7168": {
+   "cycles": 78053,
+   "q4_single_qmvd_cycles": 30567,
+   "ratio": 2.554,
+   "rel_vs_float64": 0.003486540266295516,
+   "weight_rel_err": 1.943407960199005e-05,
+   "inexact_elements": 3603,
+   "P": 15,
+   "bit_exact": true
+  },
+  "M48_K1024": {
+   "cycles": 9297,
+   "rel_vs_float64": 0.008663623958774904,
+   "weight_rel_err": 1.575100806451613e-05,
+   "bit_exact": true
+  }
+ }
+}

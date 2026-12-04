@@ -175,6 +175,82 @@ def mx_model(codes, e0, e1, x):
     return mx_epilogue_ref(d0, d1, e0, e1, sx).astype(np.float32)
 
 
+def bf16_q4_planes(w):
+    """BF16 weights on the existing Q4G64 QMV hardware (no new RTL): per (row, 64-group) a power-of-two step
+    s = 2^(e_max + P - 14) (e_max: exponent of the group's largest |w|; P: one power-of-two pre-scale per matrix,
+    chosen so that every s <= 1), integer q = rint(w 2^P / s) in [-32640, 32640] (exact for every element whose
+    exponent is >= e_max - 7, i.e. within 2^7 of the group maximum: BF16 has 8 significant bits), u = q + 32768 split
+    into four 4-bit planes n_p, u = sum_p 16^p n_p. Plane p is an ordinary Q4G64 matrix with scale s 16^p and min
+    (-32768 s for p = 0, else 0), all exact in f16 (s is a power of two in [2^-24, 1]; groups whose s would be < 2^-24
+    use 2^-24 and lose low bits - counted). y = 2^-P sum_p QMV(plane p, x): 4 QMVD (x quantised once, reuse), 3 ADD,
+    1 SCALE. w: float32 array holding BF16 values (or uint16 BF16 bits) [M][K], K % 64 == 0.
+    Returns dict(planes=[(codes bytes, meta bytes)] * 4, post=2^-P, P, inexact (elements with q s != w 2^P),
+    clamped_groups, q, s)."""
+    w = np.asarray(w)
+    if w.dtype == np.uint16:
+        w = (w.astype(np.uint32) << 16).view(np.float32)
+    w = np.asarray(w, np.float32)
+    if not np.array_equal(w.view(np.uint32) & 0xFFFF, np.zeros(w.shape, np.uint32)):
+        raise ValueError("weights are not BF16 values")
+    if not np.isfinite(w).all():
+        raise ValueError("non-finite BF16 weight")
+    M, K = w.shape
+    G = K // GROUP
+    wg = w.astype(np.float64).reshape(M, G, GROUP)
+    amax = np.abs(wg).max(-1)
+    nz = amax > 0
+    e = np.where(nz, np.frexp(np.where(nz, amax, 1.0))[1] - 1, -1000)
+    P = int(14 - e[nz].max()) if nz.any() else 0
+    se = np.where(nz, e + P - 14, -24)
+    clamped = int((se < -24).sum())
+    se = np.maximum(se, -24)
+    s = np.ldexp(1.0, se)                                                   # [M][G], powers of two in [2^-24, 1]
+    q = np.rint(wg * 2.0 ** P / s[:, :, None])
+    assert np.abs(q).max() <= 32767
+    inexact = int((q * s[:, :, None] != wg * 2.0 ** P).sum())
+    u = (q + 32768).astype(np.uint32)
+    planes = []
+    for p in range(4):
+        n = ((u >> (4 * p)) & 15).astype(np.uint8)
+        codes = (n[:, :, :32] | (n[:, :, 32:] << 4)).astype(np.uint8)
+        sp = (s * 16.0 ** p).astype(np.float16)
+        mp = (-32768.0 * s if p == 0 else np.zeros_like(s)).astype(np.float16)
+        assert np.array_equal(sp.astype(np.float64), s * 16.0 ** p) and np.array_equal(mp.astype(np.float64),
+                                                                                       (-32768.0 * s) if p == 0 else 0 * s)
+        meta = sp.view(np.uint16).astype(np.uint32) | (mp.view(np.uint16).astype(np.uint32) << 16)
+        planes.append((np.ascontiguousarray(codes).tobytes(), meta.astype("<u4").tobytes()))
+    return dict(planes=planes, post=float(2.0 ** -P), P=P, inexact=inexact, clamped_groups=clamped,
+                q=q.reshape(M, K), s=s)
+
+
+def bf16_program(mem, desc0, plane_offs, M, K, x, y, tmp, post_addr, blk=None, reuse_x=False):
+    """VZX-H v2 instructions for y = W x with W given as four Q4 planes (bf16_q4_planes, images at plane_offs
+    [(codes, meta)] * 4 in the external image): QMVD plane 0 -> y (x quantised, or reused when reuse_x),
+    QMVD planes 1..3 -> tmp[p-1] (x reused), VPUD ADD y += tmp[p-1], VPUD SCALE y *= mem[post_addr] (= 2^-P, exact).
+    Descriptors are written to mem at desc0 (12 words per QMVD, 8 per VPUD; must stay below 2^16)."""
+    P, a = [], desc0
+    for p, (co, mo) in enumerate(plane_offs):
+        mem[a:a + 11] = np.array(qmv_desc(co, mo, M, K, x, y if p == 0 else tmp[p - 1],
+                                          reuse=1 if (p or reuse_x) else 0, blk=blk), np.uint32)
+        P.append(h2_ins("QMVD", a=a))
+        a += 12
+    for p in range(1, 4):
+        mem[a:a + 8] = np.array([0, M, y, tmp[p - 1], y, 0, 0, 0], np.uint32)          # ADD
+        P.append(h2_ins("VPUD", a=a))
+        a += 8
+    mem[a:a + 8] = np.array([2, M, y, 0, y, post_addr, 0, 0], np.uint32)               # SCALE
+    P.append(h2_ins("VPUD", a=a))
+    a += 8
+    assert a < 1 << 16
+    return P
+
+
+def bf16_planes_dequant(d):
+    """the weights the four planes represent (float64), for checks: q s 2^-P"""
+    M, G = d["s"].shape
+    return (d["q"].reshape(M, G, GROUP) * d["s"][:, :, None]).reshape(M, G * GROUP) * d["post"]
+
+
 def mx_dequant(packed, scales):
     """float64 dequantised weights [M][K] (independent of the device layout)"""
     packed = np.asarray(packed, np.uint8)
