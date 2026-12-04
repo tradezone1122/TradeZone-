@@ -152,3 +152,15 @@ which is a known area item for a vendor flow (they could be BRAM / LUT-RAM).
   interrupts, resident programs, model loading), on-board verification plan.
 * Still BLOCKED: board (B1 / D1), vendor tools (B1), board documents for constraints (B2); the flow templates are NEVER
   RUN; no frequency, timing, power or board-fit claim.
+
+## 8. Update (pre-hardware phase): MXFP4 / BF16 for Kimi, build option QMX
+
+- **New build parameter `QMX`** (`rtl/vz_engine2.sv` → `vz_qmv_unit` MXF → `vz_tile` MXF; also on `vz_engine2_axi`):
+  1 = MXFP4 weights in the QMV path (one `vz_mx_lane` per lane + the epilogue mx mode). Default 0: the existing builds
+  are unchanged (all earlier tests pass with QMX 0). `fpga/vivado/build_engine2.tcl.template` now takes `@@QMX@@`
+  (1 for a Kimi build). `vz_mx_lane.sv` is in every source list (`fpga/sources*.f`, `fpga/yosys/synth_engine2_small.ys`).
+- **BF16** needs no RTL change: four Q4 planes (`tools/vz_a5.py bf16_q4_planes`), 2.55× the cycles of one Q4 QMVD.
+- **Kimi on a board:** the expert weights stream through the `mw_*` AXI master exactly as Q4 weights do; the external
+  memory (DDR / HBM) must hold the selected experts of a layer (17.5 MB each, 16 per token per layer). Board memory size
+  and bandwidth are board properties that were not measured here; no FPGA result is claimed.
+- Formal: QMV unit with MXF 0 / 1 PROVEN (6 configurations); OUTS 8 (the board configuration) remains TIMEOUT.

@@ -16,7 +16,9 @@ foreach f [split [string trim [read [open $here/../sources_engine2.f]]] "\n"] { 
 read_xdc $xdc
 # engine build of the Qwen2.5-0.5B full-model test (docs/VOID_ZERO_FULL_MODEL_ENGINE.md); AW 19 = 2 MB data memory
 synth_design -top $top -include_dirs $rtl -generic L=16 -generic AW=@@ENGINE_AW@@ -generic DMAX=2048 -generic IAW=11 \
-    -generic QACT_AW=7 -generic QWDW=512 -generic QMW=8 -generic QOUTS=8 -generic DDW=256 -generic MFS=1 -generic VFP=1
+    -generic QACT_AW=7 -generic QWDW=512 -generic QMW=8 -generic QOUTS=8 -generic DDW=256 -generic MFS=1 -generic VFP=1 \
+    -generic QMX=@@QMX@@
+# QMX: 1 = MXFP4 weights in the QMV path (needed for Kimi K3.1 experts; adds vz_mx_lane per lane), 0 = Q4 / Q8 only
 report_utilization -file $outdir/post_synth_util.rpt
 report_timing_summary -file $outdir/post_synth_timing.rpt
 opt_design
