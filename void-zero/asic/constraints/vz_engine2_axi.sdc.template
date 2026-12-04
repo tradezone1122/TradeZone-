@@ -1,0 +1,31 @@
+# VOID ZERO — ASIC timing constraints TEMPLATE for rtl/vz_engine2_axi.sv (one clock domain: aclk).
+# NOT VALIDATED: no process, cell library or SRAM compiler is available (docs/REPORT_ASIC_READINESS.md). Every
+# @@...@@ field is a decision of the physical-design team; NO frequency is claimed or implied by this file.
+# Standard SDC (Synopsys / Cadence / OpenSTA syntax).
+
+# ---- clock
+create_clock -name aclk -period @@ACLK_PERIOD_NS@@ [get_ports aclk]
+set_clock_uncertainty -setup @@SETUP_UNCERTAINTY_NS@@ [get_clocks aclk]
+set_clock_uncertainty -hold  @@HOLD_UNCERTAINTY_NS@@  [get_clocks aclk]
+set_clock_transition @@CLOCK_TRANSITION_NS@@ [get_clocks aclk]
+
+# ---- reset: aresetn is asserted asynchronously and released synchronously by the SoC (reset synchroniser outside
+# this block); the design samples it as a synchronous reset in the aclk domain.
+set_input_delay @@RESET_INPUT_DELAY_NS@@ -clock aclk [get_ports aresetn]
+
+# ---- AXI interfaces (host AXI-Lite slave s_*, weight AXI4 master mw_*, data DMA AXI4 master md_*): all synchronous to
+# aclk. Budgets are a fraction of the period agreed with the SoC interconnect (registered on both sides in this RTL:
+# vz_engine2_axi registers its AXI outputs; inputs go through at most the handshake logic before a flop).
+set AXI_IN  [get_ports {s_aw* s_w* s_b* s_ar* s_r* mw_ar* mw_r* md_ar* md_r*} -filter {direction == in}]
+set AXI_OUT [get_ports {s_aw* s_w* s_b* s_ar* s_r* mw_ar* mw_r* md_ar* md_r*} -filter {direction == out}]
+set_input_delay  @@AXI_INPUT_DELAY_NS@@  -clock aclk $AXI_IN
+set_output_delay @@AXI_OUTPUT_DELAY_NS@@ -clock aclk $AXI_OUT
+set_load @@OUTPUT_LOAD_PF@@ $AXI_OUT
+set_driving_cell -lib_cell @@DRIVING_CELL@@ $AXI_IN
+
+# ---- multicycle / false paths: NONE. The RTL has no intentional multicycle path (every pipeline stage is a single
+# aclk cycle; the fp32 units vz_fadd_pipe / vz_fmul_pipe / vz_epi_pipe are pipelined). Do not add exceptions without
+# a matching RTL change and review.
+
+# ---- SRAM macros: after mapping the behavioural memories to compiler macros (asic/README.md step 3) the macro
+# timing comes from the compiler's .lib; nothing is constrained here for them.

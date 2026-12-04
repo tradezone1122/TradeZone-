@@ -1,0 +1,2 @@
+conv {'cycles': 1512451, 'programs': 1, 'instructions': 64, 'memory_bit_exact_vs_model': True, 'rel_vs_cpu_void': 8.863537595625383e-08, 'rel_vs_float64': 1.1127195551149288e-07, 'cpu_void_rel_vs_float64': 1.1127195551149288e-07}
+l2norm {'cycles': 317958, 'programs': 2, 'instructions': 6912, 'memory_bit_exact_vs_model': True, 'rel_vs_cpu_void_q': 1.8028537913519448e-07, 'rel_vs_cpu_void_k': 1.2800526767277527e-07, 'rel_vs_float64_same_input_q': 1.3300599314306907e-07, 'rel_vs_float64_same_input_k': 1.1343544974409647e-07}

@@ -1,0 +1,12 @@
+# VOID ZERO — vendor-free logic synthesis of rtl/vz_engine2_axi.sv to the Yosys INTERNAL generic cell library
+# (SYNTH-EST: cell / flip-flop counts only; no technology, no timing, no area in um^2, no power). This is the ASIC-style
+# readiness check that can run without a PDK: the RTL elaborates, has no latches (checked below) and maps to logic.
+# QMX 1 = with the MXFP4 QMV path. Run from rtl/:  cd rtl && yosys -q -s ../asic/scripts/synth_generic.ys
+read_verilog -sv -DSYNTHESIS vz_fmul_pipe.sv vz_vpu_simd.sv vz_attn.sv vz_attn2.sv vz_moe.sv vz_qmv_lane.sv vz_mx_lane.sv vz_epi_lane.sv vz_fadd_pipe.sv vz_epi_prod.sv vz_epi_pipe.sv vz_tile.sv vz_qmv_unit.sv vz_dma_mo.sv vz_dma_w.sv vz_engine2.sv vz_engine2_axi.sv
+hierarchy -top vz_engine2_axi -chparam L 2 -chparam AW 10 -chparam DMAX 16 -chparam IAW 6 -chparam QACT_AW 3 -chparam DDW 256 -chparam QMX QMXV
+# Note: `proc` alone reports $dlatch cells on the for-loop index variables (`for (int i ...)`) of the fp32 helper
+# functions of rtl/vz_fp32.svh (f16_to_f32, fp_add, i2f); they drive nothing and are removed as unused. The check that
+# matters is after synthesis: no latch cell of any kind may remain.
+synth -top vz_engine2_axi
+select -assert-none t:$_DLATCH_* t:$_DLATCHSR_* t:$_SR_* t:$dlatch t:$adlatch t:$dlatchsr
+tee -o ../results/a_items/asic_generic_synth_qmxQMXV_stat.txt stat
