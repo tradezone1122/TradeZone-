@@ -41,7 +41,8 @@ BLOCKED = [
     ("Energy per token (RAPL / board sensors)", "no energy counters exposed in this VM", "docs/PHASE14"),
     ("RTL on an FPGA: place & route, timing closure, on-board run", "no FPGA board, no vendor tools", "docs/HARDWARE_DESIGN.md"),
     ("Kimi K3.1 Pro: a local copy of the checkpoint and a regression-time run (the whole model DID run on CPU with real "
-     "weights streamed by HTTP range reads, ~45 min per token: results/kimi_k31/, not part of this suite run)",
+     "weights streamed by HTTP range reads: 2574 s for the first token, 849-947 s per decode token; results/kimi_k31/, "
+     "not part of this suite run)",
      "checkpoint (1,560 GB) not stored here (no >=1.6 TB storage); streaming needs the network",
      "docs/VOID_ZERO_KIMI_K3_1_EXECUTION_REPORT.md"),
 ]
