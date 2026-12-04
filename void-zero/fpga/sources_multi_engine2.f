@@ -4,6 +4,7 @@ vz_attn.sv
 vz_attn2.sv
 vz_moe.sv
 vz_qmv_lane.sv
+vz_mx_lane.sv
 vz_epi_lane.sv
 vz_fadd_pipe.sv
 vz_epi_prod.sv

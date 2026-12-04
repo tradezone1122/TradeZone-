@@ -1,0 +1,37 @@
+{
+ "label": "HDL-SIM (Verilator): MXFP4 QMVD on rtl/vz_engine2.sv QMX = 1; cycles only",
+ "results": {
+  "default_build_rejects_mx": {
+   "engine_err": 13
+  },
+  "mx_M256_K3584_blk128": {
+   "cycles": 39064,
+   "bit_exact": true,
+   "edge_scales": true,
+   "non_finite_rows": 1
+  },
+  "mx_M40_K128_blk32": {
+   "cycles": 536,
+   "bit_exact": true,
+   "edge_scales": true,
+   "non_finite_rows": 1
+  },
+  "mx_M3_K64_blk16": {
+   "cycles": 182,
+   "bit_exact": true,
+   "edge_scales": false,
+   "non_finite_rows": 0
+  },
+  "mx_M200_K1024_blk64": {
+   "cycles": 9410,
+   "bit_exact": true,
+   "edge_scales": true,
+   "non_finite_rows": 1
+  },
+  "mx_reuse_and_q4_same_build": {
+   "cycles": 6995,
+   "bit_exact": true
+  },
+  "model_rel_vs_float64_int8_act": 0.006554514221499771
+ }
+}

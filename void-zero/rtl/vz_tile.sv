@@ -45,6 +45,11 @@
 // stall (H1.1, all EPI modes): 1 freezes the compute pipeline (issue, memory reads, lanes, epilogue, completion
 // tracking); cmd_ready is 0 while stalled. The write port, its error checks, the read port and perf_cycles (which
 // counts every busy cycle, stalled or not) are not affected. stall = 0 gives exactly the previous behaviour.
+// MXF = 1 (Kimi K3.1 / D2, EPI = 1 only): OP_QMVX = 3 runs the same command on MXFP4 weights (OCP MX E2M1, block 32):
+// the code words hold 64 E2M1 codes per (row, group) in the Q4 lane layout (byte j = {code j+32, code j}; block 0 =
+// low nibbles, block 1 = high nibbles, rtl/vz_mx_lane.sv), the weight-meta word holds the two E8M0 block scales
+// (bits 7:0 block 0, 15:8 block 1), and the epilogue computes y = sum_g sx_g * (dot0 * 2^(e0-128) + dot1 * 2^(e1-128))
+// (rtl/vz_epi_lane.sv mx; no min term). MXF = 0 (default): opcode 3 is illegal (error 1) as before, nothing changes.
 module vz_tile #(
     parameter int EPI     = 0,
     parameter int LANES   = 4,
@@ -52,7 +57,8 @@ module vz_tile #(
     parameter int ACT_AW  = 6,       // activation groups   = 2**ACT_AW  (K <= 64 * 2**ACT_AW)
     parameter int OUT_AW  = 10,      // results per lane    = 2**OUT_AW
     parameter int MW      = 1,       // weight-meta write width (1 or 8; 8 only with EPI = 1)
-    parameter int CW      = 1        // weight-code write width (1 or 2)
+    parameter int CW      = 1,       // weight-code write width (1 or 2)
+    parameter int MXF     = 0        // 1: OP_QMVX (MXFP4) supported (EPI = 1 only)
 ) (
     input  logic               clk,
     input  logic               rst_n,
@@ -81,7 +87,12 @@ module vz_tile #(
     output logic signed [31:0] rd_data
 );
     localparam int LB = (LANES > 1) ? $clog2(LANES) : 1;
-    localparam logic [3:0] OP_NOP = 4'd0, OP_QMV = 4'd1, OP_CLRERR = 4'd2;
+    localparam logic [3:0] OP_NOP = 4'd0, OP_QMV = 4'd1, OP_CLRERR = 4'd2, OP_QMVX = 4'd3;
+    logic is_qmv;                                  // QMV or (supported) QMVX
+    assign is_qmv = (cmd_op == OP_QMV) || (cmd_op == OP_QMVX && MXF != 0 && EPI == 1);
+    /* verilator lint_off UNUSEDSIGNAL */          // unused when EPI != 1 (MXFP4 is an EPI = 1 feature)
+    logic fmt_r;                                   // format of the running command: 1 = MXFP4
+    /* verilator lint_on UNUSEDSIGNAL */
     localparam int IL = 3;                         // EPI = 2 row interleave (= vz_epi_pipe accumulator latency)
     logic en;
     assign en = !stall;
@@ -107,7 +118,7 @@ module vz_tile #(
     logic [3:0] cmd_err;
     always_comb begin
         cmd_err = 4'd0;
-        if (cmd_op == OP_QMV) begin
+        if (is_qmv) begin
             if (cmd_rows == 0 || cmd_groups == 0)                              cmd_err = 4'd2;
             else if ({1'b0, cmd_groups} > 9'(2**ACT_AW))                       cmd_err = 4'd3;
             else if (26'(cmd_wbase) + 26'(n_issue) > 26'(2**BANK_AW))          cmd_err = 4'd4;
@@ -145,6 +156,10 @@ module vz_tile #(
     logic [511:0]             s1_act;
     logic [LANES-1:0]         lane_ov;
     logic signed [31:0]       lane_dot [LANES];
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic signed [31:0]       mx_lo [LANES];      // MXF: rtl/vz_mx_lane.sv dots (block 0 / block 1)
+    logic signed [31:0]       mx_hi [LANES];
+    /* verilator lint_on UNUSEDSIGNAL */
     logic [OUT_AW-1:0]        s2_idx, s3_idx;
     logic [LANES-1:0]         s2_mask, s3_mask;
     logic                     s1_first, s2_first, s3_first, s1_last, s2_last, s3_last;   // group 0 / last group
@@ -179,7 +194,7 @@ module vz_tile #(
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            issuing <= 1'b0; idx <= '0; total <= '0; g <= '0; rb <= '0; groups_r <= '0; rows_r <= '0; wbase_r <= '0;
+            issuing <= 1'b0; fmt_r <= 1'b0; idx <= '0; total <= '0; g <= '0; rb <= '0; groups_r <= '0; rows_r <= '0; wbase_r <= '0;
             err_code <= 4'd0; s1_valid <= 1'b0; s1_idx <= '0; s1_mask <= '0;
             s1_first <= 1'b0; s1_last <= 1'b0; s1_rb <= '0; s1_slot <= 1'b0;
             crb <= '0; rb_count_r <= '0; cbase <= '0; koff <= '0; ik <= '0;
@@ -188,7 +203,8 @@ module vz_tile #(
             if (cmd_valid && cmd_ready) begin
                 if (cmd_err != 0)               err_code <= cmd_err;
                 else if (cmd_op == OP_CLRERR)   err_code <= 4'd0;
-                else if (cmd_op == OP_QMV) begin
+                else if (is_qmv) begin
+                    fmt_r <= (cmd_op == OP_QMVX);
                     issuing <= 1'b1; idx <= '0; total <= n_issue; g <= '0; rb <= '0;
                     groups_r <= cmd_groups; rows_r <= cmd_rows; wbase_r <= cmd_wbase;
                     crb <= '0; rb_count_r <= rb_count; cbase <= cmd_wbase; koff <= '0; ik <= '0;
@@ -277,6 +293,16 @@ module vz_tile #(
         for (gl = 0; gl < LANES; gl++) begin : lanes
             vz_qmv_lane u_lane (.clk(clk), .rst_n(rst_n), .en(en), .in_valid(s1_valid), .codes(s1_codes[256*gl +: 256]), .act(s1_act),
                                 .out_valid(lane_ov[gl]), .dot(lane_dot[gl]));
+            if (MXF != 0) begin : g_mx
+                /* verilator lint_off UNUSEDSIGNAL */
+                logic mx_ov;
+                /* verilator lint_on UNUSEDSIGNAL */
+                vz_mx_lane u_mx (.clk(clk), .rst_n(rst_n), .en(en), .in_valid(s1_valid), .codes(s1_codes[256*gl +: 256]),
+                                 .act(s1_act), .out_valid(mx_ov), .dot_lo(mx_lo[gl]), .dot_hi(mx_hi[gl]));
+            end else begin : g_nomx
+                assign mx_lo[gl] = '0;
+                assign mx_hi[gl] = '0;
+            end
         end
     endgenerate
 
@@ -380,7 +406,8 @@ module vz_tile #(
                 end
                 // epilogue datapath of this lane (rtl/vz_epi_lane.sv)
                 logic [31:0] y_n;
-                vz_epi_lane u_epi (.clk(clk), .en(en), .in_valid(wb), .dot(lane_dot[go]), .wmeta(s3_wm[go]), .ameta(s3_am),
+                vz_epi_lane u_epi (.clk(clk), .en(en), .in_valid(wb), .dot(fmt_r ? mx_lo[go] : lane_dot[go]), .mx(fmt_r),
+                                   .dot_hi(mx_hi[go]), .wmeta(s3_wm[go]), .ameta(s3_am),
                                    .acc_valid(e1_valid), .first(e1_first), .y(y_n));
                 logic [31:0] mem [2**OUT_AW];
                 always_ff @(posedge clk) begin

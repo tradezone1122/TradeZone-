@@ -31,7 +31,8 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RTL = os.path.join(ROOT, "rtl")
 HDL = [sys.executable, os.path.join(ROOT, "tools", "vz_hdl.py")]
-SRC = ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv", "vz_noc_ring.sv", "vz_tile_node.sv", "vz_cluster.sv"]
+SRC = ["vz_qmv_lane.sv", "vz_mx_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv", "vz_noc_ring.sv", "vz_tile_node.sv", "vz_cluster.sv"]
+TILE_SRC = SRC[:SRC.index("vz_tile.sv") + 1]          # the tile and the files it needs
 OLMOE = "/home/user/models/vzm/olmoe-1b-7b-q4.vzm"
 
 
@@ -47,11 +48,11 @@ def hdl(*args):
 class TestRTL(unittest.TestCase):
     @unittest.skipUnless(shutil.which("verilator"), "Verilator not installed")
     def test_lint_clean(self):
-        for extra in (["--top-module", "vz_cluster"] + SRC, ["-GEPI=1", "--top-module", "vz_tile"] + SRC[:6],
-                      ["-GEPI=2", "--top-module", "vz_tile"] + SRC[:6],
+        for extra in (["--top-module", "vz_cluster"] + SRC, ["-GEPI=1", "--top-module", "vz_tile"] + TILE_SRC,
+                      ["-GEPI=2", "--top-module", "vz_tile"] + TILE_SRC,
                       ["-GEPI=1", "--top-module", "vz_cluster"] + SRC,
-                      ["-GEPI=2", "--top-module", "vz_axi_tile"] + SRC[:6] + ["vz_axi_tile.sv"],
-                      ["-GEPI=0", "--top-module", "vz_axi_tile"] + SRC[:6] + ["vz_axi_tile.sv"]):
+                      ["-GEPI=2", "--top-module", "vz_axi_tile"] + TILE_SRC + ["vz_axi_tile.sv"],
+                      ["-GEPI=0", "--top-module", "vz_axi_tile"] + TILE_SRC + ["vz_axi_tile.sv"]):
             p = subprocess.run(["verilator", "--lint-only", "-Wall", "-I."] + extra, cwd=RTL, capture_output=True, text=True)
             self.assertEqual(p.returncode, 0, p.stderr[-2000:])
             self.assertNotIn("%Warning", p.stderr)

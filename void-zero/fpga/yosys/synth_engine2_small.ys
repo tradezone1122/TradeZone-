@@ -3,7 +3,7 @@
 # frequency; NOT a vendor result and not the production parameters (L 16, AW 18+, DMAX 2048).
 # Run from the rtl/ directory:   cd rtl && yosys -q -s ../fpga/yosys/synth_engine2_small.ys
 # Memory: run under a memory limit (ulimit -v); the production-size run of the earlier phase ended in bad_alloc.
-read_verilog -sv -DSYNTHESIS vz_fmul_pipe.sv vz_vpu_simd.sv vz_attn.sv vz_attn2.sv vz_moe.sv vz_qmv_lane.sv vz_epi_lane.sv vz_fadd_pipe.sv vz_epi_prod.sv vz_epi_pipe.sv vz_tile.sv vz_qmv_unit.sv vz_dma_mo.sv vz_dma_w.sv vz_engine2.sv vz_engine2_axi.sv
+read_verilog -sv -DSYNTHESIS vz_fmul_pipe.sv vz_vpu_simd.sv vz_attn.sv vz_attn2.sv vz_moe.sv vz_qmv_lane.sv vz_mx_lane.sv vz_epi_lane.sv vz_fadd_pipe.sv vz_epi_prod.sv vz_epi_pipe.sv vz_tile.sv vz_qmv_unit.sv vz_dma_mo.sv vz_dma_w.sv vz_engine2.sv vz_engine2_axi.sv
 hierarchy -top vz_engine2_axi -chparam L 2 -chparam AW 10 -chparam DMAX 16 -chparam IAW 6 -chparam QACT_AW 3 -chparam DDW 256
 synth_xilinx -family xcup -top vz_engine2_axi
 tee -o synth_engine2_small_stat.txt stat

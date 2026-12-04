@@ -8,7 +8,7 @@
 //    illegal opcode, and START_PC (0x070) = n; a wrapper that ignored START_PC would stop with err 9]
 module tb_engine2_axi;
     parameter int AW = 18, L = 16, DMAX = 2048, IAW = 9, QACT_AW = 5, QMW = 1, QWDW = 256, MFS = 0, QOUTS = 4, VFP = 0,
-                  DDW = 32;
+                  DDW = 32, QMX = 0;
     localparam int N = 1 << AW;
     localparam logic [63:0] WB = 64'h0000_0008_0000_0000, DB = 64'h0000_000C_0000_0000;   // board memory windows
     logic aclk = 0, aresetn = 0;
@@ -24,7 +24,7 @@ module tb_engine2_axi;
     logic md_awvalid, md_awready, md_wlast, md_wvalid, md_wready, md_bvalid, md_bready, irq;
     logic [QWDW-1:0] mw_rdata; logic [DDW-1:0] md_rdata, md_wdata; logic [DDW/8-1:0] md_wstrb;
     vz_engine2_axi #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW), .QOUTS(QOUTS),
-                     .VFP(VFP), .DDW(DDW), .MFS(MFS)) dut(.*);
+                     .VFP(VFP), .DDW(DDW), .MFS(MFS), .QMX(QMX)) dut(.*);
     logic [31:0] w_a32, d_a32;
     assign w_a32 = 32'(mw_araddr - WB);
     assign d_a32 = 32'(md_araddr - DB);

@@ -73,7 +73,7 @@ def _compile(srcs, tb, tmp, params=None):
     return exe
 
 
-QMV_SRCS = ["vz_tile.sv", "vz_epi_lane.sv", "vz_epi_pipe.sv", "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv",
+QMV_SRCS = ["vz_tile.sv", "vz_epi_lane.sv", "vz_epi_pipe.sv", "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_mx_lane.sv",
             "vz_qmv_unit.sv", "tb/axi_mem_file.sv"]
 
 
@@ -102,6 +102,88 @@ def qmv_from_ext(ext, cb, mb, M, K):
     return codes, s, m
 
 
+# ------------------------------------------------------------------ MXFP4 (Kimi K3.1 experts; rtl/vz_tile.sv MXF, OP_QMVX)
+E2M1_X2 = np.array([0, 1, 2, 3, 4, 6, 8, 12, 0, -1, -2, -3, -4, -6, -8, -12], np.int64)   # 2 * e2m1(code)
+
+
+def mx_device_image(packed, scales):
+    """checkpoint MXFP4 (packed [M][K/2] u8, element 2i = low nibble; scales [M][K/32] u8 E8M0) -> device image:
+    codes [M][G][32 B] with byte j = code j | code j+32 << 4 (block 0 = low nibbles), meta [M][G] u32 = e0 | e1 << 8"""
+    packed = np.asarray(packed, np.uint8)
+    M, K = packed.shape[0], packed.shape[1] * 2
+    G = K // GROUP
+    el = np.empty((M, K), np.uint8)
+    el[:, 0::2], el[:, 1::2] = packed & 15, packed >> 4
+    el = el.reshape(M, G, 64)
+    codes = (el[:, :, :32] | (el[:, :, 32:] << 4)).astype(np.uint8)
+    sc = np.asarray(scales, np.uint8).reshape(M, G, 2).astype(np.uint32)
+    meta = sc[:, :, 0] | (sc[:, :, 1] << 8)
+    return np.ascontiguousarray(codes).tobytes(), meta.astype("<u4").tobytes()
+
+
+def mx_from_ext(ext, cb, mb, M, K):
+    G = K // GROUP
+    raw = np.frombuffer(ext, np.uint8, M * G * 32, cb).reshape(M, G, 32)
+    codes = np.concatenate([raw & 15, raw >> 4], axis=2).astype(np.int64)
+    meta = np.frombuffer(ext, "<u4", M * G, mb).reshape(M, G)
+    return codes, (meta & 0xFF).astype(np.int64), ((meta >> 8) & 0xFF).astype(np.int64)
+
+
+def _p2(e):
+    """2^(e - 128) as rtl/vz_epi_lane.sv builds it from the exponent bits (e <= 1 -> 0)"""
+    b = np.where(e <= 1, 0, (e - 1) << 23).astype(np.uint32)
+    return b.view(np.float32)
+
+
+_QNAN = np.uint32(0x7FC00000).view(np.float32)
+
+
+def _rmul(a, b):
+    """rtl/vz_fp32.svh fp_mul incl. its special-value rule: an Inf / NaN input gives NaN (overflow gives +-Inf)"""
+    a, b = np.asarray(a, np.float32), np.asarray(b, np.float32)
+    return np.where(np.isfinite(a) & np.isfinite(b), H.fp_mul(a, b), _QNAN).astype(np.float32)
+
+
+def _radd(a, b):
+    a, b = np.asarray(a, np.float32), np.asarray(b, np.float32)
+    return np.where(np.isfinite(a) & np.isfinite(b), H.fp_add(a, b), _QNAN).astype(np.float32)
+
+
+def mx_epilogue_ref(d0, d1, e0, e1, sx):
+    """bit-exact rtl/vz_epi_lane.sv mx = 1: t_g = (f32(d0)*P(e0) + f32(d1)*P(e1)) * sx_g, acc sequential, y = acc + 0"""
+    rows, groups = d0.shape
+    with np.errstate(over="ignore", invalid="ignore"):
+        d = _radd(_rmul(d0.astype(np.float32), _p2(e0)), _rmul(d1.astype(np.float32), _p2(e1)))
+        t = _rmul(d, np.broadcast_to(sx[None, :groups], (rows, groups)))
+        acc = t[:, 0].copy()
+        off = np.zeros(rows, np.float32)
+        for g in range(1, groups):
+            acc = _radd(acc, t[:, g])
+            off = _radd(off, np.zeros(rows, np.float32))
+        y = _radd(acc, off)
+    return np.where(np.isnan(y), _QNAN, y)                                      # canonical +qNaN as the RTL
+
+
+def mx_model(codes, e0, e1, x):
+    """bit-exact y of a QMVD with MXFP4 weights (flags bit 1): same int8 activation quantisation as Q4"""
+    M, G, _ = codes.shape
+    xq, sx, xs = H.quant_act(x)
+    v = E2M1_X2[codes]
+    a = xq.reshape(G, GROUP).astype(np.int64)
+    d0 = np.einsum("rgk,gk->rg", v[:, :, :32], a[:, :32])
+    d1 = np.einsum("rgk,gk->rg", v[:, :, 32:], a[:, 32:])
+    return mx_epilogue_ref(d0, d1, e0, e1, sx).astype(np.float32)
+
+
+def mx_dequant(packed, scales):
+    """float64 dequantised weights [M][K] (independent of the device layout)"""
+    packed = np.asarray(packed, np.uint8)
+    el = np.empty((packed.shape[0], packed.shape[1] * 2), np.int64)
+    el[:, 0::2], el[:, 1::2] = packed & 15, packed >> 4
+    sc = np.repeat(2.0 ** (np.asarray(scales, np.float64) - 127.0), 32, axis=1)
+    return E2M1_X2[el] * 0.5 * sc
+
+
 # ------------------------------------------------------------------ VZX-H v2 (rtl/vz_engine2.sv) program model
 H2_OPS = dict(V.H_OPS, ATTD=6, QMVD=7, DMAD=8, VPUD=9)
 QMV_LIMITS = dict(LANES=16, BANK_AW=12, ACT_AW=5, OUT_AW=8, WDW=256)
@@ -122,7 +204,8 @@ def qmv_exec(mem, ext, da, state, lim=QMV_LIMITS):
     LB = lim["LANES"].bit_length() - 1
     G = K >> 6
     if (M == 0 or K == 0 or K & 63 or G > (1 << lim["ACT_AW"]) or blk == 0 or blk & (lim["LANES"] - 1) or
-            (blk >> LB) * G > (1 << lim["BANK_AW"]) or (blk >> LB) > (1 << lim["OUT_AW"])):
+            (blk >> LB) * G > (1 << lim["BANK_AW"]) or (blk >> LB) > (1 << lim["OUT_AW"]) or
+            (flags & 2 and not lim.get("MXF", 0))):
         raise _QmvError(1)
     bb = lim.get("WDW", 256) // 8                      # bytes per weight-port beat; bases must be beat aligned
     if cb & (bb - 1) or mb & (bb - 1) or (idx != 0xFFFFFFFF and (cst & (bb - 1) or mst & (bb - 1))):
@@ -138,13 +221,17 @@ def qmv_exec(mem, ext, da, state, lim=QMV_LIMITS):
         state["x"] = mem[x:x + K].copy()
     if state.get("x") is None or len(state["x"]) != K:
         raise _QmvError(4)
-    codes, s, m = qmv_from_ext(ext, cb, mb, M, K)
     xf = state["x"].view(np.float32)
+    if flags & 2:                                      # MXFP4 (rtl/vz_tile.sv OP_QMVX)
+        codes, e0, e1 = mx_from_ext(ext, cb, mb, M, K)
+        mem[y:y + M] = mx_model(codes, e0, e1, xf).view(np.uint32)
+        return M * G * 36
+    codes, s, m = qmv_from_ext(ext, cb, mb, M, K)
     mem[y:y + M] = qmv_model(codes, s, m, xf).view(np.uint32)
     return M * G * 36
 
 
-def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, MFS=0, VFP=0, DDW=32):
+def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, MFS=0, VFP=0, DDW=32, QMX=0):
     """Model of rtl/vz_engine2.sv. mem: uint32 data memory (2^AW words, modified in place); prog: 128-bit words;
     ext: bytes of the external image file (as the AXI models see it). The SIMD semantics apply to every VPU command,
     including those issued by the ATT / ROUTE / COMB / NORM engines. Returns dict(err ('done' or code), qmv_err,
@@ -185,7 +272,7 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
                         vexec(mem, *c)
                 elif op == 7:
                     try:
-                        st["qmv_bytes"] += qmv_exec(mem, ext, f["a"], qstate, dict(QMV_LIMITS, ACT_AW=QACT_AW, WDW=QWDW))
+                        st["qmv_bytes"] += qmv_exec(mem, ext, f["a"], qstate, dict(QMV_LIMITS, ACT_AW=QACT_AW, WDW=QWDW, MXF=QMX))
                     except _QmvError as e:
                         st["err"], st["qmv_err"] = 13, e.args[0]
                         return st
@@ -229,7 +316,7 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
 
 
 SEQ2_SRCS = ["vz_vpu_simd.sv", "vz_fmul_pipe.sv", "vz_attn.sv", "vz_attn2.sv", "vz_moe.sv", "vz_tile.sv", "vz_epi_lane.sv", "vz_epi_pipe.sv",
-             "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_qmv_unit.sv", "vz_dma_mo.sv", "vz_dma_w.sv", "vz_engine2.sv",
+             "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_mx_lane.sv", "vz_qmv_unit.sv", "vz_dma_mo.sv", "vz_dma_w.sv", "vz_engine2.sv",
              "tb/axi_mem_file.sv"]
 
 
@@ -265,7 +352,7 @@ def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=Non
 
 
 def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, QWDW=256, MFS=0, QOUTS=4, VFP=0, DDW=32,
-                    board=False):
+                    board=False, QMX=0):
     """board: build the FPGA board wrapper rtl/vz_engine2_axi.sv driven only through AXI-Lite (rtl/tb/tb_engine2_axi.sv,
     same plusargs / RESULT line) instead of the bare engine.
     IAW: program memory 2**IAW instructions; QACT_AW: QMV activation groups (K <= 64 * 2**QACT_AW). tool: "verilator" (default when installed; ~100x faster than Icarus on this design) or "icarus"."""
@@ -278,14 +365,14 @@ def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, 
         atexit.register(shutil.rmtree, tmp, True)      # ~160 MB of objects per build; the binary lives per process
         subprocess.run(["verilator", "--binary", "--timing", "-j", "4", "-O3", "-Wno-fatal", "-Wno-lint", "-Wno-style",
                         "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", tbn, f"-GAW={AW}", f"-GL={L}",
-                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", f"-GQMW={QMW}", f"-GQWDW={QWDW}", f"-GMFS={MFS}", f"-GQOUTS={QOUTS}", f"-GVFP={VFP}", f"-GDDW={DDW}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in srcs] +
+                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", f"-GQMW={QMW}", f"-GQWDW={QWDW}", f"-GMFS={MFS}", f"-GQOUTS={QOUTS}", f"-GVFP={VFP}", f"-GDDW={DDW}", f"-GQMX={QMX}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in srcs] +
                        [os.path.join(RTL, "tb", tbn + ".sv")], check=True, capture_output=True, text=True)
         return os.path.join(tmp, "sim")
     tmp = tempfile.mkdtemp(prefix="eng2c_")
     atexit.register(shutil.rmtree, tmp, True)
     exe = os.path.join(tmp, "sim.vvp")
     subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe, f"-P{tbn}.AW={AW}", f"-P{tbn}.L={L}",
-                    f"-P{tbn}.DMAX={DMAX}", f"-P{tbn}.IAW={IAW}", f"-P{tbn}.QACT_AW={QACT_AW}", f"-P{tbn}.QMW={QMW}", f"-P{tbn}.QWDW={QWDW}", f"-P{tbn}.MFS={MFS}", f"-P{tbn}.QOUTS={QOUTS}", f"-P{tbn}.VFP={VFP}", f"-P{tbn}.DDW={DDW}"] + [os.path.join(RTL, s) for s in srcs] +
+                    f"-P{tbn}.DMAX={DMAX}", f"-P{tbn}.IAW={IAW}", f"-P{tbn}.QACT_AW={QACT_AW}", f"-P{tbn}.QMW={QMW}", f"-P{tbn}.QWDW={QWDW}", f"-P{tbn}.MFS={MFS}", f"-P{tbn}.QOUTS={QOUTS}", f"-P{tbn}.VFP={VFP}", f"-P{tbn}.DDW={DDW}", f"-P{tbn}.QMX={QMX}"] + [os.path.join(RTL, s) for s in srcs] +
                    [os.path.join(RTL, "tb", tbn + ".sv")], check=True, capture_output=True, text=True)
     return exe
 

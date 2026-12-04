@@ -3,11 +3,17 @@
 // Stage E2 (accumulators, updated when acc_valid): acc = first ? t : acc + t,  off = first ? q : off + q
 // y = (acc + t) + (off + q) of the current group, i.e. the row result when the current group is the last one.
 // Arithmetic: rtl/vz_fp32.svh (IEEE binary32, round to nearest even, flush-to-zero). Reference: tools/vz_hdl.py epilogue_ref.
+// mx = 1 (MXFP4, rtl/vz_mx_lane.sv dots; wmeta[7:0] = E8M0 scale of block 0 (k 0..31), wmeta[15:8] of block 1):
+//   E1: d = f32(dot) * P(e0) + f32(dot_hi) * P(e1),  t = d * sx,  q = 0      P(e) = 2^(e - 128) (the lanes compute
+//   2 * e2m1), built from the exponent bits: e <= 1 gives 0 (2^-127 / 2^-128 are subnormal: flush-to-zero).
+//   Reference: tools/vz_a5.py mx_epilogue_ref. mx = 0: exactly the behaviour above (dot_hi ignored).
 module vz_epi_lane (
     input  logic               clk,
     input  logic               en,         // 0 = stall
     input  logic               in_valid,
     input  logic signed [31:0] dot,
+    input  logic               mx,         // 1: MXFP4 group (see header)
+    input  logic signed [31:0] dot_hi,     // MXFP4: dot of block 1 (dot = block 0)
     input  logic [31:0]        wmeta,      // {min f16, scale f16}
     input  logic [63:0]        ameta,      // {xs f32, sx f32}
     input  logic               acc_valid,  // E1 holds a valid group (one cycle after in_valid)
@@ -23,8 +29,19 @@ module vz_epi_lane (
     assign c_s  = f16_to_f32(wmeta[15:0]);
     assign c_m  = f16_to_f32(wmeta[31:16]);
     assign c_ss = fp_mul(c_s, ameta[31:0]);
-    assign c_t  = fp_mul(c_d, c_ss);
-    assign c_q  = fp_mul(c_m, ameta[63:32]);
+    // MXFP4 path
+    logic [31:0] c_dh, c_p0, c_p1, c_m0, c_m1, c_dmx, c_ta, c_tb, c_qm;
+    assign c_dh  = i2f(dot_hi);
+    assign c_p0  = (wmeta[7:0]  <= 8'd1) ? 32'h0 : {1'b0, wmeta[7:0]  - 8'd1, 23'h0};
+    assign c_p1  = (wmeta[15:8] <= 8'd1) ? 32'h0 : {1'b0, wmeta[15:8] - 8'd1, 23'h0};
+    assign c_m0  = fp_mul(c_d, c_p0);
+    assign c_m1  = fp_mul(c_dh, c_p1);
+    assign c_dmx = fp_add(c_m0, c_m1);
+    assign c_ta  = mx ? c_dmx : c_d;
+    assign c_tb  = mx ? ameta[31:0] : c_ss;
+    assign c_t  = fp_mul(c_ta, c_tb);
+    assign c_qm = fp_mul(c_m, ameta[63:32]);
+    assign c_q  = mx ? 32'h0 : c_qm;
     always_ff @(posedge clk)
         if (en && in_valid) begin
             t_r <= c_t;

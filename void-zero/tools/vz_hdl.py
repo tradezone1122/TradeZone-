@@ -259,7 +259,7 @@ def run_tile(a, packed, codes, s, m, x, K, blob, M):
     writes = tile_vectors(packed, xq, rows, groups, a.wbase)
     dots, exp = expected_dots(codes, xq, rows, groups)
     write_tile_files(d, writes, (1, a.wbase, rows, groups), exp)
-    vals, out = sim("tb_tile.sv", ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv"], d, dict(DIR=d, NW=len(writes), NE=len(exp)))
+    vals, out = sim("tb_tile.sv", ["vz_qmv_lane.sv", "vz_mx_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv"], d, dict(DIR=d, NW=len(writes), NE=len(exp)))
     res = dict(label="HDL SIMULATION (Icarus Verilog), not hardware", testbench="tb_tile", rows=rows, groups=groups,
                lanes=LANES, results=len(exp), pass_=int(vals.get("pass", 0)), fail=int(vals.get("fail", -1)),
                sim_cycles=int(vals.get("cycles", 0)), errtests=vals.get("errtests", "0/0"))
@@ -301,7 +301,7 @@ def run_tile_epi(a, packed, codes, s, m, x, K, blob, M):
     epi = getattr(a, "epi_mode", 1)
     plus = dict(DIR=d, NW=len(writes), NE=len(exp), STALL=getattr(a, "stall", 0), SEED=a.seed + 1,
                 RSTTEST=int(getattr(a, "rsttest", False)))
-    srcs = ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv"]
+    srcs = ["vz_qmv_lane.sv", "vz_mx_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv"]
     tb = "tb_tile_epi"
     if getattr(a, "axi", False):                 # H1.3: through the AXI board wrapper only
         tb = "tb_axi_tile"
@@ -382,7 +382,7 @@ def run_cluster(a, packed, codes, s, m, x, K, blob, M):
     with open(os.path.join(d, "rdbk.hex"), "w") as f:
         for t in range(nt):
             f.write(hexw(-(-per_tile[t] // LANES) * (1 if epi else groups), 16) + "\n")
-    vals, out = sim("tb_cluster.sv", ["vz_qmv_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv", "vz_noc_ring.sv", "vz_tile_node.sv", "vz_cluster.sv"],
+    vals, out = sim("tb_cluster.sv", ["vz_qmv_lane.sv", "vz_mx_lane.sv", "vz_epi_lane.sv", "vz_fadd_pipe.sv", "vz_epi_prod.sv", "vz_epi_pipe.sv", "vz_tile.sv", "vz_noc_ring.sv", "vz_tile_node.sv", "vz_cluster.sv"],
                     d, dict(DIR=d, NP=len(pk), NE=len(exp), NT=nt), params={"tb_cluster.EPI": epi})
     res = dict(label="HDL SIMULATION (Icarus Verilog), not hardware", testbench="tb_cluster", tiles=nt, rows=rows,
                groups=groups, lanes_per_tile=LANES, packets=len(pk), results=len(exp), pass_=int(vals.get("pass", 0)),

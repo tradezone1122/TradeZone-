@@ -12,6 +12,8 @@
 //   6 idx    word address of an expert index (0xFFFFFFFF = none): codes += idx * cstride, meta += idx * mstride
 //   7 cstride, 8 mstride (bytes)
 //   9 flags  bit 0: reuse the activations already quantised in the tile (same x as the previous QMV)
+//            bit 1: MXFP4 weights (MXF = 1 builds only, else error 1): codes = 64 E2M1 codes per (row, group) in the
+//            same 32-byte layout, meta = E8M0 scale of block 0 | block 1 << 8 (rtl/vz_tile.sv OP_QMVX)
 //   10 blk   rows per tile pass (multiple of LANES; (blk / LANES) * G <= 2^BANK_AW, blk / LANES <= 2^OUT_AW)
 // Errors (err, done pulses): 1 geometry (M, K, blk), 2 alignment (codes / meta not beat aligned, or with an expert
 //   index cstride / mstride not beat aligned), 3 AXI SLVERR /
@@ -31,7 +33,8 @@ module vz_qmv_unit #(
     parameter int OUT_AW  = 8,
     parameter int OUTS    = 4,
     parameter int MW      = 1,
-    parameter int WDW     = 256
+    parameter int WDW     = 256,
+    parameter int MXF     = 0         // 1: MXFP4 (flags bit 1) supported
 ) (
     input  logic          clk,
     input  logic          rst_n,
@@ -90,9 +93,9 @@ module vz_qmv_unit #(
     logic [3:0]   t_err;
     logic [31:0]  t_perf;
     logic signed [31:0] t_rd;
-    vz_tile #(.EPI(1), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW), .MW(MW), .CW(WDW / 256)) tile(
+    vz_tile #(.EPI(1), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW), .MW(MW), .CW(WDW / 256), .MXF(MXF)) tile(
         .clk(clk), .rst_n(rst_n), .stall(1'b0), .wr_valid(t_wv), .wr_sel(t_sel), .wr_meta(t_meta), .wr_addr(t_wa),
-        .wr_data(t_wd), .wr_n(t_wn), .cmd_valid(t_cv), .cmd_ready(t_cr), .cmd_op(4'd1), .cmd_wbase(16'd0), .cmd_rows(t_rows),
+        .wr_data(t_wd), .wr_n(t_wn), .cmd_valid(t_cv), .cmd_ready(t_cr), .cmd_op(P[9][1] ? 4'd3 : 4'd1), .cmd_wbase(16'd0), .cmd_rows(t_rows),
         .cmd_groups(8'(G)), .busy(t_busy), .done(t_done), .err_code(t_err), .perf_cycles(t_perf), .rd_addr(t_ra),
         .rd_data(t_rd));
 
@@ -204,7 +207,7 @@ module vz_qmv_unit #(
                     G <= P[3] >> 6; M <= P[2]; cb <= P[0]; mb <= P[1];
                     if (P[2] == 0 || P[3] == 0 || P[3][5:0] != 0 || (P[3] >> 6) > 32'(1 << ACT_AW) || P[10] == 0 ||
                         P[10][LB-1:0] != 0 || (P[10] >> LB) * (P[3] >> 6) > 32'(1 << BANK_AW) ||
-                        (P[10] >> LB) > 32'(1 << OUT_AW)) begin
+                        (P[10] >> LB) > 32'(1 << OUT_AW) || (P[9][1] && MXF == 0)) begin
                         err <= 4'd1; st <= S_DONE;
                     end else if (P[0][BS-1:0] != 0 || P[1][BS-1:0] != 0 ||
                                  // with an expert index the strides must be beat aligned too, else the address after
