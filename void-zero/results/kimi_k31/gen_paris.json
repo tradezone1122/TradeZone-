@@ -77,13 +77,77 @@
      "text": " also"
     }
    ]
+  },
+  {
+   "step": 1,
+   "fed": [
+    17374
+   ],
+   "pos_after": 7,
+   "next_id": 13,
+   "next_text": ".",
+   "seconds": 946.9,
+   "finite": true,
+   "top10": [
+    {
+     "id": 13,
+     "logit": 17.802005767822266,
+     "text": "."
+    },
+    {
+     "id": 11,
+     "logit": 16.968721389770508,
+     "text": ","
+    },
+    {
+     "id": 341,
+     "logit": 16.003780364990234,
+     "text": ".\n"
+    },
+    {
+     "id": 18840,
+     "logit": 15.689002990722656,
+     "text": ".\n\n\n"
+    },
+    {
+     "id": 316,
+     "logit": 15.181697845458984,
+     "text": " and"
+    },
+    {
+     "id": 13406,
+     "logit": 14.956707954406738,
+     "text": "\uff0e"
+    },
+    {
+     "id": 1481,
+     "logit": 14.899686813354492,
+     "text": ".\n\n"
+    },
+    {
+     "id": 98512,
+     "logit": 14.005658149719238,
+     "text": ".\n\n\n\n"
+    },
+    {
+     "id": 26,
+     "logit": 13.811857223510742,
+     "text": ";"
+    },
+    {
+     "id": 347,
+     "logit": 13.772603988647461,
+     "text": " ("
+    }
+   ]
   }
  ],
  "started": "2026-12-04 18:49:03",
  "generated_ids": [
-  17374
+  17374,
+  13
  ],
- "text": "The capital of France is Paris",
+ "text": "The capital of France is Paris.",
  "trace": [
   {
    "layer": 0,
@@ -1489,6 +1553,1412 @@
     "reads": 40655,
     "seconds": 1903.1,
     "MBps": 117.1
+   }
+  },
+  {
+   "layer": 0,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 8.32,
+   "dense_bytes": 2341299200,
+   "compute_s": 7.32,
+   "hidden_rms": 0.004730313042226253,
+   "finite": true
+  },
+  {
+   "layer": 1,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.56,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.51,
+   "compute_s": 9.11,
+   "hidden_rms": 0.00888210773622722,
+   "finite": true
+  },
+  {
+   "layer": 2,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.53,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.55,
+   "compute_s": 9.8,
+   "hidden_rms": 0.016980257709637736,
+   "finite": true
+  },
+  {
+   "layer": 3,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.4,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.47,
+   "compute_s": 9.05,
+   "hidden_rms": 0.025311291669008747,
+   "finite": true
+  },
+  {
+   "layer": 4,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.81,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.54,
+   "compute_s": 9.52,
+   "hidden_rms": 0.05425415673094168,
+   "finite": true
+  },
+  {
+   "layer": 5,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 4.11,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.45,
+   "compute_s": 9.0,
+   "hidden_rms": 0.08124378084919885,
+   "finite": true
+  },
+  {
+   "layer": 6,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.43,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.47,
+   "compute_s": 8.5,
+   "hidden_rms": 0.16204841581135007,
+   "finite": true
+  },
+  {
+   "layer": 7,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 4.65,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.46,
+   "compute_s": 7.98,
+   "hidden_rms": 0.16497404703184043,
+   "finite": true
+  },
+  {
+   "layer": 8,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.58,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 9.33,
+   "hidden_rms": 0.1879007822966587,
+   "finite": true
+  },
+  {
+   "layer": 9,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.37,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.52,
+   "compute_s": 8.74,
+   "hidden_rms": 0.19163981227300553,
+   "finite": true
+  },
+  {
+   "layer": 10,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.33,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.46,
+   "compute_s": 8.11,
+   "hidden_rms": 0.1857088444519185,
+   "finite": true
+  },
+  {
+   "layer": 11,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.34,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 8.87,
+   "hidden_rms": 0.5439084401522086,
+   "finite": true
+  },
+  {
+   "layer": 12,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 4.85,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.49,
+   "compute_s": 8.36,
+   "hidden_rms": 0.006346699838960622,
+   "finite": true
+  },
+  {
+   "layer": 13,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.68,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.54,
+   "compute_s": 9.49,
+   "hidden_rms": 0.043997769799344055,
+   "finite": true
+  },
+  {
+   "layer": 14,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.58,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 8.05,
+   "hidden_rms": 0.03303081383080509,
+   "finite": true
+  },
+  {
+   "layer": 15,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.19,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.49,
+   "compute_s": 8.58,
+   "hidden_rms": 0.04366478234456776,
+   "finite": true
+  },
+  {
+   "layer": 16,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.54,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.44,
+   "compute_s": 9.27,
+   "hidden_rms": 0.049980767198033425,
+   "finite": true
+  },
+  {
+   "layer": 17,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.72,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 8.93,
+   "hidden_rms": 0.05958515478780425,
+   "finite": true
+  },
+  {
+   "layer": 18,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.36,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.47,
+   "compute_s": 8.07,
+   "hidden_rms": 0.08709687026069977,
+   "finite": true
+  },
+  {
+   "layer": 19,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 4.76,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.66,
+   "compute_s": 8.52,
+   "hidden_rms": 0.1280799725469903,
+   "finite": true
+  },
+  {
+   "layer": 20,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.73,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.31,
+   "compute_s": 9.32,
+   "hidden_rms": 0.13481893504020534,
+   "finite": true
+  },
+  {
+   "layer": 21,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 11.51,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.32,
+   "compute_s": 14.08,
+   "hidden_rms": 0.1637200036733655,
+   "finite": true
+  },
+  {
+   "layer": 22,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 22.56,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.2,
+   "compute_s": 24.64,
+   "hidden_rms": 0.1393416583205346,
+   "finite": true
+  },
+  {
+   "layer": 23,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 27.2,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.21,
+   "compute_s": 28.55,
+   "hidden_rms": 0.20691517447622396,
+   "finite": true
+  },
+  {
+   "layer": 24,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 27.37,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.27,
+   "compute_s": 29.39,
+   "hidden_rms": 0.003978431831125154,
+   "finite": true
+  },
+  {
+   "layer": 25,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 23.67,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.52,
+   "compute_s": 26.82,
+   "hidden_rms": 0.005452044430967689,
+   "finite": true
+  },
+  {
+   "layer": 26,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.55,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.36,
+   "compute_s": 8.71,
+   "hidden_rms": 0.007449677709949424,
+   "finite": true
+  },
+  {
+   "layer": 27,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.48,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.72,
+   "compute_s": 9.7,
+   "hidden_rms": 0.010244490744976987,
+   "finite": true
+  },
+  {
+   "layer": 28,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.45,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.46,
+   "compute_s": 9.87,
+   "hidden_rms": 0.010506530703669076,
+   "finite": true
+  },
+  {
+   "layer": 29,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.87,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.59,
+   "compute_s": 9.31,
+   "hidden_rms": 0.01868814641092788,
+   "finite": true
+  },
+  {
+   "layer": 30,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 4.7,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.44,
+   "compute_s": 10.4,
+   "hidden_rms": 0.02559865951296176,
+   "finite": true
+  },
+  {
+   "layer": 31,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.4,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 9.21,
+   "hidden_rms": 0.044060296064930476,
+   "finite": true
+  },
+  {
+   "layer": 32,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.72,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.55,
+   "compute_s": 9.42,
+   "hidden_rms": 0.05075661876340834,
+   "finite": true
+  },
+  {
+   "layer": 33,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.35,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 8.93,
+   "hidden_rms": 0.07116515006752022,
+   "finite": true
+  },
+  {
+   "layer": 34,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.33,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.55,
+   "compute_s": 8.73,
+   "hidden_rms": 0.09687508817949622,
+   "finite": true
+  },
+  {
+   "layer": 35,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.9,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.58,
+   "compute_s": 8.66,
+   "hidden_rms": 0.23173244397628612,
+   "finite": true
+  },
+  {
+   "layer": 36,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.51,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.52,
+   "compute_s": 9.05,
+   "hidden_rms": 0.005651283709977329,
+   "finite": true
+  },
+  {
+   "layer": 37,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 4.14,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.46,
+   "compute_s": 9.31,
+   "hidden_rms": 0.00851387871873159,
+   "finite": true
+  },
+  {
+   "layer": 38,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.52,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.52,
+   "compute_s": 8.04,
+   "hidden_rms": 0.014606732981677712,
+   "finite": true
+  },
+  {
+   "layer": 39,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 4.5,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.67,
+   "compute_s": 9.27,
+   "hidden_rms": 0.018775798470013098,
+   "finite": true
+  },
+  {
+   "layer": 40,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.32,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.74,
+   "compute_s": 10.07,
+   "hidden_rms": 0.02306609651131623,
+   "finite": true
+  },
+  {
+   "layer": 41,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.71,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.68,
+   "compute_s": 10.97,
+   "hidden_rms": 0.03269521179200937,
+   "finite": true
+  },
+  {
+   "layer": 42,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.45,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.56,
+   "compute_s": 9.15,
+   "hidden_rms": 0.044468578011067475,
+   "finite": true
+  },
+  {
+   "layer": 43,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 4.63,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.66,
+   "compute_s": 8.85,
+   "hidden_rms": 0.05459582552226672,
+   "finite": true
+  },
+  {
+   "layer": 44,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.74,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.6,
+   "compute_s": 11.14,
+   "hidden_rms": 0.07474877975868217,
+   "finite": true
+  },
+  {
+   "layer": 45,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.42,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.63,
+   "compute_s": 9.65,
+   "hidden_rms": 0.1243248406385103,
+   "finite": true
+  },
+  {
+   "layer": 46,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.46,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.62,
+   "compute_s": 8.94,
+   "hidden_rms": 0.26255491698819367,
+   "finite": true
+  },
+  {
+   "layer": 47,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 3.68,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.71,
+   "compute_s": 8.89,
+   "hidden_rms": 0.41783664726193126,
+   "finite": true
+  },
+  {
+   "layer": 48,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.48,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.6,
+   "compute_s": 10.31,
+   "hidden_rms": 0.0031430365675588147,
+   "finite": true
+  },
+  {
+   "layer": 49,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.58,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.57,
+   "compute_s": 9.91,
+   "hidden_rms": 0.008184903315347675,
+   "finite": true
+  },
+  {
+   "layer": 50,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.47,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.56,
+   "compute_s": 8.2,
+   "hidden_rms": 0.020309594375559306,
+   "finite": true
+  },
+  {
+   "layer": 51,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.6,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.56,
+   "compute_s": 8.77,
+   "hidden_rms": 0.029518465640196678,
+   "finite": true
+  },
+  {
+   "layer": 52,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.56,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.47,
+   "compute_s": 8.22,
+   "hidden_rms": 0.04823658677711797,
+   "finite": true
+  },
+  {
+   "layer": 53,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.5,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.51,
+   "compute_s": 9.35,
+   "hidden_rms": 0.06385220527157749,
+   "finite": true
+  },
+  {
+   "layer": 54,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.56,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.53,
+   "compute_s": 8.56,
+   "hidden_rms": 0.12894997103249556,
+   "finite": true
+  },
+  {
+   "layer": 55,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.77,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.53,
+   "compute_s": 8.84,
+   "hidden_rms": 0.23824686763935432,
+   "finite": true
+  },
+  {
+   "layer": 56,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.54,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 9.42,
+   "hidden_rms": 0.22407423813375357,
+   "finite": true
+  },
+  {
+   "layer": 57,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.7,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 9.34,
+   "hidden_rms": 0.2755846275661681,
+   "finite": true
+  },
+  {
+   "layer": 58,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.44,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 9.15,
+   "hidden_rms": 0.5310899749262006,
+   "finite": true
+  },
+  {
+   "layer": 59,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.59,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.59,
+   "compute_s": 8.94,
+   "hidden_rms": 0.5835743839798719,
+   "finite": true
+  },
+  {
+   "layer": 60,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.58,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 9.95,
+   "hidden_rms": 0.06974283570941502,
+   "finite": true
+  },
+  {
+   "layer": 61,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.51,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.51,
+   "compute_s": 9.69,
+   "hidden_rms": 0.09696664247091691,
+   "finite": true
+  },
+  {
+   "layer": 62,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.64,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 8.85,
+   "hidden_rms": 0.11844325480141653,
+   "finite": true
+  },
+  {
+   "layer": 63,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 4.9,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.52,
+   "compute_s": 9.04,
+   "hidden_rms": 0.10077699218967551,
+   "finite": true
+  },
+  {
+   "layer": 64,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.83,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 8.91,
+   "hidden_rms": 0.10346956254541904,
+   "finite": true
+  },
+  {
+   "layer": 65,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.7,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.56,
+   "compute_s": 9.87,
+   "hidden_rms": 0.12900618028314748,
+   "finite": true
+  },
+  {
+   "layer": 66,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.78,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.47,
+   "compute_s": 9.8,
+   "hidden_rms": 0.14543535035669175,
+   "finite": true
+  },
+  {
+   "layer": 67,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.51,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.49,
+   "compute_s": 8.87,
+   "hidden_rms": 0.15468278314458206,
+   "finite": true
+  },
+  {
+   "layer": 68,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.99,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 8.73,
+   "hidden_rms": 0.11731030310885178,
+   "finite": true
+  },
+  {
+   "layer": 69,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.57,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 9.96,
+   "hidden_rms": 0.16089707597541938,
+   "finite": true
+  },
+  {
+   "layer": 70,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.62,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 9.09,
+   "hidden_rms": 0.19611282769031962,
+   "finite": true
+  },
+  {
+   "layer": 71,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.51,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 9.38,
+   "hidden_rms": 0.18540943846606056,
+   "finite": true
+  },
+  {
+   "layer": 72,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.82,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.46,
+   "compute_s": 9.27,
+   "hidden_rms": 0.03635214719878744,
+   "finite": true
+  },
+  {
+   "layer": 73,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.91,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.52,
+   "compute_s": 9.67,
+   "hidden_rms": 0.05621994566216458,
+   "finite": true
+  },
+  {
+   "layer": 74,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 4.04,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 8.42,
+   "hidden_rms": 0.08213607554897576,
+   "finite": true
+  },
+  {
+   "layer": 75,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.77,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 8.98,
+   "hidden_rms": 0.08152371195349394,
+   "finite": true
+  },
+  {
+   "layer": 76,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 4.33,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.6,
+   "compute_s": 9.86,
+   "hidden_rms": 0.05699213163717405,
+   "finite": true
+  },
+  {
+   "layer": 77,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.67,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 9.51,
+   "hidden_rms": 0.08370820089101964,
+   "finite": true
+  },
+  {
+   "layer": 78,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.54,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 8.07,
+   "hidden_rms": 0.12275023712816299,
+   "finite": true
+  },
+  {
+   "layer": 79,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 4.29,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.49,
+   "compute_s": 8.51,
+   "hidden_rms": 0.11183946245310838,
+   "finite": true
+  },
+  {
+   "layer": 80,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.53,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.47,
+   "compute_s": 9.5,
+   "hidden_rms": 0.10879478950952445,
+   "finite": true
+  },
+  {
+   "layer": 81,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.72,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.46,
+   "compute_s": 9.3,
+   "hidden_rms": 0.18343082557978171,
+   "finite": true
+  },
+  {
+   "layer": 82,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.51,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.52,
+   "compute_s": 8.85,
+   "hidden_rms": 0.3120255807437454,
+   "finite": true
+  },
+  {
+   "layer": 83,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 5.19,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 8.38,
+   "hidden_rms": 0.3926694073497991,
+   "finite": true
+  },
+  {
+   "layer": 84,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.61,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 8.82,
+   "hidden_rms": 0.041520924451309185,
+   "finite": true
+  },
+  {
+   "layer": 85,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.68,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.46,
+   "compute_s": 8.76,
+   "hidden_rms": 0.041809132724392704,
+   "finite": true
+  },
+  {
+   "layer": 86,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.51,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.53,
+   "compute_s": 7.92,
+   "hidden_rms": 0.05975338691819002,
+   "finite": true
+  },
+  {
+   "layer": 87,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 4.85,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.5,
+   "compute_s": 8.06,
+   "hidden_rms": 0.11161522115042628,
+   "finite": true
+  },
+  {
+   "layer": 88,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 4.01,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.45,
+   "compute_s": 9.16,
+   "hidden_rms": 0.07353567524552557,
+   "finite": true
+  },
+  {
+   "layer": 89,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.8,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.47,
+   "compute_s": 9.62,
+   "hidden_rms": 0.12277458488558692,
+   "finite": true
+  },
+  {
+   "layer": 90,
+   "kind": "KDA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 1267837440,
+   "expert_fetch_s": 3.8,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.49,
+   "compute_s": 8.13,
+   "hidden_rms": 0.1868688360066121,
+   "finite": true
+  },
+  {
+   "layer": 91,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 3.66,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.44,
+   "compute_s": 6.78,
+   "hidden_rms": 0.17141489936933946,
+   "finite": true
+  },
+  {
+   "layer": 92,
+   "kind": "MLA/DSA",
+   "pos": 6,
+   "T": 1,
+   "wait_s": 0.0,
+   "dense_bytes": 859310592,
+   "expert_fetch_s": 3.32,
+   "experts": 16,
+   "expert_bytes": 280756224,
+   "expert_compute_s": 0.48,
+   "compute_s": 5.43,
+   "hidden_rms": 0.3683879090612775,
+   "finite": true
+  },
+  {
+   "layer": "lm_head",
+   "seconds": 14.5
+  },
+  {
+   "layer": "forward",
+   "T": 1,
+   "seconds": 946.8,
+   "hub": {
+    "bytes": 360220176384,
+    "reads": 52066,
+    "seconds": 2879.1,
+    "MBps": 125.1
    }
   }
  ],
@@ -21916,207 +23386,3951 @@
      0.014383293688297272
     ]
    ]
+  },
+  "1@6": {
+   "ids": [
+    [
+     292,
+     702,
+     853,
+     500,
+     628,
+     23,
+     734,
+     331,
+     354,
+     880,
+     791,
+     446,
+     170,
+     173,
+     318,
+     5
+    ]
+   ],
+   "w": [
+    [
+     0.1905999481678009,
+     0.09248527139425278,
+     0.08010563999414444,
+     0.05664665624499321,
+     0.06626211106777191,
+     0.05596287548542023,
+     0.04119833931326866,
+     0.050531670451164246,
+     0.035101041197776794,
+     0.06735894083976746,
+     0.03563917800784111,
+     0.04665754735469818,
+     0.03879592567682266,
+     0.05453508719801903,
+     0.04505075514316559,
+     0.043069008737802505
+    ]
+   ]
+  },
+  "2@6": {
+   "ids": [
+    [
+     264,
+     332,
+     508,
+     208,
+     861,
+     578,
+     251,
+     600,
+     475,
+     257,
+     179,
+     533,
+     315,
+     290,
+     670,
+     691
+    ]
+   ],
+   "w": [
+    [
+     0.14873960614204407,
+     0.11094202101230621,
+     0.07401133328676224,
+     0.04909774661064148,
+     0.05059688910841942,
+     0.05089273303747177,
+     0.0622016079723835,
+     0.06522054970264435,
+     0.05824081227183342,
+     0.06209206581115723,
+     0.038634125143289566,
+     0.0706092044711113,
+     0.048439908772706985,
+     0.030583076179027557,
+     0.03486467897891998,
+     0.04483364522457123
+    ]
+   ]
+  },
+  "3@6": {
+   "ids": [
+    [
+     391,
+     681,
+     657,
+     424,
+     281,
+     307,
+     635,
+     426,
+     519,
+     422,
+     441,
+     25,
+     481,
+     293,
+     765,
+     60
+    ]
+   ],
+   "w": [
+    [
+     0.09591416269540787,
+     0.07732798159122467,
+     0.08543311804533005,
+     0.06329004466533661,
+     0.08017253130674362,
+     0.06831119954586029,
+     0.06290938705205917,
+     0.06922014057636261,
+     0.0844733715057373,
+     0.07245484739542007,
+     0.06212246045470238,
+     0.06187284737825394,
+     0.025056052953004837,
+     0.030323445796966553,
+     0.026691650971770287,
+     0.03442675247788429
+    ]
+   ]
+  },
+  "4@6": {
+   "ids": [
+    [
+     480,
+     126,
+     44,
+     66,
+     291,
+     270,
+     589,
+     137,
+     26,
+     699,
+     273,
+     740,
+     347,
+     24,
+     248,
+     611
+    ]
+   ],
+   "w": [
+    [
+     0.16543780267238617,
+     0.13052226603031158,
+     0.08310584723949432,
+     0.0835694968700409,
+     0.050841208547353745,
+     0.062121737748384476,
+     0.04913726821541786,
+     0.04828602448105812,
+     0.03903974965214729,
+     0.0509677454829216,
+     0.05936982482671738,
+     0.045226968824863434,
+     0.02994556725025177,
+     0.04535398259758949,
+     0.02944394201040268,
+     0.027630561962723732
+    ]
+   ]
+  },
+  "5@6": {
+   "ids": [
+    [
+     449,
+     317,
+     278,
+     114,
+     59,
+     172,
+     117,
+     461,
+     305,
+     714,
+     629,
+     89,
+     268,
+     453,
+     561,
+     189
+    ]
+   ],
+   "w": [
+    [
+     0.14098511636257172,
+     0.07577026635408401,
+     0.0811479389667511,
+     0.041720904409885406,
+     0.09827470034360886,
+     0.0962359681725502,
+     0.04307353124022484,
+     0.04552846774458885,
+     0.04341667518019676,
+     0.045434582978487015,
+     0.04049742966890335,
+     0.09255054593086243,
+     0.07035841047763824,
+     0.024881189689040184,
+     0.02763090282678604,
+     0.03249335661530495
+    ]
+   ]
+  },
+  "6@6": {
+   "ids": [
+    [
+     344,
+     162,
+     130,
+     846,
+     539,
+     411,
+     45,
+     615,
+     102,
+     132,
+     378,
+     203,
+     481,
+     4,
+     391,
+     327
+    ]
+   ],
+   "w": [
+    [
+     0.21727131307125092,
+     0.1124764084815979,
+     0.06683174520730972,
+     0.06793837249279022,
+     0.060242995619773865,
+     0.038253504782915115,
+     0.04214086756110191,
+     0.0576324500143528,
+     0.0498807355761528,
+     0.04158853739500046,
+     0.045753225684165955,
+     0.04107598587870598,
+     0.04118284210562706,
+     0.033332109451293945,
+     0.04822644591331482,
+     0.03617246821522713
+    ]
+   ]
+  },
+  "7@6": {
+   "ids": [
+    [
+     300,
+     132,
+     37,
+     892,
+     188,
+     28,
+     232,
+     458,
+     786,
+     456,
+     498,
+     351,
+     588,
+     245,
+     98,
+     452
+    ]
+   ],
+   "w": [
+    [
+     0.20876917243003845,
+     0.09418422728776932,
+     0.08378609269857407,
+     0.06086841598153114,
+     0.05126179754734039,
+     0.06165904179215431,
+     0.044610511511564255,
+     0.04147392883896828,
+     0.06545908004045486,
+     0.023613080382347107,
+     0.026975275948643684,
+     0.027847249060869217,
+     0.07295117527246475,
+     0.07866325229406357,
+     0.035873789340257645,
+     0.02200392261147499
+    ]
+   ]
+  },
+  "8@6": {
+   "ids": [
+    [
+     477,
+     522,
+     582,
+     452,
+     175,
+     834,
+     213,
+     592,
+     699,
+     71,
+     799,
+     416,
+     14,
+     501,
+     515,
+     133
+    ]
+   ],
+   "w": [
+    [
+     0.12606418132781982,
+     0.10580097883939743,
+     0.1455106884241104,
+     0.09109873324632645,
+     0.04351508617401123,
+     0.060065630823373795,
+     0.07811303436756134,
+     0.03225872665643692,
+     0.03562116250395775,
+     0.041371725499629974,
+     0.0532737635076046,
+     0.030151842162013054,
+     0.055333930999040604,
+     0.05006185546517372,
+     0.02959727682173252,
+     0.022161372005939484
+    ]
+   ]
+  },
+  "9@6": {
+   "ids": [
+    [
+     127,
+     740,
+     92,
+     45,
+     430,
+     771,
+     566,
+     406,
+     699,
+     537,
+     557,
+     70,
+     518,
+     472,
+     624,
+     774
+    ]
+   ],
+   "w": [
+    [
+     0.2460034340620041,
+     0.13547097146511078,
+     0.07699177414178848,
+     0.054945364594459534,
+     0.06441731750965118,
+     0.044012218713760376,
+     0.028288831934332848,
+     0.024215923622250557,
+     0.029763048514723778,
+     0.05293537676334381,
+     0.027604253962635994,
+     0.035241637378931046,
+     0.0255196001380682,
+     0.04446925222873688,
+     0.0393136627972126,
+     0.07080733776092529
+    ]
+   ]
+  },
+  "10@6": {
+   "ids": [
+    [
+     882,
+     345,
+     726,
+     56,
+     486,
+     879,
+     720,
+     83,
+     696,
+     219,
+     712,
+     316,
+     291,
+     385,
+     408,
+     177
+    ]
+   ],
+   "w": [
+    [
+     0.2516649067401886,
+     0.17884474992752075,
+     0.08413881063461304,
+     0.10368965566158295,
+     0.08178668469190598,
+     0.038464926183223724,
+     0.03331169858574867,
+     0.03532766178250313,
+     0.033168356865644455,
+     0.022127972915768623,
+     0.01722961850464344,
+     0.02692120149731636,
+     0.018435463309288025,
+     0.03437013924121857,
+     0.017172586172819138,
+     0.023345552384853363
+    ]
+   ]
+  },
+  "11@6": {
+   "ids": [
+    [
+     489,
+     819,
+     871,
+     367,
+     363,
+     851,
+     732,
+     261,
+     854,
+     691,
+     503,
+     794,
+     633,
+     636,
+     337,
+     155
+    ]
+   ],
+   "w": [
+    [
+     0.1632920801639557,
+     0.15032218396663666,
+     0.12149542570114136,
+     0.10748670995235443,
+     0.06605233252048492,
+     0.055030062794685364,
+     0.04168642684817314,
+     0.04069230705499649,
+     0.03240174427628517,
+     0.04896429181098938,
+     0.02998291328549385,
+     0.022514132782816887,
+     0.03533278778195381,
+     0.019482485949993134,
+     0.04259790852665901,
+     0.02266620844602585
+    ]
+   ]
+  },
+  "12@6": {
+   "ids": [
+    [
+     715,
+     371,
+     222,
+     162,
+     0,
+     746,
+     651,
+     189,
+     295,
+     587,
+     790,
+     758,
+     802,
+     629,
+     477,
+     57
+    ]
+   ],
+   "w": [
+    [
+     0.06484668701887131,
+     0.06519823521375656,
+     0.06284221261739731,
+     0.06298407167196274,
+     0.06413654237985611,
+     0.062203094363212585,
+     0.05966940149664879,
+     0.06586763262748718,
+     0.06251375377178192,
+     0.06340421736240387,
+     0.06277157366275787,
+     0.06207563355565071,
+     0.059934210032224655,
+     0.05746600776910782,
+     0.05965350940823555,
+     0.06443322449922562
+    ]
+   ]
+  },
+  "13@6": {
+   "ids": [
+    [
+     15,
+     863,
+     263,
+     753,
+     772,
+     301,
+     715,
+     222,
+     754,
+     333,
+     641,
+     316,
+     348,
+     213,
+     380,
+     125
+    ]
+   ],
+   "w": [
+    [
+     0.10507732629776001,
+     0.06933605670928955,
+     0.070757657289505,
+     0.07362878322601318,
+     0.054923199117183685,
+     0.05825277790427208,
+     0.05069301277399063,
+     0.07945775240659714,
+     0.052761323750019073,
+     0.06531596183776855,
+     0.05490417033433914,
+     0.05662326514720917,
+     0.056888069957494736,
+     0.05689409002661705,
+     0.047762881964445114,
+     0.04672366380691528
+    ]
+   ]
+  },
+  "14@6": {
+   "ids": [
+    [
+     652,
+     275,
+     499,
+     722,
+     718,
+     668,
+     173,
+     164,
+     65,
+     663,
+     858,
+     693,
+     159,
+     570,
+     130,
+     218
+    ]
+   ],
+   "w": [
+    [
+     0.08568810671567917,
+     0.07547485083341599,
+     0.0840567797422409,
+     0.05728280171751976,
+     0.07697734236717224,
+     0.06515397876501083,
+     0.05749946087598801,
+     0.05249081924557686,
+     0.06301064789295197,
+     0.05366242676973343,
+     0.05601353570818901,
+     0.06657147407531738,
+     0.056186825037002563,
+     0.050299856811761856,
+     0.056232307106256485,
+     0.043398790061473846
+    ]
+   ]
+  },
+  "15@6": {
+   "ids": [
+    [
+     421,
+     362,
+     759,
+     689,
+     241,
+     722,
+     104,
+     215,
+     91,
+     709,
+     841,
+     192,
+     129,
+     358,
+     786,
+     117
+    ]
+   ],
+   "w": [
+    [
+     0.1286914050579071,
+     0.08602941781282425,
+     0.07404220849275589,
+     0.05903583765029907,
+     0.055143073201179504,
+     0.04997241497039795,
+     0.05575919151306152,
+     0.045561645179986954,
+     0.05958152189850807,
+     0.053818102926015854,
+     0.07680482417345047,
+     0.047107309103012085,
+     0.05781935155391693,
+     0.06110662966966629,
+     0.046143654733896255,
+     0.0433834046125412
+    ]
+   ]
+  },
+  "16@6": {
+   "ids": [
+    [
+     271,
+     208,
+     492,
+     543,
+     13,
+     346,
+     191,
+     286,
+     464,
+     683,
+     764,
+     204,
+     847,
+     679,
+     27,
+     612
+    ]
+   ],
+   "w": [
+    [
+     0.09339684993028641,
+     0.06142362207174301,
+     0.04776395112276077,
+     0.10035760700702667,
+     0.0820576399564743,
+     0.04817148298025131,
+     0.0438128225505352,
+     0.05308052524924278,
+     0.05163978040218353,
+     0.05472100153565407,
+     0.04307961463928223,
+     0.07297460734844208,
+     0.07364944368600845,
+     0.03922286629676819,
+     0.06252529472112656,
+     0.07212289422750473
+    ]
+   ]
+  },
+  "17@6": {
+   "ids": [
+    [
+     274,
+     562,
+     865,
+     662,
+     219,
+     160,
+     101,
+     38,
+     540,
+     632,
+     92,
+     501,
+     871,
+     584,
+     43,
+     648
+    ]
+   ],
+   "w": [
+    [
+     0.1505441665649414,
+     0.09521131217479706,
+     0.09186077117919922,
+     0.05931056663393974,
+     0.06206667050719261,
+     0.07362031936645508,
+     0.05884280800819397,
+     0.040335461497306824,
+     0.033426690846681595,
+     0.052463237196207047,
+     0.06199445202946663,
+     0.04613449424505234,
+     0.06946629285812378,
+     0.02936304546892643,
+     0.044326260685920715,
+     0.031033452600240707
+    ]
+   ]
+  },
+  "18@6": {
+   "ids": [
+    [
+     313,
+     667,
+     82,
+     319,
+     885,
+     15,
+     600,
+     629,
+     162,
+     459,
+     176,
+     467,
+     357,
+     458,
+     14,
+     588
+    ]
+   ],
+   "w": [
+    [
+     0.22526688873767853,
+     0.09653425961732864,
+     0.09186845272779465,
+     0.06803685426712036,
+     0.07572080940008163,
+     0.03980032354593277,
+     0.04184926301240921,
+     0.07586300373077393,
+     0.05207400023937225,
+     0.03913310542702675,
+     0.047345999628305435,
+     0.03287972882390022,
+     0.031302254647016525,
+     0.02948976680636406,
+     0.0241179671138525,
+     0.028717324137687683
+    ]
+   ]
+  },
+  "19@6": {
+   "ids": [
+    [
+     292,
+     792,
+     49,
+     104,
+     343,
+     370,
+     627,
+     357,
+     475,
+     212,
+     195,
+     17,
+     155,
+     714,
+     299,
+     196
+    ]
+   ],
+   "w": [
+    [
+     0.37903714179992676,
+     0.07419680058956146,
+     0.07002793252468109,
+     0.07667900621891022,
+     0.05577683821320534,
+     0.03424141928553581,
+     0.03654858469963074,
+     0.03079867735505104,
+     0.037115391343832016,
+     0.062462687492370605,
+     0.020369406789541245,
+     0.01983683556318283,
+     0.025194594636559486,
+     0.028929682448506355,
+     0.01799114979803562,
+     0.030793864279985428
+    ]
+   ]
+  },
+  "20@6": {
+   "ids": [
+    [
+     415,
+     193,
+     245,
+     214,
+     575,
+     68,
+     353,
+     101,
+     373,
+     385,
+     396,
+     873,
+     202,
+     649,
+     1,
+     617
+    ]
+   ],
+   "w": [
+    [
+     0.1693006306886673,
+     0.13463649153709412,
+     0.14147959649562836,
+     0.08749815076589584,
+     0.05023864656686783,
+     0.06585266441106796,
+     0.040412455797195435,
+     0.050237126648426056,
+     0.029086431488394737,
+     0.028480688109993935,
+     0.03891764208674431,
+     0.030461769551038742,
+     0.047239795327186584,
+     0.02154974825680256,
+     0.020900504663586617,
+     0.04370766133069992
+    ]
+   ]
+  },
+  "21@6": {
+   "ids": [
+    [
+     596,
+     663,
+     24,
+     531,
+     828,
+     157,
+     576,
+     433,
+     595,
+     866,
+     555,
+     99,
+     369,
+     70,
+     593,
+     607
+    ]
+   ],
+   "w": [
+    [
+     0.10308535397052765,
+     0.11822790652513504,
+     0.13496704399585724,
+     0.04013281688094139,
+     0.09504038095474243,
+     0.041808757930994034,
+     0.12022867798805237,
+     0.04481836408376694,
+     0.0421014279127121,
+     0.025588374584913254,
+     0.0879686176776886,
+     0.02058551087975502,
+     0.020294461399316788,
+     0.06437951326370239,
+     0.02288391999900341,
+     0.017888875678181648
+    ]
+   ]
+  },
+  "22@6": {
+   "ids": [
+    [
+     772,
+     33,
+     10,
+     673,
+     125,
+     86,
+     528,
+     711,
+     792,
+     639,
+     82,
+     225,
+     404,
+     539,
+     767,
+     246
+    ]
+   ],
+   "w": [
+    [
+     0.10867006331682205,
+     0.11115597188472748,
+     0.12658417224884033,
+     0.08811310678720474,
+     0.041356004774570465,
+     0.17283153533935547,
+     0.08246442675590515,
+     0.030390610918402672,
+     0.023613817989826202,
+     0.02522924542427063,
+     0.027002019807696342,
+     0.0654461532831192,
+     0.024239283055067062,
+     0.019997213035821915,
+     0.020260075107216835,
+     0.0326462984085083
+    ]
+   ]
+  },
+  "23@6": {
+   "ids": [
+    [
+     814,
+     313,
+     248,
+     547,
+     721,
+     456,
+     808,
+     276,
+     709,
+     687,
+     798,
+     766,
+     209,
+     424,
+     712,
+     246
+    ]
+   ],
+   "w": [
+    [
+     0.39455127716064453,
+     0.09706135839223862,
+     0.07891390472650528,
+     0.08066321164369583,
+     0.04932422563433647,
+     0.02812410145998001,
+     0.060809966176748276,
+     0.025911420583724976,
+     0.020558755844831467,
+     0.02069387584924698,
+     0.02027975395321846,
+     0.015157662332057953,
+     0.04092593863606453,
+     0.029234889894723892,
+     0.0198624636977911,
+     0.01792720891535282
+    ]
+   ]
+  },
+  "24@6": {
+   "ids": [
+    [
+     869,
+     477,
+     513,
+     441,
+     154,
+     311,
+     576,
+     564,
+     578,
+     209,
+     789,
+     652,
+     771,
+     145,
+     153,
+     792
+    ]
+   ],
+   "w": [
+    [
+     0.06406252831220627,
+     0.07030811160802841,
+     0.06881657242774963,
+     0.06613971292972565,
+     0.06557001918554306,
+     0.08557040244340897,
+     0.07958681136369705,
+     0.04965569078922272,
+     0.05880117788910866,
+     0.05126558244228363,
+     0.06741777807474136,
+     0.056236088275909424,
+     0.0527801439166069,
+     0.056448012590408325,
+     0.057378944009542465,
+     0.04996242746710777
+    ]
+   ]
+  },
+  "25@6": {
+   "ids": [
+    [
+     688,
+     185,
+     439,
+     579,
+     610,
+     734,
+     284,
+     2,
+     56,
+     881,
+     463,
+     737,
+     131,
+     722,
+     74,
+     844
+    ]
+   ],
+   "w": [
+    [
+     0.09748927503824234,
+     0.09455392509698868,
+     0.07994803041219711,
+     0.05489173159003258,
+     0.06495748460292816,
+     0.07487452775239944,
+     0.048803843557834625,
+     0.05306551232933998,
+     0.04842553660273552,
+     0.06261969357728958,
+     0.047739528119564056,
+     0.044615548104047775,
+     0.04711289331316948,
+     0.06047849357128143,
+     0.048784349113702774,
+     0.07163962721824646
+    ]
+   ]
+  },
+  "26@6": {
+   "ids": [
+    [
+     202,
+     361,
+     767,
+     694,
+     800,
+     34,
+     133,
+     806,
+     321,
+     884,
+     362,
+     466,
+     612,
+     398,
+     10,
+     433
+    ]
+   ],
+   "w": [
+    [
+     0.09031970798969269,
+     0.08207999169826508,
+     0.07091803103685379,
+     0.058634571731090546,
+     0.06250558793544769,
+     0.07625416666269302,
+     0.07320745289325714,
+     0.0638628676533699,
+     0.056364506483078,
+     0.06479977816343307,
+     0.04410972073674202,
+     0.05720918998122215,
+     0.04063017666339874,
+     0.046053968369960785,
+     0.07745557278394699,
+     0.03559470921754837
+    ]
+   ]
+  },
+  "27@6": {
+   "ids": [
+    [
+     725,
+     49,
+     887,
+     791,
+     393,
+     330,
+     521,
+     460,
+     40,
+     604,
+     373,
+     772,
+     491,
+     327,
+     438,
+     119
+    ]
+   ],
+   "w": [
+    [
+     0.12447014451026917,
+     0.050312209874391556,
+     0.10374000668525696,
+     0.0644744485616684,
+     0.0775972455739975,
+     0.06434072554111481,
+     0.061736490577459335,
+     0.06071478873491287,
+     0.057816289365291595,
+     0.05299283564090729,
+     0.03611735254526138,
+     0.036981046199798584,
+     0.07182806730270386,
+     0.03675795719027519,
+     0.06361066550016403,
+     0.03650972992181778
+    ]
+   ]
+  },
+  "28@6": {
+   "ids": [
+    [
+     337,
+     442,
+     135,
+     353,
+     585,
+     833,
+     810,
+     481,
+     176,
+     107,
+     383,
+     189,
+     656,
+     487,
+     484,
+     612
+    ]
+   ],
+   "w": [
+    [
+     0.10310884565114975,
+     0.06248917058110237,
+     0.08105117082595825,
+     0.06933189928531647,
+     0.07723186165094376,
+     0.10150741785764694,
+     0.054001759737730026,
+     0.06775197386741638,
+     0.035425152629613876,
+     0.08044367283582687,
+     0.03834890201687813,
+     0.03596904128789902,
+     0.03731741011142731,
+     0.04231194779276848,
+     0.07426716387271881,
+     0.03944260627031326
+    ]
+   ]
+  },
+  "29@6": {
+   "ids": [
+    [
+     770,
+     608,
+     181,
+     731,
+     497,
+     278,
+     429,
+     315,
+     487,
+     94,
+     732,
+     132,
+     326,
+     160,
+     699,
+     548
+    ]
+   ],
+   "w": [
+    [
+     0.16981269419193268,
+     0.0849372074007988,
+     0.08277618885040283,
+     0.08738409727811813,
+     0.04824633151292801,
+     0.05705129727721214,
+     0.06986358016729355,
+     0.039499152451753616,
+     0.06125069409608841,
+     0.051233042031526566,
+     0.03838515281677246,
+     0.03955037519335747,
+     0.048126693814992905,
+     0.041386764496564865,
+     0.0394442155957222,
+     0.041052501648664474
+    ]
+   ]
+  },
+  "30@6": {
+   "ids": [
+    [
+     350,
+     247,
+     303,
+     498,
+     499,
+     667,
+     614,
+     78,
+     71,
+     683,
+     709,
+     800,
+     799,
+     130,
+     560,
+     497
+    ]
+   ],
+   "w": [
+    [
+     0.14820212125778198,
+     0.12903617322444916,
+     0.1101451888680458,
+     0.08463482558727264,
+     0.08519235253334045,
+     0.054871413856744766,
+     0.06658587604761124,
+     0.0363185778260231,
+     0.03852780908346176,
+     0.030538519844412804,
+     0.04009876027703285,
+     0.03196832910180092,
+     0.03544129058718681,
+     0.033213526010513306,
+     0.02995264157652855,
+     0.04527260735630989
+    ]
+   ]
+  },
+  "31@6": {
+   "ids": [
+    [
+     841,
+     659,
+     497,
+     677,
+     811,
+     666,
+     372,
+     556,
+     594,
+     731,
+     427,
+     218,
+     443,
+     505,
+     204,
+     758
+    ]
+   ],
+   "w": [
+    [
+     0.2382286936044693,
+     0.07369831949472427,
+     0.05022887513041496,
+     0.060331448912620544,
+     0.07132381945848465,
+     0.05666331201791763,
+     0.05532526969909668,
+     0.06660259515047073,
+     0.04259634390473366,
+     0.08203993737697601,
+     0.030252814292907715,
+     0.02722967602312565,
+     0.055661529302597046,
+     0.026981979608535767,
+     0.028771214187145233,
+     0.03406417369842529
+    ]
+   ]
+  },
+  "32@6": {
+   "ids": [
+    [
+     424,
+     531,
+     285,
+     827,
+     556,
+     31,
+     27,
+     514,
+     23,
+     724,
+     46,
+     128,
+     369,
+     396,
+     742,
+     253
+    ]
+   ],
+   "w": [
+    [
+     0.15355031192302704,
+     0.10423100739717484,
+     0.09279828518629074,
+     0.05920744314789772,
+     0.06292123347520828,
+     0.07822883129119873,
+     0.031800687313079834,
+     0.028377437964081764,
+     0.12081349641084671,
+     0.03344225510954857,
+     0.027919195592403412,
+     0.030980808660387993,
+     0.04107028618454933,
+     0.039621926844120026,
+     0.05979354307055473,
+     0.03524326533079147
+    ]
+   ]
+  },
+  "33@6": {
+   "ids": [
+    [
+     747,
+     295,
+     277,
+     355,
+     639,
+     344,
+     806,
+     766,
+     509,
+     83,
+     205,
+     821,
+     621,
+     148,
+     610,
+     31
+    ]
+   ],
+   "w": [
+    [
+     0.2251845896244049,
+     0.10154509544372559,
+     0.1096687987446785,
+     0.0752883031964302,
+     0.07550908625125885,
+     0.06821891665458679,
+     0.0962507501244545,
+     0.08594948053359985,
+     0.021591249853372574,
+     0.02089979685842991,
+     0.01864321529865265,
+     0.018867764621973038,
+     0.027579328045248985,
+     0.017144445329904556,
+     0.020286832004785538,
+     0.017372341826558113
+    ]
+   ]
+  },
+  "34@6": {
+   "ids": [
+    [
+     213,
+     807,
+     739,
+     187,
+     479,
+     361,
+     347,
+     530,
+     300,
+     496,
+     145,
+     549,
+     59,
+     812,
+     568,
+     25
+    ]
+   ],
+   "w": [
+    [
+     0.1348138153553009,
+     0.1344214677810669,
+     0.11102618277072906,
+     0.07347886264324188,
+     0.06506040692329407,
+     0.06447211652994156,
+     0.07377825677394867,
+     0.06775449961423874,
+     0.05652863532304764,
+     0.034115392714738846,
+     0.03135392442345619,
+     0.045699551701545715,
+     0.0211250651627779,
+     0.025738341733813286,
+     0.03652505576610565,
+     0.024108415469527245
+    ]
+   ]
+  },
+  "35@6": {
+   "ids": [
+    [
+     535,
+     477,
+     380,
+     93,
+     481,
+     100,
+     269,
+     180,
+     252,
+     875,
+     597,
+     675,
+     694,
+     359,
+     249,
+     773
+    ]
+   ],
+   "w": [
+    [
+     0.12615369260311127,
+     0.10209145396947861,
+     0.076927050948143,
+     0.07464896142482758,
+     0.04506760463118553,
+     0.06658478826284409,
+     0.09835311770439148,
+     0.04204072430729866,
+     0.03760309889912605,
+     0.04884672909975052,
+     0.027202514931559563,
+     0.038591619580984116,
+     0.09248025715351105,
+     0.03144630417227745,
+     0.037229184061288834,
+     0.054732903838157654
+    ]
+   ]
+  },
+  "36@6": {
+   "ids": [
+    [
+     420,
+     739,
+     527,
+     799,
+     153,
+     689,
+     883,
+     161,
+     82,
+     881,
+     843,
+     725,
+     374,
+     75,
+     240,
+     253
+    ]
+   ],
+   "w": [
+    [
+     0.11116638779640198,
+     0.07997112721204758,
+     0.07737448066473007,
+     0.0657259151339531,
+     0.08140155673027039,
+     0.0752643346786499,
+     0.04876003786921501,
+     0.052228543907403946,
+     0.046843722462654114,
+     0.04840244725346565,
+     0.038204774260520935,
+     0.0658513605594635,
+     0.03442594036459923,
+     0.04752632603049278,
+     0.06560341268777847,
+     0.06124962866306305
+    ]
+   ]
+  },
+  "37@6": {
+   "ids": [
+    [
+     54,
+     467,
+     237,
+     78,
+     243,
+     485,
+     569,
+     95,
+     580,
+     340,
+     280,
+     720,
+     77,
+     675,
+     138,
+     363
+    ]
+   ],
+   "w": [
+    [
+     0.09382394701242447,
+     0.08083531260490417,
+     0.0654132291674614,
+     0.059538863599300385,
+     0.08426780253648758,
+     0.09504066407680511,
+     0.06419841945171356,
+     0.06288276612758636,
+     0.042856186628341675,
+     0.0634571984410286,
+     0.048933807760477066,
+     0.06170441582798958,
+     0.03412032872438431,
+     0.045438092201948166,
+     0.041562337428331375,
+     0.05592663586139679
+    ]
+   ]
+  },
+  "38@6": {
+   "ids": [
+    [
+     385,
+     470,
+     106,
+     712,
+     396,
+     413,
+     171,
+     717,
+     707,
+     750,
+     382,
+     123,
+     72,
+     894,
+     55,
+     529
+    ]
+   ],
+   "w": [
+    [
+     0.13914909958839417,
+     0.08068735152482986,
+     0.09386757016181946,
+     0.04426570609211922,
+     0.05787254124879837,
+     0.07628835737705231,
+     0.08313235640525818,
+     0.07302678376436234,
+     0.04935735836625099,
+     0.03472090885043144,
+     0.04603727534413338,
+     0.03657681867480278,
+     0.043899018317461014,
+     0.04122171178460121,
+     0.034199059009552,
+     0.06569807976484299
+    ]
+   ]
+  },
+  "39@6": {
+   "ids": [
+    [
+     126,
+     560,
+     410,
+     240,
+     400,
+     534,
+     765,
+     495,
+     837,
+     509,
+     279,
+     230,
+     168,
+     329,
+     685,
+     290
+    ]
+   ],
+   "w": [
+    [
+     0.12111721932888031,
+     0.11296679824590683,
+     0.10088522732257843,
+     0.04411321505904198,
+     0.04351210966706276,
+     0.06630741059780121,
+     0.034689757972955704,
+     0.036289289593696594,
+     0.04296247288584709,
+     0.06586463749408722,
+     0.039874739944934845,
+     0.08367973566055298,
+     0.024884607642889023,
+     0.06571991741657257,
+     0.04633477330207825,
+     0.07079808413982391
+    ]
+   ]
+  },
+  "40@6": {
+   "ids": [
+    [
+     34,
+     883,
+     14,
+     326,
+     736,
+     45,
+     159,
+     519,
+     413,
+     383,
+     753,
+     163,
+     541,
+     754,
+     819,
+     288
+    ]
+   ],
+   "w": [
+    [
+     0.26002824306488037,
+     0.10514136403799057,
+     0.07577874511480331,
+     0.07332149147987366,
+     0.06483550369739532,
+     0.041763804852962494,
+     0.04916264861822128,
+     0.03340786322951317,
+     0.07879886776208878,
+     0.024247338995337486,
+     0.02763213962316513,
+     0.030961627140641212,
+     0.023420438170433044,
+     0.06964229047298431,
+     0.02152712643146515,
+     0.02033049240708351
+    ]
+   ]
+  },
+  "41@6": {
+   "ids": [
+    [
+     415,
+     487,
+     330,
+     439,
+     26,
+     500,
+     211,
+     35,
+     423,
+     174,
+     110,
+     397,
+     721,
+     102,
+     893,
+     524
+    ]
+   ],
+   "w": [
+    [
+     0.15442173182964325,
+     0.08665747195482254,
+     0.061496686190366745,
+     0.054249029606580734,
+     0.10054410994052887,
+     0.05454264208674431,
+     0.04713301733136177,
+     0.0456232987344265,
+     0.0823531299829483,
+     0.06083066016435623,
+     0.0362435020506382,
+     0.045782528817653656,
+     0.06875696778297424,
+     0.03857222571969032,
+     0.03330930694937706,
+     0.029483703896403313
+    ]
+   ]
+  },
+  "42@6": {
+   "ids": [
+    [
+     296,
+     38,
+     886,
+     100,
+     434,
+     340,
+     98,
+     47,
+     175,
+     682,
+     139,
+     865,
+     163,
+     837,
+     742,
+     626
+    ]
+   ],
+   "w": [
+    [
+     0.08175893127918243,
+     0.05371549725532532,
+     0.09788572043180466,
+     0.10622064769268036,
+     0.05522645637392998,
+     0.063778817653656,
+     0.053826723247766495,
+     0.05199107527732849,
+     0.055678755044937134,
+     0.05168880149722099,
+     0.07014723122119904,
+     0.05041830241680145,
+     0.05388633906841278,
+     0.031667858362197876,
+     0.05621376261115074,
+     0.06589507311582565
+    ]
+   ]
+  },
+  "43@6": {
+   "ids": [
+    [
+     502,
+     267,
+     546,
+     171,
+     737,
+     532,
+     453,
+     230,
+     0,
+     309,
+     119,
+     676,
+     646,
+     720,
+     814,
+     22
+    ]
+   ],
+   "w": [
+    [
+     0.11951176822185516,
+     0.09091709554195404,
+     0.09923866391181946,
+     0.07287944108247757,
+     0.04439064860343933,
+     0.04699915274977684,
+     0.04872061684727669,
+     0.04926834627985954,
+     0.038496632128953934,
+     0.08637233078479767,
+     0.06476356089115143,
+     0.05175784230232239,
+     0.04910290613770485,
+     0.06460533291101456,
+     0.04046696051955223,
+     0.03250870481133461
+    ]
+   ]
+  },
+  "44@6": {
+   "ids": [
+    [
+     458,
+     61,
+     336,
+     353,
+     433,
+     588,
+     740,
+     682,
+     178,
+     420,
+     477,
+     672,
+     768,
+     730,
+     372,
+     276
+    ]
+   ],
+   "w": [
+    [
+     0.09449690580368042,
+     0.08154427260160446,
+     0.04201193526387215,
+     0.052657581865787506,
+     0.049739301204681396,
+     0.10397238284349442,
+     0.05794404074549675,
+     0.07042976468801498,
+     0.07189080864191055,
+     0.10377614945173264,
+     0.04039451852440834,
+     0.04402568191289902,
+     0.033502835780382156,
+     0.076263427734375,
+     0.02763029746711254,
+     0.049720101058483124
+    ]
+   ]
+  },
+  "45@6": {
+   "ids": [
+    [
+     345,
+     632,
+     94,
+     433,
+     226,
+     503,
+     644,
+     673,
+     648,
+     542,
+     415,
+     727,
+     801,
+     642,
+     703,
+     851
+    ]
+   ],
+   "w": [
+    [
+     0.11891872435808182,
+     0.0959923192858696,
+     0.10519514977931976,
+     0.09922948479652405,
+     0.08452709764242172,
+     0.05388208478689194,
+     0.06284361332654953,
+     0.04947960376739502,
+     0.03609681874513626,
+     0.06222986802458763,
+     0.039822716265916824,
+     0.03145755082368851,
+     0.054654281586408615,
+     0.04286337271332741,
+     0.029300235211849213,
+     0.0335070863366127
+    ]
+   ]
+  },
+  "46@6": {
+   "ids": [
+    [
+     690,
+     685,
+     124,
+     778,
+     407,
+     822,
+     761,
+     331,
+     840,
+     521,
+     618,
+     303,
+     839,
+     342,
+     770,
+     257
+    ]
+   ],
+   "w": [
+    [
+     0.2563346326351166,
+     0.08431891351938248,
+     0.07590345293283463,
+     0.04662729799747467,
+     0.05279029905796051,
+     0.06727293133735657,
+     0.04052432253956795,
+     0.03594302758574486,
+     0.04720006883144379,
+     0.04877689108252525,
+     0.04076318442821503,
+     0.04900985211133957,
+     0.050373099744319916,
+     0.054959896951913834,
+     0.020105957984924316,
+     0.02909618243575096
+    ]
+   ]
+  },
+  "47@6": {
+   "ids": [
+    [
+     122,
+     2,
+     136,
+     671,
+     380,
+     118,
+     301,
+     177,
+     411,
+     56,
+     555,
+     518,
+     870,
+     561,
+     467,
+     158
+    ]
+   ],
+   "w": [
+    [
+     0.143468976020813,
+     0.10637514293193817,
+     0.09453919529914856,
+     0.06357494741678238,
+     0.05952566862106323,
+     0.05635150894522667,
+     0.07122089713811874,
+     0.06653284281492233,
+     0.060382574796676636,
+     0.056334998458623886,
+     0.051069967448711395,
+     0.0364522822201252,
+     0.03564839065074921,
+     0.02310789003968239,
+     0.029358888044953346,
+     0.046055831015110016
+    ]
+   ]
+  },
+  "48@6": {
+   "ids": [
+    [
+     329,
+     171,
+     849,
+     96,
+     7,
+     237,
+     416,
+     747,
+     701,
+     261,
+     739,
+     494,
+     269,
+     290,
+     231,
+     638
+    ]
+   ],
+   "w": [
+    [
+     0.1070055216550827,
+     0.07965794950723648,
+     0.08017600327730179,
+     0.06428505480289459,
+     0.07858870923519135,
+     0.07890595495700836,
+     0.05251424014568329,
+     0.043891727924346924,
+     0.05265658348798752,
+     0.04411758854985237,
+     0.04789754003286362,
+     0.05692978575825691,
+     0.059906043112277985,
+     0.05354361608624458,
+     0.04731494560837746,
+     0.052608732134103775
+    ]
+   ]
+  },
+  "49@6": {
+   "ids": [
+    [
+     468,
+     307,
+     623,
+     20,
+     414,
+     846,
+     798,
+     822,
+     675,
+     10,
+     649,
+     367,
+     485,
+     280,
+     2,
+     112
+    ]
+   ],
+   "w": [
+    [
+     0.09752887487411499,
+     0.10857109725475311,
+     0.09355580061674118,
+     0.06630593538284302,
+     0.091372549533844,
+     0.0402163527905941,
+     0.05714566633105278,
+     0.027959732338786125,
+     0.07206897437572479,
+     0.048509612679481506,
+     0.07273505628108978,
+     0.037604328244924545,
+     0.025273945182561874,
+     0.04461050406098366,
+     0.06705228239297867,
+     0.049489300698041916
+    ]
+   ]
+  },
+  "50@6": {
+   "ids": [
+    [
+     571,
+     685,
+     428,
+     713,
+     558,
+     620,
+     196,
+     749,
+     695,
+     282,
+     850,
+     198,
+     326,
+     108,
+     812,
+     825
+    ]
+   ],
+   "w": [
+    [
+     0.09200602769851685,
+     0.07225548475980759,
+     0.08106232434511185,
+     0.07325557619333267,
+     0.05954170599579811,
+     0.06182059645652771,
+     0.04891696572303772,
+     0.047886479645967484,
+     0.058840904384851456,
+     0.055244386196136475,
+     0.03778314217925072,
+     0.07228736579418182,
+     0.05116235464811325,
+     0.055024586617946625,
+     0.06454652547836304,
+     0.06836557388305664
+    ]
+   ]
+  },
+  "51@6": {
+   "ids": [
+    [
+     199,
+     162,
+     845,
+     637,
+     343,
+     817,
+     31,
+     58,
+     395,
+     54,
+     445,
+     428,
+     735,
+     420,
+     81,
+     722
+    ]
+   ],
+   "w": [
+    [
+     0.09174887835979462,
+     0.09575045853853226,
+     0.07453777641057968,
+     0.07411181926727295,
+     0.06954390555620193,
+     0.08787041902542114,
+     0.050163332372903824,
+     0.057810861617326736,
+     0.05357130244374275,
+     0.057226281613111496,
+     0.06997472047805786,
+     0.0450451485812664,
+     0.04863787442445755,
+     0.046500831842422485,
+     0.04884299263358116,
+     0.028663402423262596
+    ]
+   ]
+  },
+  "52@6": {
+   "ids": [
+    [
+     42,
+     662,
+     381,
+     692,
+     268,
+     718,
+     488,
+     776,
+     666,
+     322,
+     537,
+     323,
+     13,
+     850,
+     351,
+     374
+    ]
+   ],
+   "w": [
+    [
+     0.21615251898765564,
+     0.07697562128305435,
+     0.1232575923204422,
+     0.0645308867096901,
+     0.07264463603496552,
+     0.05959761142730713,
+     0.05422616004943848,
+     0.03468311205506325,
+     0.03646410256624222,
+     0.03472534194588661,
+     0.03193043917417526,
+     0.028284216299653053,
+     0.04688991233706474,
+     0.040351931005716324,
+     0.0329260416328907,
+     0.046359866857528687
+    ]
+   ]
+  },
+  "53@6": {
+   "ids": [
+    [
+     341,
+     284,
+     668,
+     215,
+     48,
+     262,
+     838,
+     844,
+     39,
+     225,
+     522,
+     536,
+     417,
+     374,
+     594,
+     735
+    ]
+   ],
+   "w": [
+    [
+     0.17524738609790802,
+     0.0853733941912651,
+     0.08565713465213776,
+     0.08293569833040237,
+     0.053780291229486465,
+     0.0602271668612957,
+     0.04935738071799278,
+     0.05577556788921356,
+     0.04712115600705147,
+     0.05268196761608124,
+     0.04092726111412048,
+     0.05417832359671593,
+     0.04223920404911041,
+     0.03038152866065502,
+     0.04505516588687897,
+     0.03906138613820076
+    ]
+   ]
+  },
+  "54@6": {
+   "ids": [
+    [
+     296,
+     309,
+     644,
+     240,
+     157,
+     76,
+     225,
+     382,
+     165,
+     342,
+     29,
+     685,
+     499,
+     484,
+     849,
+     366
+    ]
+   ],
+   "w": [
+    [
+     0.15875357389450073,
+     0.12485247105360031,
+     0.08906421065330505,
+     0.07956849783658981,
+     0.06412822753190994,
+     0.046711236238479614,
+     0.05106872320175171,
+     0.047886379063129425,
+     0.04896201565861702,
+     0.05256730690598488,
+     0.03975086659193039,
+     0.038417998701334,
+     0.04391445592045784,
+     0.03650730103254318,
+     0.03546977415680885,
+     0.04237697646021843
+    ]
+   ]
+  },
+  "55@6": {
+   "ids": [
+    [
+     760,
+     146,
+     770,
+     97,
+     434,
+     340,
+     517,
+     693,
+     118,
+     298,
+     616,
+     567,
+     446,
+     304,
+     649,
+     108
+    ]
+   ],
+   "w": [
+    [
+     0.11240201443433762,
+     0.09932927042245865,
+     0.08139364421367645,
+     0.04889752343297005,
+     0.05054500326514244,
+     0.04888634756207466,
+     0.05873000994324684,
+     0.06806344538927078,
+     0.0437234602868557,
+     0.04580436274409294,
+     0.06639093160629272,
+     0.06474408507347107,
+     0.06534405052661896,
+     0.046538230031728745,
+     0.04959772527217865,
+     0.049609892070293427
+    ]
+   ]
+  },
+  "56@6": {
+   "ids": [
+    [
+     627,
+     492,
+     120,
+     437,
+     776,
+     669,
+     399,
+     263,
+     241,
+     348,
+     720,
+     143,
+     643,
+     571,
+     746,
+     11
+    ]
+   ],
+   "w": [
+    [
+     0.1623486578464508,
+     0.13518112897872925,
+     0.10859596729278564,
+     0.11067911237478256,
+     0.08408907055854797,
+     0.047596219927072525,
+     0.05112030729651451,
+     0.044570859521627426,
+     0.04472879320383072,
+     0.029252562671899796,
+     0.051181308925151825,
+     0.033626489341259,
+     0.02181539125740528,
+     0.036149900406599045,
+     0.02368883416056633,
+     0.01537539716809988
+    ]
+   ]
+  },
+  "57@6": {
+   "ids": [
+    [
+     819,
+     314,
+     233,
+     132,
+     776,
+     510,
+     674,
+     37,
+     611,
+     281,
+     805,
+     91,
+     290,
+     272,
+     153,
+     751
+    ]
+   ],
+   "w": [
+    [
+     0.17926383018493652,
+     0.1336645781993866,
+     0.11587250977754593,
+     0.08180443942546844,
+     0.07255098968744278,
+     0.06335379928350449,
+     0.046480558812618256,
+     0.037730228155851364,
+     0.04137231409549713,
+     0.04822956398129463,
+     0.03128346428275108,
+     0.02210519090294838,
+     0.0317826010286808,
+     0.033072758466005325,
+     0.018728673458099365,
+     0.042704496532678604
+    ]
+   ]
+  },
+  "58@6": {
+   "ids": [
+    [
+     9,
+     530,
+     258,
+     342,
+     786,
+     891,
+     95,
+     491,
+     438,
+     593,
+     326,
+     869,
+     297,
+     498,
+     707,
+     154
+    ]
+   ],
+   "w": [
+    [
+     0.19711369276046753,
+     0.10312192887067795,
+     0.06335803866386414,
+     0.07247339934110641,
+     0.04487321525812149,
+     0.06722007691860199,
+     0.045226067304611206,
+     0.042479898780584335,
+     0.052858009934425354,
+     0.059574857354164124,
+     0.056326139718294144,
+     0.035801224410533905,
+     0.06025746464729309,
+     0.039447903633117676,
+     0.03135308995842934,
+     0.028514975681900978
+    ]
+   ]
+  },
+  "59@6": {
+   "ids": [
+    [
+     299,
+     771,
+     542,
+     507,
+     77,
+     824,
+     256,
+     315,
+     583,
+     53,
+     678,
+     276,
+     328,
+     881,
+     803,
+     763
+    ]
+   ],
+   "w": [
+    [
+     0.22589214146137238,
+     0.09006381034851074,
+     0.09210149198770523,
+     0.07069263607263565,
+     0.053000275045633316,
+     0.06650039553642273,
+     0.053793784230947495,
+     0.05287409573793411,
+     0.0567178800702095,
+     0.05213800072669983,
+     0.02979494445025921,
+     0.03447718918323517,
+     0.031765542924404144,
+     0.027632204815745354,
+     0.03160135820508003,
+     0.03095424547791481
+    ]
+   ]
+  },
+  "60@6": {
+   "ids": [
+    [
+     479,
+     543,
+     595,
+     279,
+     587,
+     877,
+     762,
+     643,
+     670,
+     422,
+     21,
+     162,
+     185,
+     95,
+     501,
+     413
+    ]
+   ],
+   "w": [
+    [
+     0.18121713399887085,
+     0.090343177318573,
+     0.09929284453392029,
+     0.081088587641716,
+     0.10470274090766907,
+     0.06400574743747711,
+     0.06237540766596794,
+     0.049279533326625824,
+     0.05968766659498215,
+     0.029689796268939972,
+     0.028500741347670555,
+     0.052715495228767395,
+     0.018001321703195572,
+     0.020026078447699547,
+     0.02726212702691555,
+     0.03181160241365433
+    ]
+   ]
+  },
+  "61@6": {
+   "ids": [
+    [
+     101,
+     791,
+     822,
+     165,
+     281,
+     671,
+     651,
+     825,
+     72,
+     613,
+     776,
+     78,
+     200,
+     442,
+     61,
+     408
+    ]
+   ],
+   "w": [
+    [
+     0.30742648243904114,
+     0.1782858669757843,
+     0.12774285674095154,
+     0.06381142884492874,
+     0.05097104609012604,
+     0.049643803387880325,
+     0.031236136332154274,
+     0.047820135951042175,
+     0.04042655602097511,
+     0.02205030620098114,
+     0.015718916431069374,
+     0.018103042617440224,
+     0.012099618092179298,
+     0.01197643019258976,
+     0.01195824146270752,
+     0.010729138739407063
+    ]
+   ]
+  },
+  "62@6": {
+   "ids": [
+    [
+     637,
+     241,
+     330,
+     382,
+     747,
+     44,
+     108,
+     199,
+     183,
+     399,
+     651,
+     172,
+     810,
+     793,
+     664,
+     870
+    ]
+   ],
+   "w": [
+    [
+     0.21306739747524261,
+     0.14971302449703217,
+     0.11918649822473526,
+     0.10735461115837097,
+     0.08198650926351547,
+     0.0994667187333107,
+     0.027127789333462715,
+     0.022994395345449448,
+     0.030569830909371376,
+     0.025356853380799294,
+     0.020810706540942192,
+     0.02062031999230385,
+     0.02326834201812744,
+     0.017530223354697227,
+     0.02148023433983326,
+     0.019466543570160866
+    ]
+   ]
+  },
+  "63@6": {
+   "ids": [
+    [
+     458,
+     421,
+     461,
+     20,
+     835,
+     123,
+     11,
+     0,
+     517,
+     203,
+     399,
+     246,
+     657,
+     838,
+     429,
+     174
+    ]
+   ],
+   "w": [
+    [
+     0.17654801905155182,
+     0.1720236986875534,
+     0.1303955465555191,
+     0.12403364479541779,
+     0.0595465786755085,
+     0.039012808352708817,
+     0.03125195950269699,
+     0.04638849198818207,
+     0.03645476698875427,
+     0.038804538547992706,
+     0.02137351594865322,
+     0.023387903347611427,
+     0.021817537024617195,
+     0.020725786685943604,
+     0.03790602833032608,
+     0.020329181104898453
+    ]
+   ]
+  },
+  "64@6": {
+   "ids": [
+    [
+     745,
+     851,
+     620,
+     864,
+     550,
+     572,
+     66,
+     623,
+     484,
+     0,
+     272,
+     728,
+     807,
+     506,
+     895,
+     43
+    ]
+   ],
+   "w": [
+    [
+     0.24035854637622833,
+     0.14527259767055511,
+     0.1215156689286232,
+     0.10450577735900879,
+     0.07893769443035126,
+     0.032640788704156876,
+     0.03056473284959793,
+     0.033366475254297256,
+     0.038441676646471024,
+     0.02856341004371643,
+     0.023090172559022903,
+     0.0358225479722023,
+     0.02192367985844612,
+     0.01892494224011898,
+     0.020713770762085915,
+     0.02535751461982727
+    ]
+   ]
+  },
+  "65@6": {
+   "ids": [
+    [
+     321,
+     693,
+     781,
+     865,
+     522,
+     751,
+     670,
+     97,
+     785,
+     833,
+     122,
+     426,
+     537,
+     435,
+     866,
+     849
+    ]
+   ],
+   "w": [
+    [
+     0.2516304850578308,
+     0.16711366176605225,
+     0.15092939138412476,
+     0.05724618583917618,
+     0.046047985553741455,
+     0.045078132301568985,
+     0.04326808080077171,
+     0.026453467085957527,
+     0.029745256528258324,
+     0.02522907219827175,
+     0.02454206347465515,
+     0.026045452803373337,
+     0.048666514456272125,
+     0.02008683979511261,
+     0.017649928107857704,
+     0.02026745118200779
+    ]
+   ]
+  },
+  "66@6": {
+   "ids": [
+    [
+     231,
+     404,
+     199,
+     345,
+     858,
+     608,
+     257,
+     96,
+     503,
+     451,
+     629,
+     607,
+     392,
+     366,
+     688,
+     717
+    ]
+   ],
+   "w": [
+    [
+     0.22369720041751862,
+     0.18602576851844788,
+     0.14834439754486084,
+     0.11059338599443436,
+     0.046866245567798615,
+     0.060467127710580826,
+     0.02963823452591896,
+     0.028047915548086166,
+     0.027448493987321854,
+     0.022821547463536263,
+     0.02395213022828102,
+     0.020325999706983566,
+     0.021434715017676353,
+     0.020291563123464584,
+     0.013433270156383514,
+     0.016612017527222633
+    ]
+   ]
+  },
+  "67@6": {
+   "ids": [
+    [
+     665,
+     156,
+     125,
+     188,
+     690,
+     638,
+     121,
+     319,
+     98,
+     576,
+     845,
+     415,
+     614,
+     203,
+     50,
+     580
+    ]
+   ],
+   "w": [
+    [
+     0.16436317563056946,
+     0.09731601178646088,
+     0.09043983370065689,
+     0.36536312103271484,
+     0.04298674687743187,
+     0.03621441870927811,
+     0.03253977745771408,
+     0.04336843267083168,
+     0.024651803076267242,
+     0.020224861800670624,
+     0.014084954746067524,
+     0.014144573360681534,
+     0.02042677253484726,
+     0.011810661293566227,
+     0.01216520369052887,
+     0.009899654425680637
+    ]
+   ]
+  },
+  "68@6": {
+   "ids": [
+    [
+     616,
+     709,
+     253,
+     712,
+     15,
+     681,
+     9,
+     76,
+     644,
+     65,
+     604,
+     304,
+     243,
+     742,
+     384,
+     586
+    ]
+   ],
+   "w": [
+    [
+     0.19441479444503784,
+     0.1391926407814026,
+     0.11975371837615967,
+     0.1243094727396965,
+     0.07570526748895645,
+     0.08056842535734177,
+     0.03785675764083862,
+     0.02775033563375473,
+     0.03999859467148781,
+     0.03442511335015297,
+     0.031196370720863342,
+     0.02768917940557003,
+     0.020952599123120308,
+     0.019991107285022736,
+     0.01477207150310278,
+     0.011423550546169281
+    ]
+   ]
+  },
+  "69@6": {
+   "ids": [
+    [
+     238,
+     366,
+     142,
+     610,
+     839,
+     773,
+     675,
+     128,
+     157,
+     232,
+     59,
+     473,
+     887,
+     109,
+     889,
+     61
+    ]
+   ],
+   "w": [
+    [
+     0.31215259432792664,
+     0.17158383131027222,
+     0.14751148223876953,
+     0.10572268813848495,
+     0.04184674471616745,
+     0.039783839136362076,
+     0.037260379642248154,
+     0.02222982794046402,
+     0.019811313599348068,
+     0.022059008479118347,
+     0.01641225256025791,
+     0.01947004348039627,
+     0.01311667449772358,
+     0.008418847806751728,
+     0.012256208807229996,
+     0.010364255867898464
+    ]
+   ]
+  },
+  "70@6": {
+   "ids": [
+    [
+     729,
+     700,
+     72,
+     169,
+     810,
+     548,
+     603,
+     309,
+     37,
+     691,
+     886,
+     536,
+     119,
+     182,
+     338,
+     531
+    ]
+   ],
+   "w": [
+    [
+     0.3037756681442261,
+     0.1721436232328415,
+     0.10174906998872757,
+     0.04520733654499054,
+     0.04492029920220375,
+     0.043467793613672256,
+     0.060218606144189835,
+     0.036031804978847504,
+     0.03750420734286308,
+     0.023451725021004677,
+     0.020256437361240387,
+     0.043263182044029236,
+     0.03035621903836727,
+     0.017455903813242912,
+     0.010252420790493488,
+     0.009945702739059925
+    ]
+   ]
+  },
+  "71@6": {
+   "ids": [
+    [
+     870,
+     67,
+     554,
+     162,
+     89,
+     839,
+     443,
+     271,
+     737,
+     652,
+     580,
+     188,
+     130,
+     743,
+     843,
+     540
+    ]
+   ],
+   "w": [
+    [
+     0.16903245449066162,
+     0.14757058024406433,
+     0.11382587999105453,
+     0.14996086061000824,
+     0.09435704350471497,
+     0.08502952009439468,
+     0.08097866177558899,
+     0.03452971205115318,
+     0.02574407495558262,
+     0.017986832186579704,
+     0.01800171658396721,
+     0.012496032752096653,
+     0.014491776004433632,
+     0.013257486745715141,
+     0.012786999344825745,
+     0.00995036493986845
+    ]
+   ]
+  },
+  "72@6": {
+   "ids": [
+    [
+     13,
+     507,
+     713,
+     478,
+     538,
+     264,
+     171,
+     38,
+     151,
+     879,
+     496,
+     515,
+     209,
+     794,
+     420,
+     536
+    ]
+   ],
+   "w": [
+    [
+     0.226219043135643,
+     0.09444975852966309,
+     0.13570478558540344,
+     0.053010351955890656,
+     0.062232352793216705,
+     0.060650695115327835,
+     0.08242569863796234,
+     0.049970418214797974,
+     0.03738940879702568,
+     0.029483318328857422,
+     0.06644313037395477,
+     0.027378199622035027,
+     0.015767108649015427,
+     0.017967281863093376,
+     0.023097192868590355,
+     0.017811255529522896
+    ]
+   ]
+  },
+  "73@6": {
+   "ids": [
+    [
+     280,
+     122,
+     237,
+     841,
+     361,
+     799,
+     823,
+     492,
+     627,
+     432,
+     87,
+     457,
+     179,
+     373,
+     227,
+     183
+    ]
+   ],
+   "w": [
+    [
+     0.24411502480506897,
+     0.19530215859413147,
+     0.1538681834936142,
+     0.09976132214069366,
+     0.06631318479776382,
+     0.04209740832448006,
+     0.032574038952589035,
+     0.024383213371038437,
+     0.022460009902715683,
+     0.01606413722038269,
+     0.023342492058873177,
+     0.01455562375485897,
+     0.013193714432418346,
+     0.013830889947712421,
+     0.018166838213801384,
+     0.019971758127212524
+    ]
+   ]
+  },
+  "74@6": {
+   "ids": [
+    [
+     737,
+     367,
+     214,
+     199,
+     572,
+     740,
+     762,
+     42,
+     181,
+     352,
+     354,
+     373,
+     48,
+     231,
+     450,
+     806
+    ]
+   ],
+   "w": [
+    [
+     0.14837822318077087,
+     0.10947339981794357,
+     0.04659541696310043,
+     0.03745902329683304,
+     0.17935995757579803,
+     0.053811658173799515,
+     0.049566108733415604,
+     0.0400102473795414,
+     0.027978990226984024,
+     0.024094849824905396,
+     0.15393145382404327,
+     0.04066420719027519,
+     0.020628251135349274,
+     0.017067570239305496,
+     0.023806290701031685,
+     0.027174344286322594
+    ]
+   ]
+  },
+  "75@6": {
+   "ids": [
+    [
+     845,
+     95,
+     225,
+     864,
+     347,
+     606,
+     869,
+     333,
+     365,
+     272,
+     109,
+     244,
+     71,
+     219,
+     832,
+     596
+    ]
+   ],
+   "w": [
+    [
+     0.4729180634021759,
+     0.1623721420764923,
+     0.052587687969207764,
+     0.040258485823869705,
+     0.05537992715835571,
+     0.03629571571946144,
+     0.03576352074742317,
+     0.024649232625961304,
+     0.027873625978827477,
+     0.014473453164100647,
+     0.01452092919498682,
+     0.00992011371999979,
+     0.012171712704002857,
+     0.014259427785873413,
+     0.011225288733839989,
+     0.015330678783357143
+    ]
+   ]
+  },
+  "76@6": {
+   "ids": [
+    [
+     15,
+     18,
+     559,
+     884,
+     876,
+     211,
+     78,
+     570,
+     134,
+     781,
+     375,
+     465,
+     367,
+     324,
+     423,
+     144
+    ]
+   ],
+   "w": [
+    [
+     0.15262959897518158,
+     0.1257651001214981,
+     0.13743020594120026,
+     0.09773629903793335,
+     0.06789947301149368,
+     0.046108029782772064,
+     0.05652626231312752,
+     0.0326213538646698,
+     0.053425777703523636,
+     0.0330362394452095,
+     0.026737751439213753,
+     0.023396292701363564,
+     0.062224652618169785,
+     0.03460049256682396,
+     0.027630319818854332,
+     0.022232145071029663
+    ]
+   ]
+  },
+  "77@6": {
+   "ids": [
+    [
+     102,
+     447,
+     837,
+     309,
+     408,
+     675,
+     496,
+     550,
+     814,
+     640,
+     148,
+     559,
+     886,
+     475,
+     18,
+     530
+    ]
+   ],
+   "w": [
+    [
+     0.2563242018222809,
+     0.14834323525428772,
+     0.10568172484636307,
+     0.05711929872632027,
+     0.04084690287709236,
+     0.05673139542341232,
+     0.03574715182185173,
+     0.04583582654595375,
+     0.040655359625816345,
+     0.02429693378508091,
+     0.05661791190505028,
+     0.02773740328848362,
+     0.023271339014172554,
+     0.030191194266080856,
+     0.02957899309694767,
+     0.021021129563450813
+    ]
+   ]
+  },
+  "78@6": {
+   "ids": [
+    [
+     886,
+     396,
+     62,
+     793,
+     630,
+     578,
+     687,
+     535,
+     182,
+     58,
+     743,
+     618,
+     796,
+     670,
+     165,
+     884
+    ]
+   ],
+   "w": [
+    [
+     0.16353482007980347,
+     0.13331936299800873,
+     0.1360774040222168,
+     0.08109778165817261,
+     0.06718876957893372,
+     0.05060224607586861,
+     0.052308499813079834,
+     0.06749249994754791,
+     0.04072435572743416,
+     0.036599788814783096,
+     0.04111932963132858,
+     0.02531743049621582,
+     0.027302155271172523,
+     0.02619641274213791,
+     0.03162938356399536,
+     0.019489752128720284
+    ]
+   ]
+  },
+  "79@6": {
+   "ids": [
+    [
+     514,
+     696,
+     722,
+     324,
+     498,
+     554,
+     235,
+     686,
+     229,
+     815,
+     202,
+     530,
+     361,
+     105,
+     314,
+     851
+    ]
+   ],
+   "w": [
+    [
+     0.2078409343957901,
+     0.17274926602840424,
+     0.09123312681913376,
+     0.08982668817043304,
+     0.0631004124879837,
+     0.04625001177191734,
+     0.042373932898044586,
+     0.04284634441137314,
+     0.03720152750611305,
+     0.044012878090143204,
+     0.03119513764977455,
+     0.027817200869321823,
+     0.02786116488277912,
+     0.02566699869930744,
+     0.02726181223988533,
+     0.022762568667531013
+    ]
+   ]
+  },
+  "80@6": {
+   "ids": [
+    [
+     122,
+     110,
+     538,
+     761,
+     62,
+     36,
+     187,
+     55,
+     64,
+     523,
+     860,
+     250,
+     895,
+     302,
+     499,
+     881
+    ]
+   ],
+   "w": [
+    [
+     0.24900899827480316,
+     0.15908914804458618,
+     0.13592633605003357,
+     0.1039934977889061,
+     0.062322746962308884,
+     0.03015204146504402,
+     0.03200755640864372,
+     0.058534037321805954,
+     0.027709336951375008,
+     0.027740688994526863,
+     0.02074328064918518,
+     0.019073134288191795,
+     0.024770107120275497,
+     0.0176826324313879,
+     0.016579177230596542,
+     0.014667275361716747
+    ]
+   ]
+  },
+  "81@6": {
+   "ids": [
+    [
+     726,
+     51,
+     882,
+     659,
+     796,
+     5,
+     550,
+     189,
+     505,
+     380,
+     678,
+     230,
+     285,
+     536,
+     597,
+     442
+    ]
+   ],
+   "w": [
+    [
+     0.1028493195772171,
+     0.09777159243822098,
+     0.09430243074893951,
+     0.07062721252441406,
+     0.05512967333197594,
+     0.10158061981201172,
+     0.05665210634469986,
+     0.05833559110760689,
+     0.05361589416861534,
+     0.04922553896903992,
+     0.03440238907933235,
+     0.03343164920806885,
+     0.05240531638264656,
+     0.032169159501791,
+     0.04268169775605202,
+     0.0648198053240776
+    ]
+   ]
+  },
+  "82@6": {
+   "ids": [
+    [
+     2,
+     30,
+     579,
+     699,
+     210,
+     116,
+     885,
+     266,
+     505,
+     871,
+     632,
+     248,
+     657,
+     22,
+     481,
+     291
+    ]
+   ],
+   "w": [
+    [
+     0.17816661298274994,
+     0.10071132332086563,
+     0.086691714823246,
+     0.07823625952005386,
+     0.0761319249868393,
+     0.05282634496688843,
+     0.05164778232574463,
+     0.05051090195775032,
+     0.07138688862323761,
+     0.046129386872053146,
+     0.04282268136739731,
+     0.05427110195159912,
+     0.0395810641348362,
+     0.024669364094734192,
+     0.01967078633606434,
+     0.026545867323875427
+    ]
+   ]
+  },
+  "83@6": {
+   "ids": [
+    [
+     856,
+     648,
+     127,
+     797,
+     643,
+     846,
+     733,
+     458,
+     827,
+     540,
+     472,
+     789,
+     884,
+     614,
+     586,
+     183
+    ]
+   ],
+   "w": [
+    [
+     0.1283285915851593,
+     0.08391795307397842,
+     0.09952829033136368,
+     0.0886140987277031,
+     0.08807802200317383,
+     0.05123504251241684,
+     0.05712928622961044,
+     0.058095213025808334,
+     0.03718996047973633,
+     0.0443582683801651,
+     0.05470433831214905,
+     0.042084529995918274,
+     0.04195138439536095,
+     0.04450637474656105,
+     0.04373695328831673,
+     0.036541685461997986
+    ]
+   ]
+  },
+  "84@6": {
+   "ids": [
+    [
+     97,
+     428,
+     870,
+     598,
+     346,
+     172,
+     40,
+     873,
+     622,
+     546,
+     151,
+     238,
+     527,
+     863,
+     629,
+     362
+    ]
+   ],
+   "w": [
+    [
+     0.18837973475456238,
+     0.16822487115859985,
+     0.12009698152542114,
+     0.055625203996896744,
+     0.0488475039601326,
+     0.05148645117878914,
+     0.04705093055963516,
+     0.04375287517905235,
+     0.03641407564282417,
+     0.04342009872198105,
+     0.03259323909878731,
+     0.040369872003793716,
+     0.03613876923918724,
+     0.042182911187410355,
+     0.024592118337750435,
+     0.020824356004595757
+    ]
+   ]
+  },
+  "85@6": {
+   "ids": [
+    [
+     291,
+     431,
+     81,
+     143,
+     261,
+     200,
+     332,
+     658,
+     175,
+     220,
+     209,
+     866,
+     627,
+     242,
+     386,
+     35
+    ]
+   ],
+   "w": [
+    [
+     0.09251441806554794,
+     0.09497538208961487,
+     0.08010917156934738,
+     0.08527003973722458,
+     0.08207947015762329,
+     0.07016076892614365,
+     0.07738535851240158,
+     0.05585680156946182,
+     0.05020848289132118,
+     0.05671076476573944,
+     0.0379866287112236,
+     0.042115673422813416,
+     0.04386090859770775,
+     0.0521685928106308,
+     0.04580435901880264,
+     0.03279317915439606
+    ]
+   ]
+  },
+  "86@6": {
+   "ids": [
+    [
+     374,
+     358,
+     727,
+     11,
+     196,
+     0,
+     415,
+     45,
+     443,
+     564,
+     413,
+     854,
+     588,
+     331,
+     373,
+     482
+    ]
+   ],
+   "w": [
+    [
+     0.2703409790992737,
+     0.16228564083576202,
+     0.06768856197595596,
+     0.0458335243165493,
+     0.04363216832280159,
+     0.04414830729365349,
+     0.04855984076857567,
+     0.039212170988321304,
+     0.03794863820075989,
+     0.03359188511967659,
+     0.05637330934405327,
+     0.032707635313272476,
+     0.029017118737101555,
+     0.02976350113749504,
+     0.03409038856625557,
+     0.02480633370578289
+    ]
+   ]
+  },
+  "87@6": {
+   "ids": [
+    [
+     58,
+     455,
+     12,
+     572,
+     255,
+     692,
+     643,
+     663,
+     267,
+     394,
+     364,
+     681,
+     849,
+     513,
+     280,
+     771
+    ]
+   ],
+   "w": [
+    [
+     0.16438129544258118,
+     0.10092970728874207,
+     0.0835728794336319,
+     0.07011041045188904,
+     0.07317231595516205,
+     0.0621676966547966,
+     0.0620894692838192,
+     0.08088798075914383,
+     0.0619516596198082,
+     0.040351592004299164,
+     0.03217402100563049,
+     0.043334390968084335,
+     0.02587706223130226,
+     0.034333959221839905,
+     0.02871023677289486,
+     0.03595532849431038
+    ]
+   ]
+  },
+  "88@6": {
+   "ids": [
+    [
+     176,
+     595,
+     290,
+     282,
+     263,
+     13,
+     39,
+     418,
+     830,
+     691,
+     794,
+     754,
+     853,
+     319,
+     871,
+     463
+    ]
+   ],
+   "w": [
+    [
+     0.09647076576948166,
+     0.12100739777088165,
+     0.1195586770772934,
+     0.10087169706821442,
+     0.07488887012004852,
+     0.08857709914445877,
+     0.04560905694961548,
+     0.04957849532365799,
+     0.04821842536330223,
+     0.04731952026486397,
+     0.03826324641704559,
+     0.035624727606773376,
+     0.03759132698178291,
+     0.029175544157624245,
+     0.03225115314126015,
+     0.03499400243163109
+    ]
+   ]
+  },
+  "89@6": {
+   "ids": [
+    [
+     863,
+     582,
+     272,
+     756,
+     57,
+     830,
+     810,
+     296,
+     772,
+     431,
+     450,
+     451,
+     885,
+     468,
+     338,
+     292
+    ]
+   ],
+   "w": [
+    [
+     0.19607380032539368,
+     0.1387636363506317,
+     0.05480559915304184,
+     0.05941680446267128,
+     0.08658571541309357,
+     0.03995448723435402,
+     0.03735213354229927,
+     0.05742933228611946,
+     0.03824763000011444,
+     0.034898851066827774,
+     0.08251375705003738,
+     0.024065012112259865,
+     0.025564227253198624,
+     0.03620893508195877,
+     0.06292591243982315,
+     0.025194158777594566
+    ]
+   ]
+  },
+  "90@6": {
+   "ids": [
+    [
+     415,
+     826,
+     764,
+     255,
+     12,
+     137,
+     780,
+     432,
+     812,
+     875,
+     707,
+     617,
+     459,
+     38,
+     811,
+     833
+    ]
+   ],
+   "w": [
+    [
+     0.10739953815937042,
+     0.08983387053012848,
+     0.09817343205213547,
+     0.08706256747245789,
+     0.07298266887664795,
+     0.0646563172340393,
+     0.06460892409086227,
+     0.05936890095472336,
+     0.04431821405887604,
+     0.054658904671669006,
+     0.06611599028110504,
+     0.0447319820523262,
+     0.04130417853593826,
+     0.02852151170372963,
+     0.0464913547039032,
+     0.029771635308861732
+    ]
+   ]
+  },
+  "91@6": {
+   "ids": [
+    [
+     346,
+     99,
+     150,
+     872,
+     632,
+     158,
+     746,
+     890,
+     866,
+     345,
+     312,
+     526,
+     366,
+     365,
+     241,
+     323
+    ]
+   ],
+   "w": [
+    [
+     0.12213258445262909,
+     0.1184331476688385,
+     0.12447582185268402,
+     0.07242554426193237,
+     0.05228976905345917,
+     0.06795769929885864,
+     0.08817398548126221,
+     0.05376723036170006,
+     0.03905053809285164,
+     0.03414026275277138,
+     0.038523223251104355,
+     0.040932796895504,
+     0.05281117931008339,
+     0.029385294765233994,
+     0.029215022921562195,
+     0.0362858884036541
+    ]
+   ]
+  },
+  "92@6": {
+   "ids": [
+    [
+     198,
+     334,
+     625,
+     637,
+     208,
+     769,
+     629,
+     68,
+     295,
+     328,
+     11,
+     108,
+     606,
+     850,
+     344,
+     230
+    ]
+   ],
+   "w": [
+    [
+     0.1160321831703186,
+     0.09317848086357117,
+     0.08206237107515335,
+     0.07914865761995316,
+     0.09371204674243927,
+     0.07510116696357727,
+     0.0559217669069767,
+     0.07958448678255081,
+     0.04417196661233902,
+     0.04624127969145775,
+     0.07023775577545166,
+     0.04783501848578453,
+     0.028872353956103325,
+     0.03289114683866501,
+     0.0246368907392025,
+     0.03037242963910103
+    ]
+   ]
   }
  },
  "dsa_selected": {
   "3": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "7": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "11": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "15": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "19": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "23": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "27": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "31": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "35": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "39": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "43": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "47": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "51": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "55": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "59": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "63": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "67": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "71": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "75": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "79": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "83": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "87": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "91": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ],
   "92": [
-   1,
-   2,
-   3,
-   4,
-   5,
-   6
+   7
   ]
  },
  "hub": {
-  "bytes": 222872806400,
-  "reads": 40655,
-  "seconds": 1903.1,
-  "MBps": 117.1
+  "bytes": 360220176384,
+  "reads": 52066,
+  "seconds": 2879.1,
+  "MBps": 125.1
  },
- "max_rss_mb": 6946
+ "max_rss_mb": 7011
 }
