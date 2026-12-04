@@ -142,7 +142,7 @@ def qmv_exec(mem, ext, da, state, lim=QMV_LIMITS):
     return M * G * 36
 
 
-def seq2_exec(mem, prog, ext, L=16, DMAX=2048):
+def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5):
     """Model of rtl/vz_engine2.sv. mem: uint32 data memory (2^AW words, modified in place); prog: 128-bit words;
     ext: bytes of the external image file (as the AXI models see it). The SIMD semantics apply to every VPU command,
     including those issued by the ATT / ROUTE / COMB / NORM engines. Returns dict(err ('done' or code), qmv_err,
@@ -180,7 +180,7 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048):
                         vexec(mem, *c)
                 elif op == 7:
                     try:
-                        st["qmv_bytes"] += qmv_exec(mem, ext, f["a"], qstate)
+                        st["qmv_bytes"] += qmv_exec(mem, ext, f["a"], qstate, dict(QMV_LIMITS, ACT_AW=QACT_AW))
                     except _QmvError as e:
                         st["err"], st["qmv_err"] = 13, e.args[0]
                         return st
@@ -251,8 +251,8 @@ def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=Non
     return V._rmem(os.path.join(tmp, "out.hex")), st, wr, p.stdout
 
 
-def compile_engine2(AW=18, L=16, DMAX=2048, tool=None):
-    """tool: "verilator" (default when installed; ~100x faster than Icarus on this design) or "icarus"."""
+def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5):
+    """IAW: program memory 2**IAW instructions; QACT_AW: QMV activation groups (K <= 64 * 2**QACT_AW). tool: "verilator" (default when installed; ~100x faster than Icarus on this design) or "icarus"."""
     import shutil
     tool = tool or ("verilator" if shutil.which("verilator") else "icarus")
     if tool == "verilator":
@@ -260,14 +260,14 @@ def compile_engine2(AW=18, L=16, DMAX=2048, tool=None):
         atexit.register(shutil.rmtree, tmp, True)      # ~160 MB of objects per build; the binary lives per process
         subprocess.run(["verilator", "--binary", "--timing", "-j", "4", "-O3", "-Wno-fatal", "-Wno-lint", "-Wno-style",
                         "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", "tb_engine2", f"-GAW={AW}", f"-GL={L}",
-                        f"-GDMAX={DMAX}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
+                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
                        [os.path.join(RTL, "tb", "tb_engine2.sv")], check=True, capture_output=True, text=True)
         return os.path.join(tmp, "sim")
     tmp = tempfile.mkdtemp(prefix="eng2c_")
     atexit.register(shutil.rmtree, tmp, True)
     exe = os.path.join(tmp, "sim.vvp")
     subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe, f"-Ptb_engine2.AW={AW}", f"-Ptb_engine2.L={L}",
-                    f"-Ptb_engine2.DMAX={DMAX}"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
+                    f"-Ptb_engine2.DMAX={DMAX}", f"-Ptb_engine2.IAW={IAW}", f"-Ptb_engine2.QACT_AW={QACT_AW}"] + [os.path.join(RTL, s) for s in SEQ2_SRCS] +
                    [os.path.join(RTL, "tb", "tb_engine2.sv")], check=True, capture_output=True, text=True)
     return exe
 

@@ -19,10 +19,26 @@ Supported VZX instructions (anything else raises Unsupported with the instructio
   ROUTE softmax top-k (norm_topk 0 / 1)           -> ROUTE (mode softmax; renorm iff norm_topk)
   DSP   (region per selected expert, combine)     -> region instructions k times (expert j: ids[j]) + COMB
   END                                             -> END
-Not supported (reported): EMB, CLIP, BIAS, PF, LayerNorm, Q8 / other weight types, T > 1 (prefill).
+  EMB   (Q4 / F32 table)                          -> indexed DMAD (word 0 bit 1): the row of the token held in the
+                                                     input register is gathered from an F32 copy of the table in the
+                                                     external image (the copy is made by the C runtime's own EMB, so the
+                                                     rows are bit-identical to the CPU path; see c_runtime_embedding)
+  BIAS                                            -> VPU / VPUD ADD with the bias vector
+  QMV   Q8G64 weight (e.g. a Q8 LM head)          -> the same QMV unit, exactly re-expressed as Q4: a Q8 code
+                                                     u = lo + 16 hi splits each 64-group into two Q4 groups (lo with
+                                                     scale s and min m, hi with scale 16 s (exact in f16) and min 0);
+                                                     the input is duplicated group by group (x'[128g + i] =
+                                                     x'[128g + 64 + i] = x[64g + i], VPU copies) so the activation
+                                                     quantisation of both halves equals that of the original group.
+                                                     Integer dot lo + 16 hi = the Q8 dot; only the float epilogue
+                                                     order differs from the CPU kernel (rounding level).
+Not supported (reported): CLIP, PF, LayerNorm, Q8 / other weight types, T > 1 (prefill runs as T = 1 per position).
 
-Memory: words 0 .. 64 K hold registers, F32 vectors, constants, RoPE tables, descriptors (16-bit fields of the v1
-opcodes NORM / VPU / ROUTE / COMB); above 64 K: KV caches and F32 matrices (32-bit descriptors only).
+Memory: words 0 .. 64 K hold registers, constants, RoPE tables, descriptors (16-bit fields of the v1 opcodes NORM /
+VPU / ROUTE / COMB) and as many F32 vectors as fit (a reserve is kept for descriptors); above 64 K: KV caches, F32
+matrices, large registers (e.g. the logits) and the F32 vectors that did not fit low. An element-wise op or NORM
+whose operands are all below 64 K is emitted as the v1 opcode (as before); otherwise as VPUD descriptors (NORM: the
+same six SIMD commands the NORM sequencer issues, tools/vz_vpu.py rmsnorm_cmds, so the result is identical).
 Labels: the translation is software; running the result is HDL-SIM (cycles, not hardware).
 """
 import ctypes
@@ -68,8 +84,44 @@ def rope_tables(pos, hd, theta):
     return c, s
 
 
+def c_runtime_embedding(vzm_path, name, chunk=4096):
+    """F32 copy of the embedding table `name`, produced by the C runtime executing a compiled VOID LANG program whose
+    only instruction is EMB (the same instruction and dequantisation code the CPU path uses for the token embedding),
+    so a row gathered by the engine is bit-identical to the CPU's EMB output. Host-side weight preparation (MEASURED-CPU
+    tool), not part of the per-token work. Returns bytes [rows, cols] float32."""
+    import tempfile
+    import shutil
+    import vz_import as I
+    import vz_lib
+    from voidc.voidc import compile_source
+    _, ents = I.read_vzm(vzm_path)
+    rows, cols = {e["name"]: e for e in ents}[name]["shape"]
+    src = (f'model "{vzm_path}";\nconst d = model.d_model;\nconst V = model.vocab;\n'
+           f'weight emb_t : tensor<auto, [{rows}, {cols}]> from "{name}";\n'
+           f'entry emb(tokens: tensor<i32, [T]>) -> tensor<f32, [T, {cols}]> exact {{\n'
+           f'    return embed(emb_t, tokens);\n}}\n')
+    tmp = tempfile.mkdtemp(prefix="vzemb_")
+    try:
+        path = os.path.join(tmp, "emb.vzx")
+        compile_source(src, path, entry="emb", model_override=vzm_path)
+        m = vz_lib.Model(vzm_path)
+        rt = vz_lib.Runtime(path, m, max_t=chunk, max_seq=chunk)
+        out = np.empty((rows, cols), np.float32)
+        for r0 in range(0, rows, chunk):
+            ids = np.arange(r0, min(rows, r0 + chunk), dtype=np.int32)
+            out[r0:r0 + len(ids)] = rt.run(tokens=ids, T=len(ids), out_all=True).reshape(len(ids), cols)
+        rt.close()
+        m.close()
+    finally:
+        shutil.rmtree(tmp, True)
+    return out.tobytes()
+
+
 class Translator:
-    def __init__(self, vzx_path, vzm_path, ext_path, AW=18, max_pos=16):
+    def __init__(self, vzx_path, vzm_path, ext_path, AW=18, max_pos=16, IAW=9, QACT_AW=5, emb_rows=None,
+                 low_reserve=24576):
+        """emb_rows(weight name) -> F32 table bytes [rows, cols] (needed only for EMB); IAW / QACT_AW: engine2
+        parameters the program must fit (program 2**IAW instructions, QMV K <= 64 * 2**QACT_AW)."""
         from voidc import vzx
         import vz_import as I
         self.I = I
@@ -78,6 +130,9 @@ class Translator:
         _, ents = I.read_vzm(vzm_path)
         self.by = {e["name"]: e for e in ents}
         self.AW, self.N, self.max_pos = AW, 1 << AW, max_pos
+        self.IAW, self.QACT_AW, self.emb_rows, self.low_reserve = IAW, QACT_AW, emb_rows, low_reserve
+        self.emb = {}                                  # weight index -> (ext offset, rows, cols)
+        self.q8dup = {}                                # Q8 weight name -> duplicated-input buffer (2K words)
         self.mem = {}                                  # address -> list of words (static contents)
         self.lo, self.hi = 16, LOW                     # bump allocators below / above 64 K
         self.img = A.ExtImage()
@@ -90,7 +145,7 @@ class Translator:
         p = self.p
         self.ONE, self.ZERO = self._const(1.0), self._const(0.0)
         self.NSCR = self._alloc(8)
-        self.reg = [self._alloc(r["cols"]) for r in p["regs"]]
+        self.reg = [self._alloc(r["cols"], high=r["cols"] > 16384) for r in p["regs"]]
         for r in p["regs"]:
             if r["dtype"] not in (0, 1):
                 raise Unsupported(f"register dtype {r['dtype']}")
@@ -98,6 +153,8 @@ class Translator:
         self._prepare()
         self.ext_path = ext_path
         self.img.write(ext_path)
+        self.ext_bytes = self.img.size
+        self.img.parts = None                          # the image lives in the file (can be GBs): free it
 
     # ------------------------------------------------------------------ allocation and static data
     def _alloc(self, n, high=False):
@@ -132,16 +189,47 @@ class Translator:
         if e["dtype"] != self.I.DT_F32:
             raise Unsupported(f"{w['name']}: vector weight must be F32")
         v = np.frombuffer(b, np.uint32)
-        a = self._alloc(len(v))
+        a = self._alloc(len(v), high=self.lo + len(v) > LOW - self.low_reserve)
         self.mem[a] = v.tolist()
         return a
+
+    def _q8_as_q4(self, b, M, K):
+        """Q8G64 blob -> device Q4 image of the [M, 2K] pair matrix (see the module docstring)"""
+        G = K // 64
+        nw = M * K
+        off = nw + (-nw) % 64
+        s16 = np.frombuffer(b, "<u2", M * G, off).reshape(M, G)
+        off2 = off + M * G * 2 + (-(M * G * 2)) % 64
+        m16 = np.frombuffer(b, "<u2", M * G, off2).reshape(M, G)
+        u = np.frombuffer(b, np.uint8, nw).reshape(M, G, 64)
+        lo, hi = u & 15, u >> 4
+        pack = lambda q: (q[:, :, :32] | (q[:, :, 32:] << 4)).astype(np.uint8)          # noqa: E731
+        codes = np.stack([pack(lo), pack(hi)], axis=2).reshape(M, 2 * G, 32)
+        sh = s16.view(np.float16)
+        with np.errstate(over="ignore"):
+            s2 = (sh.astype(np.float32) * 16).astype(np.float16)
+        if not np.array_equal(s2.astype(np.float32), sh.astype(np.float32) * 16):
+            raise Unsupported("Q8 scale * 16 not exact in f16")
+        meta = np.stack([s16.astype(np.uint32) | (m16.astype(np.uint32) << 16),
+                         s2.view(np.uint16).astype(np.uint32)], axis=2).reshape(M, 2 * G)
+        return codes.tobytes(), meta.astype("<u4").tobytes()
 
     def _q4(self, name):
         if name not in self.qw:
             e, b = self._raw(name)
+            if e["dtype"] == self.I.DT_Q8:
+                M, K = e["shape"]
+                if 2 * K // 64 > (1 << self.QACT_AW):
+                    raise Unsupported(f"{name}: Q8 as Q4 pairs needs 2K / 64 <= 2**QACT_AW")
+                c, m = self._q8_as_q4(b, M, K)
+                self.qw[name] = (self.img.add(c), self.img.add(m), M, 2 * K)
+                self.q8dup[name] = self._alloc(2 * K, high=self.lo + 2 * K > LOW - self.low_reserve)
+                return self.qw[name]
             if e["dtype"] != self.I.DT_Q4:
                 raise Unsupported(f"{name}: dtype {e['dtype']} (only Q4G64 matrices run on the QMV unit)")
             M, K = e["shape"]
+            if K // 64 > (1 << self.QACT_AW):
+                raise Unsupported(f"{name}: K = {K} > 64 * 2**QACT_AW (raise QACT_AW)")
             c, m, _, _, _ = A.q4_device_image(b, M, K)
             self.qw[name] = (self.img.add(c), self.img.add(m), M, K)
         return self.qw[name]
@@ -184,10 +272,22 @@ class Translator:
     def _prepare(self):
         """allocate every static resource the program needs (so per-position programs only emit instructions)"""
         p = self.p
-        self.nw, self.eps = {}, {}
+        self.nw, self.eps, self.bias = {}, {}, {}
+        emb_pending = []
         for k, ins in enumerate(self.insts):
             op, o, im = ins["op"], ins["o"], ins["imm"]
-            if op == "NORM":
+            if op == "EMB":
+                if self.emb_rows is None:
+                    self.unsupported.append((k, "EMB without an embedding table source (emb_rows)"))
+                    continue
+                if p["regs"][o[1]]["dtype"] != 1:
+                    self.unsupported.append((k, "EMB ids must be i32"))
+                    continue
+                emb_pending.append(im[0])
+            elif op == "BIAS":
+                if im[0] not in self.bias:
+                    self.bias[im[0]] = self._f32vec(im[0])
+            elif op == "NORM":
                 if im[1] != 0 or im[0] == 0xFFFFFFFF:
                     self.unsupported.append((k, "NORM kind / no weight"))
                     continue
@@ -237,6 +337,14 @@ class Translator:
                 self.unsupported.append((k, op))
         if self.unsupported:
             raise Unsupported(f"unsupported VZX instructions: {self.unsupported}")
+        for idx in emb_pending:                         # last in the image: a token id beyond the table -> DECERR
+            if idx not in self.emb:
+                name = p["weights"][idx]["name"]
+                rows, cols = self.by[name]["shape"]
+                tb = self.emb_rows(name)
+                if len(tb) != rows * cols * 4:
+                    raise Unsupported(f"{name}: embedding table size")
+                self.emb[idx] = (self.img.add(tb), rows, cols)
         self.desc_base = self._alloc(0)
 
     # ------------------------------------------------------------------ per-position program
@@ -260,6 +368,24 @@ class Translator:
         def wrote(addr):
             if state["qx"] == addr:
                 state["qx"] = None
+
+        def low(*spans):
+            return all(a + n <= LOW for a, n in spans)
+
+        def vpu(op, n, a, b, d, s, nb=None):
+            """element-wise op: v1 VPU if every operand is in the 16-bit window, else a VPUD descriptor"""
+            nb = n if nb is None else nb
+            if low((a, n), (b, nb), (d, n), (s, 1)):
+                P.append(A.h2_ins("VPU", sub=op, ln=n, a=a, b=b, d=d, s=s))
+            else:
+                P.append(A.h2_ins("VPUD", a=desc([op, n, a, b, d, s, 0, 0])))
+
+        def normv(n, x, w, y, eps, inv, scr):
+            if low((x, n), (w, n), (y, n), (eps, 1), (inv, 1), (scr, 1)):
+                P.append(A.h2_ins("NORM", ln=n, a=x, b=w, d=y, s=eps, x0=inv, x1=scr))
+            else:
+                for c in V.rmsnorm_cmds(x, w, y, n, eps, inv, scr):
+                    P.append(A.h2_ins("VPUD", a=desc(list(c) + [0, 0])))
 
         def qmvd(codes, meta, M, K, x, y, idx=0xFFFFFFFF, cs=0, ms=0):
             reuse = 1 if state["qx"] == x else 0
@@ -288,7 +414,15 @@ class Translator:
             if op == "NORM":
                 n = cols(1)
                 e, inv = self.eps[(_eps(im), n)]
-                P.append(A.h2_ins("NORM", ln=n, a=r(1), b=self.nw[im[0]], d=r(0), s=e, x0=inv, x1=self.NSCR))
+                normv(n, r(1), self.nw[im[0]], r(0), e, inv, self.NSCR)
+                wrote(r(0))
+            elif op == "EMB":
+                off, rows, K = self.emb[im[0]]
+                P.append(A.h2_ins("DMAD", a=desc([2, off, r(0), K, r(1), K * 4])))
+                wrote(r(0))
+            elif op == "BIAS":
+                n = cols(0)
+                vpu(VOP["ADD"], n, r(0), self.bias[im[0]], r(0), 0)
                 wrote(r(0))
             elif op == "QMV":
                 if im[0] & 0x8000:
@@ -305,16 +439,26 @@ class Translator:
                     P.append(A.h2_ins("VPUD", a=desc([S.OP_MV, cols_, r(1), a, r(0), self.ONE, rows, cols_])))
                     wrote(r(0))
                 else:
-                    c, m, M, K = self.qw[p["weights"][im[0]]["name"]]
-                    qmvd(c, m, M, K, r(1), r(0))
+                    wn = p["weights"][im[0]]["name"]
+                    c, m, M, K = self.qw[wn]
+                    if wn in self.q8dup:                    # Q8 as Q4 pairs: duplicate the input per 64-group
+                        xd = self.q8dup[wn]
+                        for g in range(K // 128):
+                            for h in (0, 64):
+                                vpu(VOP["SCALE"], 64, r(1) + 64 * g, 0, xd + 128 * g + h, self.ONE, nb=0)
+                        state["qx"] = None
+                        qmvd(c, m, M, K, xd, r(0))
+                    else:
+                        qmvd(c, m, M, K, r(1), r(0))
             elif op == "MAP":
                 n = cols(0)
                 fn = im[0]
                 if fn == 2:
-                    P.append(A.h2_ins("VPU", sub=VOP["SCALE"], ln=n, a=r(1), d=r(0), s=self.ONE))
+                    vpu(VOP["SCALE"], n, r(1), 0, r(0), self.ONE, nb=0)
                 else:
                     name = {0: "ADD", 1: "SILU_MUL", 3: "MUL", 4: "SILU"}[fn]
-                    P.append(A.h2_ins("VPU", sub=VOP[name], ln=n, a=r(1), b=r(2) if o[2] != 0xFFFF else 0, d=r(0)))
+                    two = o[2] != 0xFFFF
+                    vpu(VOP[name], n, r(1), r(2) if two else 0, r(0), 0, nb=n if two else 0)
                 wrote(r(0))
             elif op == "ROPE":
                 heads, hd = im[0], im[1]
@@ -369,8 +513,8 @@ class Translator:
             emit(ins, {})
             if ins["op"] == "END":
                 break
-        if len(P) > 512:
-            raise Unsupported(f"program of {len(P)} instructions (engine2 IAW 9: 512)")
+        if len(P) > (1 << self.IAW):
+            raise Unsupported(f"program of {len(P)} instructions (engine2 IAW {self.IAW}: {1 << self.IAW})")
         return P, dsc
 
     def position_data(self, pos):
