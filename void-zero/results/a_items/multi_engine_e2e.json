@@ -18,7 +18,7 @@
  },
  "total_cycles_incl_load_and_readback": 5133325,
  "host_flits_received": 269314,
- "simulation_seconds": 478.2,
+ "simulation_seconds": 481.6,
  "positions": [
   {
    "pos": 0,
