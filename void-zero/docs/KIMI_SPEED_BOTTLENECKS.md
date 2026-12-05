@@ -263,6 +263,21 @@ bytes per accepted token than plain decoding at every acceptance p and length k 
 A drafter that stays in RAM gains with the best k per p: 1.18× (p 0.5, k 1) to 2.09× (p 0.9, k 5) fewer bytes per token (ARCH). Conclusion: on storage-bound
 machines the drafter must be RAM-resident; self-draft is a VOID-hardware option (dense weights in fast memory).
 
+**Real-weight self-draft runs (CPU, real Kimi K3.1 weights, one prompt "The capital of France is", 3 positions;
+`results/kimi_k31/selfdraft_d4.json`, `selfdraft_d16.json`).** The draft pass keeps D of the 16 routed experts; the
+D = 16 run is the CONTROL (same experts, draft code path) and gives the noise floor of the comparison.
+
+| Draft experts D | Draft tokens = reference | Top-10 overlap | Max abs logit delta | Routing capture (mean / min recall) | Expert bytes of the draft | Wall |
+|---|---|---|---|---|---|---|
+| 16 (control) | 3 / 3 | 10, 10, 10 | 0.40, 0.42, 0.68 | 97.7 % / 75 % | 132.2 GB | 2,573 s |
+| 4 | 2 / 3 | 8, 9, 6 | 3.79, 4.48, 5.30 | 81.2 % / 6 % | 35.3 GB (−73 %) | 902 s |
+
+Reading: the control shows the draft path itself is faithful (identical tokens, full top-10); with 4 experts the
+logits move ~8× beyond that floor and 1 of 3 tokens differs, while 81 % of the full routes are still captured. Expert
+bytes of the draft fall by 73 %, but on the laptop the dense re-read per draft token dominates (bytes model above), so
+the decision stands: RAM-resident drafter for the laptop; expert-sparse self-draft for VOID hardware and as a routing
+predictor. D = 2 was deprioritised (stopped; logged in the requirements log). One prompt, 3 positions: indicative.
+
 <!-- SELFDRAFT_RESULTS -->
 
 **8.2 Speculation policy units** (`tools/vz_spec_policy.py`, 5 tests): verify-byte model from the real-route union

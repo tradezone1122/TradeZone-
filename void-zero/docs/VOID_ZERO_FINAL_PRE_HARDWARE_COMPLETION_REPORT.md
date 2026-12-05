@@ -234,6 +234,8 @@ Details and every number: `docs/KIMI_SPEED_BOTTLENECKS.md`.
   model (ARCH: self-draft loses on the 24 GB laptop, a RAM-resident drafter needs up to 2.09× fewer bytes per token); barrier vs streaming EP
   model on real routes (ARCH: gains 1.15–1.69× only with engine-resident weights); streaming EP dispatch RTL
   `vz_ep_dispatch` — HDL-SIM on real routes, FORMAL proof, SYNTH-EST 1,542 LUT / 165 FF.
+  Real-weight self-draft (CPU, one prompt, 3 positions): 16-expert control 3 / 3 tokens, top-10 10 / 10, logit delta
+  ≤ 0.68; 4 experts 2 / 3 tokens, logit delta 3.8–5.3, routing capture 81 %, draft expert bytes −73 %.
   <!-- SELFDRAFT_REPORT -->
 
 * **Cost-aware prefetch admission (S25, unit + ARCH eval on real routes, `docs/VOID_ZERO_MEMORY_ENGINE.md` §3):** a fixed

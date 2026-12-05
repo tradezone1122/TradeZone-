@@ -82,9 +82,11 @@ ITEMS = [
      "unit + ARCH eval on real routes (FIFO over-issue worse than no prefetch; window bound never worse); "
      "not yet wired into the Kimi executor"),
     ("software", "S24", "VOID TOKEN DRAFTER: expert-sparse self-draft + routing capture on real Kimi weights",
-     "PARTIAL", ["tests/test_kimi_real.py", "results/kimi_k31/selfdraft_bytes_model.json"],
+     "PARTIAL", ["tests/test_kimi_real.py", "results/kimi_k31/selfdraft_bytes_model.json",
+      "results/kimi_k31/selfdraft_d4.json", "results/kimi_k31/selfdraft_d16.json"],
      "bytes model: self-draft loses on a storage-bound laptop (0.53-0.98x), RAM-resident drafter 1.3-2.1x (ARCH); "
-     "real-weight acceptance / routing capture: results/kimi_k31/selfdraft_d*.json"),
+     "real weights (one prompt): 16-expert control 3/3 tokens, 4 experts 2/3, routing capture 81 %, draft expert "
+     "bytes -73 % (results/kimi_k31/selfdraft_d4.json, selfdraft_d16.json)"),
     ("architecture", "A11", "Multi-engine streaming (barrier-free) EP model on real Kimi routes", "DONE",
      ["results/kimi_k31/ep_stream_sim.json"], "ARCH: 1.15-1.69x with engine-resident weights; loses when weights "
      "are re-read per micro-batch; RTL queues not built"),

@@ -32,6 +32,10 @@ held in RAM (0 storage bytes per draft token) gives 1.3–2.1× fewer bytes per 
 on the laptop, VOID TOKEN DRAFTER = a small RAM-resident model; the self-draft path stays for VOID hardware where the
 dense weights live in fast memory, and as a ROUTING-CAPTURE predictor.
 
+**Measured on real weights (CPU, one prompt, 3 positions):** 16-expert control 3 / 3 tokens equal the reference
+(top-10 10 / 10, logit delta ≤ 0.68 = noise floor); 4 experts 2 / 3 (top-10 8 / 9 / 6, logit delta 3.8–5.3), routing
+capture 81 %, draft expert bytes −73 % (`results/kimi_k31/selfdraft_d4.json`, `selfdraft_d16.json`).
+
 ## 2c. Policy units (`tools/vz_spec_policy.py`, `tests/test_spec_policy.py`)
 
 * `VerifyByteModel` — verify bytes = dense once + union of non-resident experts.

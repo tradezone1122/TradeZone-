@@ -1,0 +1,73 @@
+{
+ "label": "CPU (real Kimi K3.1 weights over the network); expert-sparse self-draft; one prompt",
+ "draft_experts": 4,
+ "tokens": [
+  163584,
+  1008,
+  10484,
+  318,
+  15383,
+  387,
+  17374,
+  13
+ ],
+ "rows": [
+  5,
+  6,
+  7
+ ],
+ "wall_s": 901.9,
+ "positions": [
+  {
+   "pos": 5,
+   "ref_token": 17374,
+   "draft_token": 17374,
+   "accepted": true,
+   "top10_overlap": 8,
+   "max_abs_logit_delta": 3.7866
+  },
+  {
+   "pos": 6,
+   "ref_token": 13,
+   "draft_token": 13,
+   "accepted": true,
+   "top10_overlap": 9,
+   "max_abs_logit_delta": 4.4812
+  },
+  {
+   "pos": 7,
+   "ref_token": 17374,
+   "draft_token": 1344,
+   "accepted": false,
+   "top10_overlap": 6,
+   "max_abs_logit_delta": 5.3002
+  }
+ ],
+ "routing_capture": {
+  "pairs": 736,
+  "mean_recall": 0.8123,
+  "min_recall": 0.0625,
+  "per_position": {
+   "0": 0.9721,
+   "1": 0.9429,
+   "2": 0.8492,
+   "3": 0.8322,
+   "4": 0.7425,
+   "5": 0.784,
+   "6": 0.7724,
+   "7": 0.6033
+  }
+ },
+ "expert_bytes_draft": 35252453376,
+ "experts_draft": 2009,
+ "hub": {
+  "bytes": 146770351104,
+  "reads": 14633,
+  "seconds": 1681.6,
+  "MBps": 87.3,
+  "local_reads": 0,
+  "local_bytes": 0,
+  "cache": null
+ },
+ "max_rss_mb": 10558
+}
