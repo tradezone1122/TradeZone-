@@ -1,0 +1,88 @@
+# VOID ZERO — requirements and decisions log (binding across sessions)
+
+Every directive from the project owner and every engineering decision is recorded here, newest first, so that no
+requirement is lost between conversations. Read this file before any change. Progress: `VOID_ZERO_MASTER_PROGRESS.md`;
+per-change history: `docs/CHANGELOG_PRE_HARDWARE.md`.
+
+## Standing rules (all directives so far; still binding)
+
+* Continue in this repository and branch (`claude/void-zero-memory-computing-qcfhzy`). No new project, no rewrite.
+  Inspect the latest commit, reports, files and tests before any change.
+* Never delete code, tests, data, results, logs or models. Never hide a failing test. No mocks presented as results.
+* VZM / VZX / VZX-H formats unchanged unless a documented need exists and compatibility tests pass.
+* No NVIDIA GPU / CUDA / NVSHMEM in the VOID execution path. No purchases.
+* No GUI and no installer for now.
+* No nominal engines: every new engine must be connected to real execution, tested, and its effect measured — alone
+  and inside the whole system. Expert prediction or speculative prefetch is NOT adopted if it raises time or bytes
+  without a net gain.
+* Every number labelled: CPU / ARCH / HDL-SIM / FORMAL / SYNTH-EST / FPGA / ASIC / PUB. Simulation is never presented
+  as hardware; simulation results are never compared with real GPU results as if fair.
+* No tokens/s, frequency, power, GPU-parity or 3X claim without a real measurement on real hardware with the fixed
+  protocol (same model, settings, prompts). 3X is an ambition, not a result.
+* External code: only projects actually delivered; check every file exists before claiming analysis; review the licence
+  before using anything; no code copied whose licence forbids it; document what was re-implemented. Downloaded files
+  are untrusted (own directory, `python3 -I`, never executed); the checkpoint's remote tokenizer code is never run.
+* Kimi K3.1 Pro is the primary test: original weights and their integrity, model quality, MoE routing, KDA / MLA /
+  DSA, KV cache and state preserved; results compared with an independent reference.
+* Target machine: 24 GB RAM + 5 TB external SSD, no NVIDIA GPU. Weights stay on the SSD and are streamed to RAM and
+  engines; the SSD is never assumed to be as fast as RAM / HBM.
+* Every improvement is tested on the same model, inputs and measurement settings, before / after.
+* After every phase: report modified files, new files, tests run (pass / fail), numbers, real performance change,
+  remaining problems, next task, exact resume point; update `VOID_ZERO_MASTER_PROGRESS.md`; send the reports.
+* Reply in English; short acknowledgement after each operation; do not wait for approval between safe steps.
+
+## Directive 2026-12-05 (b) — deep R&D on Kimi slowness (weights transfer, memory, execution)
+
+No cosmetic gains: look for architectural solutions giving a large jump. (1) Diagnose every layer of execution with
+fresh measurements where possible: SSD I/O, RAM bandwidth, weight loading, dense BF16 processing, MXFP4 expert loading,
+MoE routing, expert cache, CPU compute, quantisation, decompression, DMA, interconnect, scheduling — cost in time,
+bytes and memory. (2) VOID MEMORY ACCELERATION ARCHITECTURE: A weight residency engine, B expert cache engine
+(layer-pinned, cost-aware admission), C parallel streaming engine (overlap without destructive read interference),
+D weight compression engine (decompression speed vs transfer saved), E adaptive precision engine (per weight group by
+quality impact), F memory scheduler (SSD → RAM → engines, proactive). (3) TOP PRIORITY: fewer bytes per token without
+harming quality — test Q8 + outlier split, Q4 where sensitivity allows, residency, expert cache, data reuse, read
+ordering, fewer copies; nothing adopted before Kimi output quality is tested. (4) VOID DRAFT ENGINE: small RAM model
+proposing several tokens, speculative decoding with multi-token verify and KDA state rollback; measure acceptance,
+tokens per verify, draft cost, verify cost, net speedup — success only if total generation time drops. (5) New
+designs connected to the architecture and testable (less weight transfer, less re-reading, parallelism, engine-local
+memory, less expert waiting, fewer unnecessary ops). (6) Target 24 GB RAM + 5 TB external SSD, no NVIDIA GPU; measure
+real limits; never assume SSD ≈ HBM. (7) Start by measuring the bottlenecks, then implement the three highest-impact
+improvements: code, tests, before / after, quality check, bytes saved, real time-per-token change.
+
+## Directive 2026-12-05 (chief architect / development lead)
+
+Priority of goals: (1) performance competitive with strong GPUs on Kimi K3.1 Pro in a fair test, keeping quality;
+(2) then exceed it; (3) auxiliary AI engines that speed up large models; (4) complete VOID ZERO (software,
+architecture, RTL/HDL, formal, FPGA, ASIC).
+
+Urgent order of work (starting from S19 / S19b):
+1. S15 unified benchmark harness.
+2. Cost-aware admission connected to real Kimi execution.
+3. RAM-resident draft model.
+4. Multi-token verification with KDA state rollback.
+5. Prefill T > 1 optimisation.
+6. Per-tensor Q4 / Q8 sensitivity validation.
+7. EP dispatch connected to the multi-engine.
+8. Streaming expert parallelism completed.
+9. Layer-pinned expert cache on longer context and generation.
+10. Test on a real machine with RAM + external SSD.
+
+Auxiliary engines (directions, not claims): DRAFT, EXPERT INTELLIGENCE, MEMORY INTELLIGENCE, ADAPTIVE PRECISION,
+MULTI-TOKEN, PREFETCH, EXECUTION SCHEDULER, STREAMING. Architecture components whose connection must be proven
+(not just files): CORE, ISA, COMPILER, RUNTIME, VPU, QMV, ATTENTION, MoE, KDA, MEMORY, DMA, NoC, MULTI-ENGINE,
+COMPRESSION, QUANTIZATION, SCHEDULER, RELIABILITY. RTL / FPGA / ASIC: Kimi whole-model HDL sim, Kimi multi-engine
+RTL, DSA indexer > 2048, ECC / parity, formal, synthesis readiness, FPGA integration, ASIC readiness.
+
+Benchmark metrics required: prefill tokens/s, decode tokens/s, TPOT, TTFT, peak RAM, peak VRAM (GPU reference),
+SSD read bandwidth, total bytes read, CPU utilisation, energy when measurable, model accuracy, output quality,
+end-to-end time; before / after every improvement.
+
+## Decisions
+
+| Date | Decision | Evidence |
+|---|---|---|
+| 2026-12-05 | Expert-history predictors (22–32 % recall) not adopted | `results/kimi_k31/trace_predict.json` |
+| 2026-12-05 | Prefetch admission must be bounded by the compute window (FIFO over-issue is worse than none) | `results/kimi_k31/prefetch_admission.json` |
+| 2026-12-05 | Self-draft re-streams dense weights → not for the 24 GB laptop; RAM-resident drafter first | `results/kimi_k31/selfdraft_bytes_model.json` |
+| 2026-12-05 | Streaming EP kept for engine-resident weights only | `results/kimi_k31/ep_stream_sim.json` |
+| 2026-12-05 | Self-draft d2 real-weight run deprioritised behind the S15 harness (network bandwidth shared) | this log |

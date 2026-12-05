@@ -226,6 +226,35 @@ class TestAsyncExpertFetch(unittest.TestCase):
         self.assertFalse(np.array_equal(yA, yD))
         self.assertTrue(np.isfinite(yD).all())
 
+    def test_prefetch_admission_in_executor(self):
+        """S25: admitted prefetches (issued before routing) are consumed as hits, unneeded queued ones are cancelled,
+        and the output stays bit-identical to the blocking path."""
+        import time
+        import vz_kimi_real as R  # noqa: F401
+        from vz_prefetch_admission import PrefetchAdmission
+        x = np.random.default_rng(5).standard_normal((2, 64)).astype(np.float32)
+        mA, W = self._model(False, 4, 0.0)
+        yA = mA.ffn(1, x, W, {})
+        true = set(int(e) for e in np.array(mA.routes[(1, 0)]["ids"]).reshape(-1))
+        mB, _ = self._model(True, 2, 0.02)
+        mB.admission = PrefetchAdmission(expert_bytes=1, p_min=0.0)
+        mB.full, mB.pf, mB.pf_rank = set(), {}, {}
+        mB.ew = dict(win={"KDA": 1.0}, bw=6.0, eb=1.0, dense={})       # 6 slots
+        st = {}
+        mB.issue_prefetch(1, x, W, False, st)                            # predicted from the same router -> hits
+        self.assertEqual(st["pf_slots"], 6)
+        self.assertEqual(st["pf_issued"], 6)
+        wrong = sorted(set(range(mB.E)) - true)[:3]                      # queued behind -> cancellable
+        for e in wrong:
+            mB.pf[1].setdefault(e, mB.xbg.submit(mB.fetch, mB.expert_names(1, [e])))
+        time.sleep(0.01)
+        yB = mB.ffn(1, x, W, st)
+        np.testing.assert_array_equal(yA, yB)
+        self.assertGreater(st["pf_hits"], 0)
+        self.assertGreater(st["pf_cancelled"] + st["pf_wasted"], 0)
+        self.assertGreater(mB.admission.iss[0], 0)                       # observed at routing time
+        self.assertIsNotNone(mB.ew["bw"])
+
 
 if __name__ == "__main__":
     unittest.main()

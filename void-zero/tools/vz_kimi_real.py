@@ -100,8 +100,16 @@ class MX:
 
 class KimiReal:
     def __init__(self, hub=None, cfg_path=CFG_PATH, max_seq=256, trace=None, capture_mla=False, async_experts=True,
-                 expert_chunk=4, draft_experts=None):
+                 expert_chunk=4, draft_experts=None, admission=None):
         self.capture_mla = capture_mla
+        # S25 VOID PREFETCH: when `admission` (vz_prefetch_admission.PrefetchAdmission) is given, layer l's routed experts
+        # are predicted at the START of layer l (layer l's own router on its attention input) and the admitted ones are
+        # fetched while attention runs.  Budget = measured attention time x measured expert link rate - dense bytes still
+        # in flight; unused prefetches not yet started are cancelled at routing time.  Outputs stay bit-identical.
+        self.admission = admission
+        assert admission is None or async_experts, "prefetch admission needs the async expert path"
+        self.pf, self.pf_rank = {}, {}
+        self.ew = dict(win={}, bw=None, eb=None, dense={})
         # VOID TOKEN DRAFTER (expert-sparse self-draft): when set, the router still computes and RECORDS the full top-k
         # (routing capture = prediction of the verify pass's experts) but only the draft_experts highest-weight experts
         # of each token are computed, their weights rescaled to the full top-k weight sum.  Changes outputs: draft only.
@@ -284,6 +292,34 @@ class KimiReal:
         return self.mm((out * gate).astype(np.float32), W[a + "o_proj.weight"])
 
     # ------------------------------------------------------------------ FFN
+    def expert_names(self, l, es):
+        m = f"{PFX}layers.{l}.block_sparse_moe."
+        return [m + f"experts.{e}.{w}.weight_{z}" for e in es for w in ("w1", "w2", "w3") for z in ("packed", "scale")]
+
+    @staticmethod
+    def _ewma(old, new, a=0.3):
+        return new if old is None else (1 - a) * old + a * new
+
+    def issue_prefetch(self, l, h, W, dense_pending, st):
+        """S25: rank layer l's experts with its real router on the attention input h, admit within the link budget."""
+        kind = "MLA" if l in self.full else "KDA"
+        m = f"{PFX}layers.{l}.block_sparse_moe."
+        win, bw, eb = self.ew["win"].get(kind), self.ew["bw"], self.ew["eb"]
+        st["pf_slots"] = 0
+        if win is None or bw is None or eb is None:                  # nothing measured yet: learn first, no prefetch
+            st["pf_issued"] = 0
+            self.pf_rank.pop(l, None)
+            return
+        lg = self.mm(h, W[m + "gate.weight"])
+        sc = 1.0 / (1.0 + np.exp(-lg)) + np.asarray(W[m + "gate.e_score_correction_bias"], np.float32)[None, :]
+        ranked = [int(e) for e in np.argsort(-sc.max(0), kind="stable")[:64]]
+        backlog = self.ew["dense"].get("next", 0.0) if dense_pending else 0.0
+        slots = max(0, int(np.floor((bw * win - backlog) / eb + 1e-9)))
+        iss = self.admission.admit_n(ranked, slots)
+        self.pf_rank[l] = ranked
+        self.pf[l] = {e: self.xbg.submit(self.fetch, self.expert_names(l, [e])) for e in iss}
+        st["pf_slots"], st["pf_issued"] = slots, len(iss)
+
     def ffn(self, l, x, W, st):
         p = f"{PFX}layers.{l}."
         if l == 0:
@@ -300,6 +336,8 @@ class KimiReal:
         for t in range(T):                                                              # per position, for the HDL ROUTE replay
             self.router_logits[(l, self.pos + t)] = (lg[t].copy(), ids[t].copy(), wt[t].copy())
         self.router_bias[l] = np.ascontiguousarray(W[m + "gate.e_score_correction_bias"], np.float32).copy()
+        if getattr(self, "admission", None) is not None and l in self.pf_rank:
+            self.admission.observe(self.pf_rank.pop(l), set(int(e) for e in ids.reshape(-1)))
         dk = getattr(self, "draft_experts", None)
         if dk is not None and dk < self.k:
             keep = np.argsort(-wt, axis=1, kind="stable")[:, :dk]
@@ -313,8 +351,23 @@ class KimiReal:
         st["experts"] = len(uniq)
         t0 = time.time()
         if self.async_experts:
-            chunks = [uniq[i:i + self.expert_chunk] for i in range(0, len(uniq), self.expert_chunk)]
-            futs = [self.xbg.submit(self.fetch, names(c)) for c in chunks]         # issued now, run in background
+            pf = self.pf.pop(l, {}) if hasattr(self, "pf") else {}
+            hit = [e for e in uniq if e in pf]
+            rest = [e for e in uniq if e not in pf]
+            canc = wasted = 0
+            for e, f in pf.items():
+                if e not in uniq:
+                    if f.cancel():
+                        canc += 1
+                    else:
+                        wasted += 1                                                 # fetched (or fetching) for nothing
+            if pf:
+                st.update(pf_hits=len(hit), pf_cancelled=canc, pf_wasted=wasted)
+            chunks = [[e] for e in hit] + [rest[i:i + self.expert_chunk] for i in range(0, len(rest), self.expert_chunk)]
+            futs = [pf[e] for e in hit] + [self.xbg.submit(self.fetch, names(c)) for c in chunks[len(hit):]]
+            done_t = []
+            for f in futs:
+                f.add_done_callback(lambda _f: done_t.append(time.time()))
         else:
             chunks, futs = [uniq], None
             EW0 = self.fetch(names(uniq))                                           # blocking (pre-S19) path
@@ -359,6 +412,12 @@ class KimiReal:
             for i, (t, j) in enumerate(tk):
                 acc[t] += wt[t, j] * h[i]
         comp += time.time() - tc
+        if futs is not None and uniq and done_t and hasattr(self, "ew"):
+            span = max(done_t) - t0
+            fresh = nb if not pf else nb * len(rest) / max(len(uniq), 1)            # bytes moved after routing
+            if span > 0.05 and fresh > 0:
+                self.ew["bw"] = self._ewma(self.ew["bw"], fresh / span)
+            self.ew["eb"] = self._ewma(self.ew["eb"], nb / len(uniq))
         st["expert_fetch_s"] = round(wait if futs is not None else blk, 2)            # time the compute thread waited
         st["expert_bytes"] = nb
         st["expert_compute_s"] = round(comp, 2)
@@ -390,6 +449,9 @@ class KimiReal:
             h = self.attn_res(prefix, hidden, blocks, -(-l // self.blk), l // self.blk if wr else -1,
                               W[p + "self_attention_res_norm.weight"], W[p + "self_attention_res_proj.weight"],
                               W[p + "input_layernorm.weight"], self.eps)
+            if self.admission is not None and l > 0:
+                self.issue_prefetch(l, h, W, l + 1 < last and not nxt.done(), st)
+            t_win = time.time()
             a = self.mla(l, h, W) if l in self.full else self.kda(l, h, W)
             if dump is not None and l in dump:
                 dump[l].update(attn_in=h.copy(), attn_out=a.copy())
@@ -399,6 +461,9 @@ class KimiReal:
                 delta = np.ascontiguousarray(a)
             h = self.attn_res(prefix, delta, blocks, -(-l // self.blk) + int(wr), -1, W[p + "mlp_res_norm.weight"],
                               W[p + "mlp_res_proj.weight"], W[p + "post_attention_layernorm.weight"], self.eps)
+            kind = "MLA" if l in self.full else "KDA"
+            self.ew["win"][kind] = self._ewma(self.ew["win"].get(kind), time.time() - t_win)
+            self.ew["dense"]["next"] = self._ewma(self.ew["dense"].get("next"), float(st["dense_bytes"]))
             hidden = np.ascontiguousarray(self.ffn(l, h, W, st))
             if dump is not None and l in dump:
                 dump[l].update(ffn_in=h.copy(), ffn_out=hidden.copy())
