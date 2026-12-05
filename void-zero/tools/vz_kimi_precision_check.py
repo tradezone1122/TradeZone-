@@ -29,17 +29,25 @@ ROLES = {
 
 
 class MemoHub(HUB.KimiHub):
-    """KimiHub whose raw reads are memoised for the life of the process (identical bytes; one network read)."""
+    """KimiHub whose raw reads are memoised for the life of the process (identical bytes; one network read), up to a
+    byte cap (env VZ_MEMO_GB, default 5): reads beyond the cap are served from the network again (same bytes).  The
+    uncapped memo of 4 layers + their experts (~20 GB) was OOM-killed in the 16 GB container (kept log)."""
 
-    def __init__(self, **kw):
+    def __init__(self, cap_gb=None, **kw):
         super().__init__(**kw)
         self.memo = {}
+        self.cap = int(float(cap_gb if cap_gb is not None else os.environ.get("VZ_MEMO_GB", "5")) * 1e9)
+        self.held = 0
 
     def raw_many(self, names):
         miss = [n for n in names if n not in self.memo]
-        if miss:
-            self.memo.update(super().raw_many(miss))
-        return {n: self.memo[n] for n in names}
+        got = super().raw_many(miss) if miss else {}
+        for n, v in got.items():
+            nb = getattr(v, "nbytes", None) or len(v)
+            if self.held + nb <= self.cap:
+                self.memo[n] = v
+                self.held += nb
+        return {n: (self.memo[n] if n in self.memo else got[n]) for n in names}
 
 
 def run(model, ids, gen, layers, dec):

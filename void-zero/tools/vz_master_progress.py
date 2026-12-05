@@ -219,6 +219,8 @@ RERUNS = [
     "ASIC generic synthesis: -flatten OOM-killed, memory_map bad_alloc (log kept); re-run with memories kept as macros: "
     "QMX 0 / 1 complete.",
     "QMV unit OUTS 8 formal: TIMEOUT at 3,600 s and 10,800 s (recorded, not counted).",
+    "Per-role Q4 precision check: first run OOM-killed at 10.9 GB (unbounded weight memo, 16 GB container; log kept as "
+    "results/kimi_k31/precision_check_OOMKILLED.log); memo capped (VZ_MEMO_GB, same bytes) and re-run.",
 ]
 
 NEXT = [
