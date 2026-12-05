@@ -236,7 +236,17 @@ class KimiReal:
                                                    self.mm(x, W[a + "v_proj.weight"])], 1))
         cw = np.ascontiguousarray(np.concatenate([W[a + f"{z}_conv1d.weight"].reshape(pk, self.kW) for z in "qkv"], 0))
         y = np.empty_like(qkv)
-        chk(LIB.vz_k_conv(T, 3 * pk, self.kW, P(qkv), P(cw), P(self.conv[l]), P(y)), "conv")
+        snap = getattr(self, "snap", None)
+        if snap is not None and T > 1:                       # VOID MULTI-TOKEN: per-token conv state snapshots
+            snap.setdefault(l, {})["conv"] = []
+            for t in range(T):
+                yt = np.empty((1, 3 * pk), np.float32)
+                chk(LIB.vz_k_conv(1, 3 * pk, self.kW, P(np.ascontiguousarray(qkv[t:t + 1])), P(cw), P(self.conv[l]),
+                                  P(yt)), "conv")
+                y[t] = yt[0]
+                snap[l]["conv"].append(self.conv[l].copy())
+        else:
+            chk(LIB.vz_k_conv(T, 3 * pk, self.kW, P(qkv), P(cw), P(self.conv[l]), P(y)), "conv")
         q, k, v = (np.ascontiguousarray(y[:, i * pk:(i + 1) * pk]) for i in range(3))
         chk(LIB.vz_k_l2norm(T, H, D, P(q), 1e-6), "l2q")
         chk(LIB.vz_k_l2norm(T, H, D, P(k), 1e-6), "l2k")
@@ -247,7 +257,17 @@ class KimiReal:
         chk(LIB.vz_k_gate(T, H, D, P(gin), P(A_log), P(np.ascontiguousarray(W[a + "dt_bias"])), self.lb, P(g)), "gate")
         beta = np.ascontiguousarray(1.0 / (1.0 + np.exp(-self.mm(x, W[a + "b_proj.weight"]))), np.float32)
         o = np.empty((T, pk), np.float32)
-        chk(LIB.vz_linattn(H, D, D, 1, P(self.S[l]), P(q), P(k), P(v), P(g), P(beta), T, P(o)), "linattn")
+        if snap is not None and T > 1:                       # per-token recurrent-state snapshots (rollback points)
+            snap[l]["S"] = []
+            for t in range(T):
+                ot = np.empty((1, pk), np.float32)
+                sl = lambda z: np.ascontiguousarray(z[t:t + 1])  # noqa: E731
+                chk(LIB.vz_linattn(H, D, D, 1, P(self.S[l]), P(sl(q)), P(sl(k)), P(sl(v)), P(sl(g)), P(sl(beta)), 1,
+                                   P(ot)), "linattn")
+                o[t] = ot[0]
+                snap[l]["S"].append(self.S[l].copy())
+        else:
+            chk(LIB.vz_linattn(H, D, D, 1, P(self.S[l]), P(q), P(k), P(v), P(g), P(beta), T, P(o)), "linattn")
         og = np.ascontiguousarray(self.mm(x, W[a + "g_proj.weight"]))
         on = np.empty_like(o)
         chk(LIB.vz_k_rmsnorm_gated(T, H, D, P(o), P(og), P(np.ascontiguousarray(W[a + "o_norm.weight"])), self.eps, P(on)),
@@ -423,6 +443,31 @@ class KimiReal:
         st["expert_compute_s"] = round(comp, 2)
         routed = self.mm(self.rms(acc, W[m + "routed_expert_norm.weight"]), W[m + "routed_expert_up_proj.weight"])
         return (routed + shared).astype(np.float32)
+
+    # ------------------------------------------------------------------ VOID MULTI-TOKEN ENGINE
+    def verify(self, tokens, stop_after=None):
+        """One pass over tokens[0..T-1] at positions pos..pos+T-1 (T = 1 committed token + drafts), returning logits of
+        EVERY position (or the hidden state with stop_after).  Records per-token KDA state / conv snapshots so that
+        rollback(a) can keep only the first a tokens without recomputation."""
+        self.snap, self.snap_pos, self.snap_T = {}, self.pos, len(tokens)
+        try:
+            return self.forward(tokens, logits_rows=list(range(len(tokens))), stop_after=stop_after)
+        finally:
+            self.snap_ready, self.snap_live = True, self.snap
+            self.snap = None
+
+    def rollback(self, a):
+        """Keep the first a (1 <= a <= T) tokens of the last verify pass: KDA recurrent state and conv tail restored to
+        the snapshot after token a, position reset (MLA / DSA cache rows beyond it are overwritten by later tokens)."""
+        T = self.snap_T
+        if not 1 <= a <= T:
+            raise ValueError("rollback keeps 1..T tokens")
+        if a < T:
+            for l, d in self.snap_live.items():
+                self.S[l][...] = d["S"][a - 1]
+                self.conv[l][...] = d["conv"][a - 1]
+        self.pos = self.snap_pos + a
+        self.snap_live = None
 
     # ------------------------------------------------------------------ model
     def forward(self, tokens, logits_rows=None, dump=None, stop_after=None):

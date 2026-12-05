@@ -271,11 +271,15 @@ class KimiPacked(R.KimiReal):
     every later token, as the one-time SSD pack would store them. Packing happens here on the fly because this machine
     has no disk for a packed copy; quant time is reported separately (it is a one-time cost on the target)."""
 
-    def __init__(self, fmt="q8", keep=8, store=None, resident_gb=0.0, **kw):
+    def __init__(self, fmt="q8", keep=8, store=None, resident_gb=0.0, fmt_map=None, **kw):
         """store: a PackStore; tensors already in it are read from it (the BF16 original is NOT fetched), the others
-        are packed on first use and written to it"""
+        are packed on first use and written to it.
+        fmt_map: VOID ADAPTIVE PRECISION — optional {regex: 'q4'|'q8'}; the first pattern matching a tensor name sets
+        its format, others use `fmt` (per-tensor Q4 / Q8 chosen by measured sensitivity)."""
         super().__init__(**kw)
         self.fmt, self.keep, self.store = fmt, keep, store
+        import re as _re
+        self.fmt_map = [(_re.compile(k), v) for k, v in (fmt_map or {}).items()]
         self.cols = {}
         self.resident = {}                           # name -> Packed kept in RAM across tokens (SPEED-R1)
         self.pin, self.rplan = (plan_residency(self, int(resident_gb * 2 ** 30), fmt, keep) if resident_gb > 0
@@ -283,6 +287,12 @@ class KimiPacked(R.KimiReal):
         self.pstat = dict(packed_matrices=0, bf16_bytes=0, packed_bytes=0, quant_s=0.0, kernel_s=0.0,
                           store_hits=0, store_writes=0, store_bytes_written=0, store_load_s=0.0,
                           resident_hits=0, resident_hit_bytes=0)
+
+    def fmt_for(self, n):
+        for rx, f in self.fmt_map:
+            if rx.search(n):
+                return f
+        return self.fmt
 
     def _want_pack(self, n):
         t = self.hub.info(n)
@@ -307,8 +317,8 @@ class KimiPacked(R.KimiReal):
             for n in names:
                 if self._want_pack(n) and self.store.has(n):
                     stored[n] = self.store.get(n)
-                    if stored[n].fmt != self.fmt:
-                        raise ValueError(f"pack store holds {stored[n].fmt} for {n}, run asked for {self.fmt}")
+                    if stored[n].fmt != self.fmt_for(n):
+                        raise ValueError(f"pack store holds {stored[n].fmt} for {n}, run asked for {self.fmt_for(n)}")
             self.pstat["store_hits"] += len(stored)
             self.pstat["store_load_s"] += time.time() - t
         out = super().fetch([n for n in names if n not in stored]) if len(stored) < len(names) else {}
@@ -335,7 +345,7 @@ class KimiPacked(R.KimiReal):
         if w.name not in self.cols:
             self.cols[w.name] = outlier_channels(x, self.keep) if self.keep else []
         t = time.time()
-        p = Packed(w.bits, self.fmt, self.cols[w.name])
+        p = Packed(w.bits, self.fmt_for(w.name), self.cols[w.name])
         t1 = time.time()
         y = p(x)
         t2 = time.time()
