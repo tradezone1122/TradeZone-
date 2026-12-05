@@ -58,7 +58,14 @@ class Packed:
     the packed part is quantised with them zeroed and fed with them zeroed, so neither the 4 / 8-bit weight error nor
     the kernel's int8 activation quantisation sees the massive activations of these channels."""
 
-    def __init__(self, w, fmt, keep_cols=None):
+    def __init__(self, w, fmt, keep_cols=None, _stored=None):
+        if _stored is not None:                      # from a PackStore file: no quantisation, blob is an mmap view
+            self.fmt, self.M, self.K, self.cols, self.wc, self.blob, self.rel_w = _stored
+            self.nbytes = self.blob.nbytes + (0 if self.wc is None else self.M * len(self.cols) * 2 + len(self.cols) * 4)
+            self.t = R.VzTensor()
+            R.chk(LIB.vz_tensor_from_blob(C.byref(self.t), FMT[self.fmt][0], self.blob.ctypes.data, self.M, self.K),
+                  "packed (store)")
+            return
         self.M, self.K = w.shape
         self.fmt = fmt
         self.cols = np.array(sorted(keep_cols or []), np.int64)
@@ -93,6 +100,114 @@ class Packed:
         return y
 
 
+# ---------------------------------------------------------------------------------------------------------------- store
+class PackStore:
+    """one-time packed copy of the dense weights on the (external) SSD, so a token reads 8.5 / 4.5-bit weights instead
+    of BF16 and pays no quantisation.  One file per tensor:
+        [0,64)      header: b"VZPK1\\0\\0\\0", u32 fmt (0 q8 / 1 q4), u32 M, u32 K, u32 ncols, f64 rel_w, u64 blob_len
+        [64, ...)   ncols x i32 outlier columns, then M x ncols BF16 bits of those columns (the exact copy)
+        [4096k,...) blob in the VZM layout (4096-aligned: mmap / O_DIRECT friendly, 64-aligned for vz_matmul)
+    Written to <file>.part, fsync'd, then renamed (a crash never leaves a half file under the final name); the SHA-256
+    of every file is recorded in <file>.sha256 and checked by verify() (and on load when verify_on_load)."""
+
+    HDR = 64
+    ALIGN = 4096
+
+    def __init__(self, root, verify_on_load=False, preload=True):
+        """preload: read the whole file into RAM in get() (the model calls get() from its one-layer-ahead prefetch
+        thread, so the SSD read overlaps compute); False = mmap (pages read on first touch, inside the kernel call).
+        verify_on_load costs a full SHA-256 per tensor per token; verify() / verify_all() is the explicit check after a
+        copy or a reboot."""
+        self.root = root
+        self.verify_on_load = verify_on_load
+        self.preload = preload
+        os.makedirs(root, exist_ok=True)
+
+    def path(self, name):
+        return os.path.join(self.root, name.replace("/", "_") + ".vzp")
+
+    def has(self, name):
+        p = self.path(name)
+        return os.path.exists(p) and os.path.exists(p + ".sha256")
+
+    def put(self, name, pk):
+        import hashlib
+        import struct
+        cols = np.asarray(pk.cols, np.int32)
+        wc = b"" if pk.wc is None else np.ascontiguousarray(
+            (pk.wc.astype(np.float32).view(np.uint32) >> 16).astype(np.uint16)).tobytes()   # exact: wc came from BF16
+        head = struct.pack("<8sIIIIdQ", b"VZPK1\0\0\0", FMT[pk.fmt][1], pk.M, pk.K, len(cols), pk.rel_w,
+                           pk.blob.nbytes)
+        head += b"\0" * (self.HDR - len(head))
+        meta = head + cols.tobytes() + wc
+        pad = (-len(meta)) % self.ALIGN
+        p = self.path(name)
+        h = hashlib.sha256()
+        with open(p + ".part", "wb") as f:
+            for part in (meta, b"\0" * pad, pk.blob.tobytes()):
+                f.write(part)
+                h.update(part)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(p + ".part", p)
+        with open(p + ".sha256.part", "w") as f:
+            f.write(h.hexdigest() + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(p + ".sha256.part", p + ".sha256")
+        return os.path.getsize(p)
+
+    def verify(self, name):
+        import hashlib
+        p = self.path(name)
+        h = hashlib.sha256()
+        with open(p, "rb") as f:
+            for b in iter(lambda: f.read(64 << 20), b""):
+                h.update(b)
+        with open(p + ".sha256") as f:
+            return h.hexdigest() == f.read().strip()
+
+    def get(self, name):
+        import struct
+        p = self.path(name)
+        if self.verify_on_load and not self.verify(name):
+            raise IOError(f"pack store: SHA-256 mismatch for {p}")
+        if self.preload:
+            mm = np.empty(os.path.getsize(p), np.uint8)
+            with open(p, "rb", buffering=0) as f:
+                n = f.readinto(memoryview(mm))
+            if n != mm.size:
+                raise IOError(f"pack store: short read in {p}")
+        else:
+            mm = np.memmap(p, np.uint8, "r")
+        magic, fmt, M, K, nc, rel_w, blen = struct.unpack("<8sIIIIdQ", bytes(mm[:40])) if mm.size >= self.HDR else (b"", 9, 0, 0, 0, 0.0, 0)
+        if magic != b"VZPK1\0\0\0" or fmt not in (0, 1):
+            raise IOError(f"pack store: bad header in {p}")
+        fmt = "q4" if fmt else "q8"
+        o = self.HDR
+        cols = np.frombuffer(mm[o:o + 4 * nc], np.int32).astype(np.int64)
+        o += 4 * nc
+        wc = None
+        if nc:
+            wc = R.bf16(np.frombuffer(mm[o:o + 2 * M * nc], np.uint16)).reshape(M, nc).astype(np.float32)
+            o += 2 * M * nc
+        o += (-o) % self.ALIGN
+        if o + blen != mm.size:
+            raise IOError(f"pack store: size mismatch in {p}")
+        blob = mm[o:o + blen]
+        return Packed(None, fmt, _stored=(fmt, M, K, cols, wc, blob, rel_w))
+
+    def names(self):
+        return sorted(f[:-4] for f in os.listdir(self.root) if f.endswith(".vzp"))
+
+    def verify_all(self):
+        """{file name: True / False}; a missing .sha256 (interrupted write) counts as False"""
+        out = {}
+        for n in self.names():
+            out[n] = os.path.exists(os.path.join(self.root, n + ".vzp.sha256")) and self.verify(n)
+        return out
+
+
 def packable(name, shape):
     """dense 2-D BF16 weights with K % 64 == 0 are packed; vectors, norms, conv kernels, F32 tensors stay as they are"""
     return len(shape) == 2 and shape[0] > 1 and shape[1] % 64 == 0 and not name.endswith(("_conv1d.weight",))
@@ -118,14 +233,33 @@ class KimiPacked(R.KimiReal):
     every later token, as the one-time SSD pack would store them. Packing happens here on the fly because this machine
     has no disk for a packed copy; quant time is reported separately (it is a one-time cost on the target)."""
 
-    def __init__(self, fmt="q8", keep=8, **kw):
+    def __init__(self, fmt="q8", keep=8, store=None, **kw):
+        """store: a PackStore; tensors already in it are read from it (the BF16 original is NOT fetched), the others
+        are packed on first use and written to it"""
         super().__init__(**kw)
-        self.fmt, self.keep = fmt, keep
+        self.fmt, self.keep, self.store = fmt, keep, store
         self.cols = {}
-        self.pstat = dict(packed_matrices=0, bf16_bytes=0, packed_bytes=0, quant_s=0.0, kernel_s=0.0)
+        self.pstat = dict(packed_matrices=0, bf16_bytes=0, packed_bytes=0, quant_s=0.0, kernel_s=0.0,
+                          store_hits=0, store_writes=0, store_bytes_written=0, store_load_s=0.0)
+
+    def _want_pack(self, n):
+        t = self.hub.info(n)
+        return t["dtype"] == "BF16" and packable(n, t["shape"]) and not any(n.endswith(k) for k in KEEP_BF16)
 
     def fetch(self, names):
-        out = super().fetch(names)
+        import time
+        stored = {}
+        if self.store is not None:
+            t = time.time()
+            for n in names:
+                if self._want_pack(n) and self.store.has(n):
+                    stored[n] = self.store.get(n)
+                    if stored[n].fmt != self.fmt:
+                        raise ValueError(f"pack store holds {stored[n].fmt} for {n}, run asked for {self.fmt}")
+            self.pstat["store_hits"] += len(stored)
+            self.pstat["store_load_s"] += time.time() - t
+        out = super().fetch([n for n in names if n not in stored]) if len(stored) < len(names) else {}
+        out.update(stored)
         for n, v in out.items():
             if (isinstance(v, np.ndarray) and v.dtype == np.uint16 and packable(n, v.shape)
                     and not any(n.endswith(k) for k in KEEP_BF16)):
@@ -133,9 +267,15 @@ class KimiPacked(R.KimiReal):
         return out
 
     def mm(self, x, w, rows=2048):
+        import time
+        if isinstance(w, Packed):                    # read from the pack store
+            t = time.time()
+            y = w(x)
+            self.pstat["kernel_s"] += time.time() - t
+            self.pstat["packed_bytes"] += w.nbytes
+            return y
         if not isinstance(w, LazyPacked):
             return R.KimiReal.mm(x, w, rows)
-        import time
         if w.name not in self.cols:
             self.cols[w.name] = outlier_channels(x, self.keep) if self.keep else []
         t = time.time()
@@ -149,4 +289,7 @@ class KimiPacked(R.KimiReal):
         s["packed_bytes"] += p.nbytes
         s["quant_s"] += t1 - t
         s["kernel_s"] += t2 - t1
+        if self.store is not None:
+            s["store_bytes_written"] += self.store.put(w.name, p)
+            s["store_writes"] += 1
         return y

@@ -40,12 +40,17 @@ def main():
     ap.add_argument("--prefill-only", action="store_true", help="one forward over the prompt; logits of every position")
     ap.add_argument("--pack", choices=("q8", "q4"), help="SPEED-B1: dense BF16 matrices as VOID Q8G64 / Q4G64 (tools/vz_kimi_pack.py)")
     ap.add_argument("--keep", type=int, default=8, help="with --pack: outlier input channels kept exact per matrix")
+    ap.add_argument("--store", help="with --pack: PackStore directory on the SSD; packed tensors found there are read "
+                                    "instead of the BF16 originals, missing ones are packed once and written there")
     a = ap.parse_args()
     tok = TK.KimiTokenizer()
     ids = tok.encode(a.prompt, bos=not a.no_bos)
+    if a.store and not a.pack:
+        ap.error("--store needs --pack")
     if a.pack:
         import vz_kimi_pack as KP
-        m = KP.KimiPacked(fmt=a.pack, keep=a.keep, max_seq=len(ids) + a.new + 8, capture_mla=a.capture_mla)
+        st = KP.PackStore(a.store) if a.store else None
+        m = KP.KimiPacked(fmt=a.pack, keep=a.keep, store=st, max_seq=len(ids) + a.new + 8, capture_mla=a.capture_mla)
     else:
         m = R.KimiReal(max_seq=len(ids) + a.new + 8, capture_mla=a.capture_mla)
     res = dict(label=("SPEED-B1 " + a.pack.upper() + "G64 dense pack + outlier split; " if a.pack else "") + "MEASURED-CPU: real Kimi K3.1 weights (moonshotai/Kimi-K3.1-Pro @ " + R.HUB.REV + "), streamed by "

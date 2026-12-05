@@ -80,5 +80,65 @@ class TestKimiPack(unittest.TestCase):
             KP.quant(self.u[:, :500], "q4")
 
 
+class TestPackStore(unittest.TestCase):
+    """the one-time SSD pack: exact round trip, SHA-256 check, interrupted writes, preload and mmap modes"""
+
+    def setUp(self):
+        import tempfile
+        rng = np.random.default_rng(3)
+        self.w = (rng.standard_normal((96, 512)) * 0.02).astype(np.float32)
+        self.u = bf16_bits(self.w)
+        self.w = bf16_f32(self.u)
+        self.x = rng.standard_normal((3, 512)).astype(np.float32)
+        self.x[:, 9] *= 70
+        self.dir = tempfile.mkdtemp(prefix="vzpk_")
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_round_trip(self):
+        for fmt, cols in (("q8", [9]), ("q4", [9, 100]), ("q8", [])):
+            for preload in (True, False):
+                st = KP.PackStore(self.dir, preload=preload)
+                n = f"model.layers.1.{fmt}{len(cols)}.weight"
+                p = KP.Packed(self.u, fmt, cols)
+                st.put(n, p)
+                self.assertTrue(st.has(n))
+                q = st.get(n)
+                self.assertEqual((q.fmt, q.M, q.K, list(q.cols)), (fmt, 96, 512, cols))
+                np.testing.assert_array_equal(np.asarray(q.blob), p.blob)
+                np.testing.assert_array_equal(q(self.x), p(self.x))           # bit-identical outputs
+                self.assertEqual(q.nbytes, p.nbytes)
+                self.assertTrue(st.verify(n))
+
+    def test_corruption_detected(self):
+        st = KP.PackStore(self.dir)
+        n = "model.layers.2.x.weight"
+        st.put(n, KP.Packed(self.u, "q8", [9]))
+        f = st.path(n)
+        b = bytearray(open(f, "rb").read())
+        b[-100] ^= 0x10
+        open(f, "wb").write(bytes(b))
+        self.assertFalse(st.verify(n))
+        self.assertEqual(st.verify_all(), {n: False})
+        with self.assertRaises(IOError):
+            KP.PackStore(self.dir, verify_on_load=True).get(n)
+        open(f, "wb").write(bytes(b[:-5000]))                               # truncated file: size check
+        with self.assertRaises(IOError):
+            st.get(n)
+
+    def test_interrupted_write_not_used(self):
+        st = KP.PackStore(self.dir)
+        n = "model.layers.3.y.weight"
+        open(st.path(n) + ".part", "wb").write(b"half")
+        self.assertFalse(st.has(n))
+        st.put(n, KP.Packed(self.u, "q4"))
+        self.assertTrue(st.has(n))
+        self.assertFalse(os.path.exists(st.path(n) + ".part"))
+        os.remove(st.path(n) + ".sha256")                                  # data written, checksum not: not trusted
+        self.assertFalse(st.has(n))
+
+
 if __name__ == "__main__":
     unittest.main()
