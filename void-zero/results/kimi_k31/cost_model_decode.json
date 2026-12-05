@@ -1,0 +1,60 @@
+{
+ "label": "ARCH model from measured inputs (CPU profile; container-disk bandwidth, not the laptop SSD)",
+ "decode_token": {
+  "dense_GB_q8": 58.04,
+  "expert_GB_mxfp4": 25.83,
+  "total_GB": 83.87,
+  "cpu_compute_s": 28.5,
+  "cpu_compute_by_op_s": {
+   "moe.expert_build (repack + copies)": 9.53,
+   "bf16_numpy (router, kv_b)": 2.66,
+   "moe.expert_matmul (MXFP4)": 2.45,
+   "dense.kda_f": 1.87,
+   "dense.attn_o": 1.78,
+   "dense.attn_k": 1.65,
+   "dense.attn_gate": 1.22,
+   "dense.attn_v": 1.18,
+   "dense.attn_q": 1.09,
+   "kda.delta_rule": 0.94,
+   "dense.kda_b": 0.88,
+   "dense.shared_expert": 0.65,
+   "python glue": 0.63,
+   "mla.sparse_attention": 0.51,
+   "situ": 0.29,
+   "attn_res": 0.26,
+   "dense.moe_latent": 0.26,
+   "kda.conv1d": 0.17,
+   "moe.routing": 0.14,
+   "kda.gate": 0.07,
+   "kda.out_norm": 0.07,
+   "kda.l2norm": 0.06,
+   "dense.attn_kv_a": 0.02,
+   "dense.mla_indexer": 0.02,
+   "mla.dsa_select": 0.0,
+   "mla.indexer_norm": 0.0
+  }
+ },
+ "container disk sequential 1 thread": {
+  "read_GBps": 1.43,
+  "io_s": 58.6,
+  "serial_s": 87.2,
+  "overlapped_s": 58.6,
+  "io_share_serial": 0.673
+ },
+ "container disk expert blocks QD8": {
+  "read_GBps": 1.99,
+  "io_s": 42.1,
+  "serial_s": 70.7,
+  "overlapped_s": 42.1,
+  "io_share_serial": 0.596
+ },
+ "disk_numbers_found": {
+  "/tests/1_sequential_4MiB_qd1/GBps": 1.4265250795832987,
+  "/tests/2_random_4KiB_qd1/GBps": 0.08972487431342856,
+  "/tests/7_page_cache/direct/GBps": 1.7552108743467867,
+  "/tests/7_page_cache/buffered_cold/GBps": 1.7540085390357902,
+  "/tests/7_page_cache/buffered_warm/GBps": 9.791409079152467,
+  "/tests/8_sustained/first_quarter_GBps": 1.6814594173333937,
+  "/tests/8_sustained/last_quarter_GBps": 1.6239751989827682
+ }
+}

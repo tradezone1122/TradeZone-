@@ -1,0 +1,424 @@
+{
+ "label": "CPU (4-core container; weights over the network); model totals ARCH (scaled per layer kind)",
+ "layers": 4,
+ "fmt": "q8",
+ "prompt_ids": [
+  163584,
+  1008,
+  10484,
+  318,
+  15383,
+  387
+ ],
+ "decode_ids": [
+  17374,
+  13
+ ],
+ "phases": [
+  {
+   "phase": "prefill",
+   "T": 6,
+   "wall_s": 76.2,
+   "wait_s": 10.72,
+   "net_bytes": 9684134912,
+   "net_s": 74.4,
+   "per_layer": [
+    {
+     "layer": 0,
+     "kind": "KDA",
+     "wait_s": 9.64,
+     "compute_s": 7.81,
+     "dense_bytes": 2341299200,
+     "expert_fetch_s": null,
+     "experts": null,
+     "expert_bytes": null
+    },
+    {
+     "layer": 1,
+     "kind": "KDA",
+     "wait_s": 1.08,
+     "compute_s": 21.76,
+     "dense_bytes": 1267837440,
+     "expert_fetch_s": 17.44,
+     "experts": 81,
+     "expert_bytes": 1421328384
+    },
+    {
+     "layer": 2,
+     "kind": "KDA",
+     "wait_s": 0.0,
+     "compute_s": 20.96,
+     "dense_bytes": 1267837440,
+     "expert_fetch_s": 16.68,
+     "experts": 83,
+     "expert_bytes": 1456422912
+    },
+    {
+     "layer": 3,
+     "kind": "MLA/DSA",
+     "wait_s": 0.0,
+     "compute_s": 13.97,
+     "dense_bytes": 859310592,
+     "expert_fetch_s": 11.48,
+     "experts": 61,
+     "expert_bytes": 1070383104
+    }
+   ],
+   "ops": {
+    "moe.expert_fetch (network, blocking)": 45.6,
+    "quantisation (one-time on target)": 15.3355,
+    "weight_io.wait (dense prefetch not hidden)": 10.72,
+    "moe.expert_build (repack + copies)": 1.2207,
+    "moe.expert_matmul (MXFP4)": 0.3656,
+    "dense.mlp_layer0": 0.2093,
+    "python glue": 0.2063,
+    "dense.attn_o": 0.1882,
+    "dense.attn_q": 0.1542,
+    "dense.attn_k": 0.1348,
+    "bf16_numpy (router, kv_b)": 0.1342,
+    "dense.attn_gate": 0.1188,
+    "dense.attn_v": 0.114,
+    "kda.delta_rule": 0.095,
+    "mla.sparse_attention": 0.0833,
+    "dense.shared_expert": 0.0546,
+    "situ": 0.0455,
+    "dense.kda_f": 0.0281,
+    "kda.conv1d": 0.0241,
+    "kda.l2norm": 0.0229,
+    "dense.moe_latent": 0.0195,
+    "attn_res": 0.0185,
+    "dense.kda_b": 0.0137,
+    "kda.gate": 0.0077,
+    "kda.out_norm": 0.0022,
+    "dense.mla_indexer": 0.0014,
+    "dense.attn_kv_a": 0.0008,
+    "moe.routing": 0.0005,
+    "mla.dsa_select": 0.0,
+    "mla.indexer_norm": 0.0
+   }
+  },
+  {
+   "phase": "decode1",
+   "T": 1,
+   "wall_s": 44.71,
+   "wait_s": 10.34,
+   "net_bytes": 6578197504,
+   "net_s": 42.7,
+   "per_layer": [
+    {
+     "layer": 0,
+     "kind": "KDA",
+     "wait_s": 10.34,
+     "compute_s": 10.26,
+     "dense_bytes": 2341299200,
+     "expert_fetch_s": null,
+     "experts": null,
+     "expert_bytes": null
+    },
+    {
+     "layer": 1,
+     "kind": "KDA",
+     "wait_s": 0.0,
+     "compute_s": 9.76,
+     "dense_bytes": 1267837440,
+     "expert_fetch_s": 5.35,
+     "experts": 16,
+     "expert_bytes": 280756224
+    },
+    {
+     "layer": 2,
+     "kind": "KDA",
+     "wait_s": 0.0,
+     "compute_s": 8.05,
+     "dense_bytes": 1267837440,
+     "expert_fetch_s": 4.31,
+     "experts": 16,
+     "expert_bytes": 280756224
+    },
+    {
+     "layer": 3,
+     "kind": "MLA/DSA",
+     "wait_s": 0.0,
+     "compute_s": 5.74,
+     "dense_bytes": 859310592,
+     "expert_fetch_s": 3.47,
+     "experts": 16,
+     "expert_bytes": 280756224
+    }
+   ],
+   "ops": {
+    "quantisation (one-time on target)": 19.6455,
+    "moe.expert_fetch (network, blocking)": 13.13,
+    "weight_io.wait (dense prefetch not hidden)": 10.34,
+    "moe.expert_build (repack + copies)": 0.3005,
+    "bf16_numpy (router, kv_b)": 0.0844,
+    "dense.mlp_layer0": 0.072,
+    "moe.expert_matmul (MXFP4)": 0.0681,
+    "dense.kda_f": 0.067,
+    "dense.attn_o": 0.0668,
+    "dense.attn_v": 0.0406,
+    "dense.attn_k": 0.0386,
+    "dense.attn_gate": 0.0377,
+    "dense.attn_q": 0.0324,
+    "kda.delta_rule": 0.0259,
+    "dense.kda_b": 0.0245,
+    "dense.shared_expert": 0.0222,
+    "python glue": 0.0213,
+    "mla.sparse_attention": 0.0144,
+    "situ": 0.0118,
+    "dense.moe_latent": 0.0086,
+    "kda.conv1d": 0.0063,
+    "moe.routing": 0.005,
+    "attn_res": 0.0047,
+    "kda.out_norm": 0.0036,
+    "kda.l2norm": 0.0025,
+    "dense.attn_kv_a": 0.0013,
+    "kda.gate": 0.0009,
+    "dense.mla_indexer": 0.0007,
+    "mla.dsa_select": 0.0,
+    "mla.indexer_norm": 0.0
+   }
+  },
+  {
+   "phase": "decode2",
+   "T": 1,
+   "wall_s": 42.27,
+   "wait_s": 9.34,
+   "net_bytes": 6578197504,
+   "net_s": 40.3,
+   "per_layer": [
+    {
+     "layer": 0,
+     "kind": "KDA",
+     "wait_s": 9.34,
+     "compute_s": 8.82,
+     "dense_bytes": 2341299200,
+     "expert_fetch_s": null,
+     "experts": null,
+     "expert_bytes": null
+    },
+    {
+     "layer": 1,
+     "kind": "KDA",
+     "wait_s": 0.0,
+     "compute_s": 9.79,
+     "dense_bytes": 1267837440,
+     "expert_fetch_s": 5.34,
+     "experts": 16,
+     "expert_bytes": 280756224
+    },
+    {
+     "layer": 2,
+     "kind": "KDA",
+     "wait_s": 0.0,
+     "compute_s": 8.04,
+     "dense_bytes": 1267837440,
+     "expert_fetch_s": 4.2,
+     "experts": 16,
+     "expert_bytes": 280756224
+    },
+    {
+     "layer": 3,
+     "kind": "MLA/DSA",
+     "wait_s": 0.0,
+     "compute_s": 5.69,
+     "dense_bytes": 859310592,
+     "expert_fetch_s": 3.42,
+     "experts": 16,
+     "expert_bytes": 280756224
+    }
+   ],
+   "ops": {
+    "quantisation (one-time on target)": 18.1821,
+    "moe.expert_fetch (network, blocking)": 12.96,
+    "weight_io.wait (dense prefetch not hidden)": 9.34,
+    "moe.expert_build (repack + copies)": 0.3211,
+    "dense.mlp_layer0": 0.1393,
+    "moe.expert_matmul (MXFP4)": 0.0917,
+    "bf16_numpy (router, kv_b)": 0.0891,
+    "dense.attn_k": 0.0687,
+    "dense.kda_f": 0.0548,
+    "dense.attn_o": 0.0491,
+    "dense.attn_gate": 0.042,
+    "dense.attn_q": 0.0387,
+    "dense.attn_v": 0.0361,
+    "kda.delta_rule": 0.0357,
+    "dense.kda_b": 0.0326,
+    "dense.shared_expert": 0.0205,
+    "python glue": 0.02,
+    "mla.sparse_attention": 0.019,
+    "attn_res": 0.0125,
+    "dense.moe_latent": 0.0083,
+    "situ": 0.0072,
+    "kda.conv1d": 0.0048,
+    "moe.routing": 0.0041,
+    "kda.gate": 0.0038,
+    "kda.l2norm": 0.0012,
+    "dense.mla_indexer": 0.0009,
+    "kda.out_norm": 0.0008,
+    "dense.attn_kv_a": 0.0003,
+    "mla.dsa_select": 0.0,
+    "mla.indexer_norm": 0.0
+   }
+  }
+ ],
+ "totals": {
+  "moe.expert_fetch (network, blocking)": {
+   "s": 71.69,
+   "calls": 9,
+   "weight_bytes": 5632671744
+  },
+  "quantisation (one-time on target)": {
+   "s": 53.163,
+   "calls": 150,
+   "weight_bytes": 0
+  },
+  "moe.expert_build (repack + copies)": {
+   "s": 1.842,
+   "calls": 963,
+   "weight_bytes": 5632671744
+  },
+  "moe.expert_matmul (MXFP4)": {
+   "s": 0.525,
+   "calls": 963,
+   "weight_bytes": 0
+  },
+  "dense.mlp_layer0": {
+   "s": 0.421,
+   "calls": 9,
+   "weight_bytes": 4359979008
+  },
+  "bf16_numpy (router, kv_b)": {
+   "s": 0.308,
+   "calls": 9,
+   "weight_bytes": 115605504
+  },
+  "dense.attn_o": {
+   "s": 0.304,
+   "calls": 12,
+   "weight_bytes": 2113929216
+  },
+  "python glue": {
+   "s": 0.248,
+   "calls": 150,
+   "weight_bytes": 0
+  },
+  "dense.attn_k": {
+   "s": 0.242,
+   "calls": 9,
+   "weight_bytes": 1585446912
+  },
+  "dense.attn_q": {
+   "s": 0.225,
+   "calls": 15,
+   "weight_bytes": 1821376512
+  },
+  "dense.attn_gate": {
+   "s": 0.199,
+   "calls": 12,
+   "weight_bytes": 2113929216
+  },
+  "dense.attn_v": {
+   "s": 0.191,
+   "calls": 9,
+   "weight_bytes": 1585446912
+  },
+  "kda.delta_rule": {
+   "s": 0.157,
+   "calls": 9,
+   "weight_bytes": 0
+  },
+  "dense.kda_f": {
+   "s": 0.15,
+   "calls": 18,
+   "weight_bytes": 44826624
+  },
+  "mla.sparse_attention": {
+   "s": 0.117,
+   "calls": 3,
+   "weight_bytes": 0
+  },
+  "dense.shared_expert": {
+   "s": 0.097,
+   "calls": 27,
+   "weight_bytes": 2378170368
+  },
+  "dense.kda_b": {
+   "s": 0.071,
+   "calls": 9,
+   "weight_bytes": 12386304
+  },
+  "situ": {
+   "s": 0.064,
+   "calls": 333,
+   "weight_bytes": 0
+  },
+  "dense.moe_latent": {
+   "s": 0.036,
+   "calls": 18,
+   "weight_bytes": 924844032
+  },
+  "attn_res": {
+   "s": 0.036,
+   "calls": 24,
+   "weight_bytes": 0
+  },
+  "kda.conv1d": {
+   "s": 0.035,
+   "calls": 9,
+   "weight_bytes": 0
+  },
+  "kda.l2norm": {
+   "s": 0.027,
+   "calls": 18,
+   "weight_bytes": 0
+  },
+  "kda.gate": {
+   "s": 0.012,
+   "calls": 9,
+   "weight_bytes": 0
+  },
+  "moe.routing": {
+   "s": 0.01,
+   "calls": 9,
+   "weight_bytes": 0
+  },
+  "kda.out_norm": {
+   "s": 0.007,
+   "calls": 9,
+   "weight_bytes": 0
+  },
+  "dense.mla_indexer": {
+   "s": 0.003,
+   "calls": 9,
+   "weight_bytes": 44630016
+  },
+  "dense.attn_kv_a": {
+   "s": 0.002,
+   "calls": 3,
+   "weight_bytes": 24772608
+  },
+  "mla.dsa_select": {
+   "s": 0.0,
+   "calls": 3,
+   "weight_bytes": 0
+  },
+  "mla.indexer_norm": {
+   "s": 0.0,
+   "calls": 3,
+   "weight_bytes": 0
+  }
+ },
+ "pstat": {
+  "packed_matrices": 150,
+  "bf16_bytes": 17009737728,
+  "packed_bytes": 9041634996,
+  "quant_s": 53.163,
+  "kernel_s": 1.941,
+  "store_hits": 0,
+  "store_writes": 0,
+  "store_bytes_written": 0,
+  "store_load_s": 0.0
+ },
+ "max_rss_mb": 6874
+}

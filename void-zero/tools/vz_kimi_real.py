@@ -78,10 +78,17 @@ class MX:
     """one MXFP4 weight [M][K] as a VOID VZ_DT_MXFP4 tensor (checkpoint bytes, no requantisation)"""
 
     def __init__(self, packed, scale):
+        """zero-copy (SPEED-B3): the kernel reads the checkpoint's code and E8M0 arrays where they are; the tensor
+        descriptor points at both (the same bytes VK.repack_mxfp4 would concatenate, so results are identical)"""
         self.M, self.K = packed.shape[0], packed.shape[1] * 2
-        self.blob = np.frombuffer(VK.repack_mxfp4(packed, scale), np.uint8).copy()
+        self.codes = np.ascontiguousarray(packed, np.uint8)
+        self.e8 = np.ascontiguousarray(scale, np.uint8)
+        if self.e8.shape != (self.M, self.K // 32):
+            raise ValueError(f"scale shape {self.e8.shape} does not match codes {packed.shape}")
+        self.blob = self.codes                       # kept for callers that read .blob / .nbytes
         self.t = VzTensor()
-        chk(LIB.vz_tensor_from_blob(C.byref(self.t), VK.DT_MXFP4, self.blob.ctypes.data, self.M, self.K), "mxfp4 tensor")
+        chk(LIB.vz_tensor_from_blob(C.byref(self.t), VK.DT_MXFP4, self.codes.ctypes.data, self.M, self.K), "mxfp4 tensor")
+        self.t.e8 = self.e8.ctypes.data
 
     def __call__(self, x):
         x = np.ascontiguousarray(x, np.float32)

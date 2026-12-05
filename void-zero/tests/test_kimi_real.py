@@ -125,5 +125,27 @@ class TestKimiRealLayers(unittest.TestCase):
                        max_rss_mb=R.rss_mb()), open(os.path.join(OUT, "layers_0_3_check.json"), "w"), indent=1)
 
 
+class TestMXZeroCopy(unittest.TestCase):
+    """SPEED-B3: the expert tensor points at the checkpoint arrays (no repack copy); result must equal the repacked blob"""
+
+    def test_zero_copy_matches_repacked_blob(self):
+        import ctypes as C
+        import vz_kimi as VK
+        import vz_kimi_real as R
+        rng = np.random.default_rng(5)
+        M, K = 96, 512
+        packed = rng.integers(0, 256, (M, K // 2), dtype=np.uint8)
+        scale = rng.integers(115, 135, (M, K // 32), dtype=np.uint8)
+        x = rng.standard_normal((4, K)).astype(np.float32)
+        blob = np.frombuffer(VK.repack_mxfp4(packed, scale), np.uint8).copy()
+        t = R.VzTensor()
+        R.chk(R.LIB.vz_tensor_from_blob(C.byref(t), VK.DT_MXFP4, blob.ctypes.data, M, K), "ref")
+        ref = np.empty((4, M), np.float32)
+        R.LIB.vz_matmul(C.byref(t), R.P(x), 4, R.P(ref))
+        np.testing.assert_array_equal(R.MX(packed, scale)(x), ref)
+        with self.assertRaises(ValueError):
+            R.MX(packed, scale[:, :-1])
+
+
 if __name__ == "__main__":
     unittest.main()
