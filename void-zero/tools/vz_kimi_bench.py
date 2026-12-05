@@ -30,6 +30,11 @@ CONFIGS = {
     "s19": dict(async_experts=True, expert_chunk=4),              # non-blocking expert fetch (S19 / S19b)
     "s19_admit": dict(async_experts=True, expert_chunk=4, admission=dict(p_min=0.3)),   # + S25 prefetch admission
     "s19_admit_p0": dict(async_experts=True, expert_chunk=4, admission=dict(p_min=0.0)),  # admission, window bound only
+    "s19_coal": dict(async_experts=True, expert_chunk=4, hub=dict(coalesce=True)),          # + coalesced reads
+    "s19_prio": dict(async_experts=True, expert_chunk=4, hub=dict(priority=True)),          # + demand-first I/O
+    "s19_io": dict(async_experts=True, expert_chunk=4, hub=dict(coalesce=True, priority=True)),  # + both
+    "s19_io_admit": dict(async_experts=True, expert_chunk=4, hub=dict(coalesce=True, priority=True),
+                         admission=dict(p_min=0.3)),
 }
 
 
@@ -50,6 +55,10 @@ def worker(a):
     ids, gen = ref["prompt_ids"], ref["generated_ids"]
     kw = dict(CONFIGS[a.worker])
     adm = kw.pop("admission", None)
+    hubo = kw.pop("hub", None)
+    if hubo is not None:
+        import vz_kimi_hub as HUB
+        kw["hub"] = HUB.KimiHub(**hubo)
     if adm is not None:
         kw["admission"] = PrefetchAdmission(**adm)
     m = KP.KimiPacked(fmt="q8", keep=8, resident_gb=a.resident_gb, max_seq=len(ids) + a.decode + 8, **kw)
@@ -69,6 +78,7 @@ def worker(a):
         cpu = (r1.ru_utime - r0.ru_utime) + (r1.ru_stime - r0.ru_stime)
         arr = np.ascontiguousarray(out, np.float32)
         rec = dict(phase=ph, tokens=len(toks), wall_s=round(wall, 3), cpu_s=round(cpu, 2),
+                   io_requests=h1.get("requests", 0) - h0.get("requests", 0),
                    cpu_util=round(cpu / max(wall, 1e-9) / os.cpu_count(), 3),
                    bytes_read=h1["bytes"] - h0["bytes"],
                    read_MBps=round((h1["bytes"] - h0["bytes"]) / max(wall, 1e-9) / 1e6, 1),
@@ -107,7 +117,7 @@ def summarise(runs, base, whole, prompt_tokens):
         ph = {}
         for i, p in enumerate(rs[0]["phases"]):
             vals = {k: [r["phases"][i][k] for r in rs] for k in ("wall_s", "cpu_util", "bytes_read", "read_MBps",
-                                                                  "expert_wait_s", "dense_wait_s", "pf_issued",
+                                                                  "expert_wait_s", "dense_wait_s", "pf_issued", "io_requests",
                                                                   "pf_hits", "pf_cancelled", "pf_wasted")}
             ph[p["phase"]] = {k: dict(mean=round(float(np.mean(v)), 3), min=round(float(np.min(v)), 3),
                                       max=round(float(np.max(v)), 3)) for k, v in vals.items()}

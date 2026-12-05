@@ -197,9 +197,62 @@ def mirror(shards, cache=None, meta=META, reserve=20 << 30, chunk=256 << 20, fet
     return out
 
 
+class PriorityPool:
+    """VOID MEMORY SCHEDULER (I/O side): N worker threads serving the LOWEST priority value first (FIFO within a
+    priority).  Demand reads (priority 0, e.g. routed experts on the critical path) overtake queued prefetch reads
+    (priority 1, e.g. the next layer's dense weights); a request already in flight is never interrupted."""
+
+    def __init__(self, n):
+        import heapq
+        self._h, self._hp, self._seq = [], heapq, 0
+        self._cv = threading.Condition()
+        for i in range(n):
+            threading.Thread(target=self._run, name=f"vz-io-{i}", daemon=True).start()
+
+    def submit(self, prio, fn, *args):
+        f = cf.Future()
+        with self._cv:
+            self._hp.heappush(self._h, (prio, self._seq, f, fn, args))
+            self._seq += 1
+            self._cv.notify()
+        return f
+
+    def _run(self):
+        while True:
+            with self._cv:
+                while not self._h:
+                    self._cv.wait()
+                _, _, f, fn, args = self._hp.heappop(self._h)
+            if not f.set_running_or_notify_cancel():
+                continue
+            try:
+                f.set_result(fn(*args))
+            except BaseException as e:  # noqa: BLE001 - delivered to the waiting caller
+                f.set_exception(e)
+
+
+def coalesce_runs(spans, max_gap=0):
+    """spans: [(shard, off, n, key)] -> [(shard, a, b_exclusive, [(key, off, n)])]: byte ranges of the same shard that
+    touch (or are at most max_gap bytes apart) merged into one sequential run; gap bytes are read and discarded."""
+    runs = []
+    for sh, off, n, key in sorted(spans, key=lambda x: (x[0], x[1])):
+        if runs and runs[-1][0] == sh and off - runs[-1][2] <= max_gap and off >= runs[-1][1]:
+            r = runs[-1]
+            runs[-1] = (sh, r[1], max(r[2], off + n), r[3] + [(key, off, n)])
+        else:
+            runs.append((sh, off, off + n, [(key, off, n)]))
+    return runs
+
+
 class KimiHub:
-    def __init__(self, meta=META, threads=16):
+    def __init__(self, meta=META, threads=16, coalesce=False, priority=False, max_gap=0):
+        # coalesce: tensors adjacent in a shard are read as ONE sequential run (e.g. an expert's six MXFP4 tensors are
+        # one 17.5 MB span) -> far fewer requests / IOs; priority: demand reads overtake dense-prefetch reads
+        # (requests issued from the dense-prefetch thread get priority 1).  Bytes delivered are identical either way.
         self.meta, self.threads = meta, threads
+        self.coalesce, self.priority, self.max_gap = bool(coalesce), bool(priority), int(max_gap)
+        self.ppool = PriorityPool(threads) if (coalesce or priority) else None
+        self.requests = 0
         self.T = {}
         hd = os.path.join(meta, "hdr")
         for fn in sorted(os.listdir(hd)):
@@ -214,7 +267,7 @@ class KimiHub:
         self.sha, self.bytes, self.seconds, self.reads = {}, 0, 0.0, 0
         self.lock = threading.Lock()
         self.pool = cf.ThreadPoolExecutor(threads)
-        self.bg = cf.ThreadPoolExecutor(1)
+        self.bg = cf.ThreadPoolExecutor(1, thread_name_prefix="vz-dense-prefetch")
 
     def info(self, name):
         return self.T[name]
@@ -227,13 +280,37 @@ class KimiHub:
         hi = t["n"] if hi is None else hi
         return [(t["shard"], t["off"] + a, t["off"] + min(hi, a + CHUNK) - 1) for a in range(lo, hi, CHUNK)]
 
+    def _raw_many_coalesced(self, names):
+        prio = 1 if (self.priority and threading.current_thread().name.startswith("vz-dense-prefetch")) else 0
+        runs = coalesce_runs([(self.T[n]["shard"], self.T[n]["off"], self.T[n]["n"], n) for n in names],
+                             self.max_gap if self.coalesce else -1)
+        jobs = []
+        for sh, a, b, members in runs:
+            fs = [self.ppool.submit(prio, http_range, sh, x, min(b, x + CHUNK) - 1) for x in range(a, b, CHUNK)]
+            jobs.append((a, members, fs))
+        with self.lock:
+            self.requests += sum(len(fs) for _, _, fs in jobs)
+        out = {}
+        for a, members, fs in jobs:
+            buf = b"".join(f.result() for f in fs)
+            for n, off, ln in members:
+                out[n] = buf[off - a: off - a + ln]
+        return out
+
     def raw_many(self, names):
         """{name: bytes} for whole tensors, all ranges in parallel"""
         t0 = time.time()
-        jobs = {n: [self.pool.submit(http_range, *p) for p in self._parts(n)] for n in names}
+        if self.ppool is not None:
+            pre = self._raw_many_coalesced(list(dict.fromkeys(names)))
+            jobs = {n: None for n in names}
+        else:
+            pre = None
+            jobs = {n: [self.pool.submit(http_range, *p) for p in self._parts(n)] for n in names}
+            with self.lock:
+                self.requests += sum(len(v) for v in jobs.values())
         out = {}
         for n, fs in jobs.items():
-            d = b"".join(f.result() for f in fs)
+            d = pre[n] if pre is not None else b"".join(f.result() for f in fs)
             if len(d) != self.T[n]["n"]:
                 raise IOError(f"{n}: {len(d)} bytes != header {self.T[n]['n']}")
             out[n] = d
@@ -275,7 +352,7 @@ class KimiHub:
         return self.bg.submit(self.get_many, list(names))
 
     def stats(self):
-        return dict(bytes=self.bytes, reads=self.reads, seconds=round(self.seconds, 1),
+        return dict(bytes=self.bytes, reads=self.reads, requests=self.requests, seconds=round(self.seconds, 1),
                     MBps=round(self.bytes / max(self.seconds, 1e-9) / 1e6, 1), local_reads=LOCAL["reads"],
                     local_bytes=LOCAL["bytes"], cache=CACHE)
 
