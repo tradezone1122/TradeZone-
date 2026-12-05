@@ -1,6 +1,6 @@
 # VOID ZERO — FINAL PRE-HARDWARE COMPLETION REPORT
 
-Branch `claude/void-zero-memory-computing-qcfhzy`, final commit: see `VOID_ZERO_MASTER_PROGRESS.md` (generated from the
+Branch `claude/void-zero-memory-computing-qcfhzy`, final state and last commits: `VOID_ZERO_MASTER_PROGRESS.md` (generated from the
 repository at that commit). Date 2026-12-05.
 
 **Labels.** Every number carries one: **CPU** (measured on this 4-core / 16 GB container), **ARCH-SIM** (architecture
@@ -96,7 +96,28 @@ Details: `docs/REPORT_FORMAL_VERIFICATION.md`.
 
 ## 6. Final tests
 
-@@REGRESSION@@
+**Final full regression** (`tools/run_tests.py`, every suite, started at commit 3d8fc94, run without competing jobs;
+`results/regression_2026-12-05_final/`):
+
+| Suites | PASS | FAIL | SKIPPED |
+|---|---|---|---|
+| **60** | **368** | **0** | **2** |
+
+* Model suites: Qwen / OLMo / OLMoE on CPU (`test_void_model`, `test_void_dense`, `test_void_moe`) PASS; whole models on
+  the engine RTL `test_full_model_engine` **4 / 4 PASS (8,966 s)** — the suite that was OOM-killed in the previous
+  phase; multi-engine `test_multi_engine_e2e` 4 / 4 (2,625 s), `test_multi_engine_full_model` 1 / 1 (2,210 s); Kimi
+  `test_kimi_adapter` 9, `test_kimi_ops` 7, `test_kimi_hub_cache` 5, `test_kimi_real` 3 PASS; all RTL suites
+  (`test_rtl_*`, incl. `test_rtl_qmv_mx` 4 and `test_rtl_qmv_bf16` 3) PASS.
+* **2 skips explained:** `test_kimi_real` network tests, opt-in with `VZ_KIMI_NET=1` (they stream real Kimi weights from
+  huggingface.co); the same weights ran in the recorded whole-model CPU run.
+* **No OOM / ENOSPC failure** in this run, so no isolated re-run was needed; the earlier OOM failure is listed in §10.
+* Result files rewritten by the suites (timings only) are kept in `regenerated_by_regression/`; originals restored.
+* Commits after 3d8fc94 touch docs, templates and ASIC scripts only; the affected suites (`test_fpga_flow`,
+  `test_kimi_hub_cache`) and `fpga/check_templates.py` were re-run at the final HEAD: 8 / 8 OK.
+* Formal results are in §3 (not part of the unit-test count).
+* BLOCKED (not run, hardware only): real 5 TB SSD, FPGA board, NVIDIA GPU, VOID vs NVIDIA, energy counters, RTL on an
+  FPGA, Kimi local checkpoint copy.
+
 
 ## 7. FPGA preparation (no FPGA claim)
 
@@ -154,7 +175,11 @@ The first attempt mapped the memories to flip-flops (`memory_map`) and ended in 
 | QMV OUTS 8 formal | TIMEOUT (3 h) |
 | Whole-mesh delivery bound (z3) | TIMEOUT |
 
-@@PENDING@@
+**Pending tests:** none in the regression. Not run: the items of §5 (development) and the hardware-only items above.
+
+**Progress (from `VOID_ZERO_MASTER_PROGRESS.md`, fixed item list and scoring):** software 91 %, architecture 70 %,
+RTL 72 %, formal 75 %, tests 100 %; FPGA readiness 67 % (33 % of its items blocked by the board), ASIC readiness 42 %
+(50 % blocked by a PDK / SRAM compiler / tools). Hardware readiness is preparation only — nothing ran on hardware.
 
 ## 11. After the hardware arrives
 
