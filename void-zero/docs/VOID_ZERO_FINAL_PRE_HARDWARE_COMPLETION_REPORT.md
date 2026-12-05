@@ -177,8 +177,8 @@ The first attempt mapped the memories to flip-flops (`memory_map`) and ended in 
 
 **Pending tests:** none in the regression. Not run: the items of §5 (development) and the hardware-only items above.
 
-**Progress (from `VOID_ZERO_MASTER_PROGRESS.md`, fixed item list and scoring):** software 78 % (91 % before the 5
-Kimi-speed items S12–S16 were added), architecture 70 %, RTL 72 %, formal 75 %, tests 100 %; FPGA readiness 67 % (33 % of its items blocked by the board), ASIC readiness 42 %
+**Progress (from `VOID_ZERO_MASTER_PROGRESS.md`, fixed item list and scoring):** software 79 % (91 % before the 8
+Kimi-speed items S12–S19 were added), architecture 70 %, RTL 72 %, formal 75 %, tests 100 %; FPGA readiness 67 % (33 % of its items blocked by the board), ASIC readiness 42 %
 (50 % blocked by a PDK / SRAM compiler / tools). Hardware readiness is preparation only — nothing ran on hardware.
 
 ## 11. After the hardware arrives
@@ -213,7 +213,17 @@ Details and every number: `docs/KIMI_SPEED_BOTTLENECKS.md`.
 * **Not claimed:** any tokens/s on the laptop. The time per token there is (bytes per token) / (measured SSD
   bandwidth) + unhidden compute; ≈ 84 GB per decode token after B1 (ARCH from measured bytes).
 
-**Resume point:** `docs/KIMI_SPEED_BOTTLENECKS.md` §4b — B1 phase 2 (per-tensor Q4 / Q8 by measured sensitivity,
+* **Phase V (3X directive), measured first** (`docs/KIMI_SPEED_BOTTLENECKS.md` §6): per-operation profile on real
+  weights — compute is ≈ 2 % of a decode token on layers 0–3; quantisation, expert fetch and dense wait are the rest.
+  Container disk 1.43–1.99 GB/s (not the laptop SSD). Decode cost model (ARCH): 83.9 GB per token, CPU compute
+  28.5 s of which 9.5 s copies. Fixed: zero-copy expert tensors (bit-identical, copies removed); dense residency
+  planner (bit-identical; decode reads −46 % on layers 0–3 with 1.61 GB resident; whole model −18 % at 14 GiB).
+  No 3X / tokens/s / NVIDIA statement: that needs the fixed benchmark on real hardware on both sides.
+
+**Resume point (phase V):** S19 — issue the expert fetch without blocking and overlap it with the dense stream
+(bottleneck 2), measured before / after with `tools/vz_kimi_profile.py`; then per-tensor Q4 / Q8; then S15.
+
+**Earlier resume point:** `docs/KIMI_SPEED_BOTTLENECKS.md` §4b — B1 phase 2 (per-tensor Q4 / Q8 by measured sensitivity,
 validated end to end), the layer-pinned expert cache in `tools/vz_kimi_real.py`, the prefill (T > 1) kernel path, a
 fixed benchmark harness with the mandatory metrics (S15).
 

@@ -33,3 +33,5 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | 5cc23be | B1 | PackStore real-weight check: bit-identical, BF16 not fetched | CPU |
 | feb7357 | B2 | early-fetch recall on real activations (46–49 % at 16); decision: no speculative fetch | CPU |
 | (this commit) | progress | S12–S16 added to the master progress; affected suites re-run (90 OK); final report §12 + resume point | — |
+| c03e856 | phase V | per-op profile (real weights), container-disk benchmark, decode cost model; zero-copy expert tensors (bit-identical) | CPU / ARCH |
+| b9b279a | phase V | dense residency planner: bit-identical, decode reads −46 % on layers 0–3; whole model −18 % at 14 GiB | CPU / ARCH |

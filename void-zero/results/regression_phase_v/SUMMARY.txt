@@ -1,0 +1,6 @@
+test_kimi_real rc=0 Ran 6 tests in 3.595s OK (skipped=2) 
+test_kimi_pack rc=0 Ran 10 tests in 0.186s OK 
+test_kimi_ops rc=0 Ran 7 tests in 0.058s OK 
+test_mxfp4 rc=0 Ran 7 tests in 0.814s OK 
+test_kimi_adapter rc=0 Ran 9 tests in 8.918s OK 
+HEAD b9b279a 2026-12-05T17:34:58Z phase V (zero-copy MX, residency planner)

@@ -54,8 +54,17 @@ ITEMS = [
      "measured and decided (no speculative fetch); layer-pinned cache not yet in the Kimi path"),
     ("software", "S15", "Kimi fixed benchmark harness with the mandatory metrics (TTFT, tok/s, RAM, CPU, I/O, quality)",
      "NOT DONE", [], "metrics are recorded per run in the trace; one fixed harness + perplexity text still to do"),
-    ("software", "S16", "Kimi speed B3: prefill (T > 1) kernel path, expert tensors without per-use copies", "NOT DONE",
-     [], ""),
+    ("software", "S16", "Kimi speed B3: prefill (T > 1) kernel path, expert tensors without per-use copies", "PARTIAL",
+     ["tests/test_kimi_real.py"], "zero-copy expert tensors done (bit-identical, 9.5 s / token of copies removed); "
+     "prefill path open"),
+    ("software", "S17", "Kimi per-operation profile (real weights) + disk benchmark + decode cost model", "DONE",
+     ["results/kimi_k31/profile_ops.json", "results/kimi_k31/storage_container_disk.json",
+      "results/kimi_k31/cost_model_decode.json"], "CPU / container disk; cost model ARCH"),
+    ("software", "S18", "Kimi dense residency planner under the RAM budget (read once, never again)", "DONE",
+     ["results/kimi_k31/resident_check.json", "results/kimi_k31/resident_plan_full_model.json"],
+     "bit-identical; decode reads -46 % on layers 0-3; whole model -18 % at 14 GiB (ARCH)"),
+    ("software", "S19", "Kimi: expert fetch overlapped with the dense stream (async I/O, no blocking after routing)",
+     "NOT DONE", [], "bottleneck 2 of the cost model"),
     # ------------------------------------------------------------------ architecture
     ("architecture", "A1", "VZX-H v2 ISA + translator VZX -> VZX-H (one connected path)", "DONE",
      ["tests/test_e2e_hw_path.py", "tests/test_vzx2h2_q8pair.py"], ""),
@@ -162,6 +171,8 @@ RERUNS = [
 ]
 
 NEXT = [
+    "Kimi speed phase V (docs/KIMI_SPEED_BOTTLENECKS.md section 6): overlap expert fetch with the dense stream (S19), "
+    "then per-tensor Q4/Q8; the fixed benchmark harness (S15).",
     "Kimi speed (docs/KIMI_SPEED_BOTTLENECKS.md): per-tensor Q4/Q8 by measured sensitivity, layer-pinned expert cache, "
     "prefill kernel path (S14-S16); on the laptop: PackStore of all layers on the SSD, measured bandwidth and time "
     "per token.",
