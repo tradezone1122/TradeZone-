@@ -1,0 +1,10 @@
+ep_dispatch_n4_d8_p4 PROVEN 2s
+method: yosys 0.33 built-in SAT, k-induction (sat -tempinduct -prove-asserts -set-assumes -verify), unbounded
+assumption: an engine reports a completion only while it holds popped work (independent shadow counter sh_inf)
+proved: credit counter == shadow count; credits <= MAXPEND; FIFO occupancy <= DEPTH; no pop without a credit;
+        no write into a full FIFO; no pop from an empty FIFO; err never set; mb_done only for a closed micro-batch
+mutation check 1: credit gate '&& (inf < MAXPEND)' removed            -> induction FAILS: the proof can fail
+mutation check 2: full-FIFO back-pressure removed from in_ready      -> induction FAILS: the proof can fail
+mutation check 3: credit counter not incremented on pop              -> induction FAILS (caught by shadow counter)
+not covered: tag-level ordering (mutation 'tag reuse before completion' is NOT caught; covered only by HDL-SIM
+             test_rtl_ep_dispatch.py on real routes)

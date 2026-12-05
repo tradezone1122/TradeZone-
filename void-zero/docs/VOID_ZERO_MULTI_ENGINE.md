@@ -322,6 +322,15 @@ descriptors are done — independently of the others (no per-layer barrier). A t
 `tests/test_rtl_ep_dispatch.py` (Verilator, real Kimi routes: 5 layers × 6 micro-batches × 2 tokens × 16 experts =
 960 descriptors, engines with random ready / latency, 3 seeds): every descriptor exactly once to the right engine in
 acceptance order, credits never exceeded (max 4), every micro-batch completes once and after all its pops, and
-micro-batches complete while later ones are still being accepted. Yosys estimate (xcup, N 4, depth 8): 1,533 LUT,
-156 FF, 8 LUT-RAM (`results/a_items/hdl/synth_xcup_vz_ep_dispatch.txt`; no place & route, no timing). Not yet
-connected to `vz_multi_engine2` (next: descriptors over the mesh, completion back to the host bridge); no formal proof.
+micro-batches complete while later ones are still being accepted. Yosys estimate (xcup, N 4, depth 8): 1,542 LUT,
+165 FF, 8 LUT-RAM (`results/a_items/hdl/synth_xcup_vz_ep_dispatch.txt`; no place & route, no timing). Not yet
+connected to `vz_multi_engine2` (next: descriptors over the mesh, completion back to the host bridge).
+
+FORMAL (`rtl/formal/fv_ep_dispatch.ys`, `results/a_items/formal/formal_ep_dispatch.txt`): unbounded k-induction
+proof, for any input and any engine that completes only work it holds, that the credit counter equals an independent
+shadow count, credits never exceed MAXPEND, no FIFO over/underflow, no write into a full FIFO, `err` never rises and
+`mb_done` fires only for a closed micro-batch. PROVEN in 2 s; three mutants (credit gate removed, back-pressure
+removed, counter not incremented) each make the proof FAIL. Not covered formally: tag-level ordering (the mutant
+"reuse a tag before completion" is not caught by these properties; it is covered by the HDL-SIM test only).
+Note: an earlier commit used `int'()` index casts that yosys 0.33 cannot parse; replaced by `{NB'(e), rp}` index
+concatenation, re-linted (Verilator -Wall clean), re-simulated and re-synthesised (numbers above are from the fixed RTL).

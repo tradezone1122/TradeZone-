@@ -46,6 +46,7 @@ module vz_ep_dispatch #(
     localparam int DB = $clog2(DEPTH);
     localparam int NT = 1 << TW;
     localparam int PW = $clog2(MAXPEND + 1);
+    localparam logic [PW-1:0] MAXPC = MAXPEND[PW-1:0];
 
     // ------------------------------------------------------------------ per-engine FIFOs
     logic [EW+SW+TW-1:0] mem [N*DEPTH];
@@ -70,8 +71,8 @@ module vz_ep_dispatch #(
     logic [N-1:0] pop;
     always_comb begin
         for (int e = 0; e < N; e++) begin
-            eng_valid[e] = !empty[e] && (inf[e] < PW'(MAXPEND));
-            {eng_tag[e*TW +: TW], eng_slot[e*SW +: SW], eng_expert[e*EW +: EW]} = mem[e*DEPTH + int'(rp[e][DB-1:0])];
+            eng_valid[e] = !empty[e] && (inf[e] < MAXPC);
+            {eng_tag[e*TW +: TW], eng_slot[e*SW +: SW], eng_expert[e*EW +: EW]} = mem[{NB'(e), rp[e][DB-1:0]}];
             pop[e] = eng_valid[e] && eng_ready[e];
             inflight[e*PW +: PW] = inf[e];
         end
@@ -109,7 +110,7 @@ module vz_ep_dispatch #(
             open_last <= '0; mb_done <= 1'b0; mb_tag <= '0; err <= 1'b0;
         end else begin
             if (acc) begin
-                mem[int'(tgt)*DEPTH + int'(wp[tgt][DB-1:0])] <= {in_tag, in_slot, in_expert};
+                mem[{tgt, wp[tgt][DB-1:0]}] <= {in_tag, in_slot, in_expert};
                 wp[tgt] <= wp[tgt] + 1'b1;
             end
             for (int e = 0; e < N; e++) begin
@@ -132,4 +133,32 @@ module vz_ep_dispatch #(
             if (acc && in_last) open_last[in_tag] <= 1'b1;
         end
     end
+
+`ifdef FORMAL
+    localparam logic [DB:0] DEPTHC = DEPTH[DB:0];
+    // Safety invariants (proved by k-induction, rtl/formal/fv_ep_dispatch.ys).
+    // sh_inf: independent reference count of popped-but-not-done descriptors per engine (wide, cannot wrap first).
+    logic [7:0] sh_inf [N];
+    always_ff @(posedge clk) begin
+        for (int e = 0; e < N; e++)
+            if (rst) sh_inf[e] <= '0;
+            else sh_inf[e] <= sh_inf[e] + {7'd0, pop[e]} - {7'd0, done_valid[e]};
+    end
+    always_comb begin
+        if (!rst) begin
+            for (int e = 0; e < N; e++) begin
+                // environment contract: an engine reports a completion only for work it really holds
+                assume (!done_valid[e] || sh_inf[e] != 8'd0);
+                assert ({5'd0, inf[e]} == sh_inf[e]);                   // credit counter is exact
+                assert (inf[e] <= MAXPC);                               // credits never exceeded
+                assert ((wp[e] - rp[e]) <= DEPTHC);                     // FIFO never over-filled
+                assert (!(pop[e] && inf[e] == MAXPC));                  // no pop without a credit
+                assert (!full[e] || !(acc && tgt == NB'(e)));          // no write into a full FIFO
+                assert (!(pop[e] && empty[e]));                         // no pop from an empty FIFO
+            end
+            assert (!err);                                              // no completion-without-work
+            assert (!fin_any || open_last[fin_tag]);                    // completion only for a closed micro-batch
+        end
+    end
+`endif
 endmodule

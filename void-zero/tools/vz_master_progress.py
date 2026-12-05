@@ -126,7 +126,7 @@ ITEMS = [
     ("rtl", "R10", "Streaming (barrier-free) EP dispatch queue: per-engine FIFOs, credits, per-micro-batch completion",
      "DONE", ["tests/test_rtl_ep_dispatch.py", "results/a_items/ep_dispatch_rtl.json",
               "results/a_items/hdl/synth_xcup_vz_ep_dispatch.txt"],
-     "HDL-SIM on real Kimi routes (960 descriptors, 3 seeds); SYNTH-EST 1,533 LUT / 156 FF (N 4); no formal yet"),
+     "HDL-SIM on real Kimi routes (960 descriptors, 3 seeds); SYNTH-EST 1,542 LUT / 165 FF (N 4); FORMAL safety invariants PROVEN (F9)"),
     # ------------------------------------------------------------------ formal
     ("formal", "F1", "QMV unit control / AXI / memory port (OUTS 2/4, MW 1/8, MXF 0/1)", "DONE",
      ["results/a_items/formal/formal_qmv_unit_mxf1_outs4_mw8_w512.txt"], "PROVEN"),
@@ -144,6 +144,9 @@ ITEMS = [
      ["results/a_items/formal/formal_mesh_vc_deliver_z3.txt"], "bounded only; TIMEOUT / solver OOM"),
     ("formal", "F8", "Attention datapath (ATTD) and fp32 arithmetic units", "NOT DONE", [],
      "verified by bit-exact simulation against the model, not formally"),
+    ("formal", "F9", "Streaming EP dispatch queue: credits, FIFO bounds, completion safety (k-induction)", "DONE",
+     ["results/a_items/formal/formal_ep_dispatch.txt"],
+     "PROVEN, 3 mutants caught; tag-level ordering covered by HDL-SIM only"),
     # ------------------------------------------------------------------ tests
     ("tests", "T1", "Full regression at the final HEAD (all suites PASS)", "@REGRESSION", [], ""),
     ("tests", "T2", "OOM / ENOSPC failures re-run in isolation", "@ISOLATED", [], ""),
