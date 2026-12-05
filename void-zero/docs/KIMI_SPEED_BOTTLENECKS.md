@@ -52,14 +52,52 @@ experts (16 per layer, MXFP4). Nothing is kept between tokens.
 * **End-to-end acceptance** (whole model, 93 layers, the reference prompt, 3 greedy steps, compared with the BF16 run):
   see §5.
 
-## 4. Next (B2, B3)
+## 4. B2 — experts: measured before building (cache and early fetch)
 
-* B2: expert cache in RAM under the 24 GB budget (LRU per layer, sized from the measured reuse), expert fetch started
-  as soon as routing is known and overlapped with the shared-expert / dense compute of the same layer; the existing
-  VOID runtime (`src/vz_llm.c`) already has an O_DIRECT streaming ring, an expert LRU cache and a memory limit — the
-  Kimi path will reuse them instead of a second implementation.
-* B3: all dense and expert matmuls through `vz_matmul` on packed tensors (no numpy BF16, no per-use Python repack); fix
-  the T > 1 kernel path for prefill.
+**Cache** (`tools/vz_kimi_expert_cache_sim.py` → `results/kimi_k31/expert_cache_sim.json`; ARCH: replay of the real
+routes of the whole-model run, hit rate only):
+
+| policy | 4 GB | 8 GB | 12 GB | 16 GB | unbounded |
+|---|---|---|---|---|---|
+| global LRU, decode 1 / decode 2 | 0 / 0 % | 0 / 0 % | 0 / 0 % | 0 / 0 % | 55.6 / 62.7 % |
+| per-layer LRU (budget / 92) | 0 / 0 % | 0 / 0 % | 0 / 0 % | 0 / 0.07 % | |
+| layer-pinned (whole layers, latest token's 16) | 0.2 / 2.5 % | 0.3 / 5.6 % | 0.6 / 10.1 % | 1.1 / 15.0 % | |
+
+Every token sweeps 92 layers × 16 experts = 25.8 GB, more than the budget, so an LRU evicts each expert before its
+layer comes back (0 % hits). Token-to-token reuse in the same layer is 38.6 % (568 / 1,472); a cache can only keep
+it for the layers it pins. Within the 24 GB laptop (dense Q8 streamed, ≈ 12–16 GB free for experts) the measured
+policy saves **10–15 % of expert bytes** (≈ 2.6–3.9 GB per token of 25.8). Only 3 positions exist: a long
+generation is needed to confirm.
+
+**Early fetch** (`tools/vz_kimi_route_predict.py` → `results/kimi_k31/route_predict.json`; CPU, real weights and
+activations, layers 2–15, the 6 prompt tokens; the next layer's REAL router applied to an earlier activation;
+recall of the true top-16):
+
+| predicted from | lead time | top-16 | top-24 | top-32 | top-48 (3 × bytes) |
+|---|---|---|---|---|---|
+| attention input of layer l+1 | one attention block | 48.7 % | 58.6 % | 65.3 % | 73.6 % |
+| FFN input of layer l | about one layer | 45.8 % | 53.1 % | 59.1 % | 64.2 % |
+| own FFN input (sanity check) | 0 | 100 % | | | |
+
+(layer 13 from layer 12's FFN input: 4 % — an outlier, kept in the per-layer table.)
+
+**Decision (measured, not assumed):** the decode is I/O-bound (bytes / bandwidth); compute after B1 is ≈ 22 s per
+token on this CPU (dense kernel ≈ 12 s + experts ≈ 10 s) against 84 GB of reads. A speculative fetch of 16 experts
+wastes ≈ 52 % of what it reads; widening to 48 buys 64–74 % recall for 3 × the expert bytes. In a bandwidth-bound
+system that adds time. So: **no speculative expert prefetch**; the expert fetch is issued as soon as routing is
+known and the I/O queue is kept full (dense of the next layer already streams in the background); the cache is the
+layer-pinned policy, worth 10–15 % of expert bytes. The large lever stays bytes: dense (58.3 GB after Q8) is still
+69 % of a token's 84 GB.
+
+## 4b. Next
+
+* B1 phase 2: per-tensor precision by measured sensitivity (Q4 where the output error stays low, e.g. some attention
+  projections at 1.5–2 %), validated end to end like Q8.
+* B2: layer-pinned expert cache in the Kimi path (10–15 % of expert bytes), confirmed on a longer generation.
+* B3: the T > 1 kernel path (prefill), expert MXFP4 tensors built from stored blobs without per-use copies; the
+  unexplained expert-compute drop (47 → 10 s per decode token) to be isolated.
+* Laptop: the PackStore of all 93 layers (≈ 58 GB) on the 5 TB SSD; measure its real read bandwidth and the
+  per-token time (H-SSD / H-KIMI).
 
 ## 5. End-to-end result of B1
 
