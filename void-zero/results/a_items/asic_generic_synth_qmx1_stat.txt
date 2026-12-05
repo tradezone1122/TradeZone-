@@ -1,0 +1,347 @@
+
+28. Printing statistics.
+
+=== $paramod$1337f7a238ac5e729d5739387f25978414975ccf\vz_qmv_unit ===
+
+   Number of wires:              50722
+   Number of wire bits:          57911
+   Number of public wires:         278
+   Number of public wire bits:    6506
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              55947
+     $_ANDNOT_                   16498
+     $_AND_                       3536
+     $_DFFE_PN0N_                  181
+     $_DFFE_PN0P_                 1733
+     $_DFFE_PP_                   2560
+     $_DFF_PN0_                      3
+     $_MUX_                       4580
+     $_NAND_                      1318
+     $_NOR_                       3319
+     $_NOT_                       1562
+     $_ORNOT_                     1756
+     $_OR_                        7537
+     $_XNOR_                      4191
+     $_XOR_                       7172
+     $paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\vz_tile      1
+
+=== $paramod$1dbbf8d33a551b66ce32e82a2125014443a9f5cb\vz_engine2 ===
+
+   Number of wires:               6739
+   Number of wire bits:          11028
+   Number of public wires:         188
+   Number of public wire bits:    4132
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               7782
+     $_ANDNOT_                    1870
+     $_AND_                        756
+     $_DFFE_PN0P_                  357
+     $_DFF_PN0_                    140
+     $_MUX_                       1280
+     $_NAND_                       516
+     $_NOR_                        291
+     $_NOT_                        335
+     $_ORNOT_                       78
+     $_OR_                         773
+     $_XNOR_                       315
+     $_XOR_                       1064
+     $mem_v2                         1
+     $paramod$1337f7a238ac5e729d5739387f25978414975ccf\vz_qmv_unit      1
+     $paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\vz_vpu_simd      1
+     $paramod$888b94be3c3dede74f472ae7b68a1ab8cc6e5886\vz_dma_w      1
+     $paramod\vz_moe\FSIG=s32'00000000000000000000000000000000      1
+     vz_attn                         1
+     vz_attn2                        1
+
+=== $paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\vz_vpu_simd ===
+
+   Number of wires:              60187
+   Number of wire bits:          69210
+   Number of public wires:         404
+   Number of public wire bits:    8839
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              62556
+     $_ANDNOT_                   19091
+     $_AND_                       1819
+     $_DFFE_PN0N_                   64
+     $_DFFE_PN0P_                 1517
+     $_DFFE_PP_                    578
+     $_DFF_PN0_                      5
+     $_MUX_                       5203
+     $_NAND_                       954
+     $_NOR_                       5317
+     $_NOT_                       2233
+     $_ORNOT_                     2534
+     $_OR_                       11327
+     $_SDFFCE_PP0P_                 23
+     $_SDFFCE_PP1P_                  9
+     $_XNOR_                      5143
+     $_XOR_                       6728
+     $mem_v2                        11
+
+=== $paramod$888b94be3c3dede74f472ae7b68a1ab8cc6e5886\vz_dma_w ===
+
+   Number of wires:               3526
+   Number of wire bits:           5467
+   Number of public wires:          64
+   Number of public wire bits:    1561
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               4738
+     $_ANDNOT_                    1332
+     $_AND_                         86
+     $_DFFE_PN0P_                  552
+     $_DFF_PN0_                      1
+     $_MUX_                       1183
+     $_NAND_                       169
+     $_NOR_                        225
+     $_NOT_                        219
+     $_ORNOT_                      104
+     $_OR_                         391
+     $_XNOR_                       154
+     $_XOR_                        322
+
+=== $paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\vz_tile ===
+
+   Number of wires:               3624
+   Number of wire bits:          23137
+   Number of public wires:         227
+   Number of public wire bits:   13994
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               5074
+     $_ANDNOT_                    1289
+     $_AND_                        169
+     $_DFFE_PN0N_                   32
+     $_DFFE_PN0P_                  153
+     $_DFFE_PN_                   1204
+     $_DFF_PN0_                     19
+     $_DFF_P_                        5
+     $_MUX_                        635
+     $_NAND_                       139
+     $_NOR_                        130
+     $_NOT_                         70
+     $_ORNOT_                      164
+     $_OR_                         567
+     $_XNOR_                       135
+     $_XOR_                        265
+     $mem_v2                        50
+     vz_epi_lane                    16
+     vz_mx_lane                     16
+     vz_qmv_lane                    16
+
+=== $paramod\vz_moe\FSIG=s32'00000000000000000000000000000000 ===
+
+   Number of wires:              10106
+   Number of wire bits:          14665
+   Number of public wires:         235
+   Number of public wire bits:    4671
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              12122
+     $_ANDNOT_                    3831
+     $_AND_                        166
+     $_DFFE_PN0P_                 1963
+     $_DFF_PN0_                     36
+     $_DFF_PN1_                      1
+     $_MUX_                       1856
+     $_NAND_                       278
+     $_NOR_                        344
+     $_NOT_                        446
+     $_ORNOT_                       91
+     $_OR_                        1787
+     $_XNOR_                       638
+     $_XOR_                        685
+
+=== vz_attn ===
+
+   Number of wires:               1715
+   Number of wire bits:           2151
+   Number of public wires:          36
+   Number of public wire bits:     393
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1995
+     $_ANDNOT_                     521
+     $_AND_                         72
+     $_DFFE_PN0P_                  167
+     $_DFF_PN0_                      1
+     $_MUX_                        227
+     $_NAND_                       106
+     $_NOR_                        204
+     $_NOT_                         57
+     $_ORNOT_                       55
+     $_OR_                         238
+     $_XNOR_                        99
+     $_XOR_                        248
+
+=== vz_attn2 ===
+
+   Number of wires:               4340
+   Number of wire bits:           5087
+   Number of public wires:          42
+   Number of public wire bits:     756
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               4935
+     $_ANDNOT_                    1373
+     $_AND_                        573
+     $_DFFE_PN0P_                  403
+     $_DFF_PN0_                      1
+     $_MUX_                        116
+     $_NAND_                       246
+     $_NOR_                        235
+     $_NOT_                         84
+     $_ORNOT_                       60
+     $_OR_                         686
+     $_XNOR_                       411
+     $_XOR_                        747
+
+=== vz_engine2_axi ===
+
+   Number of wires:               2763
+   Number of wire bits:           4848
+   Number of public wires:          98
+   Number of public wire bits:    2150
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               3485
+     $_ANDNOT_                    1006
+     $_AND_                         81
+     $_DFFE_PN0P_                  549
+     $_DFF_PN0_                     42
+     $_DFF_PN1_                      1
+     $_MUX_                        242
+     $_NAND_                       130
+     $_NOR_                        109
+     $_NOT_                         75
+     $_ORNOT_                       97
+     $_OR_                         804
+     $_XNOR_                       131
+     $_XOR_                        217
+     $paramod$1dbbf8d33a551b66ce32e82a2125014443a9f5cb\vz_engine2      1
+
+=== vz_epi_lane ===
+
+   Number of wires:              21952
+   Number of wire bits:          25363
+   Number of public wires:         158
+   Number of public wire bits:    3494
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              22077
+     $_ANDNOT_                    5830
+     $_AND_                        300
+     $_DFFE_PP_                     64
+     $_MUX_                       2263
+     $_NAND_                       458
+     $_NOR_                       2205
+     $_NOT_                        995
+     $_ORNOT_                      954
+     $_OR_                        4286
+     $_SDFFCE_PP0P_                 55
+     $_SDFFCE_PP1P_                  9
+     $_XNOR_                      1833
+     $_XOR_                       2825
+
+=== vz_mx_lane ===
+
+   Number of wires:              27168
+   Number of wire bits:          29414
+   Number of public wires:         178
+   Number of public wire bits:    1854
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              27894
+     $_ANDNOT_                    7473
+     $_AND_                        104
+     $_DFFE_PN0P_                  478
+     $_MUX_                       3312
+     $_NAND_                      1028
+     $_NOR_                       2671
+     $_NOT_                       1855
+     $_ORNOT_                      557
+     $_OR_                        3612
+     $_XNOR_                       770
+     $_XOR_                       6034
+
+=== vz_qmv_lane ===
+
+   Number of wires:              19548
+   Number of wire bits:          21070
+   Number of public wires:          41
+   Number of public wire bits:    1158
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              20212
+     $_ANDNOT_                    5216
+     $_AND_                        230
+     $_DFFE_PN0P_                  372
+     $_MUX_                       2432
+     $_NAND_                       801
+     $_NOR_                       1614
+     $_NOT_                       1243
+     $_ORNOT_                      371
+     $_OR_                        2628
+     $_XNOR_                       568
+     $_XOR_                       4737
+
+=== design hierarchy ===
+
+   vz_engine2_axi                    1
+     $paramod$1dbbf8d33a551b66ce32e82a2125014443a9f5cb\vz_engine2      1
+       $paramod$1337f7a238ac5e729d5739387f25978414975ccf\vz_qmv_unit      1
+         $paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\vz_tile      1
+           vz_epi_lane              16
+           vz_mx_lane               16
+           vz_qmv_lane              16
+       $paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\vz_vpu_simd      1
+       $paramod$888b94be3c3dede74f472ae7b68a1ab8cc6e5886\vz_dma_w      1
+       $paramod\vz_moe\FSIG=s32'00000000000000000000000000000000      1
+       vz_attn                       1
+       vz_attn2                      1
+
+   Number of wires:             1242410
+   Number of wire bits:         1407056
+   Number of public wires:        7604
+   Number of public wire bits:  147098
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:             1281506
+     $_ANDNOT_                  343115
+     $_AND_                      17402
+     $_DFFE_PN0N_                  277
+     $_DFFE_PN0P_                20994
+     $_DFFE_PN_                   1204
+     $_DFFE_PP_                   4162
+     $_DFF_PN0_                    248
+     $_DFF_PN1_                      2
+     $_DFF_P_                        5
+     $_MUX_                     143434
+     $_NAND_                     40448
+     $_NOR_                     114014
+     $_NOT_                      70569
+     $_ORNOT_                    35051
+     $_OR_                      192526
+     $_SDFFCE_PP0P_                903
+     $_SDFFCE_PP1P_                153
+     $_XNOR_                     61953
+     $_XOR_                     234984
+     $mem_v2                        62
+

@@ -1,0 +1,627 @@
+{
+ "label": "SYNTH-EST (Yosys elaboration, small engine parameters L 2 AW 10 DMAX 16, QMX 1): inferred memories = SRAM macro list",
+ "memories": [
+  {
+   "module": "$paramod$1dbbf8d33a551b66ce32e82a2125014443a9f5cb\\vz_engine2",
+   "cell": "\\imem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 64,
+   "width": 128,
+   "memid": "\\\\imem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45512",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 20,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45512",
+   "bits": 5120
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45516",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 32,
+   "width": 32,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45516",
+   "bits": 1024
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45520",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 32,
+   "width": 32,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45520",
+   "bits": 1024
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45524",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 32,
+   "width": 8,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45524",
+   "bits": 256
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45528",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 32,
+   "width": 32,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45528",
+   "bits": 1024
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45532",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 32,
+   "width": 32,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45532",
+   "bits": 1024
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45536",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 32,
+   "width": 32,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45536",
+   "bits": 1024
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45540",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 32,
+   "width": 32,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45540",
+   "bits": 1024
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "$auto$proc_rom.cc:150:do_switch$45544",
+   "wr_ports": 0,
+   "rd_ports": 1,
+   "size": 32,
+   "width": 3,
+   "memid": "$auto$proc_rom.cc:150:do_switch$45544",
+   "bits": 96
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "\\bank[0].m",
+   "wr_ports": 1,
+   "rd_ports": 2,
+   "size": 512,
+   "width": 32,
+   "memid": "\\\\bank[0].m",
+   "bits": 16384
+  },
+  {
+   "module": "$paramod$844bb0419ef1f02fe3d343c33c431548db7edbdf\\vz_vpu_simd",
+   "cell": "\\bank[1].m",
+   "wr_ports": 1,
+   "rd_ports": 2,
+   "size": 512,
+   "width": 32,
+   "memid": "\\\\bank[1].m",
+   "bits": 16384
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\actbuf",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 8,
+   "width": 512,
+   "memid": "\\\\actbuf",
+   "bits": 4096
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[0].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[0].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[10].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[10].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[11].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[11].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[12].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[12].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[13].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[13].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[14].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[14].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[15].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[15].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[1].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[1].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[2].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[2].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[3].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[3].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[4].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[4].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[5].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[5].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[6].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[6].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[7].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[7].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[8].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[8].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\g_cw1.lb[9].bank",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 256,
+   "memid": "\\\\g_cw1.lb[9].bank",
+   "bits": 1048576
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.ameta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 8,
+   "width": 64,
+   "memid": "\\\\genblk4.g_epi.ameta",
+   "bits": 512
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[0].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[0].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[0].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[0].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[10].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[10].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[10].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[10].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[11].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[11].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[11].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[11].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[12].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[12].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[12].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[12].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[13].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[13].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[13].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[13].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[14].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[14].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[14].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[14].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[15].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[15].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[15].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[15].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[1].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[1].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[1].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[1].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[2].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[2].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[2].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[2].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[3].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[3].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[3].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[3].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[4].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[4].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[4].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[4].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[5].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[5].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[5].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[5].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[6].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[6].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[6].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[6].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[7].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[7].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[7].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[7].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[8].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[8].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[8].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[8].mem",
+   "bits": 8192
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[9].g_mw1.wmeta",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 4096,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[9].g_mw1.wmeta",
+   "bits": 131072
+  },
+  {
+   "module": "$paramod$88baa1e288a8dc1c0fb3eba6cfc53c8297de811b\\vz_tile",
+   "cell": "\\genblk4.g_epi.obuf[9].mem",
+   "wr_ports": 1,
+   "rd_ports": 1,
+   "size": 256,
+   "width": 32,
+   "memid": "\\\\genblk4.g_epi.obuf[9].mem",
+   "bits": 8192
+  }
+ ],
+ "count": 62,
+ "total_bits": 19062624
+}

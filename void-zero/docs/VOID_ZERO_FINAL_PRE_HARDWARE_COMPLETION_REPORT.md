@@ -111,7 +111,19 @@ Details: `docs/REPORT_FORMAL_VERIFICATION.md`.
 
 ## 8. ASIC preparation (no ASIC / tape-out claim)
 
-@@SYNTH@@
+**Generic ASIC-style synthesis (SYNTH-EST, Yosys 0.33 internal cell library, small engine parameters L 2, AW 10,
+DMAX 16, IAW 6, QACT_AW 3, DDW 256, production-size QMV tile; `asic/scripts/synth_generic.ys`):**
+
+| Build | Logic cells (generic) | Flip-flops | Memories kept as SRAM / ROM macros | Run |
+|---|---|---|---|---|
+| QMX 0 (no MXFP4) | 837,946 | 19,244 | 62 | 505 s, no latches |
+| QMX 1 (MXFP4 QMV, Kimi) | 1,281,506 (+53 %) | 26,892 | 62 | 515 s, no latches |
+
+Generic cells are not gates of any process: no area, timing or power follows from them. Memory list
+(`results/a_items/asic_mem_list.json`, `asic/scripts/mem_list.py`; 62 memories, 19.06 Mbit): 16 × 4096×256 weight
+banks, 16 × 4096×32 Q4 meta, 16 × 256×32 lane memories, 2 × 512×32 VPU data (2 read / 1 write port), 64×128
+instruction memory, 8×512 activation buffer, 8×64 activation meta, and 9 small read-only microcode tables (ROM).
+The first attempt mapped the memories to flip-flops (`memory_map`) and ended in `std::bad_alloc`; log kept.
 
 | Step | Status | Needs |
 |---|---|---|

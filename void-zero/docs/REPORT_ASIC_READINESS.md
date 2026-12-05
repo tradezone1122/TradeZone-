@@ -108,3 +108,25 @@ Power gating, isolation, retention and DVFS are design decisions that need a tar
 3. SRAM wrappers + MBIST; scan insertion and test-mode reset handling.
 4. Synthesis with real constraints, STA, power analysis, UPF if domains are split.
 5. Gate-level simulation of the A5 programs (the OLMoE layer program is the natural workload).
+
+## 9. Pre-hardware phase: `asic/` folder, generic synthesis, SRAM macro list
+
+* `asic/README.md` — the ASIC step table (what ran, what needs a PDK / SRAM compiler / tools).
+* `asic/constraints/vz_engine2_axi.sdc.template` — timing-constraint template, every number open (`@@...@@`).
+* **Generic ASIC-style synthesis (SYNTH-EST, Yosys 0.33 internal cell library, small engine parameters L 2, AW 10,
+DMAX 16, IAW 6, QACT_AW 3, DDW 256, production-size QMV tile; `asic/scripts/synth_generic.ys`):**
+
+| Build | Logic cells (generic) | Flip-flops | Memories kept as SRAM / ROM macros | Run |
+|---|---|---|---|---|
+| QMX 0 (no MXFP4) | 837,946 | 19,244 | 62 | 505 s, no latches |
+| QMX 1 (MXFP4 QMV, Kimi) | 1,281,506 (+53 %) | 26,892 | 62 | 515 s, no latches |
+
+Generic cells are not gates of any process: no area, timing or power follows from them. Memory list
+(`results/a_items/asic_mem_list.json`, `asic/scripts/mem_list.py`; 62 memories, 19.06 Mbit): 16 × 4096×256 weight
+banks, 16 × 4096×32 Q4 meta, 16 × 256×32 lane memories, 2 × 512×32 VPU data (2 read / 1 write port), 64×128
+instruction memory, 8×512 activation buffer, 8×64 activation meta, and 9 small read-only microcode tables (ROM).
+The first attempt mapped the memories to flip-flops (`memory_map`) and ended in `std::bad_alloc`; log kept.
+
+* SRAM compiler step: each memory of the list becomes a macro of the chosen process (1R1W except the VPU data memory,
+  2R1W, which may be split into two 1R1W copies); the read-only microcode tables become ROM or logic. MBIST per macro
+  (DFT plan §4). Needs the SRAM compiler of the PDK — not available here.
