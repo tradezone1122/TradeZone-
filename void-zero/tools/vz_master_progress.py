@@ -66,15 +66,24 @@ ITEMS = [
     ("software", "S19", "Kimi: expert fetch overlapped with the dense stream (async I/O, no blocking after routing)",
      "DONE", ["results/kimi_k31/async_expert_check.json", "tests/test_kimi_real.py"],
      "bit-identical; decode expert wait -19 %, decode wall -5.5 % (CPU, network-bound: little compute to hide behind)"),
-    ("software", "S20", "Kimi: experts computed in arrival order, reduced in canonical order (S19b)", "PARTIAL",
-     ["tests/test_kimi_real.py"], "bit-identical under reversed arrival (unit test); real-weight A/B: "
-     "results/kimi_k31/async_expert_check_s19b.json"),
+    ("software", "S20", "Kimi: experts computed in arrival order, reduced in canonical order (S19b)", "DONE",
+     ["tests/test_kimi_real.py", "results/kimi_k31/async_expert_check_s19b.json"], "bit-identical (unit + real "
+     "weights); no measurable gain over S19 in this container (network noise larger than the effect)"),
     ("software", "S21", "VOID EXPERT PREDICTOR: history / nearest-trace predictors on real Kimi routes", "DONE",
      ["results/kimi_k31/trace_predict.json"], "measured, NOT adopted: 32 % recall at 16 (below the 46-49 % "
      "next-router predictor); draft-route prediction is the next candidate"),
     ("software", "S22", "External projects analysed (licences, code, transferable techniques)", "DONE",
-     ["docs/research/EXTERNAL_PROJECTS_ANALYSIS.md"], "4 archives received; S2-MoE, StreamEP, ExpertFlow-Apple "
-     "NOT received"),
+     ["docs/research/EXTERNAL_PROJECTS_ANALYSIS.md"], "MoE-Infinity, ExpertFlow, Specter, S2-MoE analysed; StreamEP "
+     "core code (StreamInfer) missing from its archive; ExpertFlow-Apple not received"),
+    ("software", "S23", "VOID speculative policy units: byte-cost draft gate, adaptive draft length, verify bytes",
+     "DONE", ["tests/test_spec_policy.py"], "pure policy; thresholds to calibrate on the laptop"),
+    ("software", "S24", "VOID TOKEN DRAFTER: expert-sparse self-draft + routing capture on real Kimi weights",
+     "PARTIAL", ["tests/test_kimi_real.py", "results/kimi_k31/selfdraft_bytes_model.json"],
+     "bytes model: self-draft loses on a storage-bound laptop (0.53-0.98x), RAM-resident drafter 1.3-2.1x (ARCH); "
+     "real-weight acceptance / routing capture: results/kimi_k31/selfdraft_d*.json"),
+    ("architecture", "A11", "Multi-engine streaming (barrier-free) EP model on real Kimi routes", "DONE",
+     ["results/kimi_k31/ep_stream_sim.json"], "ARCH: 1.15-1.69x with engine-resident weights; loses when weights "
+     "are re-read per micro-batch; RTL queues not built"),
     # ------------------------------------------------------------------ architecture
     ("architecture", "A1", "VZX-H v2 ISA + translator VZX -> VZX-H (one connected path)", "DONE",
      ["tests/test_e2e_hw_path.py", "tests/test_vzx2h2_q8pair.py"], ""),

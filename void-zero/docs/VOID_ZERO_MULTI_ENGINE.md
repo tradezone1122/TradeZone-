@@ -285,8 +285,23 @@ parallelism does not apply (dense model). Cycles only; no tokens / s, no frequen
 
 ## 7. Next phase (2026-12-05): streaming dispatch for Kimi (design; StreamEP archive not received)
 
-Status: DESIGN; existing HDL-SIM multi-engine (VC mesh, multicast, EP placement on up to 7 engines) is the base.
-StreamEP was requested as a source but its code was not provided; nothing from it is used.
+Status: DESIGN + ARCH model; existing HDL-SIM multi-engine (VC mesh, multicast, EP placement on up to 7 engines) is
+the base. The StreamEP artifact arrived without its StreamInfer code; only its stated principle (no per-layer global
+barrier, separate attention / expert workers, bounded in-flight sends) is used.
+
+**Model on real Kimi routes** (`tools/vz_ep_stream_sim.py`, `results/kimi_k31/ep_stream_sim.json`, ARCH, abstract
+time): 92 MoE layers, batch 64 drawn from real routes, experts round-robin on N engines, interference as lognormal
+per-task slow-down σ.
+
+| regime | engines | streaming / barrier speed-up (8 micro-batches) σ = 0 / 0.3 / 0.6 |
+|---|---|---|
+| weights resident on engines | 4 | 1.17 / 1.28 / 1.46 |
+| weights resident on engines | 8 | 1.27 / 1.46 / 1.69 |
+| weights resident on engines | 16 | 1.38 / 1.49 / 1.59 |
+| weights re-read per micro-batch | 8 | 0.33 / 0.39 / 0.49 (a loss) |
+
+Barrier-free streaming pays on engines that keep their experts' weights (VOID hardware: SRAM / HBM per engine) and
+grows with interference; when weights stream from storage, micro-batching multiplies weight reads and loses.
 
 * Streaming dispatch: the router result of a layer is multicast as (expert, token-slot) descriptors; each engine
   that owns an expert starts that expert's QMV as soon as its weights are resident (arrival-order compute, the same

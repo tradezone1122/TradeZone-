@@ -40,3 +40,4 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | (this commit) | S19b | arrival-order expert compute with canonical-order reduction (bit-identical under reversed arrival) | CPU |
 | (this commit) | S21 | history / nearest-trace expert predictors on real routes: 32 % recall @16 — not adopted | CPU |
 | (this commit) | S22 | external projects analysed (MoE-Infinity Apache-2.0, ExpertFlow MIT, Specter no licence → ideas only); new docs: memory, intelligence, speculative decoding, Kimi benchmark, GPU comparison, acceleration architecture, new architecture | — |
+| (this commit) | S2-MoE / StreamEP | second delivery analysed (S2-MoE MIT; StreamEP artifact without its StreamInfer code); expert-sparse self-draft option in the Kimi executor (+ test); speculative policy units (+5 tests); self-draft vs RAM-resident drafter bytes model; barrier vs streaming EP model on real routes; S19b real-weight A/B | CPU / ARCH |

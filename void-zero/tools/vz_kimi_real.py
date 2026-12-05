@@ -100,8 +100,12 @@ class MX:
 
 class KimiReal:
     def __init__(self, hub=None, cfg_path=CFG_PATH, max_seq=256, trace=None, capture_mla=False, async_experts=True,
-                 expert_chunk=4):
+                 expert_chunk=4, draft_experts=None):
         self.capture_mla = capture_mla
+        # VOID TOKEN DRAFTER (expert-sparse self-draft): when set, the router still computes and RECORDS the full top-k
+        # (routing capture = prediction of the verify pass's experts) but only the draft_experts highest-weight experts
+        # of each token are computed, their weights rescaled to the full top-k weight sum.  Changes outputs: draft only.
+        self.draft_experts = None if draft_experts is None else int(draft_experts)
         # S19: routed-expert weights are fetched on their own pool as soon as routing is known (overlapping the MoE
         # latent projection, the shared expert and the next layer's dense prefetch on hub.bg) and computed chunk by
         # chunk as they arrive.  Accumulation order is unchanged, so results are bit-identical to the blocking path.
@@ -296,6 +300,13 @@ class KimiReal:
         for t in range(T):                                                              # per position, for the HDL ROUTE replay
             self.router_logits[(l, self.pos + t)] = (lg[t].copy(), ids[t].copy(), wt[t].copy())
         self.router_bias[l] = np.ascontiguousarray(W[m + "gate.e_score_correction_bias"], np.float32).copy()
+        dk = getattr(self, "draft_experts", None)
+        if dk is not None and dk < self.k:
+            keep = np.argsort(-wt, axis=1, kind="stable")[:, :dk]
+            tot = wt.sum(1, keepdims=True)
+            ids = np.take_along_axis(ids, keep, 1)
+            wk = np.take_along_axis(wt, keep, 1)
+            wt = (wk * (tot / np.maximum(wk.sum(1, keepdims=True), 1e-30))).astype(np.float32)
         uniq = sorted(set(int(e) for e in ids.reshape(-1)))
         def names(es):
             return [m + f"experts.{e}.{w}.weight_{z}" for e in es for w in ("w1", "w2", "w3") for z in ("packed", "scale")]
@@ -337,7 +348,7 @@ class KimiReal:
                 w1 = MX(EW[b + "w1.weight_packed"], EW[b + "w1.weight_scale"])
                 w3 = MX(EW[b + "w3.weight_packed"], EW[b + "w3.weight_scale"])
                 w2 = MX(EW[b + "w2.weight_packed"], EW[b + "w2.weight_scale"])
-                tk = [(t, j) for t in range(T) for j in range(self.k) if ids[t, j] == e]
+                tk = [(t, j) for t in range(T) for j in range(ids.shape[1]) if ids[t, j] == e]
                 xs = lat[[t for t, _ in tk]]
                 hs[e] = (tk, w2(self.situ(w1(xs), w3(xs))))
             comp += time.time() - tc

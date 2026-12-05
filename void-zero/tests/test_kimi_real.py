@@ -206,6 +206,26 @@ class TestAsyncExpertFetch(unittest.TestCase):
         np.testing.assert_array_equal(yA, mC.ffn(1, x, W, {}))
         self.assertLessEqual(stB["expert_fetch_s"], stA["expert_fetch_s"])
 
+    def test_expert_sparse_draft(self):
+        """VOID TOKEN DRAFTER: draft_experts=k (all) is identical to the full path; fewer experts compute fewer experts
+        but still RECORD the full top-k routes (routing capture)."""
+        x = np.random.default_rng(4).standard_normal((3, 64)).astype(np.float32)
+        mA, W = self._model(True, 4, 0.0)
+        stA = {}
+        yA = mA.ffn(1, x, W, stA)
+        mF, _ = self._model(True, 4, 0.0)
+        mF.draft_experts = mF.k
+        np.testing.assert_array_equal(yA, mF.ffn(1, x, W, {}))
+        mD, _ = self._model(True, 4, 0.0)
+        mD.draft_experts = 1
+        stD = {}
+        yD = mD.ffn(1, x, W, stD)
+        self.assertEqual(mD.routes, mA.routes)                       # full routes recorded
+        self.assertLessEqual(stD["experts"], 3)                      # <= 1 expert per token computed
+        self.assertLess(stD["experts"], stA["experts"])
+        self.assertFalse(np.array_equal(yA, yD))
+        self.assertTrue(np.isfinite(yD).all())
+
 
 if __name__ == "__main__":
     unittest.main()

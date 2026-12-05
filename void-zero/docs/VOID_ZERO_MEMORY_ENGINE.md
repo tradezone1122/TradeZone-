@@ -28,8 +28,11 @@ Idea sources are listed in `docs/research/EXTERNAL_PROJECTS_ANALYSIS.md`; all co
 
 Hidden states bit-identical in all 4 runs. Why only this much: the overlap window is the MoE latent projection +
 shared expert (≈ 3 s on 3 MoE layers) while the expert fetch takes 10–13 s over the network; the fetch is bandwidth
-bound. On a laptop SSD the ratio will differ and must be measured there. S19b (arrival-order compute) results:
-`results/kimi_k31/async_expert_check_s19b.json`.
+bound. On a laptop SSD the ratio will differ and must be measured there.
+
+S19b (arrival-order compute, chunks of 2; `results/kimi_k31/async_expert_check_s19b.json`): bit-identical in all 4
+runs; no measurable gain over S19 here — round 0 matched S19, round 1 had a network stall (decode 2 expert wait
+20.5 s) larger than the effect. Kept: exact, and useful when arrival order varies (SSD queues).
 
 ## 3. Cost-aware prefetch admission (next; design)
 

@@ -11,16 +11,14 @@ on real Kimi K3.1 Pro weights and routes.
 |---|---|---|
 | MoE-Infinity | YES | `MoE-Infinity-main.zip` (1,581 files; 193 K lines Python, 50 K lines C++/CUDA, 395 test files) |
 | ExpertFlow (DAC) | YES | `expertflow-main.zip` (87 files; 13 K lines Python, no tests) — the DAC 2026 "Predictive Expert Caching and Token Scheduling" code |
-| S²-MoE | **NOT RECEIVED** | — |
-| StreamEP | **NOT RECEIVED** | — |
+| S²-MoE | YES (second delivery, 2 parts) | `S2-MoE-orin` — a llama.cpp fork (434 K lines C/C++/CUDA, 42 K lines Python, 60 test files); bundled GGUF vocab / model binaries skipped |
+| StreamEP | PARTLY (second delivery, 3 parts) | `26SOSP-StreamEP-Artifact-main` — README, experiment scripts, interference generator, one routing profile, reference results, and the **sglang baseline** fork. The **StreamInfer** submodule (the StreamEP system itself) is **not in the archive** (`.gitmodules` points to it) |
 | ExpertFlow (Apple Silicon) | **NOT RECEIVED** | — |
 | (not in the list) Specter (ASPLOS) | YES | `specter_asplos-main.zip` (192 files; 29 K lines Python, 7 K lines CUDA/C++, 31 test files) — speculative decoding + expert offloading |
 | (not in the list) awesome-moe-inference | YES | a 483-line reading list (`README.md` only), no code |
 
-S²-MoE, StreamEP and the Apple-Silicon ExpertFlow are **not analysed** here: their code was not provided, and their
-contents are not guessed. Phase 4 (StreamEP-style multi-engine) and phase 5 (S²-MoE-style speculation) below use
-what was received (Specter covers routing-aware speculation with offloading) plus VOID's existing multi-engine RTL;
-the missing archives can be added later.
+The Apple-Silicon ExpertFlow was not received and is not analysed. StreamEP's core algorithm code (StreamInfer) is
+missing; its design is taken only from the README and run scripts (§7) and VOID's model of it is its own.
 
 ## 1. Licences (checked before anything else)
 
@@ -30,6 +28,8 @@ the missing archives can be added later.
 | ExpertFlow | MIT, © 2026 expertflow-dac | reuse allowed with the copyright notice; **not used** — ideas re-implemented |
 | Specter | **no licence file** in the archive (README mentions third-party wheel / dataset licences only) | all rights reserved by default: **no code may be copied**; only published ideas are used, re-derived independently |
 | awesome-moe-inference | no licence | list of paper links; used only as a bibliography |
+| S²-MoE (`S2-MoE-orin`) | MIT (© the ggml authors; fork of llama.cpp; bundled third-party licences under `licenses/`) | reuse allowed with notice; **not used** — ideas re-implemented |
+| StreamEP artifact | **no licence at the root**; the `sglang_dummy_prefill` fork is Apache-2.0 | ideas only; the routing profile (`gating_profiles/*.parquet`) is **not** copied into VOID |
 
 ## 2. MoE-Infinity (Apache-2.0)
 
@@ -85,7 +85,42 @@ A bibliography (483 lines). It lists, among others, MoE-Infinity (arXiv 2401.143
 an earlier paper than the DAC code), fMoE, DAOP, HOBBIT (mixed-precision expert offloading), and the Mixtral
 offloading paper. No code; used only as a source list.
 
-## 6. Best techniques for VOID (ranked by what VOID's own measurements say)
+## 6. S²-MoE (MIT) — expert-sparse self-speculation with SSD experts (llama.cpp fork)
+
+Single-request, greedy, CPU / CUDA / Jetson Orin; validated on hybrid recurrent + attention MoE models (Qwen3-Next,
+Qwen3.5-MoE: Gated DeltaNet + full attention, like Kimi's KDA + MLA).
+
+| file / module | function | technique | useful for VOID | not transferable | changes for VOID | risk |
+|---|---|---|---|---|---|---|
+| `examples/speculative-next/*`, `docs/qwen3next-self-spec.md` | draft = the TARGET with fewer routed experts (`--draft-expert-topk`); recurrent layers, attention, shared experts always run | **expert-sparse self-draft** | VOID TOKEN DRAFTER option with no extra model; implemented as `draft_experts` in `tools/vz_kimi_real.py` | ggml graphs | done (draft path only) | on a storage-bound machine every draft token re-reads Kimi's dense weights → bytes model says it LOSES (§8) |
+| routing capture (`llama_get_last_moe_topk`) | the draft still computes the full router → records the target's top-k | **routing capture = verify prefetch list** | VOID EXPERT PREDICTOR from the draft pass; measured on real Kimi weights (`selfdraft_d*.json`) | — | done (routes recorded before trimming) | recall depends on draft hidden-state drift |
+| `examples/speculative-next/s2moe.h` `prune_policy` | keep a draft token only if path probability × TPOT / incremental cold-expert I/O time ≥ threshold; resident experts cost 0; budget and depth caps | **I/O-cost-aware draft pruning** | VOID `ByteCostDraftGate` (`tools/vz_spec_policy.py`, tests) | — | re-implemented in Python, own tests | thresholds need calibration on the laptop SSD |
+| `MOE_UTILITY_SPEC.md`, `examples/speculative/speculative.cpp` (Cascade) | test K ∈ {0, 1, cap/2, cap}, pick by measured tokens per verify time, set phase, back-off when K = 0 | **utility-driven draft length** | VOID `AdaptiveDraftLength` (measured time, not acceptance) | — | re-implemented, tests | noisy timings need enough samples |
+| hybrid state snapshots, verification-prefix history | recurrent state restored to the accepted prefix; staged path verification for trees | **recurrent-state rollback** | needed for Kimi KDA (434 MB per full snapshot) | — | design (speculative doc) | memory inside 24 GB |
+| `--ssd-moe`, `--memory-budget-mib`, `--hot-experts`, aligned `O_DIRECT` reads | non-routed weights resident; whole expert bundles (gate/up/down) selected within the budget; cold experts read by direct I/O | **budgeted partial expert residency + direct I/O** | VOID residency planner covers dense; expert bundles + O_DIRECT = VOID "expert packs" item | CUDA path | design (memory doc) | Kimi dense (58 GB) does not fit 24 GB, unlike Qwen3.5-35B |
+| `--moe-reuse-runtime` | bias verification routing toward experts already loaded | **reuse-aware gating** | NOT adopted for Kimi: it changes the target's output (the repo itself marks it approximate) | — | — | quality |
+| tests (`test-hybrid-placement`, `tests/test-hybrid-ssd.py`) | placement offsets, budget selection, zero / partial / full acceptance, exact-mode token match | test design | VOID test pattern: exact-mode token match vs plain decoding | CUDA | — | — |
+
+## 7. StreamEP (SOSP'26 artifact; core code missing)
+
+| part | what it is | useful for VOID |
+|---|---|---|
+| README + `experiment_utils/*/run_head_streaminfer.sh` | StreamInfer: **barrier-free distributed MoE decoding**; attention and expert workers separate (`MAX_BATCH_SIZE_ATTN` / `_EXP`), bounded in-flight sends (`MAX_PENDING_SENDS`), a "defrag" unified scheduler with look-ahead / look-back steps and weight decay; replays real routing profiles | the design principle only: no per-layer global barrier; queues per engine; VOID model `tools/vz_ep_stream_sim.py` (§8) |
+| `interference_gen/` (C + Python, UCX) | trace-driven network-interference generator (sends at link capacity − measured workload bandwidth) | the evaluation idea: VOID's simulator models interference as per-task lognormal slow-downs |
+| `sglang_dummy_prefill` (Apache-2.0) | the baseline: expert-parallel sglang with dummy KV / weights | nothing (GPU serving stack) |
+| `gating_profiles/*.parquet`, `reference_results/` | GPT-OSS-120B routing replay, published curves | not used (no licence; VOID uses its own Kimi routes) |
+
+## 8. What VOID built / measured from the second delivery
+
+| item | result | label |
+|---|---|---|
+| Expert-sparse self-draft in the Kimi executor (`draft_experts`) + unit test | full routes recorded, only D experts computed | CPU |
+| Self-draft on real Kimi weights (D = 4, 2; control D = 16) | `results/kimi_k31/selfdraft_d*.json` | CPU |
+| Self-draft vs RAM-resident drafter bytes model | self-draft 0.53–0.98× (a loss) at p 0.5–0.9, k 1–5; RAM-resident drafter 1.3–2.1× | ARCH |
+| `ByteCostDraftGate`, `AdaptiveDraftLength`, `VerifyByteModel` + 5 tests | policy units | — |
+| Barrier vs streaming EP on real Kimi routes | weights resident on engines: streaming 1.15–1.69× (more with interference); weights re-read per micro-batch: streaming 0.29–0.72× (a loss) | ARCH |
+
+## 9. Best techniques for VOID (ranked by what VOID's own measurements say)
 
 | rank | technique (source idea) | VOID engine | applies now? | needs | status |
 |---|---|---|---|---|---|
@@ -97,6 +132,9 @@ offloading paper. No code; used only as a source list.
 | 6 | **Priority-scored eviction / layer-pinned cache** (MoE-Infinity) | VOID MEMORY | yes | — | Kimi reuse is low (LRU 0 %, pinned 10–15 %): small expected gain |
 | 7 | **Two-priority I/O queue** (ExpertFlow on-demand stream) | VOID I/O queue | yes | — | design; matters once prefetch is enabled |
 | 8 | **Routing-similarity batching** (ExpertFlow scheduler) | VOID ADAPTIVE SCHEDULER / multi-engine | server only | multi-user workload | design |
+| 8b | **Barrier-free streaming EP** (StreamEP principle) | VOID MULTI-ENGINE | on VOID hardware with engine-resident weights | multi-engine RTL queues | ARCH 1.15–1.69× |
+| 2b | **I/O-cost draft gate + utility-driven K** (S²-MoE / Cascade) | VOID SPECULATIVE | yes | drafter | policy units done |
+| 2c | **Expert-sparse self-draft** (S²-MoE) | VOID TOKEN DRAFTER | only where dense weights are in fast memory | VOID hardware | laptop: loses (ARCH) |
 | 9 | **Adaptive precision by hotness** (MoE-Infinity) | VOID ADAPTIVE PRECISION | only with a quality gate | quality harness (S15) | design |
 
 Not adopted: anything CUDA / NCCL / NVSHMEM / Marlin specific; the T5 predictor weights (other models); the server
