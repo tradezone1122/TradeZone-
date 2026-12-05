@@ -1,0 +1,10 @@
+test_vz rc=0 73s Ran 40 tests in 63.910s OK 
+test_mxfp4 rc=0 1s Ran 7 tests in 0.522s OK 
+test_kimi_adapter rc=0 10s Ran 9 tests in 8.750s OK 
+test_kimi_ops rc=0 0s Ran 7 tests in 0.048s OK 
+test_kimi_real rc=0 5s Ran 5 tests in 3.739s OK (skipped=2) 
+test_kimi_hub_cache rc=0 0s Ran 5 tests in 0.010s OK 
+test_kimi_pack rc=0 1s Ran 8 tests in 0.168s OK 
+test_quant_awq rc=0 0s Ran 5 tests in 0.078s OK 
+test_quant_gptq rc=0 0s Ran 4 tests in 0.304s OK 
+HEAD feb7357 2026-12-05T12:40:10Z after SPEED-B1/B2 (src/vz_kimi.c vz_quant_bf16 added): suites touching the changed C / Python code

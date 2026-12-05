@@ -1,0 +1,9 @@
+test_dead_columns (__main__.TestGptq.test_dead_columns) ... ok
+test_format_decodes_with_generic_decoder (__main__.TestGptq.test_format_decodes_with_generic_decoder) ... ok
+test_identity_hessian_equals_weighted_fit (__main__.TestGptq.test_identity_hessian_equals_weighted_fit) ... ok
+test_lower_output_error_than_rtn_and_aw (__main__.TestGptq.test_lower_output_error_than_rtn_and_aw) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.304s
+
+OK

@@ -1,0 +1,18 @@
+test_config (__main__.TestKimiMetadata.test_config) ... ok
+test_layer_lists_are_one_based (__main__.TestKimiMetadata.test_layer_lists_are_one_based)
+the MLA tensors (kv_b_proj) sit exactly at the 0-based layers derived from the 1-based config lists ... ok
+test_memory_arithmetic (__main__.TestKimiMetadata.test_memory_arithmetic) ... ok
+test_plan_covers_real_index (__main__.TestKimiMetadata.test_plan_covers_real_index) ... ok
+test_plan_matches_real_headers (__main__.TestKimiMetadata.test_plan_matches_real_headers) ... ok
+test_program_plan_marks_status (__main__.TestKimiMetadata.test_program_plan_marks_status) ... ok
+test_block (__main__.TestKimiMoeBlockVzx.test_block) ... [import] olmoe: 69 tensors, all present, shapes OK (0.0s)
+
+[import] wrote /tmp/kimimoe_2jyi2sfe/base.vzm: 2.5 MB, weights=f32 (0.0s)
+ok
+test_real_expert_slice (__main__.TestKimiMxfp4.test_real_expert_slice) ... ok
+test_repack_equals_independent_packing (__main__.TestKimiMxfp4.test_repack_equals_independent_packing) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 8.750s
+
+OK

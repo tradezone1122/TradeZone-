@@ -1,0 +1,12 @@
+test_attn_res (__main__.TestKimiOps.test_attn_res) ... ok
+test_conv_state (__main__.TestKimiOps.test_conv_state) ... ok
+test_gate (__main__.TestKimiOps.test_gate) ... ok
+test_mla_sparse (__main__.TestKimiOps.test_mla_sparse) ... ok
+test_norms (__main__.TestKimiOps.test_norms) ... ok
+test_program (__main__.TestKimiOps.test_program) ... ok
+test_situ (__main__.TestKimiOps.test_situ) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.048s
+
+OK

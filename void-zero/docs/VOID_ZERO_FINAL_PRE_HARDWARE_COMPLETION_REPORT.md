@@ -177,19 +177,44 @@ The first attempt mapped the memories to flip-flops (`memory_map`) and ended in 
 
 **Pending tests:** none in the regression. Not run: the items of §5 (development) and the hardware-only items above.
 
-**Progress (from `VOID_ZERO_MASTER_PROGRESS.md`, fixed item list and scoring):** software 91 %, architecture 70 %,
-RTL 72 %, formal 75 %, tests 100 %; FPGA readiness 67 % (33 % of its items blocked by the board), ASIC readiness 42 %
+**Progress (from `VOID_ZERO_MASTER_PROGRESS.md`, fixed item list and scoring):** software 78 % (91 % before the 5
+Kimi-speed items S12–S16 were added), architecture 70 %, RTL 72 %, formal 75 %, tests 100 %; FPGA readiness 67 % (33 % of its items blocked by the board), ASIC readiness 42 %
 (50 % blocked by a PDK / SRAM compiler / tools). Hardware readiness is preparation only — nothing ran on hardware.
 
 ## 11. After the hardware arrives
 
 1. **Laptop + SSD:** `VZ_KIMI_CACHE=/mnt/ssd/kimi python3 tools/vz_kimi_hub.py mirror 1-<N>`; re-run Kimi whole model from the
-   local copy; measure SSD bandwidth; run the long-context (> 2048) DSA test.
+   local copy; build the dense PackStore once (`tools/vz_kimi_generate.py --pack q8 --store /mnt/ssd/kimi_pack`, then
+   `PackStore.verify_all()`); measure SSD bandwidth and the time per token with the packed weights; run the
+   long-context (> 2048) DSA test.
 2. **FPGA board:** fill the `@@` placeholders (clock, pins, memory part) in `fpga/constraints/` and the Vivado template;
    vendor synthesis + timing; load; run the existing board testbench programs on the board and compare memory bit for bit
    with the device model (`rtl/tb/tb_engine2_axi.sv` sequences); only then measure cycles, frequency and tokens/s.
 3. **ASIC:** choose a PDK; generate SRAM macros for the memory list; technology synthesis with the SDC template; STA;
    power from HDL-SIM activity; DFT insertion.
 4. Then, and only then, compare against GPUs.
+
+## 12. Kimi speed work (after the pre-hardware completion; CPU unless marked)
+
+Details and every number: `docs/KIMI_SPEED_BOTTLENECKS.md`.
+
+* **Bottlenecks measured** on the real whole-model run: B1 dense BF16 re-read every token (111.5 of 135 GB per
+  token, 82 %); B2 synchronous expert fetch without cache (364–462 s of 849–947 s per decode token); B3 numpy BF16
+  compute (≈ 1 GB/s).
+* **B1 done (CPU):** dense matrices as VOID Q8G64 with an outlier split for the massive activation channels (C
+  quantiser `vz_quant_bf16`). Whole model, 93 layers: **same tokens as BF16** (" Paris" "." " Paris"), top-10 overlap
+  10 / 9 / 10, max |Δ logit| 0.24, routed experts 94–98 % identical; dense bytes per forward **109.2 → 58.3 GB**;
+  dense kernel 36 s for 3 forwards. The one-time packed copy (PackStore: atomic, SHA-256, resume) was checked on real
+  weights (layer 0: bit-identical, BF16 not fetched, 22.6 → 4.7 s on this container's disk).
+* **B2 measured, decided:** within 24 GB an LRU expert cache gets 0 % hits (each token sweeps 25.8 GB of experts);
+  a layer-pinned cache 10–15 % (ARCH replay of real routes). Predicting the next layer's experts from earlier
+  activations: 46–49 % recall at 16, 64–74 % at 48 (CPU, real weights) — in a bandwidth-bound decode a speculative
+  fetch costs more bytes than it hides, so it is not used.
+* **Not claimed:** any tokens/s on the laptop. The time per token there is (bytes per token) / (measured SSD
+  bandwidth) + unhidden compute; ≈ 84 GB per decode token after B1 (ARCH from measured bytes).
+
+**Resume point:** `docs/KIMI_SPEED_BOTTLENECKS.md` §4b — B1 phase 2 (per-tensor Q4 / Q8 by measured sensitivity,
+validated end to end), the layer-pinned expert cache in `tools/vz_kimi_real.py`, the prefill (T > 1) kernel path, a
+fixed benchmark harness with the mandatory metrics (S15).
 
 Progress percentages: `VOID_ZERO_MASTER_PROGRESS.md`. Change log of this phase: `docs/CHANGELOG_PRE_HARDWARE.md`.

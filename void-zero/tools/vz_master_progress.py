@@ -43,6 +43,19 @@ ITEMS = [
      ["tests/test_security.py", "tests/test_storage_safety.py"], ""),
     ("software", "S11", "Multi-device / expert-parallel simulator + Kimi EP placement analysis (real routing)", "DONE",
      ["tests/test_cluster.py", "results/kimi_k31/ep_analysis.json"], "ARCH-level"),
+    ("software", "S12", "Kimi speed B1: dense weights as VOID Q8G64 + outlier split, whole model end to end", "DONE",
+     ["results/kimi_k31/gen_paris_q8pack.json", "tests/test_kimi_pack.py", "docs/KIMI_SPEED_BOTTLENECKS.md"],
+     "same tokens as BF16; dense bytes / forward 109.2 -> 58.3 GB (CPU)"),
+    ("software", "S13", "Kimi PackStore: one-time packed copy (atomic, SHA-256, resume) read instead of BF16", "DONE",
+     ["results/kimi_k31/pack_store_check.json", "tests/test_kimi_pack.py"],
+     "real-weight check on layer 0 (disk here); all 93 layers needs the SSD (H-KIMI)"),
+    ("software", "S14", "Kimi speed B2: expert cache / early fetch measured on real routes and activations", "PARTIAL",
+     ["results/kimi_k31/expert_cache_sim.json", "results/kimi_k31/route_predict.json"],
+     "measured and decided (no speculative fetch); layer-pinned cache not yet in the Kimi path"),
+    ("software", "S15", "Kimi fixed benchmark harness with the mandatory metrics (TTFT, tok/s, RAM, CPU, I/O, quality)",
+     "NOT DONE", [], "metrics are recorded per run in the trace; one fixed harness + perplexity text still to do"),
+    ("software", "S16", "Kimi speed B3: prefill (T > 1) kernel path, expert tensors without per-use copies", "NOT DONE",
+     [], ""),
     # ------------------------------------------------------------------ architecture
     ("architecture", "A1", "VZX-H v2 ISA + translator VZX -> VZX-H (one connected path)", "DONE",
      ["tests/test_e2e_hw_path.py", "tests/test_vzx2h2_q8pair.py"], ""),
@@ -135,6 +148,9 @@ HW_ONLY = [
 ]
 
 RERUNS = [
+    "After SPEED-B1/B2 (new C quantiser vz_quant_bf16, pack store): the 9 suites touching the changed code re-run at "
+    "feb7357: 90 tests OK, 2 skipped (opt-in network) (results/regression_speed_b1/SUMMARY.txt); the full 60-suite "
+    "regression is from 3d8fc94.",
     "test_full_model_engine: OOM-killed in R-1 and in isolated re-run 1 (concurrent jobs + leaked /dev/shm images); "
     "leak fixed (3d8fc94); final regression 4 / 4 PASS (results/regression_2026-12-05_final/).",
     "QMV unit formal MXF 0: OOM-killed by a concurrent job (kept as _OOMKILLED); re-run alone: PROVEN.",
@@ -146,6 +162,9 @@ RERUNS = [
 ]
 
 NEXT = [
+    "Kimi speed (docs/KIMI_SPEED_BOTTLENECKS.md): per-tensor Q4/Q8 by measured sensitivity, layer-pinned expert cache, "
+    "prefill kernel path (S14-S16); on the laptop: PackStore of all layers on the SSD, measured bandwidth and time "
+    "per token.",
     "Laptop + 5 TB SSD: tools/vz_kimi_hub.py mirror (resumable, SHA-checked), then Kimi from the local copy and long "
     "context > 2048 (S9, A6).",
     "Without hardware: Kimi BF16 projections with real matrices on HDL (R7), a dedicated tanh op (A10), formal for the "
@@ -171,6 +190,11 @@ def resolve(items, reg):
                 note = f"{reg['pass']} PASS / {reg['fail']} FAIL / {reg['skip']} SKIP ({reg['path']})"
                 ev = [reg["path"]]
         elif status == "@ISOLATED":
+            if reg is not None and "isolated_ok" not in reg and reg.get("path"):
+                side = os.path.join(ROOT, os.path.dirname(reg["path"]), "ISOLATED.json")   # recorded next to the run
+                if os.path.exists(side):
+                    with open(side) as f:
+                        reg.update({k: v for k, v in json.load(f).items() if k.startswith("isolated")})
             status = "DONE" if reg and reg.get("isolated_ok") else "NOT DONE"
             note = reg.get("isolated_note", "") if reg else "pending"
         missing = [p for p in ev if not os.path.exists(os.path.join(ROOT, p))]

@@ -20,3 +20,16 @@ VZX-H backward compatible; no NVIDIA / CUDA dependency added. Labels: CPU, ARCH-
 
 Later commits of this phase (final regression, isolated re-runs, master progress, final report) are listed in
 `VOID_ZERO_MASTER_PROGRESS.md` ("last commit") and in `git log`.
+
+## Kimi speed phase (after the pre-hardware completion)
+
+| Commit | Area | Change | Label |
+|---|---|---|---|
+| 1240d05 | B1 | C quantiser `vz_quant_bf16` (BF16 → Q8G64 / Q4G64), `tools/vz_kimi_pack.py` (outlier split, `KimiPacked`), real-matrix study | CPU |
+| 8c88d1b | docs | `docs/KIMI_SPEED_BOTTLENECKS.md`: B1–B3 with measured evidence | — |
+| fb6ca7f | B2 | expert-cache policy replay on real routes; route-prediction study script | ARCH |
+| f4e7127 | B1 | PackStore (one-time packed copy: atomic, SHA-256, resume); `--store`; 8 tests | CPU |
+| 3151e47 | B1 | whole model with dense Q8 + split: same tokens as BF16, dense bytes 109.2 → 58.3 GB / forward | CPU |
+| 5cc23be | B1 | PackStore real-weight check: bit-identical, BF16 not fetched | CPU |
+| feb7357 | B2 | early-fetch recall on real activations (46–49 % at 16); decision: no speculative fetch | CPU |
+| (this commit) | progress | S12–S16 added to the master progress; affected suites re-run (90 OK); final report §12 + resume point | — |

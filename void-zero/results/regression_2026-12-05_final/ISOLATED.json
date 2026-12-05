@@ -1,0 +1,5 @@
+{
+ "isolated_ok": true,
+ "isolated_note": "no OOM / ENOSPC failure in the final run; the earlier OOM failure of test_full_model_engine passed 4/4 (8,966 s) after the /dev/shm fix",
+ "source": "results/regression_2026-12-05_final/NOTE.md"
+}
