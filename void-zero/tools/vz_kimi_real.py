@@ -114,6 +114,7 @@ class KimiReal:
         # (routing capture = prediction of the verify pass's experts) but only the draft_experts highest-weight experts
         # of each token are computed, their weights rescaled to the full top-k weight sum.  Changes outputs: draft only.
         self.draft_experts = None if draft_experts is None else int(draft_experts)
+        self.par = None                     # VOID MASSIVE PARALLEL expert engine (tools/vz_parallel_exec.py) when set
         # S19: routed-expert weights are fetched on their own pool as soon as routing is known (overlapping the MoE
         # latent projection, the shared expert and the next layer's dense prefetch on hub.bg) and computed chunk by
         # chunk as they arrive.  Accumulation order is unchanged, so results are bit-identical to the blocking path.
@@ -416,7 +417,19 @@ class KimiReal:
             wait += time.time() - tw
             nb += int(sum(v.nbytes for v in EW.values()))
             tc = time.time()
-            for e in chunks[idx[f]]:
+            par = getattr(self, "par", None)                       # VOID MASSIVE PARALLEL: shard-parallel experts
+            if par is not None:
+                items = []
+                for e in chunks[idx[f]]:
+                    b = m + f"experts.{e}."
+                    tk = [(t, j) for t in range(T) for j in range(ids.shape[1]) if ids[t, j] == e]
+                    items.append((e, np.ascontiguousarray(lat[[t for t, _ in tk]]),
+                                  *(EW[b + f"{w}.weight_{z}"] for w in ("w1", "w3", "w2") for z in ("packed", "scale"))))
+                    hs[e] = (tk, None)
+                ys = par.experts(MX, self.situ, items)
+                for e in ys:
+                    hs[e] = (hs[e][0], ys[e])
+            for e in ([] if par is not None else chunks[idx[f]]):
                 b = m + f"experts.{e}."
                 w1 = MX(EW[b + "w1.weight_packed"], EW[b + "w1.weight_scale"])
                 w3 = MX(EW[b + "w3.weight_packed"], EW[b + "w3.weight_scale"])

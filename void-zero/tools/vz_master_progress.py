@@ -106,9 +106,21 @@ ITEMS = [
      " Amdahl bounds", "DONE", ["tools/vz_multiplicative.py", "docs/VOID_ZERO_MULTIPLICATIVE_ACCELERATION.md"],
      "old baseline 897.8 s per token (CPU, measured); laptop rows ARCH with bandwidth as a parameter; 1600x NOT "
      "achieved (best laptop ARCH ~48x incl. the platform change; only the weight-stationary ARCH model is below it)"),
+    ("software", "S31", "VOID MASSIVE PARALLEL scheduler + simulator: Kimi decode token on 16-1600 units (exact shapes, "
+     "real routes)", "DONE", ["tools/vz_parallel_sim.py", "results/kimi_k31/parallel_sim.json", "tests/test_parallel.py"],
+     "ARCH: hierarchical interconnect 795x over one unit at 1600 units (efficiency 0.50); laptop storage-bound at every "
+     "unit count; whole-expert placement idles 46-95 %"),
+    ("software", "S32", "VOID MASSIVE PARALLEL real execution: Kimi routed experts by N logical workers on P physical "
+     "workers inside the real executor", "PARTIAL", ["tools/vz_parallel_exec.py", "tests/test_parallel.py"],
+     "bit-identical for 1-1600 logical workers (tested); real-weight run results/kimi_k31/parallel_check.json; KDA / "
+     "attention / dense stages not yet through the engine"),
     ("architecture", "A11", "Multi-engine streaming (barrier-free) EP model on real Kimi routes", "DONE",
      ["results/kimi_k31/ep_stream_sim.json"], "ARCH: 1.15-1.69x with engine-resident weights; loses when weights "
      "are re-read per micro-batch; RTL queues not built"),
+    ("architecture", "A12", "VOID PARALLEL INTERCONNECT: mesh / unicast / ring / hierarchical compared on the Kimi token",
+     "PARTIAL", ["docs/VOID_MASSIVE_PARALLEL_ARCHITECTURE.md", "docs/VOID_PARALLEL_BENCHMARKS.md"],
+     "ARCH: hierarchical 16-unit clusters chosen; RTL for cluster crossbar, hierarchical multicast, barrier tree and "
+     "shard dispatch not yet built"),
     # ------------------------------------------------------------------ architecture
     ("architecture", "A1", "VZX-H v2 ISA + translator VZX -> VZX-H (one connected path)", "DONE",
      ["tests/test_e2e_hw_path.py", "tests/test_vzx2h2_q8pair.py"], ""),
@@ -224,6 +236,9 @@ RERUNS = [
 ]
 
 NEXT = [
+    "VOID MASSIVE PARALLEL: KDA / attention heads and dense stages through the logical-worker engine (real weights, "
+    "bit-identical); then RTL: shard dispatch (vz_ep_dispatch), cluster crossbar + hierarchical multicast, barrier tree, "
+    "multi-engine beyond 3 engines in HDL-SIM against ParallelExperts.",
     "Multiplicative ledger (S30): feed the measured verify cost, Q4 slice-gate roles and X1/X2/X5 results; whole-model "
     "token check of the Q4 roles that pass; a RAM-resident neural drafter with measured acceptance on Kimi; then the "
     "laptop SSD bandwidth in place of the parameter.",
@@ -249,6 +264,10 @@ STRATEGY = [
     "S30): one baseline (old whole-model token 897.8 s, CPU), ten time categories, each improvement alone and "
     "combined on one state (no double counting), Amdahl bounds, GPU gap PUB only. Ambition 1600x (0.561 s per token "
     "vs the old baseline) — NOT achieved, NOT claimed.",
+    "**Directive (e) — VOID MASSIVE PARALLEL COMPUTING** (docs/VOID_MASSIVE_PARALLEL_ARCHITECTURE.md, "
+    "docs/VOID_PARALLEL_BENCHMARKS.md; S31, S32, A12): many execution units instead of one faster unit; 16 / 64 / 256 "
+    "/ 512 / 1600 logical units simulated on the real Kimi token (ARCH) and the routed experts executed by logical "
+    "workers in the real executor (bit-identical, CPU). 1600 units are NOT claimed to give 1600x.",
 ]
 
 

@@ -43,3 +43,11 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | (this commit) | S2-MoE / StreamEP | second delivery analysed (S2-MoE MIT; StreamEP artifact without its StreamInfer code); expert-sparse self-draft option in the Kimi executor (+ test); speculative policy units (+5 tests); self-draft vs RAM-resident drafter bytes model; barrier vs streaming EP model on real routes; S19b real-weight A/B | CPU / ARCH |
 | 2026-12-05 | R10/F9 | vz_ep_dispatch: yosys-parsable index (int casts removed), FORMAL k-induction safety proof + 3 mutation checks, resynthesised 1,542 LUT / 165 FF | FORMAL / SYNTH-EST |
 | 2026-12-05 | S25 | cost-aware prefetch admission unit + 3 tests; ARCH trace eval on real Kimi routes (FIFO over-issue worse than no prefetch) | ARCH |
+| 2026-12-05 | S15 / S25 | benchmark harness (one process per config and round, all metrics) + admission wired into the Kimi executor (bit-identical) | CPU |
+| 2026-12-05 | S26 | I/O scheduler (coalesced runs, demand-first priority): TPOT −10.0 %, prefill −16.7 %, expert wait 22.9 → 4.5 s, peak RAM +2.9 GB | CPU |
+| 2026-12-05 | S27 / S28 / S29 | per-tensor Q4/Q8 format map + per-role check; multi-token verify with KDA snapshots + rollback; draft engine v0 (exact greedy loop) | CPU |
+| 2026-12-05 | S24 | self-draft on real weights: 16-expert control 3/3, 4 experts 2/3 (routing capture 81 %, draft expert bytes −73 %) | CPU |
+| 2026-12-05 | S30 | multiplicative acceleration ledger (one baseline 897.8 s, 10 categories, staged, Amdahl); 1600x not reached | CPU + ARCH |
+| 2026-12-05 | X1–X5 | execution-architecture doc; compute-in-memory model (162× / 48× less data at 16 / 64 engines) | ARCH |
+| 2026-12-05 | S31 / S32 / A12 | VOID MASSIVE PARALLEL: scheduler + simulator (16–1600 units, 4 interconnects; hierarchical chosen), logical-worker expert engine in the real executor (bit-identical 1–1600 workers), parallel docs | ARCH + CPU |
+| 2026-12-05 | fix | MemoHub byte cap after an OOM kill (log kept) | — |

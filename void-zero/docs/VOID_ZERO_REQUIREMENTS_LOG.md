@@ -31,6 +31,30 @@ per-change history: `docs/CHANGELOG_PRE_HARDWARE.md`.
   remaining problems, next task, exact resume point; update `VOID_ZERO_MASTER_PROGRESS.md`; send the reports.
 * Reply in English; short acknowledgement after each operation; do not wait for approval between safe steps.
 
+## Directive 2026-12-05 (e) — VOID MASSIVE PARALLEL COMPUTING (Chief Hardware Architect)
+
+Many execution units in parallel instead of one faster unit: study 16 / 64 / 256 / 512 / 1600 units (physical units,
+logical units, virtual workers, hardware engines; many logical workers over fewer physical units). Research target,
+NOT a claim that 1600 units give 1600x. Phases: (1) inspect the real state (branch, commit, reports, S19 / S19b,
+CORE, QMV / MAC, VPU / SIMD, ATTENTION, MoE, KDA, DMA, MEMORY, NoC, runtime / scheduler, multi-engine, tests, RTL,
+formal; what exists vs simulation vs theory); (2) design VOID MASSIVE PARALLEL COMPUTING ENGINE; (3) distribute Kimi
+K3.1 Pro operations (MoE experts, routing, attention, KDA, MLA, DSA indexing, dense, normalisation, memory transfers,
+KV cache) with a dependency-aware scheduler (placement, start time, parallel vs dependent, idle, no repeated transfers,
+uneven sizes); (4) VOID PARALLEL INTERCONNECT (mesh / NoC, local and shared memory, routing, synchronisation, load
+balance, communication scheduling, deadlock prevention, fault isolation; compare designs by measurement /
+simulation; communication must not exceed compute); (5) memory and storage on 24 GB RAM + 5 TB external SSD (weights
+on the SSD, loaded on demand; never assume memory for 1600 units): bandwidth, capacity, data movement, cache,
+interconnect bandwidth, storage bottlenecks; (6) repeatable experiments at 16 / 64 / 256 / 512 / 1600 logical units vs
+the current state: execution time, throughput, latency, parallel efficiency, communication overhead, memory bandwidth,
+idle time, load imbalance, CPU, RAM, data volume; where scaling turns over; Amdahl, not everything is parallel;
+(7) integrate with the real Kimi engine (MoE / experts first, then attention / KDA, several engines), keep op order and
+dependencies, compare numerically with the reference, reject unacceptable quality loss — Kimi THROUGH the parallel
+architecture, not a separate synthetic benchmark; (8) RTL + SystemVerilog tests + formal where possible (concurrency,
+errors, memory conflicts); keep software sim / RTL sim / formal / FPGA / ASIC separate. Files:
+VOID_MASSIVE_PARALLEL_ARCHITECTURE.md, VOID_PARALLEL_BENCHMARKS.md, VOID_ZERO_MASTER_PROGRESS.md. Final report answers
+10 questions (existed before, added, files, tests, results per level, real speed-up, comm / memory / sync share, real
+Kimi or simulation, what needs RTL / FPGA / ASIC, next step).
+
 ## Directive 2026-12-05 (d) — VOID MULTIPLICATIVE ACCELERATION ENGINE (strategy)
 
 A set of architectural, software and hardware improvements that work TOGETHER for a large cumulative speed-up of
