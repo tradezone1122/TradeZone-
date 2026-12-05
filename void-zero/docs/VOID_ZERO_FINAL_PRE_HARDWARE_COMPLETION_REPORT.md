@@ -51,6 +51,7 @@ and no ASIC result**, and no tokens/s, frequency, power or NVIDIA comparison is 
 | MoE streaming top-k queue | PROVEN |
 | Mesh router (VC; all 3×3 positions), bounded wait | PROVEN |
 | Node agent, AXI-Lite mesh host bridge (multi-engine) | PROVEN |
+| Streaming EP dispatch queue `vz_ep_dispatch` (credits, FIFO bounds, completion; 3 mutants caught) | PROVEN (tag ordering: simulation only) |
 | Mesh deadlock freedom (structural channel-dependency graph, 2×2 … 16×16) | acyclic (tool-checked argument, not a machine proof of the RTL) |
 | Whole-mesh delivery bound | **TIMEOUT / BLOCKED** by solver (bounded depths only) |
 | Attention (`vz_attn2`), fp32 datapath, epilogue, tile, whole multi-engine | **NOT RUN** — simulation only |
@@ -226,6 +227,14 @@ Details and every number: `docs/KIMI_SPEED_BOTTLENECKS.md`.
   at 16 — not adopted. External projects analysed with licences (`docs/research/EXTERNAL_PROJECTS_ANALYSIS.md`):
   MoE-Infinity (Apache-2.0), ExpertFlow (MIT), Specter (no licence → ideas only); S²-MoE, StreamEP and the Apple
   ExpertFlow were not received. No code copied.
+
+* **S²-MoE / StreamEP (second delivery, `docs/KIMI_SPEED_BOTTLENECKS.md` §8):** S²-MoE (MIT) and the StreamEP
+  artifact (core StreamInfer code absent) analysed. Built: expert-sparse self-draft option with routing capture in the
+  Kimi executor (+ test); speculation policy units (byte-cost gate, adaptive draft length; 5 tests); self-draft bytes
+  model (ARCH: self-draft loses on the 24 GB laptop, a RAM-resident drafter needs up to 2.09× fewer bytes per token); barrier vs streaming EP
+  model on real routes (ARCH: gains 1.15–1.69× only with engine-resident weights); streaming EP dispatch RTL
+  `vz_ep_dispatch` — HDL-SIM on real routes, FORMAL proof, SYNTH-EST 1,542 LUT / 165 FF.
+  <!-- SELFDRAFT_REPORT -->
 
 **Resume point:** cost-aware prefetch admission (`docs/VOID_ZERO_MEMORY_ENGINE.md` §3), then the prefill (T > 1)
 kernel path and multi-token verify with draft-route prefetch (`docs/VOID_ZERO_SPECULATIVE_DECODING.md`); then

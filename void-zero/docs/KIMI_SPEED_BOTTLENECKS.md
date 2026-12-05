@@ -247,3 +247,37 @@ layer per token) — below the next-router predictor (46–49 %). Not adopted; d
 
 **Next (measured order):** cost-aware prefetch admission with wasted-byte accounting; prefill (T > 1) kernel path
 (prerequisite for multi-token verify); drafter + verifier; per-tensor Q4 / Q8; S15 harness.
+
+## 8. Second delivery — S²-MoE and StreamEP (analysed, re-implemented as ideas, measured)
+
+Licences and per-file tables: `docs/research/EXTERNAL_PROJECTS_ANALYSIS.md` §6–§7. S²-MoE is MIT; the StreamEP
+artifact arrived without its StreamInfer core code (only scripts/figures), so only its stated principle was used.
+No code copied; no CUDA / NVSHMEM path brought into VOID.
+
+**8.1 Expert-sparse self-draft (S²-MoE idea).** `tools/vz_kimi_real.py` gained `draft_experts=D`: the draft pass keeps
+the top-D of Kimi's 16 routed experts (weights rescaled to the full sum) and records the full routes it saw
+(routing capture), so the verify pass can prefetch them. Unit-tested (`tests/test_kimi_real.py`).
+Bytes model on VOID measurements (ARCH, `results/kimi_k31/selfdraft_bytes_model.json`): on the 24 GB laptop the
+dense weights (43 GB read per forward after residency) are re-read for every draft token, so self-draft costs **more**
+bytes per accepted token than plain decoding at every acceptance p and length k tested (best case p 0.9, k 1: 0.98×).
+A drafter that stays in RAM gains with the best k per p: 1.18× (p 0.5, k 1) to 2.09× (p 0.9, k 5) fewer bytes per token (ARCH). Conclusion: on storage-bound
+machines the drafter must be RAM-resident; self-draft is a VOID-hardware option (dense weights in fast memory).
+
+<!-- SELFDRAFT_RESULTS -->
+
+**8.2 Speculation policy units** (`tools/vz_spec_policy.py`, 5 tests): verify-byte model from the real-route union
+curve (16 → 27.4 → 38.1 → 47.8 → 59.1 → 69.0 experts per layer for 1–6 tokens), a byte-cost gate (draft only if
+expected tokens per verified byte beat plain decode) and an adaptive draft length (Cascade-style test/set phases,
+K = 0 allowed, back-off up to 8 rounds). Measured final speed, not acceptance, is the criterion.
+
+**8.3 Streaming (barrier-free) EP (StreamEP principle).** Discrete-event model on the real routes of 92 MoE layers
+(ARCH, `results/kimi_k31/ep_stream_sim.json`): when engines re-read expert weights per micro-batch, streaming loses
+(0.29–0.99×); with weights resident on the engines it gains 1.15–1.69× (4–16 engines, 4–8 micro-batches, latency
+jitter σ 0–0.6). RTL: `rtl/vz_ep_dispatch.sv` (per-engine FIFOs, credits, per-micro-batch completion) — HDL-SIM on
+960 real-route descriptors, FORMAL safety proof (k-induction, 3 mutants caught), SYNTH-EST 1,542 LUT / 165 FF.
+Not yet connected to `vz_multi_engine2`.
+
+**8.4 What this changes in the plan.** (1) Multi-token verify needs a drafter that does not re-stream the dense
+weights: external RAM-resident drafter + verifier with KDA state rollback (434 MB snapshot) comes before self-draft.
+(2) Streaming EP is kept for VOID hardware with engine-resident expert shards. (3) Cost-aware prefetch admission
+remains the next CPU-side item. No tokens/s, 3X or NVIDIA statement.
