@@ -53,7 +53,9 @@ ITEMS = [
      ["results/kimi_k31/expert_cache_sim.json", "results/kimi_k31/route_predict.json"],
      "measured and decided (no speculative fetch); layer-pinned cache not yet in the Kimi path"),
     ("software", "S15", "Kimi fixed benchmark harness with the mandatory metrics (TTFT, tok/s, RAM, CPU, I/O, quality)",
-     "NOT DONE", [], "metrics are recorded per run in the trace; one fixed harness + perplexity text still to do"),
+     "PARTIAL", ["tools/vz_kimi_bench.py", "results/bench/kimi_bench_smoke.json"],
+     "harness built (one process per config and round, alternating order, all metrics); runs on the first N layers "
+     "here; perplexity text and the laptop run still to do"),
     ("software", "S16", "Kimi speed B3: prefill (T > 1) kernel path, expert tensors without per-use copies", "PARTIAL",
      ["tests/test_kimi_real.py"], "zero-copy expert tensors done (bit-identical, 9.5 s / token of copies removed); "
      "prefill path open"),
@@ -78,15 +80,31 @@ ITEMS = [
     ("software", "S23", "VOID speculative policy units: byte-cost draft gate, adaptive draft length, verify bytes",
      "DONE", ["tests/test_spec_policy.py"], "pure policy; thresholds to calibrate on the laptop"),
     ("software", "S25", "VOID MEMORY: cost-aware prefetch admission unit (window budget + causal per-rank hit estimate)",
-     "PARTIAL", ["tests/test_prefetch_admission.py", "results/kimi_k31/prefetch_admission.json"],
-     "unit + ARCH eval on real routes (FIFO over-issue worse than no prefetch; window bound never worse); "
-     "not yet wired into the Kimi executor"),
+     "DONE", ["tests/test_prefetch_admission.py", "results/kimi_k31/prefetch_admission.json", "tests/test_kimi_real.py"],
+     "unit + ARCH eval on real routes (FIFO over-issue worse than no prefetch; window bound never worse); wired into "
+     "the Kimi executor with the layer's own router as predictor (bit-identical, tested); gain measured by S15"),
     ("software", "S24", "VOID TOKEN DRAFTER: expert-sparse self-draft + routing capture on real Kimi weights",
      "PARTIAL", ["tests/test_kimi_real.py", "results/kimi_k31/selfdraft_bytes_model.json",
       "results/kimi_k31/selfdraft_d4.json", "results/kimi_k31/selfdraft_d16.json"],
      "bytes model: self-draft loses on a storage-bound laptop (0.53-0.98x), RAM-resident drafter 1.3-2.1x (ARCH); "
      "real weights (one prompt): 16-expert control 3/3 tokens, 4 experts 2/3, routing capture 81 %, draft expert "
      "bytes -73 % (results/kimi_k31/selfdraft_d4.json, selfdraft_d16.json)"),
+    ("software", "S26", "VOID MEMORY SCHEDULER (I/O): coalesced sequential runs + demand-first priority reads",
+     "DONE", ["tests/test_hub_io.py", "tools/vz_kimi_bench.py"], "identical bytes, tested; A/B in the S15 harness: "
+     "results/bench/kimi_bench_io_ab.json"),
+    ("software", "S27", "VOID ADAPTIVE PRECISION: per-tensor Q4 / Q8 format map + per-role sensitivity on real weights",
+     "PARTIAL", ["tools/vz_kimi_precision_check.py", "results/kimi_k31/byte_ledger.json"], "format map built; slice "
+     "gate per role (results/kimi_k31/precision_check.json); whole-model token check still required before adoption"),
+    ("software", "S28", "VOID MULTI-TOKEN ENGINE: verify pass with per-token KDA state / conv snapshots + rollback",
+     "DONE", ["tests/test_multitoken.py", "tools/vz_kimi_verify_cost.py"], "exact vs sequential (tested); cost on "
+     "real weights: results/kimi_k31/verify_cost.json"),
+    ("software", "S29", "VOID DRAFT ENGINE v0: prompt-lookup drafter + exact greedy speculative loop", "PARTIAL",
+     ["tests/test_draft_engine.py", "tools/vz_draft_engine.py"], "output = greedy decoding (tested); whole-model net "
+     "speed-up and a RAM-resident neural drafter not yet measured"),
+    ("software", "S30", "VOID MULTIPLICATIVE ACCELERATION ledger: one baseline, 10-category split, staged combination,"
+     " Amdahl bounds", "DONE", ["tools/vz_multiplicative.py", "docs/VOID_ZERO_MULTIPLICATIVE_ACCELERATION.md"],
+     "old baseline 897.8 s per token (CPU, measured); laptop rows ARCH with bandwidth as a parameter; 1600x NOT "
+     "achieved (best laptop ARCH ~48x incl. the platform change; only the weight-stationary ARCH model is below it)"),
     ("architecture", "A11", "Multi-engine streaming (barrier-free) EP model on real Kimi routes", "DONE",
      ["results/kimi_k31/ep_stream_sim.json"], "ARCH: 1.15-1.69x with engine-resident weights; loses when weights "
      "are re-read per micro-batch; RTL queues not built"),
@@ -203,9 +221,9 @@ RERUNS = [
 ]
 
 NEXT = [
-    "Kimi speed (docs/VOID_ZERO_MEMORY_ENGINE.md): wire the admission unit (S25) into the executor with a runtime "
-    "predictor; RAM-resident drafter + multi-token verify with draft-route prefetch (docs/VOID_ZERO_SPECULATIVE_DECODING.md); per-tensor Q4/Q8; the "
-    "fixed benchmark harness (S15).",
+    "Multiplicative ledger (S30): feed the measured verify cost, Q4 slice-gate roles and X1/X2/X5 results; whole-model "
+    "token check of the Q4 roles that pass; a RAM-resident neural drafter with measured acceptance on Kimi; then the "
+    "laptop SSD bandwidth in place of the parameter.",
     "Kimi speed (docs/KIMI_SPEED_BOTTLENECKS.md): per-tensor Q4/Q8 by measured sensitivity, layer-pinned expert cache, "
     "prefill kernel path (S14-S16); on the laptop: PackStore of all layers on the SSD, measured bandwidth and time "
     "per token.",
@@ -215,6 +233,19 @@ NEXT = [
     "attention / fp32 datapath (F8), Kimi on the multi-engine RTL (R9).",
     "FPGA board: fill the @@ placeholders, vendor synthesis + timing, on-board bit-exact run (P5, P6).",
     "PDK: SRAM macros for asic_mem_list.json, technology synthesis + STA + power (C4, C5).",
+]
+
+
+STRATEGY = [
+    "**Directive (c) — new execution architecture** (docs/VOID_ZERO_EXECUTION_ARCHITECTURE.md): X1 neural shortcut "
+    "(BF16 in place, derived-matrix residency), X2 parallel thinking + X5 dynamic execution (dependency-graph "
+    "scheduler, critical path), X3 model companion (draft + multi-token verify, S28 / S29), X4 compute-in-memory "
+    "(weight-stationary ARCH model: 162x / 48x less data moved at 16 / 64 engines; experts row-sharded). Every "
+    "prototype keeps Kimi's computation identical or is measured against the BF16 reference; no layer is skipped.",
+    "**Directive (d) — VOID MULTIPLICATIVE ACCELERATION ENGINE** (docs/VOID_ZERO_MULTIPLICATIVE_ACCELERATION.md, "
+    "S30): one baseline (old whole-model token 897.8 s, CPU), ten time categories, each improvement alone and "
+    "combined on one state (no double counting), Amdahl bounds, GPU gap PUB only. Ambition 1600x (0.561 s per token "
+    "vs the old baseline) — NOT achieved, NOT claimed.",
 ]
 
 
@@ -305,6 +336,7 @@ def main():
           ", ".join(f"{x[1]}" for x in rows if x[3] == "BLOCKED") + ", " + ", ".join(i for i, _, _ in HW_ONLY) + ".", "",
           "## Re-runs (kept with their failed / interrupted first attempts)", ""]
     L += [f"* {r}" for r in RERUNS]
+    L += ["", "## Strategy directions (owner directives; status in the rows above)", ""] + [f"* {x}" for x in STRATEGY]
     L += ["", "## Last commits", "", "```", git("log", "--oneline", "-8"), "```", "", "## Next step", ""]
     L += [f"{i}. {n}" for i, n in enumerate(NEXT, 1)]
     print("\n".join(L))

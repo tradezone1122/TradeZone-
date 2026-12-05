@@ -31,6 +31,25 @@ per-change history: `docs/CHANGELOG_PRE_HARDWARE.md`.
   remaining problems, next task, exact resume point; update `VOID_ZERO_MASTER_PROGRESS.md`; send the reports.
 * Reply in English; short acknowledgement after each operation; do not wait for approval between safe steps.
 
+## Directive 2026-12-05 (d) — VOID MULTIPLICATIVE ACCELERATION ENGINE (strategy)
+
+A set of architectural, software and hardware improvements that work TOGETHER for a large cumulative speed-up of
+Kimi K3.1 Pro. Start from ONE unified, re-measurable baseline; never combine numbers from different tests.
+1. Measure the current gap between VOID ZERO and a GPU reference with the same model, settings, prompts and suitable
+   hardware conditions.
+2. Split execution time into: memory transfer, weight loading, expert execution, dense matrix ops, attention, KDA,
+   MoE routing, quantisation, scheduling, synchronisation.
+3. Identify the independent speed-up opportunity of each part.
+4. Integrate: memory acceleration, parallel execution, compute-in-memory, neural shortcut, model companion, adaptive
+   precision, expert intelligence, multi-token verification.
+5. Measure each improvement alone, then all combined.
+6. Compute the REAL cumulative speed-up without counting the same improvement twice.
+7. Use Amdahl's law for the limits set by the parts that cannot be improved.
+8. Table: baseline latency, optimised latency, individual speed-up, combined speed-up, accuracy change, memory use,
+   data movement, GPU performance gap.
+Ambition: 1600× over the OLD baseline, then beyond — NOT considered possible or achieved before it is proven.
+Continue the current VOID ZERO; no separate project; add the strategy to VOID_ZERO_MASTER_PROGRESS.md.
+
 ## Directive 2026-12-05 (c) — a new execution architecture to compete with a strong GPU
 
 Not only SSD / cache: a radical change in how the model executes. Study AND prototype, for each direction: the
@@ -100,3 +119,4 @@ end-to-end time; before / after every improvement.
 | 2026-12-05 | Self-draft re-streams dense weights → not for the 24 GB laptop; RAM-resident drafter first | `results/kimi_k31/selfdraft_bytes_model.json` |
 | 2026-12-05 | Streaming EP kept for engine-resident weights only | `results/kimi_k31/ep_stream_sim.json` |
 | 2026-12-05 | Self-draft d2 real-weight run deprioritised behind the S15 harness (network bandwidth shared) | this log |
+| 2026-12-05 | Old baseline for the multiplicative ledger = whole-model decode token of `gen_paris.json` (CPU, BF16, weights over the network, 897.8 s mean of steps 1-2); GPU row PUB only until a GPU run of the same harness exists | `results/kimi_k31/gen_paris.json`, `docs/VOID_ZERO_GPU_COMPARISON.md` |
