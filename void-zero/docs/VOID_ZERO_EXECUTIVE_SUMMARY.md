@@ -61,7 +61,14 @@ ASIC result**, and no tokens/s, frequency, power, NVIDIA or 3X claim is made for
   network → SSD platform change alone 12.6–22× (not a VOID gain), VOID stages a further 2.1–3.6×, then compute-bound
   at ≈ 19 s per token → ≈ 42–48× in total. **1600× (0.561 s) is NOT reached;** only the weight-stationary ARCH model
   (≈ 12.4 ms at 64 engines, hardware that does not exist) is below it. GPU gap uses PUB numbers only.
-* Pending real-weight runs: I/O A/B, per-role Q4 sensitivity, verify cost, X1/X2/X5 on real weights.
+* **VOID MASSIVE PARALLEL COMPUTING** (`VOID_MASSIVE_PARALLEL_ARCHITECTURE.md`, `VOID_PARALLEL_BENCHMARKS.md`): the
+  Kimi decode token scheduled on 16 / 64 / 256 / 512 / 1600 units (ARCH, exact shapes, real routes). Hierarchical
+  interconnect chosen: 73.9 / 18.8 / 5.1 / 2.8 / 1.48 ms per token, 795× over one unit at 1600 (efficiency 0.50;
+  communication 8 %, synchronisation 9 %, idle 33 %). Weight-stationary needs 1,478 GB resident (0.92 GB per unit at
+  1600). On the 24 GB + SSD laptop more units do not help: 6–21 s per token, storage-bound. Kimi routed experts now
+  run through N logical workers in the real executor, bit-identical for 1–1600 workers (CPU).
+* I/O A/B on real weights (S26): TPOT −10.0 %, prefill −16.7 %, expert wait 22.9 → 4.5 s, bit-identical (CPU).
+* Pending real-weight runs: per-role Q4 sensitivity, verify cost, parallel experts on real weights, X1/X2/X5.
 
 ## 4. Open items and known weaknesses (stated)
 
