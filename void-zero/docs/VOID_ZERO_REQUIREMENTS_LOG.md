@@ -30,6 +30,8 @@ per-change history: `docs/CHANGELOG_PRE_HARDWARE.md`.
 * After every phase: report modified files, new files, tests run (pass / fail), numbers, real performance change,
   remaining problems, next task, exact resume point; update `VOID_ZERO_MASTER_PROGRESS.md`; send the reports.
 * Reply in English; short acknowledgement after each operation; do not wait for approval between safe steps.
+* Reports are delivered as AT MOST TWO files: docs/VOID_ZERO_REPORT.pdf (status and results, incl. master progress)
+  and docs/VOID_ZERO_REVIEW.pdf (technical review) — owner request 2026-12-05.
 
 ## Directive 2026-12-05 (e) — VOID MASSIVE PARALLEL COMPUTING (Chief Hardware Architect)
 
