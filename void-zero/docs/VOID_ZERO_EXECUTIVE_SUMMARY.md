@@ -46,6 +46,23 @@ ASIC result**, and no tokens/s, frequency, power, NVIDIA or 3X claim is made for
   window-bounded admission is never worse (ARCH, real routes). Unit built and tested.
 * Expert-history predictors: 22–32 % recall — measured, not adopted.
 
+## 3b. Latest phase (directives b, c, d — 2026-12-05 evening)
+
+* **S15 benchmark harness** built (one process per config and round, all metrics); **cost-aware admission wired into
+  real Kimi** (bit-identical, tested); **I/O scheduler** (coalesced reads, demand-first priority; identical bytes).
+* **Multi-token verify with KDA state rollback** and a **draft engine v0** (exact greedy speculative loop): tested.
+* **Self-draft on real weights:** 16-expert control 3 / 3 tokens (noise floor, logit delta ≤ 0.68); 4 experts 2 / 3,
+  routing capture 81 %, draft expert bytes −73 % (CPU, one prompt). RAM-resident drafter remains the laptop choice.
+* **Execution architecture (X1–X5,** `VOID_ZERO_EXECUTION_ARCHITECTURE.md`**):** shortcut, parallel / dynamic graph
+  execution (prototypes, identical results), compute-in-memory model: weight-stationary engines move 162× / 48× less
+  data per token at 16 / 64 engines (ARCH); experts must be row-sharded (whole-expert placement 3–20× slower).
+* **Multiplicative acceleration ledger** (`VOID_ZERO_MULTIPLICATIVE_ACCELERATION.md`): one baseline — the old
+  whole-model token, **897.8 s (CPU)**; current code 843.2 s (1.065×). Laptop ARCH (SSD bandwidth a parameter): the
+  network → SSD platform change alone 12.6–22× (not a VOID gain), VOID stages a further 2.1–3.6×, then compute-bound
+  at ≈ 19 s per token → ≈ 42–48× in total. **1600× (0.561 s) is NOT reached;** only the weight-stationary ARCH model
+  (≈ 12.4 ms at 64 engines, hardware that does not exist) is below it. GPU gap uses PUB numbers only.
+* Pending real-weight runs: I/O A/B, per-role Q4 sensitivity, verify cost, X1/X2/X5 on real weights.
+
 ## 4. Open items and known weaknesses (stated)
 
 * Kimi on CPU is slow (minutes per token) because weights stream over the network here; the laptop + SSD run is not

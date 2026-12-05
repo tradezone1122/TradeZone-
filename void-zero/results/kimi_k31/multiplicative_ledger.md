@@ -139,3 +139,16 @@ Reference (Q8 pack store, no overlap): 40.58 s per token. Interaction (combined 
 | L5 Q4 on ALL dense (quality not proven) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.11x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.9; compute per pass worst case T x) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.08x | 2.15x | 47.6x | 2.15x | 2,018x | NOT adopted at these parameters (no net gain); acceptance p=0.9 ASSUMED |
 
+## VOID weight-stationary engines (ARCH, 100 GB/s NoC, 1 us sync)
+
+| Engines | Local GB/s per engine | Latency ms | vs old baseline | GPU gap (PUB) | NoC MB per token | Resident GB |
+|---|---|---|---|---|---|---|
+| 16 | 50 | 72.22 | 12,430x | 7.72x | 354.7 | 1478.0 |
+| 16 | 100 | 36.39 | 24,670x | 3.89x | 354.7 | 1478.0 |
+| 16 | 400 | 9.52 | 94,341x | 1.02x | 354.7 | 1478.0 |
+| 64 | 50 | 18.47 | 48,595x | 1.98x | 1185.4 | 1478.0 |
+| 64 | 100 | 12.41 | 72,329x | 1.33x | 1185.4 | 1478.0 |
+| 64 | 400 | 12.41 | 72,329x | 1.33x | 1185.4 | 1478.0 |
+| 256 | 50 | 45.64 | 19,669x | 4.88x | 4508.4 | 1478.0 |
+| 256 | 100 | 45.64 | 19,669x | 4.88x | 4508.4 | 1478.0 |
+| 256 | 400 | 45.64 | 19,669x | 4.88x | 4508.4 | 1478.0 |

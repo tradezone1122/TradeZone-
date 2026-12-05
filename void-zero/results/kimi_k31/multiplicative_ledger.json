@@ -1013,7 +1013,89 @@
    "interaction": 0.914
   }
  ],
- "void_hardware": [],
+ "void_hardware": [
+  {
+   "engines": 16,
+   "local_GBps": 50.0,
+   "latency_s": 0.072222,
+   "speedup_vs_old_baseline": 12430.0,
+   "gpu_gap_vs_PUB_x": 7.72,
+   "data_moved_MB": 354.7,
+   "resident_GB": 1478.0
+  },
+  {
+   "engines": 16,
+   "local_GBps": 100.0,
+   "latency_s": 0.03639,
+   "speedup_vs_old_baseline": 24670.0,
+   "gpu_gap_vs_PUB_x": 3.89,
+   "data_moved_MB": 354.7,
+   "resident_GB": 1478.0
+  },
+  {
+   "engines": 16,
+   "local_GBps": 400.0,
+   "latency_s": 0.009516,
+   "speedup_vs_old_baseline": 94341.0,
+   "gpu_gap_vs_PUB_x": 1.02,
+   "data_moved_MB": 354.7,
+   "resident_GB": 1478.0
+  },
+  {
+   "engines": 64,
+   "local_GBps": 50.0,
+   "latency_s": 0.018474,
+   "speedup_vs_old_baseline": 48595.0,
+   "gpu_gap_vs_PUB_x": 1.98,
+   "data_moved_MB": 1185.43,
+   "resident_GB": 1478.0
+  },
+  {
+   "engines": 64,
+   "local_GBps": 100.0,
+   "latency_s": 0.012412000000000001,
+   "speedup_vs_old_baseline": 72329.0,
+   "gpu_gap_vs_PUB_x": 1.33,
+   "data_moved_MB": 1185.43,
+   "resident_GB": 1478.0
+  },
+  {
+   "engines": 64,
+   "local_GBps": 400.0,
+   "latency_s": 0.012412000000000001,
+   "speedup_vs_old_baseline": 72329.0,
+   "gpu_gap_vs_PUB_x": 1.33,
+   "data_moved_MB": 1185.43,
+   "resident_GB": 1478.0
+  },
+  {
+   "engines": 256,
+   "local_GBps": 50.0,
+   "latency_s": 0.045642,
+   "speedup_vs_old_baseline": 19669.0,
+   "gpu_gap_vs_PUB_x": 4.88,
+   "data_moved_MB": 4508.35,
+   "resident_GB": 1478.0
+  },
+  {
+   "engines": 256,
+   "local_GBps": 100.0,
+   "latency_s": 0.045642,
+   "speedup_vs_old_baseline": 19669.0,
+   "gpu_gap_vs_PUB_x": 4.88,
+   "data_moved_MB": 4508.35,
+   "resident_GB": 1478.0
+  },
+  {
+   "engines": 256,
+   "local_GBps": 400.0,
+   "latency_s": 0.045642,
+   "speedup_vs_old_baseline": 19669.0,
+   "gpu_gap_vs_PUB_x": 4.88,
+   "data_moved_MB": 4508.35,
+   "resident_GB": 1478.0
+  }
+ ],
  "gpu_reference": {
   "label": "PUB",
   "tpot_s": 0.00935,
