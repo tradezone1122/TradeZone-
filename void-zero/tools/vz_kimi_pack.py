@@ -227,26 +227,79 @@ class LazyPacked:
         self.shape, self.dtype, self.nbytes = bits.shape, bits.dtype, bits.nbytes
 
 
+def q_bytes(shape, fmt, keep=8):
+    """bytes of one packed tensor (VZM layout + outlier columns), as Packed.nbytes would report"""
+    M, K = shape
+    G = K // 64
+    codes = M * K // 2 if fmt == "q4" else M * K
+    pad = lambda n: (n + 63) // 64 * 64  # noqa: E731
+    return pad(codes) + 2 * pad(M * G * 2) + M * keep * 2 + keep * 4
+
+
+def plan_residency(model, budget_bytes, fmt="q8", keep=8):
+    """SPEED-R1: which packed dense tensors stay in RAM for the whole generation (read once, never again).
+    Every dense tensor is used exactly once per token, so each resident byte saves one byte of reads per token,
+    whatever tensor it is; experts measured far lower (10-15 % hit rate, docs/KIMI_SPEED_BOTTLENECKS.md section 4).
+    Tensor KINDS are pinned across all layers (largest saving per kind first that still fits), then the rest of the
+    budget is filled layer by layer, so every layer streams a similar share (keeps the I/O / compute pipeline even)."""
+    import re
+    kinds = {}
+    for l in range(model.L):
+        for n in model.layer_names(l):
+            t = model.hub.info(n)
+            if t["dtype"] == "BF16" and packable(n, t["shape"]) and not any(n.endswith(k) for k in KEEP_BF16):
+                kinds.setdefault(re.sub(r"layers\.\d+\.", "layers.*.", n), []).append((n, q_bytes(t["shape"], fmt, keep)))
+    chosen, used = [], 0
+    for k, lst in sorted(kinds.items(), key=lambda kv: -sum(b for _, b in kv[1])):
+        tot = sum(b for _, b in lst)
+        if used + tot <= budget_bytes:
+            chosen += [n for n, _ in lst]
+            used += tot
+    for k, lst in sorted(kinds.items(), key=lambda kv: -sum(b for _, b in kv[1])):
+        for n, b in lst:
+            if n not in chosen and used + b <= budget_bytes:
+                chosen.append(n)
+                used += b
+    total = sum(b for lst in kinds.values() for _, b in lst)
+    return set(chosen), dict(budget_bytes=budget_bytes, resident_bytes=used, dense_packed_bytes=total,
+                             resident_tensors=len(chosen), resident_share=round(used / max(total, 1), 4))
+
+
 class KimiPacked(R.KimiReal):
     """KimiReal with every dense BF16 matrix (except KEEP_BF16) executed as VOID Q8G64 / Q4G64 + outlier split.
     The outlier channels of each tensor are calibrated on its FIRST input (the prompt / prefill forward) and reused for
     every later token, as the one-time SSD pack would store them. Packing happens here on the fly because this machine
     has no disk for a packed copy; quant time is reported separately (it is a one-time cost on the target)."""
 
-    def __init__(self, fmt="q8", keep=8, store=None, **kw):
+    def __init__(self, fmt="q8", keep=8, store=None, resident_gb=0.0, **kw):
         """store: a PackStore; tensors already in it are read from it (the BF16 original is NOT fetched), the others
         are packed on first use and written to it"""
         super().__init__(**kw)
         self.fmt, self.keep, self.store = fmt, keep, store
         self.cols = {}
+        self.resident = {}                           # name -> Packed kept in RAM across tokens (SPEED-R1)
+        self.pin, self.rplan = (plan_residency(self, int(resident_gb * 2 ** 30), fmt, keep) if resident_gb > 0
+                                else (set(), None))
         self.pstat = dict(packed_matrices=0, bf16_bytes=0, packed_bytes=0, quant_s=0.0, kernel_s=0.0,
-                          store_hits=0, store_writes=0, store_bytes_written=0, store_load_s=0.0)
+                          store_hits=0, store_writes=0, store_bytes_written=0, store_load_s=0.0,
+                          resident_hits=0, resident_hit_bytes=0)
 
     def _want_pack(self, n):
         t = self.hub.info(n)
         return t["dtype"] == "BF16" and packable(n, t["shape"]) and not any(n.endswith(k) for k in KEEP_BF16)
 
     def fetch(self, names):
+        import time
+        res = {n: self.resident[n] for n in names if n in self.resident}
+        if res:
+            self.pstat["resident_hits"] += len(res)
+            self.pstat["resident_hit_bytes"] += sum(v.nbytes for v in res.values())
+            names = [n for n in names if n not in res]
+        out = self._fetch(names) if names else {}
+        out.update(res)
+        return out
+
+    def _fetch(self, names):
         import time
         stored = {}
         if self.store is not None:
@@ -259,6 +312,9 @@ class KimiPacked(R.KimiReal):
             self.pstat["store_hits"] += len(stored)
             self.pstat["store_load_s"] += time.time() - t
         out = super().fetch([n for n in names if n not in stored]) if len(stored) < len(names) else {}
+        for n, v in stored.items():
+            if n in self.pin:
+                self.resident[n] = v
         out.update(stored)
         for n, v in out.items():
             if (isinstance(v, np.ndarray) and v.dtype == np.uint16 and packable(n, v.shape)
@@ -292,4 +348,7 @@ class KimiPacked(R.KimiReal):
         if self.store is not None:
             s["store_bytes_written"] += self.store.put(w.name, p)
             s["store_writes"] += 1
+        if w.name in self.pin:
+            p.name = w.name
+            self.resident[w.name] = p
         return y

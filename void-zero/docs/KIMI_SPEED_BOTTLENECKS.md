@@ -152,3 +152,71 @@ disk (NOT the external SSD):
 | layer total | 22.6 s | 4.7 s |
 | hidden state | — | **bit-identical to pass 1** |
 | files / SHA-256 | 11 written | 11 / 11 verified |
+
+## 6. Phase V — measure every stage, then fix the largest (3X directive)
+
+### 6.1 Per-operation cost (measured)
+
+`tools/vz_kimi_profile.py` → `results/kimi_k31/profile_ops.json` (CPU, real weights over the network, layers 0–3 =
+KDA + dense MLP, 2 × KDA + MoE, MLA/DSA + MoE; prefill of 6 tokens + 2 teacher-forced decode tokens):
+
+| decode token, layers 0–3 | s | share |
+|---|---|---|
+| on-the-fly quantisation (one-time with PackStore) | 18.2–19.6 | 43 % |
+| expert fetch, blocking (network) | 13.0–13.1 | 30 % |
+| dense weight wait (prefetch not hidden) | 9.3–10.3 | 22 % |
+| everything computed (dense kernel, experts, KDA, MLA, DSA, routing, SiTU, AttnRes, KV) | ≈ 0.8 | 2 % |
+
+Disk (`tools/vz_storage_bench.py` → `results/kimi_k31/storage_container_disk.json`, THIS container's virtio disk, not
+a laptop SSD): sequential 4 MiB O_DIRECT 1.43 GB/s, expert-sized blocks at QD 8 1.99 GB/s, sustained 1.62–1.68
+GB/s, 4 KiB QD 1 21.9 k IOPS (p99 0.12 ms).
+
+**Decode cost model** (`tools/vz_kimi_cost_model.py` → `results/kimi_k31/cost_model_decode.json`; ARCH from the
+measured inputs above): 83.9 GB per decode token (dense Q8 58.0 + experts 25.8); reads 42–59 s at the container
+disk's rates; CPU compute 28.5 s, of which **expert tensor build 9.5 s** (pure copies), router / kv_b BF16 numpy
+2.7 s, expert MXFP4 matmul 2.5 s, dense projections ≈ 10 s, KDA delta rule 0.9 s, MLA 0.5 s; serial 71–87 s,
+perfectly overlapped 42–59 s.
+
+**Three largest bottlenecks now:** (1) bytes per token (83.9 GB); (2) I/O and compute serialised (expert fetch
+blocks after routing; 29 s lost vs overlap); (3) CPU copies (9.5 s of 28.5 s).
+
+### 6.2 Fix — expert tensors without copies (B3)
+
+`tools/vz_kimi_real.py MX`: the VOID MXFP4 tensor descriptor points at the checkpoint's code and E8M0 arrays (the
+same bytes `repack_mxfp4` concatenated). Bit-identical (`tests/test_kimi_real.py TestMXZeroCopy`); build per
+expert-sized matrix 14.4 ms → 0.01 ms (CPU) → removes the 9.5 s per token.
+
+### 6.3 Fix — dense residency planner under the RAM budget (R1)
+
+Each dense tensor is used exactly once per token, so a byte kept in RAM saves one byte of reads per token, every
+token (experts: 10–15 % hit rate measured, §4). `plan_residency()` pins whole tensor kinds across all layers first
+(largest first), then fills layer by layer; `KimiPacked(resident_gb=…)` keeps those packed tensors after their first
+use and never reads them again. Tests: `tests/test_kimi_pack.py` (planner never exceeds the budget, never plans the
+router / kv_b / vectors; byte formula = `Packed.nbytes`).
+
+Real-weight check (`tools/vz_kimi_resident_check.py` → `results/kimi_k31/resident_check.json`; CPU, layers 0–3,
+budget 1.5 GiB = 1.61 GB of 3.02 GB packed):
+
+| | no residency | 1.61 GB resident |
+|---|---|---|
+| hidden state (prefill, decode 1, decode 2) | | **bit-identical** |
+| bytes read per decode token (network, BF16) | 6.58 GB | 3.55 GB (−46 %) |
+| decode token wall | 45.8 / 45.0 s | 26.9 / 25.9 s (−42 %) |
+| on-the-fly quantisation per decode token | 19.8 / 20.1 s | 6.5 / 6.1 s |
+
+Whole model (`results/kimi_k31/resident_plan_full_model.json`; ARCH): packed dense 57.2 GB; a 14 GiB budget keeps
+15.0 GB resident (26 %) → **83.9 → ≈ 68.9 GB per decode token (−18 %)**.
+
+24 GB laptop RAM budget used for that figure (ARCH; to be confirmed by measured RSS on the laptop): OS + desktop
+≈ 4 GB (assumed), Python + libraries 0.5 GB, double-buffered dense layer + in-flight experts ≤ 2.5 GB (prefill),
+KDA / MLA state 0.5 GB, safety margin 2 GB → resident budget ≈ 14 GiB. Peak RSS measured here: 8.4 GB for the
+4-layer check with on-the-fly packing.
+
+### 6.4 Where the 3X target stands (stated, not claimed)
+
+On a CPU laptop the decode is bound by bytes / storage bandwidth: ≈ 68.9 GB per token after R1. No tokens/s figure
+for the laptop, no NVIDIA comparison and no 3X statement is made until the fixed benchmark runs on real hardware
+with identical model, weights, precision, prompt, context and batch on both sides. The next levers, in measured
+order of size: dense precision per tensor (Q4 where the error allows), overlapping the expert fetch with the
+dense stream (bottleneck 2), and then the architecture study (near-data compute / expert locality) against these
+measured byte counts.

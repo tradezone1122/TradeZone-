@@ -140,5 +140,52 @@ class TestPackStore(unittest.TestCase):
         self.assertFalse(st.has(n))
 
 
+class TestResidencyPlan(unittest.TestCase):
+    """SPEED-R1 planner: never above budget, whole kinds first, routers / kv_b / vectors never planned"""
+
+    class Fake:
+        L = 3
+
+        class hub:
+            T = {}
+
+            @classmethod
+            def info(cls, n):
+                return cls.T[n]
+
+        def layer_names(self, l):
+            return [n for n in self.hub.T if f"layers.{l}." in n]
+
+    def setUp(self):
+        T = self.Fake.hub.T
+        T.clear()
+        for l in range(3):
+            p = f"m.layers.{l}."
+            T[p + "self_attn.q_proj.weight"] = dict(dtype="BF16", shape=[512, 256])
+            T[p + "self_attn.o_proj.weight"] = dict(dtype="BF16", shape=[256, 512])
+            T[p + "mlp.up_proj.weight"] = dict(dtype="BF16", shape=[1024, 256])
+            T[p + "block_sparse_moe.gate.weight"] = dict(dtype="BF16", shape=[64, 256])
+            T[p + "input_layernorm.weight"] = dict(dtype="BF16", shape=[256])
+
+    def test_budget_and_kinds(self):
+        f = self.Fake()
+        up = KP.q_bytes((1024, 256), "q8")
+        for budget in (0, up, 3 * up, 3 * up + KP.q_bytes((512, 256), "q8"), 10 ** 9):
+            pin, info = KP.plan_residency(f, budget)
+            self.assertLessEqual(info["resident_bytes"], budget)
+            self.assertFalse(any("gate.weight" in n or "layernorm" in n for n in pin))
+        pin, _ = KP.plan_residency(f, 3 * up)
+        self.assertEqual(pin, {f"m.layers.{l}.mlp.up_proj.weight" for l in range(3)})   # the largest kind, all layers
+        pin, info = KP.plan_residency(f, 10 ** 9)
+        self.assertEqual(len(pin), 9)
+        self.assertEqual(info["resident_share"], 1.0)
+
+    def test_q_bytes_matches_packed(self):
+        rng = np.random.default_rng(1)
+        u = bf16_bits((rng.standard_normal((96, 512)) * 0.02).astype(np.float32))
+        for fmt in ("q8", "q4"):
+            self.assertEqual(KP.Packed(u, fmt, list(range(8))).nbytes, KP.q_bytes((96, 512), fmt, 8))
+
+
 if __name__ == "__main__":
     unittest.main()

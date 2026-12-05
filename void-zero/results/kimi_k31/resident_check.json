@@ -1,0 +1,49 @@
+{
+ "label": "CPU (real weights over the network); first N layers",
+ "layers": 4,
+ "budget_gib": 1.5,
+ "plan": {
+  "budget_bytes": 1610612736,
+  "resident_bytes": 1610330240,
+  "dense_packed_bytes": 3018800704,
+  "resident_tensors": 20,
+  "resident_share": 0.5334
+ },
+ "resident_now_bytes": 1608288880,
+ "phases": [
+  {
+   "phase": "prefill",
+   "identical": true,
+   "read_bytes_A": 9684134912,
+   "read_bytes_B": 9684134912,
+   "saved_bytes": 0,
+   "wall_A": 88.57,
+   "wall_B": 81.29,
+   "quant_A": 23.09,
+   "quant_B": 18.83
+  },
+  {
+   "phase": "decode1",
+   "identical": true,
+   "read_bytes_A": 6578197504,
+   "read_bytes_B": 3552728064,
+   "saved_bytes": 3025469440,
+   "wall_A": 45.8,
+   "wall_B": 26.91,
+   "quant_A": 19.8,
+   "quant_B": 6.45
+  },
+  {
+   "phase": "decode2",
+   "identical": true,
+   "read_bytes_A": 6578197504,
+   "read_bytes_B": 3552728064,
+   "saved_bytes": 3025469440,
+   "wall_A": 44.98,
+   "wall_B": 25.94,
+   "quant_A": 20.11,
+   "quant_B": 6.08
+  }
+ ],
+ "max_rss_mb": 8429
+}

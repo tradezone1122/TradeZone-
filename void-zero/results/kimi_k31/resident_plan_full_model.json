@@ -1,0 +1,37 @@
+{
+ "4": {
+  "budget_bytes": 4294967296,
+  "resident_bytes": 4294416672,
+  "dense_packed_bytes": 57157719264,
+  "resident_tensors": 265,
+  "resident_share": 0.0751
+ },
+ "8": {
+  "budget_bytes": 8589934592,
+  "resident_bytes": 8589697856,
+  "dense_packed_bytes": 57157719264,
+  "resident_tensors": 266,
+  "resident_share": 0.1503
+ },
+ "12": {
+  "budget_bytes": 12884901888,
+  "resident_bytes": 12884767648,
+  "dense_packed_bytes": 57157719264,
+  "resident_tensors": 285,
+  "resident_share": 0.2254
+ },
+ "14": {
+  "budget_bytes": 15032385536,
+  "resident_bytes": 15031828448,
+  "dense_packed_bytes": 57157719264,
+  "resident_tensors": 319,
+  "resident_share": 0.263
+ },
+ "16": {
+  "budget_bytes": 17179869184,
+  "resident_bytes": 17179835520,
+  "dense_packed_bytes": 57157719264,
+  "resident_tensors": 292,
+  "resident_share": 0.3006
+ }
+}
