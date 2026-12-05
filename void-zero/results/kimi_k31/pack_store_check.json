@@ -1,0 +1,91 @@
+{
+ "label": "CPU (real weights, network-streamed BF16 in pass 1, local disk store in pass 2)",
+ "layers": 1,
+ "fmt": "q8",
+ "keep": 8,
+ "prompt_ids": [
+  163584,
+  1008,
+  10484,
+  318,
+  15383,
+  387
+ ],
+ "pass1_write": {
+  "seconds": 22.6,
+  "hub": {
+   "bytes": 2341299200,
+   "reads": 23,
+   "seconds": 10.2,
+   "MBps": 229.5,
+   "local_reads": 0,
+   "local_bytes": 0,
+   "cache": null
+  },
+  "pstat": {
+   "packed_matrices": 11,
+   "bf16_bytes": 2340487168,
+   "packed_bytes": 1243909576,
+   "quant_s": 6.49,
+   "kernel_s": 0.14,
+   "store_hits": 0,
+   "store_writes": 11,
+   "store_bytes_written": 1243953152,
+   "store_load_s": 0.0
+  },
+  "trace": [
+   {
+    "layer": 0,
+    "kind": "KDA",
+    "pos": 0,
+    "T": 6,
+    "wait_s": 10.33,
+    "dense_bytes": 2341299200,
+    "compute_s": 11.7,
+    "hidden_rms": 0.013258546760303481,
+    "finite": true
+   }
+  ]
+ },
+ "pass2_read": {
+  "seconds": 4.7,
+  "hub": {
+   "bytes": 812032,
+   "reads": 12,
+   "seconds": 0.5,
+   "MBps": 1.6,
+   "local_reads": 0,
+   "local_bytes": 0,
+   "cache": null
+  },
+  "pstat": {
+   "packed_matrices": 0,
+   "bf16_bytes": 0,
+   "packed_bytes": 1243909576,
+   "quant_s": 0.0,
+   "kernel_s": 0.13,
+   "store_hits": 11,
+   "store_writes": 0,
+   "store_bytes_written": 0,
+   "store_load_s": 3.84
+  },
+  "trace": [
+   {
+    "layer": 0,
+    "kind": "KDA",
+    "pos": 0,
+    "T": 6,
+    "wait_s": 4.36,
+    "dense_bytes": 1244721608,
+    "compute_s": 0.18,
+    "hidden_rms": 0.013258546760303481,
+    "finite": true
+   }
+  ]
+ },
+ "store_files": 11,
+ "store_bytes": 1243953152,
+ "all_verified": true,
+ "hidden_bit_identical": true,
+ "hub_bytes_ratio": 0.0003
+}

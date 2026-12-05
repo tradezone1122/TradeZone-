@@ -102,4 +102,15 @@ blob in the VZM layout), written to `.part`, fsync'd, renamed; SHA-256 per file;
 reboot; a missing checksum means "not trusted". `KimiPacked(store=…)` reads stored tensors in the prefetch thread and
 does not fetch their BF16 originals. Tests: `tests/test_kimi_pack.py` (8 OK: bit-identical round trip in preload and
 mmap modes, flipped byte, truncated file, interrupted write). Real-weight check (`tools/vz_kimi_store_check.py`):
-see `results/kimi_k31/pack_store_check.json`.
+`results/kimi_k31/pack_store_check.json` — layer 0 (dense MLP layer), real prompt, CPU, store on this container's
+disk (NOT the external SSD):
+
+| | pass 1: BF16 from network, pack, write | pass 2: read from the store |
+|---|---|---|
+| network bytes | 2.341 GB | 0.8 MB (embedding rows only) |
+| packed bytes read | — | 1.244 GB in 3.84 s (0.32 GB/s, this container's disk) |
+| quantisation | 6.5 s | 0 |
+| layer compute | 11.7 s | 0.18 s |
+| layer total | 22.6 s | 4.7 s |
+| hidden state | — | **bit-identical to pass 1** |
+| files / SHA-256 | 11 written | 11 / 11 verified |
