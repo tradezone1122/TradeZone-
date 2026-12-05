@@ -220,8 +220,16 @@ Details and every number: `docs/KIMI_SPEED_BOTTLENECKS.md`.
   planner (bit-identical; decode reads −46 % on layers 0–3 with 1.61 GB resident; whole model −18 % at 14 GiB).
   No 3X / tokens/s / NVIDIA statement: that needs the fixed benchmark on real hardware on both sides.
 
-**Resume point (phase V):** S19 — issue the expert fetch without blocking and overlap it with the dense stream
-(bottleneck 2), measured before / after with `tools/vz_kimi_profile.py`; then per-tensor Q4 / Q8; then S15.
+* **S19 (done, measured):** non-blocking chunked expert fetch overlapped with the latent projection, shared expert and
+  the dense prefetch; arrival-order compute with canonical reduction. Bit-identical; decode expert wait −19 %, decode
+  wall −5.5 % (CPU, layers 0–3; fetch bandwidth-bound). Expert-history predictors measured on real routes: 32 % recall
+  at 16 — not adopted. External projects analysed with licences (`docs/research/EXTERNAL_PROJECTS_ANALYSIS.md`):
+  MoE-Infinity (Apache-2.0), ExpertFlow (MIT), Specter (no licence → ideas only); S²-MoE, StreamEP and the Apple
+  ExpertFlow were not received. No code copied.
+
+**Resume point:** cost-aware prefetch admission (`docs/VOID_ZERO_MEMORY_ENGINE.md` §3), then the prefill (T > 1)
+kernel path and multi-token verify with draft-route prefetch (`docs/VOID_ZERO_SPECULATIVE_DECODING.md`); then
+per-tensor Q4 / Q8; then S15.
 
 **Earlier resume point:** `docs/KIMI_SPEED_BOTTLENECKS.md` §4b — B1 phase 2 (per-tensor Q4 / Q8 by measured sensitivity,
 validated end to end), the layer-pinned expert cache in `tools/vz_kimi_real.py`, the prefill (T > 1) kernel path, a

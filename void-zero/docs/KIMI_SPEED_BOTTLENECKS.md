@@ -220,3 +220,30 @@ with identical model, weights, precision, prompt, context and batch on both side
 order of size: dense precision per tensor (Q4 where the error allows), overlapping the expert fetch with the
 dense stream (bottleneck 2), and then the architecture study (near-data compute / expert locality) against these
 measured byte counts.
+
+## 7. S19 — non-blocking expert fetch (measured) and the external-projects phase
+
+**Change** (`tools/vz_kimi_real.py` `ffn`): right after routing, the routed experts' weights are requested in chunks
+(4 experts) on a dedicated 2-thread pool, separate from the dense next-layer prefetch thread. While they travel, the
+compute thread runs the MoE latent projection and the shared expert; then each chunk is computed as it lands
+(S19b: arrival order) and the weighted sum is done in the canonical expert order, so the result is bit-identical.
+
+**Measured** (CPU, real weights over the network, layers 0–3, prefill + 2 teacher-forced decode tokens, 2 rounds
+alternating A/B, `results/kimi_k31/async_expert_check.json`):
+
+| phase | blocking wall / expert wait | S19 wall / expert wait |
+|---|---|---|
+| prefill | 70.1 / 46.1 s | 68.5 / 41.0 s |
+| decode 1 | 37.4 / 13.0 s | 34.8 / 10.5 s |
+| decode 2 | 35.6 / 12.7 s | 34.2 / 10.5 s |
+
+Bit-identical in every run. The gain is modest because the fetch is bandwidth-bound and the compute it can hide behind
+is ≈ 3 s on 3 MoE layers while the fetch takes 10–13 s; S19 removes blocking but cannot create bandwidth. The bytes per
+token lever (multi-token verify, residency, Q4) is the larger one.
+
+**Predictor study** (`results/kimi_k31/trace_predict.json`, real routes): previous-token, frequency, nearest-trace
+(MoE-Infinity-style) and similarity-weighted predictors reach 22–32 % recall at 16 experts (≈ 190 MB wasted per
+layer per token) — below the next-router predictor (46–49 %). Not adopted; draft-route prediction is next.
+
+**Next (measured order):** cost-aware prefetch admission with wasted-byte accounting; prefill (T > 1) kernel path
+(prerequisite for multi-token verify); drafter + verifier; per-tensor Q4 / Q8; S15 harness.
