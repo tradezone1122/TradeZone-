@@ -90,8 +90,9 @@ ITEMS = [
      "real weights (one prompt): 16-expert control 3/3 tokens, 4 experts 2/3, routing capture 81 %, draft expert "
      "bytes -73 % (results/kimi_k31/selfdraft_d4.json, selfdraft_d16.json)"),
     ("software", "S26", "VOID MEMORY SCHEDULER (I/O): coalesced sequential runs + demand-first priority reads",
-     "DONE", ["tests/test_hub_io.py", "tools/vz_kimi_bench.py"], "identical bytes, tested; A/B in the S15 harness: "
-     "results/bench/kimi_bench_io_ab.json"),
+     "DONE", ["tests/test_hub_io.py", "results/bench/kimi_bench_io_ab.json"], "bit-identical; S15 A/B (CPU, 4 "
+     "layers, 2 rounds): TPOT -10.0 %, prefill -16.7 %, decode expert wait 22.9 -> 4.5 s; peak RAM +2.9 GB; admission "
+     "(S25) on top: no gain beyond noise"),
     ("software", "S27", "VOID ADAPTIVE PRECISION: per-tensor Q4 / Q8 format map + per-role sensitivity on real weights",
      "PARTIAL", ["tools/vz_kimi_precision_check.py", "results/kimi_k31/byte_ledger.json"], "format map built; slice "
      "gate per role (results/kimi_k31/precision_check.json); whole-model token check still required before adoption"),

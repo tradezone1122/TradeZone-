@@ -1,0 +1,1145 @@
+{
+ "label": "CPU (4-core container; real Kimi K3.1 weights over the network, not an SSD); S15 fixed protocol",
+ "protocol": {
+  "ref": "results/kimi_k31/gen_paris.json",
+  "prompt_ids": [
+   163584,
+   1008,
+   10484,
+   318,
+   15383,
+   387
+  ],
+  "decode_tokens": [
+   17374,
+   13
+  ],
+  "layers": 4,
+  "rounds": 2,
+  "resident_gb": 0.0,
+  "executor": "vz_kimi_pack.KimiPacked q8 keep 8",
+  "order": "alternating per round",
+  "process": "one process per configuration and round"
+ },
+ "failed_runs": [],
+ "summary": {
+  "s19": {
+   "rounds": 2,
+   "phases": {
+    "prefill": {
+     "wall_s": {
+      "mean": 72.351,
+      "min": 71.831,
+      "max": 72.87
+     },
+     "cpu_util": {
+      "mean": 0.274,
+      "min": 0.266,
+      "max": 0.281
+     },
+     "bytes_read": {
+      "mean": 9684134912.0,
+      "min": 9684134912.0,
+      "max": 9684134912.0
+     },
+     "read_MBps": {
+      "mean": 133.85,
+      "min": 132.9,
+      "max": 134.8
+     },
+     "expert_wait_s": {
+      "mean": 35.39,
+      "min": 34.78,
+      "max": 36.0
+     },
+     "dense_wait_s": {
+      "mean": 8.625,
+      "min": 8.02,
+      "max": 9.23
+     },
+     "pf_issued": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "io_requests": {
+      "mean": 1608.0,
+      "min": 1608.0,
+      "max": 1608.0
+     },
+     "pf_hits": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_cancelled": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_wasted": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     }
+    },
+    "decode1": {
+     "wall_s": {
+      "mean": 49.388,
+      "min": 34.627,
+      "max": 64.149
+     },
+     "cpu_util": {
+      "mean": 0.282,
+      "min": 0.2,
+      "max": 0.365
+     },
+     "bytes_read": {
+      "mean": 6578197504.0,
+      "min": 6578197504.0,
+      "max": 6578197504.0
+     },
+     "read_MBps": {
+      "mean": 146.25,
+      "min": 102.5,
+      "max": 190.0
+     },
+     "expert_wait_s": {
+      "mean": 22.865,
+      "min": 7.95,
+      "max": 37.78
+     },
+     "dense_wait_s": {
+      "mean": 7.39,
+      "min": 7.22,
+      "max": 7.56
+     },
+     "pf_issued": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "io_requests": {
+      "mean": 546.0,
+      "min": 546.0,
+      "max": 546.0
+     },
+     "pf_hits": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_cancelled": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_wasted": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     }
+    },
+    "decode2": {
+     "wall_s": {
+      "mean": 36.07,
+      "min": 34.725,
+      "max": 37.414
+     },
+     "cpu_util": {
+      "mean": 0.352,
+      "min": 0.337,
+      "max": 0.366
+     },
+     "bytes_read": {
+      "mean": 6578197504.0,
+      "min": 6578197504.0,
+      "max": 6578197504.0
+     },
+     "read_MBps": {
+      "mean": 182.6,
+      "min": 175.8,
+      "max": 189.4
+     },
+     "expert_wait_s": {
+      "mean": 6.93,
+      "min": 6.36,
+      "max": 7.5
+     },
+     "dense_wait_s": {
+      "mean": 7.39,
+      "min": 7.15,
+      "max": 7.63
+     },
+     "pf_issued": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "io_requests": {
+      "mean": 546.0,
+      "min": 546.0,
+      "max": 546.0
+     },
+     "pf_hits": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_cancelled": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_wasted": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     }
+    }
+   },
+   "prefill_s": 72.351,
+   "prefill_tok_per_s": 0.0829,
+   "tpot_s": 42.729,
+   "decode_tok_per_s": 0.0234,
+   "ttft_s": null,
+   "end_to_end_s": 157.81,
+   "peak_rss_mb": 6546,
+   "total_bytes_read": 22840529920,
+   "energy_J": null,
+   "gpu": {
+    "peak_vram": null,
+    "note": "no GPU in this environment"
+   },
+   "identical_to_baseline": true,
+   "identical_across_rounds": true
+  },
+  "s19_io": {
+   "rounds": 2,
+   "phases": {
+    "prefill": {
+     "wall_s": {
+      "mean": 60.261,
+      "min": 58.547,
+      "max": 61.976
+     },
+     "cpu_util": {
+      "mean": 0.317,
+      "min": 0.31,
+      "max": 0.323
+     },
+     "bytes_read": {
+      "mean": 9684134912.0,
+      "min": 9684134912.0,
+      "max": 9684134912.0
+     },
+     "read_MBps": {
+      "mean": 160.85,
+      "min": 156.3,
+      "max": 165.4
+     },
+     "expert_wait_s": {
+      "mean": 22.555,
+      "min": 21.4,
+      "max": 23.71
+     },
+     "dense_wait_s": {
+      "mean": 12.45,
+      "min": 12.23,
+      "max": 12.67
+     },
+     "pf_issued": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "io_requests": {
+      "mean": 396.0,
+      "min": 396.0,
+      "max": 396.0
+     },
+     "pf_hits": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_cancelled": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_wasted": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     }
+    },
+    "decode1": {
+     "wall_s": {
+      "mean": 38.358,
+      "min": 37.457,
+      "max": 39.259
+     },
+     "cpu_util": {
+      "mean": 0.353,
+      "min": 0.347,
+      "max": 0.36
+     },
+     "bytes_read": {
+      "mean": 6578197504.0,
+      "min": 6578197504.0,
+      "max": 6578197504.0
+     },
+     "read_MBps": {
+      "mean": 171.6,
+      "min": 167.6,
+      "max": 175.6
+     },
+     "expert_wait_s": {
+      "mean": 4.45,
+      "min": 3.24,
+      "max": 5.66
+     },
+     "dense_wait_s": {
+      "mean": 13.095,
+      "min": 12.76,
+      "max": 13.43
+     },
+     "pf_issued": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "io_requests": {
+      "mean": 220.0,
+      "min": 220.0,
+      "max": 220.0
+     },
+     "pf_hits": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_cancelled": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_wasted": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     }
+    },
+    "decode2": {
+     "wall_s": {
+      "mean": 38.558,
+      "min": 38.499,
+      "max": 38.616
+     },
+     "cpu_util": {
+      "mean": 0.352,
+      "min": 0.351,
+      "max": 0.354
+     },
+     "bytes_read": {
+      "mean": 6578197504.0,
+      "min": 6578197504.0,
+      "max": 6578197504.0
+     },
+     "read_MBps": {
+      "mean": 170.6,
+      "min": 170.3,
+      "max": 170.9
+     },
+     "expert_wait_s": {
+      "mean": 3.825,
+      "min": 3.82,
+      "max": 3.83
+     },
+     "dense_wait_s": {
+      "mean": 13.48,
+      "min": 13.22,
+      "max": 13.74
+     },
+     "pf_issued": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "io_requests": {
+      "mean": 220.0,
+      "min": 220.0,
+      "max": 220.0
+     },
+     "pf_hits": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_cancelled": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_wasted": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     }
+    }
+   },
+   "prefill_s": 60.261,
+   "prefill_tok_per_s": 0.0996,
+   "tpot_s": 38.458,
+   "decode_tok_per_s": 0.026,
+   "ttft_s": null,
+   "end_to_end_s": 137.18,
+   "peak_rss_mb": 9415,
+   "total_bytes_read": 22840529920,
+   "energy_J": null,
+   "gpu": {
+    "peak_vram": null,
+    "note": "no GPU in this environment"
+   },
+   "identical_to_baseline": true,
+   "identical_across_rounds": true,
+   "vs_s19": {
+    "prefill_change_pct": -16.7,
+    "tpot_change_pct": -10.0,
+    "bytes_change_pct": 0.0
+   }
+  },
+  "s19_io_admit": {
+   "rounds": 2,
+   "phases": {
+    "prefill": {
+     "wall_s": {
+      "mean": 61.031,
+      "min": 59.94,
+      "max": 62.122
+     },
+     "cpu_util": {
+      "mean": 0.326,
+      "min": 0.324,
+      "max": 0.328
+     },
+     "bytes_read": {
+      "mean": 9684134912.0,
+      "min": 9684134912.0,
+      "max": 9684134912.0
+     },
+     "read_MBps": {
+      "mean": 158.75,
+      "min": 155.9,
+      "max": 161.6
+     },
+     "expert_wait_s": {
+      "mean": 22.32,
+      "min": 22.02,
+      "max": 22.62
+     },
+     "dense_wait_s": {
+      "mean": 11.965,
+      "min": 11.37,
+      "max": 12.56
+     },
+     "pf_issued": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "io_requests": {
+      "mean": 396.0,
+      "min": 396.0,
+      "max": 396.0
+     },
+     "pf_hits": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_cancelled": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_wasted": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     }
+    },
+    "decode1": {
+     "wall_s": {
+      "mean": 39.416,
+      "min": 39.259,
+      "max": 39.572
+     },
+     "cpu_util": {
+      "mean": 0.345,
+      "min": 0.344,
+      "max": 0.347
+     },
+     "bytes_read": {
+      "mean": 6595744768.0,
+      "min": 6595744768.0,
+      "max": 6595744768.0
+     },
+     "read_MBps": {
+      "mean": 167.35,
+      "min": 166.7,
+      "max": 168.0
+     },
+     "expert_wait_s": {
+      "mean": 4.77,
+      "min": 4.64,
+      "max": 4.9
+     },
+     "dense_wait_s": {
+      "mean": 13.285,
+      "min": 13.14,
+      "max": 13.43
+     },
+     "pf_issued": {
+      "mean": 8.0,
+      "min": 7.0,
+      "max": 9.0
+     },
+     "io_requests": {
+      "mean": 221.0,
+      "min": 221.0,
+      "max": 221.0
+     },
+     "pf_hits": {
+      "mean": 6.5,
+      "min": 6.0,
+      "max": 7.0
+     },
+     "pf_cancelled": {
+      "mean": 0.5,
+      "min": 0.0,
+      "max": 1.0
+     },
+     "pf_wasted": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0
+     }
+    },
+    "decode2": {
+     "wall_s": {
+      "mean": 37.248,
+      "min": 36.771,
+      "max": 37.724
+     },
+     "cpu_util": {
+      "mean": 0.351,
+      "min": 0.349,
+      "max": 0.353
+     },
+     "bytes_read": {
+      "mean": 6595744768.0,
+      "min": 6595744768.0,
+      "max": 6595744768.0
+     },
+     "read_MBps": {
+      "mean": 177.1,
+      "min": 174.8,
+      "max": 179.4
+     },
+     "expert_wait_s": {
+      "mean": 5.05,
+      "min": 4.29,
+      "max": 5.81
+     },
+     "dense_wait_s": {
+      "mean": 12.45,
+      "min": 12.39,
+      "max": 12.51
+     },
+     "pf_issued": {
+      "mean": 7.0,
+      "min": 7.0,
+      "max": 7.0
+     },
+     "io_requests": {
+      "mean": 221.0,
+      "min": 221.0,
+      "max": 221.0
+     },
+     "pf_hits": {
+      "mean": 6.0,
+      "min": 6.0,
+      "max": 6.0
+     },
+     "pf_cancelled": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "pf_wasted": {
+      "mean": 1.0,
+      "min": 1.0,
+      "max": 1.0
+     }
+    }
+   },
+   "prefill_s": 61.031,
+   "prefill_tok_per_s": 0.0983,
+   "tpot_s": 38.332,
+   "decode_tok_per_s": 0.02609,
+   "ttft_s": null,
+   "end_to_end_s": 137.69,
+   "peak_rss_mb": 9157,
+   "total_bytes_read": 22875624448,
+   "energy_J": null,
+   "gpu": {
+    "peak_vram": null,
+    "note": "no GPU in this environment"
+   },
+   "identical_to_baseline": true,
+   "identical_across_rounds": true,
+   "vs_s19": {
+    "prefill_change_pct": -15.6,
+    "tpot_change_pct": -10.3,
+    "bytes_change_pct": 0.15
+   }
+  }
+ },
+ "runs": [
+  {
+   "config": "s19",
+   "settings": {
+    "async_experts": true,
+    "expert_chunk": 4
+   },
+   "layers": 4,
+   "decode": 2,
+   "resident_gb": 0.0,
+   "total_s": 174.43,
+   "phases": [
+    {
+     "phase": "prefill",
+     "tokens": 6,
+     "wall_s": 72.87,
+     "cpu_s": 77.41,
+     "io_requests": 1608,
+     "cpu_util": 0.266,
+     "bytes_read": 9684134912,
+     "read_MBps": 132.9,
+     "expert_wait_s": 34.78,
+     "dense_wait_s": 8.02,
+     "experts": 225,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "f41162e10bd7cdc772461a8c64bfa0d87b15b9244734ef207f0c1709f7a408f6"
+    },
+    {
+     "phase": "decode1",
+     "tokens": 1,
+     "wall_s": 64.149,
+     "cpu_s": 51.25,
+     "io_requests": 546,
+     "cpu_util": 0.2,
+     "bytes_read": 6578197504,
+     "read_MBps": 102.5,
+     "expert_wait_s": 37.78,
+     "dense_wait_s": 7.56,
+     "experts": 48,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "154f97584c2ea91d1930045988432b7824a5c6a90d0d550da5ee800af4206214"
+    },
+    {
+     "phase": "decode2",
+     "tokens": 1,
+     "wall_s": 37.414,
+     "cpu_s": 50.45,
+     "io_requests": 546,
+     "cpu_util": 0.337,
+     "bytes_read": 6578197504,
+     "read_MBps": 175.8,
+     "expert_wait_s": 6.36,
+     "dense_wait_s": 7.63,
+     "experts": 48,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "dd95c8cc2a7d0b6f669a1ee938312d2af3328522eb6260757d16cc0bcab5f331"
+    }
+   ],
+   "peak_rss_mb": 6503,
+   "energy_J": null,
+   "energy_note": "no RAPL energy counter readable in this container",
+   "prefetch_state": null,
+   "round": 0
+  },
+  {
+   "config": "s19_io",
+   "settings": {
+    "async_experts": true,
+    "expert_chunk": 4,
+    "hub": {
+     "coalesce": true,
+     "priority": true
+    }
+   },
+   "layers": 4,
+   "decode": 2,
+   "resident_gb": 0.0,
+   "total_s": 139.73,
+   "phases": [
+    {
+     "phase": "prefill",
+     "tokens": 6,
+     "wall_s": 61.976,
+     "cpu_s": 76.74,
+     "io_requests": 396,
+     "cpu_util": 0.31,
+     "bytes_read": 9684134912,
+     "read_MBps": 156.3,
+     "expert_wait_s": 23.71,
+     "dense_wait_s": 12.67,
+     "experts": 225,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "f41162e10bd7cdc772461a8c64bfa0d87b15b9244734ef207f0c1709f7a408f6"
+    },
+    {
+     "phase": "decode1",
+     "tokens": 1,
+     "wall_s": 39.259,
+     "cpu_s": 54.53,
+     "io_requests": 220,
+     "cpu_util": 0.347,
+     "bytes_read": 6578197504,
+     "read_MBps": 167.6,
+     "expert_wait_s": 5.66,
+     "dense_wait_s": 13.43,
+     "experts": 48,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "154f97584c2ea91d1930045988432b7824a5c6a90d0d550da5ee800af4206214"
+    },
+    {
+     "phase": "decode2",
+     "tokens": 1,
+     "wall_s": 38.499,
+     "cpu_s": 54.54,
+     "io_requests": 220,
+     "cpu_util": 0.354,
+     "bytes_read": 6578197504,
+     "read_MBps": 170.9,
+     "expert_wait_s": 3.83,
+     "dense_wait_s": 13.22,
+     "experts": 48,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "dd95c8cc2a7d0b6f669a1ee938312d2af3328522eb6260757d16cc0bcab5f331"
+    }
+   ],
+   "peak_rss_mb": 9183,
+   "energy_J": null,
+   "energy_note": "no RAPL energy counter readable in this container",
+   "prefetch_state": null,
+   "round": 0
+  },
+  {
+   "config": "s19_io_admit",
+   "settings": {
+    "async_experts": true,
+    "expert_chunk": 4,
+    "hub": {
+     "coalesce": true,
+     "priority": true
+    },
+    "admission": {
+     "p_min": 0.3
+    }
+   },
+   "layers": 4,
+   "decode": 2,
+   "resident_gb": 0.0,
+   "total_s": 137.24,
+   "phases": [
+    {
+     "phase": "prefill",
+     "tokens": 6,
+     "wall_s": 59.94,
+     "cpu_s": 77.76,
+     "io_requests": 396,
+     "cpu_util": 0.324,
+     "bytes_read": 9684134912,
+     "read_MBps": 161.6,
+     "expert_wait_s": 22.62,
+     "dense_wait_s": 11.37,
+     "experts": 225,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "f41162e10bd7cdc772461a8c64bfa0d87b15b9244734ef207f0c1709f7a408f6"
+    },
+    {
+     "phase": "decode1",
+     "tokens": 1,
+     "wall_s": 39.572,
+     "cpu_s": 54.44,
+     "io_requests": 221,
+     "cpu_util": 0.344,
+     "bytes_read": 6595744768,
+     "read_MBps": 166.7,
+     "expert_wait_s": 4.64,
+     "dense_wait_s": 13.43,
+     "experts": 48,
+     "pf_issued": 9,
+     "pf_hits": 7,
+     "pf_cancelled": 1,
+     "pf_wasted": 1,
+     "out_sha256": "154f97584c2ea91d1930045988432b7824a5c6a90d0d550da5ee800af4206214"
+    },
+    {
+     "phase": "decode2",
+     "tokens": 1,
+     "wall_s": 37.724,
+     "cpu_s": 52.65,
+     "io_requests": 221,
+     "cpu_util": 0.349,
+     "bytes_read": 6595744768,
+     "read_MBps": 174.8,
+     "expert_wait_s": 5.81,
+     "dense_wait_s": 12.51,
+     "experts": 48,
+     "pf_issued": 7,
+     "pf_hits": 6,
+     "pf_cancelled": 0,
+     "pf_wasted": 1,
+     "out_sha256": "dd95c8cc2a7d0b6f669a1ee938312d2af3328522eb6260757d16cc0bcab5f331"
+    }
+   ],
+   "peak_rss_mb": 9035,
+   "energy_J": null,
+   "energy_note": "no RAPL energy counter readable in this container",
+   "prefetch_state": {
+    "rank_hit": [
+     7.0,
+     6.0,
+     6.0,
+     5.0,
+     5.0,
+     5.0,
+     4.0,
+     5.0,
+     3.0,
+     2.0,
+     3.0,
+     3.0,
+     2.0,
+     1.0,
+     4.0,
+     2.0
+    ],
+    "rank_issued": [
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0
+    ]
+   },
+   "round": 0
+  },
+  {
+   "config": "s19_io_admit",
+   "settings": {
+    "async_experts": true,
+    "expert_chunk": 4,
+    "hub": {
+     "coalesce": true,
+     "priority": true
+    },
+    "admission": {
+     "p_min": 0.3
+    }
+   },
+   "layers": 4,
+   "decode": 2,
+   "resident_gb": 0.0,
+   "total_s": 138.15,
+   "phases": [
+    {
+     "phase": "prefill",
+     "tokens": 6,
+     "wall_s": 62.122,
+     "cpu_s": 81.46,
+     "io_requests": 396,
+     "cpu_util": 0.328,
+     "bytes_read": 9684134912,
+     "read_MBps": 155.9,
+     "expert_wait_s": 22.02,
+     "dense_wait_s": 12.56,
+     "experts": 225,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "f41162e10bd7cdc772461a8c64bfa0d87b15b9244734ef207f0c1709f7a408f6"
+    },
+    {
+     "phase": "decode1",
+     "tokens": 1,
+     "wall_s": 39.259,
+     "cpu_s": 54.52,
+     "io_requests": 221,
+     "cpu_util": 0.347,
+     "bytes_read": 6595744768,
+     "read_MBps": 168.0,
+     "expert_wait_s": 4.9,
+     "dense_wait_s": 13.14,
+     "experts": 48,
+     "pf_issued": 7,
+     "pf_hits": 6,
+     "pf_cancelled": 0,
+     "pf_wasted": 1,
+     "out_sha256": "154f97584c2ea91d1930045988432b7824a5c6a90d0d550da5ee800af4206214"
+    },
+    {
+     "phase": "decode2",
+     "tokens": 1,
+     "wall_s": 36.771,
+     "cpu_s": 51.93,
+     "io_requests": 221,
+     "cpu_util": 0.353,
+     "bytes_read": 6595744768,
+     "read_MBps": 179.4,
+     "expert_wait_s": 4.29,
+     "dense_wait_s": 12.39,
+     "experts": 48,
+     "pf_issued": 7,
+     "pf_hits": 6,
+     "pf_cancelled": 0,
+     "pf_wasted": 1,
+     "out_sha256": "dd95c8cc2a7d0b6f669a1ee938312d2af3328522eb6260757d16cc0bcab5f331"
+    }
+   ],
+   "peak_rss_mb": 9157,
+   "energy_J": null,
+   "energy_note": "no RAPL energy counter readable in this container",
+   "prefetch_state": {
+    "rank_hit": [
+     7.0,
+     6.0,
+     6.0,
+     5.0,
+     5.0,
+     5.0,
+     4.0,
+     5.0,
+     3.0,
+     2.0,
+     3.0,
+     3.0,
+     2.0,
+     1.0,
+     4.0,
+     2.0
+    ],
+    "rank_issued": [
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0,
+     7.0
+    ]
+   },
+   "round": 1
+  },
+  {
+   "config": "s19_io",
+   "settings": {
+    "async_experts": true,
+    "expert_chunk": 4,
+    "hub": {
+     "coalesce": true,
+     "priority": true
+    }
+   },
+   "layers": 4,
+   "decode": 2,
+   "resident_gb": 0.0,
+   "total_s": 134.62,
+   "phases": [
+    {
+     "phase": "prefill",
+     "tokens": 6,
+     "wall_s": 58.547,
+     "cpu_s": 75.62,
+     "io_requests": 396,
+     "cpu_util": 0.323,
+     "bytes_read": 9684134912,
+     "read_MBps": 165.4,
+     "expert_wait_s": 21.4,
+     "dense_wait_s": 12.23,
+     "experts": 225,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "f41162e10bd7cdc772461a8c64bfa0d87b15b9244734ef207f0c1709f7a408f6"
+    },
+    {
+     "phase": "decode1",
+     "tokens": 1,
+     "wall_s": 37.457,
+     "cpu_s": 53.87,
+     "io_requests": 220,
+     "cpu_util": 0.36,
+     "bytes_read": 6578197504,
+     "read_MBps": 175.6,
+     "expert_wait_s": 3.24,
+     "dense_wait_s": 12.76,
+     "experts": 48,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "154f97584c2ea91d1930045988432b7824a5c6a90d0d550da5ee800af4206214"
+    },
+    {
+     "phase": "decode2",
+     "tokens": 1,
+     "wall_s": 38.616,
+     "cpu_s": 54.18,
+     "io_requests": 220,
+     "cpu_util": 0.351,
+     "bytes_read": 6578197504,
+     "read_MBps": 170.3,
+     "expert_wait_s": 3.82,
+     "dense_wait_s": 13.74,
+     "experts": 48,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "dd95c8cc2a7d0b6f669a1ee938312d2af3328522eb6260757d16cc0bcab5f331"
+    }
+   ],
+   "peak_rss_mb": 9415,
+   "energy_J": null,
+   "energy_note": "no RAPL energy counter readable in this container",
+   "prefetch_state": null,
+   "round": 1
+  },
+  {
+   "config": "s19",
+   "settings": {
+    "async_experts": true,
+    "expert_chunk": 4
+   },
+   "layers": 4,
+   "decode": 2,
+   "resident_gb": 0.0,
+   "total_s": 141.18,
+   "phases": [
+    {
+     "phase": "prefill",
+     "tokens": 6,
+     "wall_s": 71.831,
+     "cpu_s": 80.8,
+     "io_requests": 1608,
+     "cpu_util": 0.281,
+     "bytes_read": 9684134912,
+     "read_MBps": 134.8,
+     "expert_wait_s": 36.0,
+     "dense_wait_s": 9.23,
+     "experts": 225,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "f41162e10bd7cdc772461a8c64bfa0d87b15b9244734ef207f0c1709f7a408f6"
+    },
+    {
+     "phase": "decode1",
+     "tokens": 1,
+     "wall_s": 34.627,
+     "cpu_s": 50.58,
+     "io_requests": 546,
+     "cpu_util": 0.365,
+     "bytes_read": 6578197504,
+     "read_MBps": 190.0,
+     "expert_wait_s": 7.95,
+     "dense_wait_s": 7.22,
+     "experts": 48,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "154f97584c2ea91d1930045988432b7824a5c6a90d0d550da5ee800af4206214"
+    },
+    {
+     "phase": "decode2",
+     "tokens": 1,
+     "wall_s": 34.725,
+     "cpu_s": 50.87,
+     "io_requests": 546,
+     "cpu_util": 0.366,
+     "bytes_read": 6578197504,
+     "read_MBps": 189.4,
+     "expert_wait_s": 7.5,
+     "dense_wait_s": 7.15,
+     "experts": 48,
+     "pf_issued": 0,
+     "pf_hits": 0,
+     "pf_cancelled": 0,
+     "pf_wasted": 0,
+     "out_sha256": "dd95c8cc2a7d0b6f669a1ee938312d2af3328522eb6260757d16cc0bcab5f331"
+    }
+   ],
+   "peak_rss_mb": 6546,
+   "energy_J": null,
+   "energy_note": "no RAPL energy counter readable in this container",
+   "prefetch_state": null,
+   "round": 1
+  }
+ ],
+ "not_measurable_here": {
+  "energy": "no RAPL counter in this container",
+  "gpu": "no GPU; reference protocol docs/VOID_ZERO_GPU_COMPARISON.md",
+  "ssd": "weights read over the network from the hub, not from an SSD"
+ }
+}
