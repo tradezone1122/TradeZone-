@@ -31,6 +31,20 @@ per-change history: `docs/CHANGELOG_PRE_HARDWARE.md`.
   remaining problems, next task, exact resume point; update `VOID_ZERO_MASTER_PROGRESS.md`; send the reports.
 * Reply in English; short acknowledgement after each operation; do not wait for approval between safe steps.
 
+## Directive 2026-12-05 (c) — a new execution architecture to compete with a strong GPU
+
+Not only SSD / cache: a radical change in how the model executes. Study AND prototype, for each direction: the
+architectural idea, applicability to Kimi K3.1 Pro, software and RTL changes, a prototype inside the project,
+correctness tests, measured reduction of compute and data movement, execution time before / after:
+1. VOID NEURAL SHORTCUT ENGINE — reuse intermediate results, remove repeated computation, model stays correct.
+2. VOID PARALLEL THINKING ENGINE — reorganise Attention / MoE / KDA / other ops to cut sequential execution.
+3. VOID MODEL COMPANION — small helper model predicting several tokens; speculative decoding verified by Kimi.
+4. VOID COMPUTE-IN-MEMORY — move compute next to / inside memory; cut weight and data transfer.
+5. VOID DYNAMIC EXECUTION ENGINE — find what can run in parallel vs what depends on earlier results; schedule it.
+Also search for other unconventional innovations with a larger jump. Never skip layers or necessary computation in a
+way that changes Kimi's behaviour without measuring output quality. Simulation is not hardware performance. No GPU-speed
+claim before a fair benchmark. Add this direction to VOID_ZERO_MASTER_PROGRESS.md.
+
 ## Directive 2026-12-05 (b) — deep R&D on Kimi slowness (weights transfer, memory, execution)
 
 No cosmetic gains: look for architectural solutions giving a large jump. (1) Diagnose every layer of execution with
