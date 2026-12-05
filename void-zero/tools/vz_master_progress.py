@@ -123,6 +123,10 @@ ITEMS = [
     ("rtl", "R8", "Kimi whole-model HDL simulation (all 93 layers, all experts, one token)", "NOT DONE", [],
      "every op class has run on HDL with real data; the whole chain (~ 10^10+ cycles) was not simulated"),
     ("rtl", "R9", "Kimi on the multi-engine RTL", "NOT DONE", [], "EP placement analysed at ARCH level only"),
+    ("rtl", "R10", "Streaming (barrier-free) EP dispatch queue: per-engine FIFOs, credits, per-micro-batch completion",
+     "DONE", ["tests/test_rtl_ep_dispatch.py", "results/a_items/ep_dispatch_rtl.json",
+              "results/a_items/hdl/synth_xcup_vz_ep_dispatch.txt"],
+     "HDL-SIM on real Kimi routes (960 descriptors, 3 seeds); SYNTH-EST 1,533 LUT / 156 FF (N 4); no formal yet"),
     # ------------------------------------------------------------------ formal
     ("formal", "F1", "QMV unit control / AXI / memory port (OUTS 2/4, MW 1/8, MXF 0/1)", "DONE",
      ["results/a_items/formal/formal_qmv_unit_mxf1_outs4_mw8_w512.txt"], "PROVEN"),

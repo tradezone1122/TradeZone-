@@ -1,0 +1,30 @@
+
+3. Printing statistics.
+
+=== vz_ep_dispatch ===
+
+   Number of wires:               1949
+   Number of wire bits:           5457
+   Number of public wires:          52
+   Number of public wire bits:     405
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2963
+     BUFG                            1
+     CARRY4                        145
+     FDRE                          156
+     IBUF                           45
+     INV                           105
+     LUT1                          481
+     LUT2                           93
+     LUT3                          384
+     LUT4                           16
+     LUT5                          491
+     LUT6                           68
+     MUXF7                         544
+     MUXF8                         215
+     MUXF9                         105
+     OBUF                          106
+     RAM32M16                        8
+

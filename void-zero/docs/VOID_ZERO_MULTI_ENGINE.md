@@ -312,3 +312,16 @@ grows with interference; when weights stream from storage, micro-batching multip
   experts can be replicated (needs a measured hotness table — routing analyzer).
 * Software prototype first: a thread-per-engine simulation driven by the real Kimi routes, then the RTL interface
   (descriptor FIFO + completion queue on the mesh host bridge).
+
+### 7.1 RTL: `rtl/vz_ep_dispatch.sv` (HDL-SIM + SYNTH-EST)
+
+Streaming dispatch queue: descriptors {expert, token slot, micro-batch tag, last} are steered to engine
+(expert % N) through per-engine FIFOs; at most MAXPEND popped-but-unfinished descriptors per engine (credits = bounded
+pending sends); a micro-batch completes (`mb_done`, `mb_tag`) as soon as its last descriptor was accepted and all its
+descriptors are done — independently of the others (no per-layer barrier). A tag is reused only after completion.
+`tests/test_rtl_ep_dispatch.py` (Verilator, real Kimi routes: 5 layers × 6 micro-batches × 2 tokens × 16 experts =
+960 descriptors, engines with random ready / latency, 3 seeds): every descriptor exactly once to the right engine in
+acceptance order, credits never exceeded (max 4), every micro-batch completes once and after all its pops, and
+micro-batches complete while later ones are still being accepted. Yosys estimate (xcup, N 4, depth 8): 1,533 LUT,
+156 FF, 8 LUT-RAM (`results/a_items/hdl/synth_xcup_vz_ep_dispatch.txt`; no place & route, no timing). Not yet
+connected to `vz_multi_engine2` (next: descriptors over the mesh, completion back to the host bridge); no formal proof.

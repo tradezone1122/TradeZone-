@@ -1,0 +1,34 @@
+{
+ "label": "HDL-SIM (Verilator), real Kimi routes, engines modelled with random latency",
+ "N": 4,
+ "MAXPEND": 4,
+ "runs": [
+  {
+   "seed": 1,
+   "maxlat": 6,
+   "cycles": 987,
+   "maxinflight": 4,
+   "first_completion": 41,
+   "descriptors": 960,
+   "microbatches": 30
+  },
+  {
+   "seed": 7,
+   "maxlat": 12,
+   "cycles": 1000,
+   "maxinflight": 4,
+   "first_completion": 47,
+   "descriptors": 960,
+   "microbatches": 30
+  },
+  {
+   "seed": 42,
+   "maxlat": 3,
+   "cycles": 985,
+   "maxinflight": 4,
+   "first_completion": 37,
+   "descriptors": 960,
+   "microbatches": 30
+  }
+ ]
+}
