@@ -1,0 +1,65 @@
+# Executive summary
+
+Date 2026-12-05. Branch `claude/void-zero-memory-computing-qcfhzy`. This file opens the two consolidated documents:
+
+* **VOID_ZERO_REPORT.pdf** — status and results: this summary, master progress, the final pre-hardware completion
+  report, the Kimi speed report, the Kimi benchmark, the GPU comparison rules and the change log.
+* **VOID_ZERO_REVIEW.pdf** — technical review: repository audit, architecture review, security audit, formal
+  verification report, external-projects analysis, the new VOID architecture, the memory / intelligence / speculative
+  / multi-engine engine documents.
+
+**Labels.** Every number carries one: CPU (measured in this 4-core / 16 GB container), ARCH (architecture model),
+HDL-SIM (RTL simulation; cycles only), FORMAL (machine proof), SYNTH-EST (Yosys cell counts). **There is no FPGA and no
+ASIC result**, and no tokens/s, frequency, power, NVIDIA or 3X claim is made for VOID hardware.
+
+## 1. Where the project stands
+
+| Area | Completion | Comment |
+|---|---|---|
+| Software | 84 % | VOID LANG → voidc → VZX → CPU runtime; Kimi K3.1 whole model on CPU with real weights |
+| Architecture | 73 % | engine2, VC mesh, multi-engine EP, streaming-EP model |
+| RTL (HDL-SIM) | 75 % | Qwen / OLMoE / OLMo whole models on engine2; all Kimi op classes on HDL with real data |
+| Formal | 78 % | 9 areas; QMV OUTS 8 and whole-mesh delivery still time out |
+| Tests | 100 % | regression suite |
+| FPGA readiness | 67 % | wrapper, driver, scripts; blocked by board |
+| ASIC readiness | 42 % | blocked by PDK / SRAM compiler / tools |
+
+## 2. What works
+
+* **Kimi K3.1 Pro on CPU, real weights, end to end:** "The capital of France is" → " Paris" "." " Paris". Dense
+  weights packed as VOID Q8 (bytes per forward 109.2 → 58.3 GB, same tokens). Residency planner (−18 % reads at 14 GiB).
+  Non-blocking expert fetch S19: decode expert wait −19 %, wall −5.5 %, bit-identical (CPU).
+* **One connected VOID path** (VOID LANG → voidc → VZX → VZX-H → engine2 → multi-engine) runs Qwen2.5-0.5B,
+  OLMoE-1B-7B and OLMo-1B unmodified with tokens identical to the C runtime (HDL-SIM).
+
+## 3. This phase (external projects, two deliveries)
+
+* Six external projects analysed with licences (MoE-Infinity Apache-2.0, ExpertFlow MIT, S²-MoE MIT, Specter no
+  licence → ideas only, StreamEP artifact without its core code). **No code copied; no CUDA / NVSHMEM in VOID.**
+* **Speculation:** expert-sparse self-draft with routing capture on real Kimi weights. With 4 of 16 experts (CPU, one
+  prompt, 3 positions): 2 of 3 draft tokens equal the reference, top-10 overlap 6–9, route capture 81 % mean.
+  Bytes model (ARCH): self-draft re-reads 43 GB of dense weights per draft token, so it **loses** on the 24 GB laptop
+  (≤ 0.98×); a RAM-resident drafter needs 1.18–2.09× fewer bytes per token.
+* **Streaming expert parallelism:** gains 1.15–1.69× only with weights resident on the engines (ARCH, real routes).
+  New RTL `vz_ep_dispatch`: HDL-SIM on real routes, **FORMAL proof** (3 mutants caught), SYNTH-EST 1,542 LUT / 165 FF.
+* **Cost-aware prefetch admission:** over-issuing prefetch with a FIFO I/O queue is worse than none (+56 % stall);
+  window-bounded admission is never worse (ARCH, real routes). Unit built and tested.
+* Expert-history predictors: 22–32 % recall — measured, not adopted.
+
+## 4. Open items and known weaknesses (stated)
+
+* Kimi on CPU is slow (minutes per token) because weights stream over the network here; the laptop + SSD run is not
+  done. Long context > 2048 positions not run.
+* Kimi has not run as one whole-model chain on the RTL (each op class has).
+* Formal: QMV OUTS 8 and whole-mesh delivery time out; attention / fp32 datapath verified by simulation only;
+  EP dispatch tag ordering simulated, not proven.
+* Admission unit and EP dispatch are not yet wired into the executor / multi-engine top.
+* Data for the predictor and self-draft results is one prompt: indicative, not final.
+
+## 5. Next steps (measured order)
+
+1. Wire the admission unit into the Kimi executor with a runtime predictor.
+2. RAM-resident drafter + multi-token verify with KDA state rollback; prefill (T > 1) kernel path.
+3. Per-tensor Q4 / Q8 by measured sensitivity; fixed benchmark harness (S15).
+4. Connect `vz_ep_dispatch` to `vz_multi_engine2`.
+5. On the laptop and SSD: PackStore of all layers, measured time per token. Then FPGA board bring-up.
