@@ -53,8 +53,10 @@ class VzTensor(C.Structure):
                 ("mins", C.c_void_p), ("e8", C.c_void_p)]
 
 
-LIB.vz_tensor_from_blob.argtypes = [C.POINTER(VzTensor), C.c_int, C.c_void_p, C.c_int, C.c_int]
-LIB.vz_matmul.argtypes = [C.POINTER(VzTensor), fp, C.c_int, fp]
+# the tensor pointer is declared c_void_p (callers pass C.byref(VzTensor)): LIB is the process-wide handle shared with
+# vz_lib / other tests, which use their own Tensor struct classes; a POINTER(VzTensor) argtype would reject theirs.
+LIB.vz_tensor_from_blob.argtypes = [C.c_void_p, C.c_int, C.c_void_p, C.c_int, C.c_int]
+LIB.vz_matmul.argtypes = [C.c_void_p, fp, C.c_int, fp]
 LIB.vz_matmul.restype = None
 
 PFX = "language_model.model."
@@ -198,12 +200,19 @@ class KimiReal:
         return out
 
     # ------------------------------------------------------------------ primitives
+    BF16_KERNEL = False                 # X1 VOID NEURAL SHORTCUT: BF16 weights read in place by vz_matmul_bf16
+
     @staticmethod
     def mm(x, w, rows=2048):
         """x [T][K] fp32 @ w^T; w = BF16 bits [M][K] (uint16) or fp32 [M][K]"""
         x = np.ascontiguousarray(x, np.float32)
         if w.dtype == np.float32:
             return np.ascontiguousarray(x @ w.T)
+        if KimiReal.BF16_KERNEL and w.dtype == np.uint16 and w.shape[1] % 16 == 0:
+            w = np.ascontiguousarray(w)
+            y = np.empty((x.shape[0], w.shape[0]), np.float32)
+            chk(LIB.vz_matmul_bf16(P(w), w.shape[0], w.shape[1], P(x), x.shape[0], P(y)), "matmul_bf16")
+            return y
         y = np.empty((x.shape[0], w.shape[0]), np.float32)
         for a in range(0, w.shape[0], rows):
             y[:, a:a + rows] = x @ bf16(w[a:a + rows]).T
@@ -275,6 +284,61 @@ class KimiReal:
             "o_norm")
         return self.mm(on, W[a + "o_proj.weight"])
 
+    def kda_graph(self, l, x, W, workers=2):
+        """X2/X5: the KDA block of kda() as a dependency graph (same operations, same order inside each op)."""
+        import vz_dyn_exec as DX
+        a = f"{PFX}layers.{l}.self_attn."
+        T, H, D = x.shape[0], self.kH, self.kD
+        pk = H * D
+        g = DX.Graph()
+        mm = self.mm
+        for z in "qkv":
+            g.add(z, lambda z=z: mm(x, W[a + f"{z}_proj.weight"]))
+        g.add("fa", lambda: mm(x, W[a + "f_a_proj.weight"]))
+        g.add("fb", lambda fa: np.ascontiguousarray(mm(fa, W[a + "f_b_proj.weight"])), "fa")
+        g.add("beta", lambda: np.ascontiguousarray(1.0 / (1.0 + np.exp(-mm(x, W[a + "b_proj.weight"]))), np.float32))
+        g.add("og", lambda: np.ascontiguousarray(mm(x, W[a + "g_proj.weight"])))
+
+        def conv(q, k, v):
+            qkv = np.ascontiguousarray(np.concatenate([q, k, v], 1))
+            cw = np.ascontiguousarray(np.concatenate([W[a + f"{z}_conv1d.weight"].reshape(pk, self.kW) for z in "qkv"], 0))
+            y = np.empty_like(qkv)
+            chk(LIB.vz_k_conv(T, 3 * pk, self.kW, P(qkv), P(cw), P(self.conv[l]), P(y)), "conv")
+            q2, k2, v2 = (np.ascontiguousarray(y[:, i * pk:(i + 1) * pk]) for i in range(3))
+            chk(LIB.vz_k_l2norm(T, H, D, P(q2), 1e-6), "l2q")
+            chk(LIB.vz_k_l2norm(T, H, D, P(k2), 1e-6), "l2k")
+            q2 *= np.float32(D ** -0.5)
+            return q2, k2, v2
+        g.add("conv", conv, "q", "k", "v")
+
+        def gate(gin):
+            gg = np.empty_like(gin)
+            A_log = np.ascontiguousarray(W[a + "A_log"].reshape(-1)[:H])
+            chk(LIB.vz_k_gate(T, H, D, P(gin), P(A_log), P(np.ascontiguousarray(W[a + "dt_bias"])), self.lb, P(gg)),
+                "gate")
+            return gg
+        g.add("gate", gate, "fb")
+
+        def lin(c, gg, beta):
+            q, k, v = c
+            o = np.empty((T, pk), np.float32)
+            chk(LIB.vz_linattn(H, D, D, 1, P(self.S[l]), P(q), P(k), P(v), P(gg), P(beta), T, P(o)), "linattn")
+            return o
+        g.add("linattn", lin, "conv", "gate", "beta")
+
+        def onorm(o, og):
+            on = np.empty_like(o)
+            chk(LIB.vz_k_rmsnorm_gated(T, H, D, P(o), P(og), P(np.ascontiguousarray(W[a + "o_norm.weight"])), self.eps,
+                                       P(on)), "o_norm")
+            return on
+        g.add("onorm", onorm, "linattn", "og")
+        g.add("o", lambda on: mm(on, W[a + "o_proj.weight"]), "onorm")
+        vals, tm = DX.run(g, workers)
+        self.graph_stats = getattr(self, "graph_stats", [])
+        self.graph_stats.append(dict(layer=l, T=T, **{k: v for k, v in tm.items() if k != "node_s"},
+                                     node_s={k: round(v, 5) for k, v in tm["node_s"].items()}))
+        return vals["o"]
+
     def mla(self, l, x, W):
         a = f"{PFX}layers.{l}.self_attn."
         cc = self.cache[l]
@@ -286,9 +350,15 @@ class KimiReal:
         kva = self.mm(x, W[a + "kv_a_proj_with_mqa.weight"])
         cc["c"][pos:pos + T] = self.rms(kva[:, :self.r], W[a + "kv_a_layernorm.weight"])
         cc["kr"][pos:pos + T] = kva[:, self.r:]
-        kvb = bf16(W[a + "kv_b_proj.weight"]).reshape(H, self.dn + self.dv, self.r)
-        Wuk = np.ascontiguousarray(kvb[:, :self.dn].reshape(H * self.dn, self.r))
-        Wuv = np.ascontiguousarray(kvb[:, self.dn:].reshape(H * self.dv, self.r))
+        dc = getattr(self, "derived", None)          # X1: compute-ready residency of the absorbed MLA matrices
+        if dc is not None and l in dc:
+            Wuk, Wuv = dc[l]
+        else:
+            kvb = bf16(W[a + "kv_b_proj.weight"]).reshape(H, self.dn + self.dv, self.r)
+            Wuk = np.ascontiguousarray(kvb[:, :self.dn].reshape(H * self.dn, self.r))
+            Wuv = np.ascontiguousarray(kvb[:, self.dn:].reshape(H * self.dv, self.r))
+            if dc is not None:
+                dc[l] = (Wuk, Wuv)
         qI = np.ascontiguousarray(self.mm(qa, W[a + "indexer.wq_b.weight"]))
         kraw = np.ascontiguousarray(self.mm(x, W[a + "indexer.wk.weight"]))
         kI = np.empty_like(kraw)
@@ -510,7 +580,12 @@ class KimiReal:
             if self.admission is not None and l > 0:
                 self.issue_prefetch(l, h, W, l + 1 < last and not nxt.done(), st)
             t_win = time.time()
-            a = self.mla(l, h, W) if l in self.full else self.kda(l, h, W)
+            if l in self.full:
+                a = self.mla(l, h, W)
+            elif getattr(self, "kda_workers", 0) and getattr(self, "snap", None) is None:
+                a = self.kda_graph(l, h, W, self.kda_workers)
+            else:
+                a = self.kda(l, h, W)
             if dump is not None and l in dump:
                 dump[l].update(attn_in=h.copy(), attn_out=a.copy())
             if wr:

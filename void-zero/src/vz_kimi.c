@@ -300,3 +300,30 @@ int vz_quant_bf16(const uint16_t *w, int M, int K, int q4, uint8_t *codes, uint1
     if (err2) { err2[0] = e_tot; err2[1] = w_tot; }
     return 0;
 }
+
+/* VOID NEURAL SHORTCUT: Y[T][M] = X[T][K] @ W^T with W stored as BF16 bits [M][K], read in place (no fp32 copy of the
+ * whole matrix).  Each row is widened once into a per-thread buffer and reused for all T rows of X; fp32 products,
+ * 16 fixed partial sums per output combined in a fixed order -> deterministic, independent of the thread count. */
+int vz_matmul_bf16(const uint16_t *W, int M, int K, const float *X, int T, float *Y) {
+    if (!W || !X || !Y || M <= 0 || K <= 0 || T <= 0 || (K % 16)) return -1;
+    #pragma omp parallel
+    {
+        float *row = (float *)malloc(sizeof(float) * (size_t)K);
+        #pragma omp for schedule(static)
+        for (int r = 0; r < M; r++) {
+            const uint16_t *w = W + (size_t)r * K;
+            if (row) for (int k = 0; k < K; k++) row[k] = bf2f(w[k]);
+            for (int t = 0; t < T; t++) {
+                const float *x = X + (size_t)t * K;
+                float acc[16] = {0};
+                for (int k = 0; k < K; k += 16)
+                    for (int j = 0; j < 16; j++) acc[j] += (row ? row[k + j] : bf2f(w[k + j])) * x[k + j];
+                float s = 0.f;
+                for (int j = 0; j < 16; j++) s += acc[j];
+                Y[(size_t)t * M + r] = s;
+            }
+        }
+        free(row);
+    }
+    return 0;
+}
