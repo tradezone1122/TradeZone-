@@ -236,7 +236,11 @@ Details and every number: `docs/KIMI_SPEED_BOTTLENECKS.md`.
   `vz_ep_dispatch` — HDL-SIM on real routes, FORMAL proof, SYNTH-EST 1,542 LUT / 165 FF.
   <!-- SELFDRAFT_REPORT -->
 
-**Resume point:** cost-aware prefetch admission (`docs/VOID_ZERO_MEMORY_ENGINE.md` §3), then the prefill (T > 1)
+* **Cost-aware prefetch admission (S25, unit + ARCH eval on real routes, `docs/VOID_ZERO_MEMORY_ENGINE.md` §3):** a fixed
+  prefetch larger than the compute window is worse than no prefetch with a FIFO I/O queue (stall up to +56 %);
+  window-bounded admission is never worse; `p_min` trades wasted bytes for stall. Not yet wired into the executor.
+
+**Resume point:** wire the admission unit (S25) into the executor with a runtime predictor; RAM-resident drafter; then the prefill (T > 1)
 kernel path and multi-token verify with draft-route prefetch (`docs/VOID_ZERO_SPECULATIVE_DECODING.md`); then
 per-tensor Q4 / Q8; then S15.
 

@@ -77,6 +77,10 @@ ITEMS = [
      "core code (StreamInfer) missing from its archive; ExpertFlow-Apple not received"),
     ("software", "S23", "VOID speculative policy units: byte-cost draft gate, adaptive draft length, verify bytes",
      "DONE", ["tests/test_spec_policy.py"], "pure policy; thresholds to calibrate on the laptop"),
+    ("software", "S25", "VOID MEMORY: cost-aware prefetch admission unit (window budget + causal per-rank hit estimate)",
+     "PARTIAL", ["tests/test_prefetch_admission.py", "results/kimi_k31/prefetch_admission.json"],
+     "unit + ARCH eval on real routes (FIFO over-issue worse than no prefetch; window bound never worse); "
+     "not yet wired into the Kimi executor"),
     ("software", "S24", "VOID TOKEN DRAFTER: expert-sparse self-draft + routing capture on real Kimi weights",
      "PARTIAL", ["tests/test_kimi_real.py", "results/kimi_k31/selfdraft_bytes_model.json"],
      "bytes model: self-draft loses on a storage-bound laptop (0.53-0.98x), RAM-resident drafter 1.3-2.1x (ARCH); "
@@ -197,8 +201,8 @@ RERUNS = [
 ]
 
 NEXT = [
-    "Kimi speed (docs/VOID_ZERO_MEMORY_ENGINE.md): cost-aware prefetch admission + wasted-byte accounting, then "
-    "multi-token verify with draft-route prefetch (docs/VOID_ZERO_SPECULATIVE_DECODING.md); per-tensor Q4/Q8; the "
+    "Kimi speed (docs/VOID_ZERO_MEMORY_ENGINE.md): wire the admission unit (S25) into the executor with a runtime "
+    "predictor; RAM-resident drafter + multi-token verify with draft-route prefetch (docs/VOID_ZERO_SPECULATIVE_DECODING.md); per-tensor Q4/Q8; the "
     "fixed benchmark harness (S15).",
     "Kimi speed (docs/KIMI_SPEED_BOTTLENECKS.md): per-tensor Q4/Q8 by measured sensitivity, layer-pinned expert cache, "
     "prefill kernel path (S14-S16); on the laptop: PackStore of all layers on the SSD, measured bandwidth and time "
