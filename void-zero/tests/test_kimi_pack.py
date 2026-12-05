@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""SPEED-B1: C quantiser BF16 -> Q8G64 / Q4G64 (src/vz_kimi.c vz_quant_bf16) — CPU.
+  * the blob is a valid VZM tensor: vz_matmul(x) == x @ dequant(blob)^T within the int8 activation error, and the
+    reported weight error equals the error recomputed from the independent numpy dequantisation (tools/vz_import.py);
+  * Q4 quality: squared error <= 1.02 x the reference numpy quantiser quant_q4 (same search, slower), both measured on
+    the stored blob (f16 scale / min, as the kernels dequantise);
+  * Q8 codes identical to the numpy quant_q8 (same definition);
+  * outlier split: an input channel kept exact (calibrated by outlier_channels) cuts the error of a massive activation;
+  * bad shapes are rejected."""
+import os
+import sys
+import unittest
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import vz_import as I  # noqa: E402
+import vz_kimi_pack as KP  # noqa: E402
+
+
+def bf16_bits(a):
+    u = np.asarray(a, np.float32).view(np.uint32)
+    return ((u + 0x7FFF + ((u >> 16) & 1)) >> 16).astype(np.uint16)          # round to nearest even
+
+
+def bf16_f32(u):
+    return (u.astype(np.uint32) << 16).view(np.float32)
+
+
+class TestKimiPack(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(5)
+        w = rng.standard_normal((96, 512)).astype(np.float32) * 0.03
+        w[3, :64] *= 40                                                       # an outlier group
+        w[7, 64:128] = 0                                                      # an all-zero group
+        self.u = bf16_bits(w)
+        self.w = bf16_f32(self.u)
+        self.x = rng.standard_normal((3, 512)).astype(np.float32)
+
+    def test_blob_valid_and_error_consistent(self):
+        for fmt in ("q8", "q4"):
+            p = KP.Packed(self.u, fmt)
+            d = p.dequant()
+            rel = np.linalg.norm(self.w.astype(np.float64) - d) / np.linalg.norm(self.w.astype(np.float64))
+            self.assertAlmostEqual(rel, p.rel_w, delta=1e-6 + 1e-4 * rel)
+            y = p(self.x).astype(np.float64)
+            r = self.x.astype(np.float64) @ d.T.astype(np.float64)
+            self.assertLess(np.abs(y - r).max() / np.abs(r).max(), 2e-2, fmt)
+            self.assertTrue(np.all(d[7, 64:128] == 0))
+
+    def test_q4_quality_vs_numpy_reference(self):
+        blob_ref, _ = I.quant_q4(self.w)
+        deq = I.dequant(blob_ref, I.DT_Q4, self.w.shape)          # what the kernel uses (f16 scale / min)
+        e_ref = float(((self.w.astype(np.float64) - deq) ** 2).sum())
+        p = KP.Packed(self.u, "q4")
+        e_c = float(((self.w.astype(np.float64) - p.dequant()) ** 2).sum())
+        self.assertLessEqual(e_c, 1.02 * e_ref, (e_c, e_ref))
+
+    def test_q8_matches_numpy(self):
+        blob_ref, _ = I.quant_q8(self.w)
+        blob, _ = KP.quant(self.u, "q8")
+        self.assertEqual(blob, blob_ref)
+
+    def test_outlier_split(self):
+        """a massive activation channel: keeping it exact removes most of the error, and the calibration finds it"""
+        x = self.x.copy()
+        x[:, 77] = 80.0 * np.sqrt((x * x).mean())
+        self.assertEqual(KP.outlier_channels(x, 4), [77])
+        r = x.astype(np.float64) @ self.w.T.astype(np.float64)
+        e = {}
+        for kc in ([], [77]):
+            p = KP.Packed(self.u, "q4", kc)
+            e[len(kc)] = np.linalg.norm(p(x) - r) / np.linalg.norm(r)
+            np.testing.assert_array_equal(p.dequant()[:, 77] if kc else 0, self.w[:, 77] if kc else 0)
+        self.assertLess(e[1], 0.5 * e[0], e)
+
+    def test_bad_shape(self):
+        with self.assertRaises(ValueError):
+            KP.quant(self.u[:, :500], "q4")
+
+
+if __name__ == "__main__":
+    unittest.main()

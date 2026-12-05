@@ -212,3 +212,91 @@ int vz_mla_sparse(int H, int dn, int dr, int dv, int r, const float *q, const fl
     free(ql); free(ctx); free(sc);
     return 0;
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * SPEED-B1 (Kimi bytes per token): BF16 checkpoint matrices -> VOID Q8G64 / Q4G64 (the VZM layouts read by vz_matmul
+ * and by the engine QMV unit), done once when the model is copied to the external SSD, so that every decode token reads
+ * 8.5 or 4.5 bits per weight instead of 16. Rows are independent (OpenMP). Scales / mins are rounded to f16 BEFORE the
+ * codes are chosen, so the stored (code, s16, m16) triple is exactly what the kernels dequantise.
+ *   w        BF16 bits [M][K] (K % 64 == 0)
+ *   Q4G64:   codes [M][K/2] (group g, element j < 32 in the low nibble of byte g*32+j, element j+32 in the high nibble),
+ *            w ~= q * s + m, q in 0..15; candidate ranges = min-max shrunk by 1, .95, .9, .85, .8, each refined by
+ *            4 alternating least-squares steps (as tools/vz_import.py _q4_fit); the candidate with the lowest squared error per group is kept.
+ *   Q8G64:   codes [M][K] = q + 128, q = rint(w / s) in -127..127, s = absmax / 127, m = -128 s (as tools/vz_import.py).
+ * Returns 0, or -1 on bad arguments. err2 (optional) receives sum of squared weight error and sum of squared weights. */
+static inline float h16r(float x) { return (float)(_Float16)x; }
+static inline uint16_t h16b(float x) { _Float16 h = (_Float16)x; uint16_t u; memcpy(&u, &h, 2); return u; }
+static inline float bf2f(uint16_t u) { uint32_t v = (uint32_t)u << 16; float f; memcpy(&f, &v, 4); return f; }
+
+static double q4_group(const float *x, float *s_out, float *m_out, uint8_t *q_out) {
+    float mn = x[0], mx = x[0];
+    for (int j = 1; j < 64; j++) { mn = x[j] < mn ? x[j] : mn; mx = x[j] > mx ? x[j] : mx; }
+    static const float shr[5] = {1.f, .95f, .9f, .85f, .8f};
+    double best = -1;
+    uint8_t q[64];
+    *s_out = 0.f; *m_out = 0.f; memset(q_out, 0, 64);
+    for (int c = 0; c < 5; c++) {
+        float h = (mx - mn) * 0.5f * shr[c], ctr = (mx + mn) * 0.5f;
+        float s = 2.f * h / 15.f, m = ctr - h;
+        for (int it = 0; it < 4; it++) {                        /* 4 alternating least-squares steps (as _q4_fit) */
+            for (int j = 0; j < 64; j++) {
+                float v = s > 0.f ? rintf((x[j] - m) / s) : 0.f;
+                q[j] = (uint8_t)(v < 0.f ? 0.f : v > 15.f ? 15.f : v);
+            }
+            double sq = 0, sq2 = 0, sx = 0, sqx = 0;
+            for (int j = 0; j < 64; j++) { sq += q[j]; sq2 += (double)q[j] * q[j]; sx += x[j]; sqx += (double)q[j] * x[j]; }
+            double det = 64.0 * sq2 - sq * sq;
+            if (det > 0) {
+                double sn = (64.0 * sqx - sq * sx) / det;
+                if (sn > 0) { s = (float)sn; m = (float)((sx - sn * sq) / 64.0); }   /* else keep the previous (s, m) */
+            }
+        }
+        s = h16r(s); m = h16r(m);                                 /* final codes with the stored f16 parameters */
+        for (int j = 0; j < 64; j++) {
+            float v = s > 0.f ? rintf((x[j] - m) / s) : 0.f;
+            q[j] = (uint8_t)(v < 0.f ? 0.f : v > 15.f ? 15.f : v);
+        }
+        double e = 0;
+        for (int j = 0; j < 64; j++) { double d = x[j] - ((double)q[j] * s + m); e += d * d; }
+        if (best < 0 || e < best) { best = e; *s_out = s; *m_out = m; memcpy(q_out, q, 64); }
+    }
+    return best;
+}
+
+int vz_quant_bf16(const uint16_t *w, int M, int K, int q4, uint8_t *codes, uint16_t *s16, uint16_t *m16, double *err2) {
+    if (!w || !codes || !s16 || !m16 || M <= 0 || K <= 0 || K % 64) return -1;
+    const int G = K / 64;
+    double e_tot = 0, w_tot = 0;
+#pragma omp parallel for schedule(dynamic, 16) reduction(+ : e_tot, w_tot)
+    for (int r = 0; r < M; r++) {
+        float x[64];
+        uint8_t q[64];
+        for (int g = 0; g < G; g++) {
+            const uint16_t *src = w + (size_t)r * K + (size_t)g * 64;
+            for (int j = 0; j < 64; j++) { x[j] = bf2f(src[j]); w_tot += (double)x[j] * x[j]; }
+            float s = 0.f, m = 0.f;
+            if (q4) {
+                e_tot += q4_group(x, &s, &m, q);
+                uint8_t *dst = codes + (size_t)r * (K / 2) + (size_t)g * 32;
+                for (int j = 0; j < 32; j++) dst[j] = (uint8_t)(q[j] | (q[j + 32] << 4));
+            } else {
+                float am = 0.f;
+                for (int j = 0; j < 64; j++) am = fabsf(x[j]) > am ? fabsf(x[j]) : am;
+                s = h16r(am / 127.f);
+                m = h16r(-128.f * s);
+                uint8_t *dst = codes + (size_t)r * K + (size_t)g * 64;
+                for (int j = 0; j < 64; j++) {
+                    float v = s > 0.f ? rintf(x[j] / s) : 0.f;
+                    v = v < -127.f ? -127.f : v > 127.f ? 127.f : v;
+                    dst[j] = (uint8_t)(v + 128.f);
+                    double d = x[j] - ((double)dst[j] * s + m);
+                    e_tot += d * d;
+                }
+            }
+            s16[(size_t)r * G + g] = h16b(s);
+            m16[(size_t)r * G + g] = h16b(m);
+        }
+    }
+    if (err2) { err2[0] = e_tot; err2[1] = w_tot; }
+    return 0;
+}

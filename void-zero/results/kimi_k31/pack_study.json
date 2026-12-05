@@ -1,0 +1,657 @@
+{
+ "label": "CPU (real Kimi K3.1 weights of layers 0-1, real captured activations): Q8G64 / Q4G64 packing of dense BF16 matrices; errors vs float64 with the BF16 weights",
+ "rows": [
+  {
+   "matrix": "L0.attn.q_proj",
+   "tensor": "language_model.model.layers.0.self_attn.q_proj.weight",
+   "shape": [
+    12288,
+    7168
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.1578,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.006166,
+    "rel_out_weights_only": 0.001436,
+    "rel_out_void_kernel": 0.002139,
+    "quant_s": 0.343,
+    "kernel_mm_s": 0.03617
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.084057,
+    "rel_out_weights_only": 0.021986,
+    "rel_out_void_kernel": 0.022056,
+    "quant_s": 1.437,
+    "kernel_mm_s": 0.01634
+   }
+  },
+  {
+   "matrix": "L0.attn.k_proj",
+   "tensor": "language_model.model.layers.0.self_attn.k_proj.weight",
+   "shape": [
+    12288,
+    7168
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.2089,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.006148,
+    "rel_out_weights_only": 0.0014,
+    "rel_out_void_kernel": 0.0021,
+    "quant_s": 0.443,
+    "kernel_mm_s": 0.04031
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.083975,
+    "rel_out_weights_only": 0.021469,
+    "rel_out_void_kernel": 0.021539,
+    "quant_s": 1.486,
+    "kernel_mm_s": 0.02837
+   }
+  },
+  {
+   "matrix": "L0.attn.v_proj",
+   "tensor": "language_model.model.layers.0.self_attn.v_proj.weight",
+   "shape": [
+    12288,
+    7168
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.1779,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.006071,
+    "rel_out_weights_only": 0.001743,
+    "rel_out_void_kernel": 0.002624,
+    "quant_s": 0.349,
+    "kernel_mm_s": 0.01795
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.083564,
+    "rel_out_weights_only": 0.025646,
+    "rel_out_void_kernel": 0.025733,
+    "quant_s": 1.298,
+    "kernel_mm_s": 0.03214
+   }
+  },
+  {
+   "matrix": "L0.attn.g_proj",
+   "tensor": "language_model.model.layers.0.self_attn.g_proj.weight",
+   "shape": [
+    12288,
+    7168
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.2134,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.005971,
+    "rel_out_weights_only": 0.003238,
+    "rel_out_void_kernel": 0.004942,
+    "quant_s": 0.388,
+    "kernel_mm_s": 0.02138
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.082686,
+    "rel_out_weights_only": 0.046056,
+    "rel_out_void_kernel": 0.046223,
+    "quant_s": 1.342,
+    "kernel_mm_s": 0.01572
+   }
+  },
+  {
+   "matrix": "L0.attn.f_a_proj",
+   "tensor": "language_model.model.layers.0.self_attn.f_a_proj.weight",
+   "shape": [
+    128,
+    7168
+   ],
+   "bf16_bytes": 1835008,
+   "numpy_bf16_mm_s": 0.001,
+   "q8": {
+    "bytes": 974848,
+    "rel_weight": 0.006405,
+    "rel_out_weights_only": 0.0013,
+    "rel_out_void_kernel": 0.001881,
+    "quant_s": 0.002,
+    "kernel_mm_s": 0.01601
+   },
+   "q4": {
+    "bytes": 516096,
+    "rel_weight": 0.08536,
+    "rel_out_weights_only": 0.020697,
+    "rel_out_void_kernel": 0.020787,
+    "quant_s": 0.024,
+    "kernel_mm_s": 0.01602
+   }
+  },
+  {
+   "matrix": "L0.attn.b_proj",
+   "tensor": "language_model.model.layers.0.self_attn.b_proj.weight",
+   "shape": [
+    96,
+    7168
+   ],
+   "bf16_bytes": 1376256,
+   "numpy_bf16_mm_s": 0.0008,
+   "q8": {
+    "bytes": 731136,
+    "rel_weight": 0.006714,
+    "rel_out_weights_only": 0.000927,
+    "rel_out_void_kernel": 0.001372,
+    "quant_s": 0.01,
+    "kernel_mm_s": 0.01599
+   },
+   "q4": {
+    "bytes": 387072,
+    "rel_weight": 0.087053,
+    "rel_out_weights_only": 0.018377,
+    "rel_out_void_kernel": 0.018477,
+    "quant_s": 0.028,
+    "kernel_mm_s": 0.01642
+   }
+  },
+  {
+   "matrix": "L0.attn.f_b_proj",
+   "tensor": "language_model.model.layers.0.self_attn.f_b_proj.weight",
+   "shape": [
+    12288,
+    128
+   ],
+   "bf16_bytes": 3145728,
+   "numpy_bf16_mm_s": 0.0253,
+   "q8": {
+    "bytes": 1671168,
+    "rel_weight": 0.005951,
+    "rel_out_weights_only": 0.004074,
+    "rel_out_void_kernel": 0.005798,
+    "quant_s": 0.007,
+    "kernel_mm_s": 0.00823
+   },
+   "q4": {
+    "bytes": 884736,
+    "rel_weight": 0.082483,
+    "rel_out_weights_only": 0.055695,
+    "rel_out_void_kernel": 0.055792,
+    "quant_s": 0.04,
+    "kernel_mm_s": 0.0116
+   }
+  },
+  {
+   "matrix": "L0.attn.o_proj",
+   "tensor": "language_model.model.layers.0.self_attn.o_proj.weight",
+   "shape": [
+    7168,
+    12288
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.1629,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.006325,
+    "rel_out_weights_only": 0.004198,
+    "rel_out_void_kernel": 0.008912,
+    "quant_s": 0.347,
+    "kernel_mm_s": 0.03207
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.086579,
+    "rel_out_weights_only": 0.057846,
+    "rel_out_void_kernel": 0.058415,
+    "quant_s": 1.292,
+    "kernel_mm_s": 0.01975
+   }
+  },
+  {
+   "matrix": "L1.attn.q_proj",
+   "tensor": "language_model.model.layers.1.self_attn.q_proj.weight",
+   "shape": [
+    12288,
+    7168
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.1715,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.006058,
+    "rel_out_weights_only": 0.001643,
+    "rel_out_void_kernel": 0.002371,
+    "quant_s": 0.371,
+    "kernel_mm_s": 0.02383
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.0837,
+    "rel_out_weights_only": 0.024197,
+    "rel_out_void_kernel": 0.024278,
+    "quant_s": 1.315,
+    "kernel_mm_s": 0.02177
+   }
+  },
+  {
+   "matrix": "L1.attn.k_proj",
+   "tensor": "language_model.model.layers.1.self_attn.k_proj.weight",
+   "shape": [
+    12288,
+    7168
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.1954,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.006062,
+    "rel_out_weights_only": 0.001487,
+    "rel_out_void_kernel": 0.002142,
+    "quant_s": 0.365,
+    "kernel_mm_s": 0.02601
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.083718,
+    "rel_out_weights_only": 0.022061,
+    "rel_out_void_kernel": 0.022138,
+    "quant_s": 1.324,
+    "kernel_mm_s": 0.02135
+   }
+  },
+  {
+   "matrix": "L1.attn.v_proj",
+   "tensor": "language_model.model.layers.1.self_attn.v_proj.weight",
+   "shape": [
+    12288,
+    7168
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.3301,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.006038,
+    "rel_out_weights_only": 0.002153,
+    "rel_out_void_kernel": 0.003098,
+    "quant_s": 0.376,
+    "kernel_mm_s": 0.01786
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.083522,
+    "rel_out_weights_only": 0.030639,
+    "rel_out_void_kernel": 0.030733,
+    "quant_s": 1.289,
+    "kernel_mm_s": 0.03106
+   }
+  },
+  {
+   "matrix": "L1.attn.g_proj",
+   "tensor": "language_model.model.layers.1.self_attn.g_proj.weight",
+   "shape": [
+    12288,
+    7168
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.1914,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.005946,
+    "rel_out_weights_only": 0.002849,
+    "rel_out_void_kernel": 0.004131,
+    "quant_s": 0.406,
+    "kernel_mm_s": 0.02529
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.08258,
+    "rel_out_weights_only": 0.039614,
+    "rel_out_void_kernel": 0.039753,
+    "quant_s": 1.362,
+    "kernel_mm_s": 0.01681
+   }
+  },
+  {
+   "matrix": "L1.attn.f_a_proj",
+   "tensor": "language_model.model.layers.1.self_attn.f_a_proj.weight",
+   "shape": [
+    128,
+    7168
+   ],
+   "bf16_bytes": 1835008,
+   "numpy_bf16_mm_s": 0.0011,
+   "q8": {
+    "bytes": 974848,
+    "rel_weight": 0.006144,
+    "rel_out_weights_only": 0.001299,
+    "rel_out_void_kernel": 0.001848,
+    "quant_s": 0.004,
+    "kernel_mm_s": 0.00018
+   },
+   "q4": {
+    "bytes": 516096,
+    "rel_weight": 0.084637,
+    "rel_out_weights_only": 0.019646,
+    "rel_out_void_kernel": 0.019716,
+    "quant_s": 0.025,
+    "kernel_mm_s": 0.01605
+   }
+  },
+  {
+   "matrix": "L1.attn.b_proj",
+   "tensor": "language_model.model.layers.1.self_attn.b_proj.weight",
+   "shape": [
+    96,
+    7168
+   ],
+   "bf16_bytes": 1376256,
+   "numpy_bf16_mm_s": 0.0009,
+   "q8": {
+    "bytes": 731136,
+    "rel_weight": 0.006136,
+    "rel_out_weights_only": 0.001246,
+    "rel_out_void_kernel": 0.00172,
+    "quant_s": 0.002,
+    "kernel_mm_s": 0.00062
+   },
+   "q4": {
+    "bytes": 387072,
+    "rel_weight": 0.084466,
+    "rel_out_weights_only": 0.018502,
+    "rel_out_void_kernel": 0.018646,
+    "quant_s": 0.025,
+    "kernel_mm_s": 0.01601
+   }
+  },
+  {
+   "matrix": "L1.attn.f_b_proj",
+   "tensor": "language_model.model.layers.1.self_attn.f_b_proj.weight",
+   "shape": [
+    12288,
+    128
+   ],
+   "bf16_bytes": 3145728,
+   "numpy_bf16_mm_s": 0.002,
+   "q8": {
+    "bytes": 1671168,
+    "rel_weight": 0.005953,
+    "rel_out_weights_only": 0.004398,
+    "rel_out_void_kernel": 0.006066,
+    "quant_s": 0.005,
+    "kernel_mm_s": 0.01451
+   },
+   "q4": {
+    "bytes": 884736,
+    "rel_weight": 0.082615,
+    "rel_out_weights_only": 0.059888,
+    "rel_out_void_kernel": 0.060051,
+    "quant_s": 0.044,
+    "kernel_mm_s": 0.00797
+   }
+  },
+  {
+   "matrix": "L1.attn.o_proj",
+   "tensor": "language_model.model.layers.1.self_attn.o_proj.weight",
+   "shape": [
+    7168,
+    12288
+   ],
+   "bf16_bytes": 176160768,
+   "numpy_bf16_mm_s": 0.2673,
+   "q8": {
+    "bytes": 93585408,
+    "rel_weight": 0.006254,
+    "rel_out_weights_only": 0.004458,
+    "rel_out_void_kernel": 0.009152,
+    "quant_s": 0.4,
+    "kernel_mm_s": 0.02512
+   },
+   "q4": {
+    "bytes": 49545216,
+    "rel_weight": 0.08581,
+    "rel_out_weights_only": 0.062286,
+    "rel_out_void_kernel": 0.062754,
+    "quant_s": 1.279,
+    "kernel_mm_s": 0.01758
+   }
+  },
+  {
+   "matrix": "L0.mlp.gate_proj",
+   "tensor": "language_model.model.layers.0.mlp.gate_proj.weight",
+   "shape": [
+    33792,
+    7168
+   ],
+   "bf16_bytes": 484442112,
+   "numpy_bf16_mm_s": 0.4722,
+   "q8": {
+    "bytes": 257359872,
+    "rel_weight": 0.005959,
+    "rel_out_weights_only": 0.004579,
+    "rel_out_void_kernel": 0.0068,
+    "quant_s": 0.959,
+    "kernel_mm_s": 0.06055
+   },
+   "q4": {
+    "bytes": 136249344,
+    "rel_weight": 0.082734,
+    "rel_out_weights_only": 0.063532,
+    "rel_out_void_kernel": 0.063746,
+    "quant_s": 3.612,
+    "kernel_mm_s": 0.06505
+   }
+  },
+  {
+   "matrix": "L0.mlp.up_proj",
+   "tensor": "language_model.model.layers.0.mlp.up_proj.weight",
+   "shape": [
+    33792,
+    7168
+   ],
+   "bf16_bytes": 484442112,
+   "numpy_bf16_mm_s": 0.4751,
+   "q8": {
+    "bytes": 257359872,
+    "rel_weight": 0.005959,
+    "rel_out_weights_only": 0.00461,
+    "rel_out_void_kernel": 0.006852,
+    "quant_s": 0.893,
+    "kernel_mm_s": 0.05924
+   },
+   "q4": {
+    "bytes": 136249344,
+    "rel_weight": 0.082721,
+    "rel_out_weights_only": 0.064267,
+    "rel_out_void_kernel": 0.064459,
+    "quant_s": 3.652,
+    "kernel_mm_s": 0.06067
+   }
+  },
+  {
+   "matrix": "L0.mlp.down_proj",
+   "tensor": "language_model.model.layers.0.mlp.down_proj.weight",
+   "shape": [
+    7168,
+    33792
+   ],
+   "bf16_bytes": 484442112,
+   "numpy_bf16_mm_s": 0.715,
+   "q8": {
+    "bytes": 257359872,
+    "rel_weight": 0.007192,
+    "rel_out_weights_only": 0.002995,
+    "rel_out_void_kernel": 0.006065,
+    "quant_s": 0.916,
+    "kernel_mm_s": 0.05901
+   },
+   "q4": {
+    "bytes": 136249344,
+    "rel_weight": 0.092913,
+    "rel_out_weights_only": 0.041256,
+    "rel_out_void_kernel": 0.041564,
+    "quant_s": 3.524,
+    "kernel_mm_s": 0.06599
+   }
+  },
+  {
+   "matrix": "L1.moe.router",
+   "tensor": "language_model.model.layers.1.block_sparse_moe.gate.weight",
+   "shape": [
+    896,
+    7168
+   ],
+   "bf16_bytes": 12845056,
+   "numpy_bf16_mm_s": 0.0087,
+   "q8": {
+    "bytes": 6823936,
+    "rel_weight": 0.006422,
+    "rel_out_weights_only": 0.000686,
+    "rel_out_void_kernel": 0.003292,
+    "quant_s": 0.025,
+    "kernel_mm_s": 0.01618,
+    "router_top16_overlap": [
+     15,
+     15,
+     15,
+     16,
+     16,
+     16,
+     15,
+     16
+    ]
+   },
+   "q4": {
+    "bytes": 3612672,
+    "rel_weight": 0.086349,
+    "rel_out_weights_only": 0.031146,
+    "rel_out_void_kernel": 0.031276,
+    "quant_s": 0.127,
+    "kernel_mm_s": 0.01466,
+    "router_top16_overlap": [
+     14,
+     14,
+     11,
+     11,
+     14,
+     15,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "matrix": "L1.moe.latent_down",
+   "tensor": "language_model.model.layers.1.block_sparse_moe.routed_expert_down_proj.weight",
+   "shape": [
+    3584,
+    7168
+   ],
+   "bf16_bytes": 51380224,
+   "numpy_bf16_mm_s": 0.0436,
+   "q8": {
+    "bytes": 27295744,
+    "rel_weight": 0.005947,
+    "rel_out_weights_only": 0.017672,
+    "rel_out_void_kernel": 0.055087,
+    "quant_s": 0.082,
+    "kernel_mm_s": 0.01581
+   },
+   "q4": {
+    "bytes": 14450688,
+    "rel_weight": 0.082593,
+    "rel_out_weights_only": 0.243533,
+    "rel_out_void_kernel": 0.248757,
+    "quant_s": 0.43,
+    "kernel_mm_s": 0.01207
+   }
+  },
+  {
+   "matrix": "L1.moe.shared.gate_proj",
+   "tensor": "language_model.model.layers.1.block_sparse_moe.shared_experts.gate_proj.weight",
+   "shape": [
+    6144,
+    7168
+   ],
+   "bf16_bytes": 88080384,
+   "numpy_bf16_mm_s": 0.1159,
+   "q8": {
+    "bytes": 46792704,
+    "rel_weight": 0.00595,
+    "rel_out_weights_only": 0.018373,
+    "rel_out_void_kernel": 0.055921,
+    "quant_s": 0.225,
+    "kernel_mm_s": 0.00977
+   },
+   "q4": {
+    "bytes": 24772608,
+    "rel_weight": 0.082624,
+    "rel_out_weights_only": 0.251663,
+    "rel_out_void_kernel": 0.256886,
+    "quant_s": 0.848,
+    "kernel_mm_s": 0.02026
+   }
+  },
+  {
+   "matrix": "L1.moe.shared.up_proj",
+   "tensor": "language_model.model.layers.1.block_sparse_moe.shared_experts.up_proj.weight",
+   "shape": [
+    6144,
+    7168
+   ],
+   "bf16_bytes": 88080384,
+   "numpy_bf16_mm_s": 0.1076,
+   "q8": {
+    "bytes": 46792704,
+    "rel_weight": 0.005952,
+    "rel_out_weights_only": 0.02031,
+    "rel_out_void_kernel": 0.062419,
+    "quant_s": 0.242,
+    "kernel_mm_s": 0.01777
+   },
+   "q4": {
+    "bytes": 24772608,
+    "rel_weight": 0.082641,
+    "rel_out_weights_only": 0.277758,
+    "rel_out_void_kernel": 0.283412,
+    "quant_s": 0.802,
+    "kernel_mm_s": 0.00789
+   }
+  },
+  {
+   "matrix": "L1.moe.shared.down_proj",
+   "tensor": "language_model.model.layers.1.block_sparse_moe.shared_experts.down_proj.weight",
+   "shape": [
+    7168,
+    6144
+   ],
+   "bf16_bytes": 88080384,
+   "numpy_bf16_mm_s": 0.0925,
+   "q8": {
+    "bytes": 46792704,
+    "rel_weight": 0.005948,
+    "rel_out_weights_only": 0.005428,
+    "rel_out_void_kernel": 0.014374,
+    "quant_s": 0.171,
+    "kernel_mm_s": 0.00934
+   },
+   "q4": {
+    "bytes": 24772608,
+    "rel_weight": 0.082552,
+    "rel_out_weights_only": 0.07637,
+    "rel_out_void_kernel": 0.077496,
+    "quant_s": 0.786,
+    "kernel_mm_s": 0.01608
+   }
+  }
+ ],
+ "bytes": {
+  "q8": 1889185792,
+  "q4": 1000157184,
+  "bf16": 3556114432
+ },
+ "fetch_s": 19.3,
+ "seconds": 131.7,
+ "peak_rss_mb": 11060
+}

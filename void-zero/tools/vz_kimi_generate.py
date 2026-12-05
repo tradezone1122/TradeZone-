@@ -38,11 +38,17 @@ def main():
     ap.add_argument("--no-bos", action="store_true")
     ap.add_argument("--capture-mla", action="store_true", help="save per-head MLA q / K / V (<out>.mla.npz) for HDL replay")
     ap.add_argument("--prefill-only", action="store_true", help="one forward over the prompt; logits of every position")
+    ap.add_argument("--pack", choices=("q8", "q4"), help="SPEED-B1: dense BF16 matrices as VOID Q8G64 / Q4G64 (tools/vz_kimi_pack.py)")
+    ap.add_argument("--keep", type=int, default=8, help="with --pack: outlier input channels kept exact per matrix")
     a = ap.parse_args()
     tok = TK.KimiTokenizer()
     ids = tok.encode(a.prompt, bos=not a.no_bos)
-    m = R.KimiReal(max_seq=len(ids) + a.new + 8, capture_mla=a.capture_mla)
-    res = dict(label="MEASURED-CPU: real Kimi K3.1 weights (moonshotai/Kimi-K3.1-Pro @ " + R.HUB.REV + "), streamed by "
+    if a.pack:
+        import vz_kimi_pack as KP
+        m = KP.KimiPacked(fmt=a.pack, keep=a.keep, max_seq=len(ids) + a.new + 8, capture_mla=a.capture_mla)
+    else:
+        m = R.KimiReal(max_seq=len(ids) + a.new + 8, capture_mla=a.capture_mla)
+    res = dict(label=("SPEED-B1 " + a.pack.upper() + "G64 dense pack + outlier split; " if a.pack else "") + "MEASURED-CPU: real Kimi K3.1 weights (moonshotai/Kimi-K3.1-Pro @ " + R.HUB.REV + "), streamed by "
                      "HTTP range reads; VOID C kernels + VOID MXFP4 matmul + fp32 BF16 products; greedy decoding",
                prompt=a.prompt, prompt_ids=ids, steps=[], started=time.strftime("%Y-%m-%d %H:%M:%S"))
 
@@ -52,6 +58,10 @@ def main():
         res["dsa_selected"] = {str(k): v for k, v in m.sel.items()}
         res["hub"] = m.hub.stats()
         res["max_rss_mb"] = R.rss_mb()
+        if a.pack:
+            res["pack"] = dict(fmt=a.pack, keep=a.keep, **{k: round(v, 2) if isinstance(v, float) else v
+                                                           for k, v in m.pstat.items()},
+                               outlier_cols={k: v for k, v in m.cols.items() if v})
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
         with open(a.out + ".tmp", "w") as f:
             json.dump(res, f, indent=1)
