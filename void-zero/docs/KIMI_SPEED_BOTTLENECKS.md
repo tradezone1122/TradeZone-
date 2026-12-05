@@ -63,4 +63,43 @@ experts (16 per layer, MXFP4). Nothing is kept between tokens.
 
 ## 5. End-to-end result of B1
 
-(filled in when the whole-model run `results/kimi_k31/gen_paris_q8pack.json` ends)
+Whole model, 93 layers, real weights, the reference prompt, 3 greedy steps; every dense matrix except the router,
+`kv_b_proj` and conv kernels as Q8G64 + outlier split (keep 8), calibrated on the prompt forward
+(`results/kimi_k31/gen_paris_q8pack.json`, `.log`, `.step{0,1,2}.logits.npy`; CPU):
+
+| | BF16 reference | Q8G64 + split |
+|---|---|---|
+| generated tokens | " Paris" "." " Paris" | **" Paris" "." " Paris" (identical)** |
+| top-10 overlap per step | — | 10 / 9 / 10 |
+| max \|Δ logit\| on shared top-10 (mean) | — | 0.098 (0.052) / 0.083 (0.037) / 0.243 (0.098) |
+| top-1 margin per step | 1.391 / 0.833 / 0.323 | 1.464 / 0.815 / 0.277 |
+| routed-expert overlap with BF16 routes (prefill / dec 1 / dec 2) | — | 98.2 % / 98.4 % / 93.8 % |
+| dense weight bytes executed, 3 forwards | 329.0 GB BF16 | **174.9 GB (53.2 %)** → 58.3 GB per forward |
+| dense kernel time, 3 forwards | numpy BF16 (inside compute_s) | 36.3 s VOID `vz_matmul` |
+| on-the-fly quantisation, 3 forwards | — | 981 s (one-time on the target: PackStore) |
+| step time (s) | 2,575 / 947 / 849 | 1,824 / 843 / 844 |
+| expert fetch per decode token (s) | 462 / 364 | 454 / 455 (unchanged: B2) |
+| expert compute (s) prefill / dec / dec | 226 / 47 / 47 | 40 / 10 / 10 (not explained yet; same MX kernel) |
+| network bytes | 497.6 GB | 497.5 GB (BF16 still streamed: no disk here for the store) |
+| peak RSS | 7.0 GB | 10.8 GB (BF16 + packed copy both alive while packing) |
+
+Reading:
+* **Accuracy:** Q8G64 + outlier split keeps the greedy output and the top-10 of every step; the routed-expert sets
+  drift by 2–6 % (the router itself stays BF16, its input changes slightly). This is the evidence for using Q8 for the
+  dense weights; it is one prompt, 3 tokens — a longer quality benchmark (perplexity on a fixed text) is still to do.
+* **Bytes (the B1 lever):** dense bytes per forward 109.2 → **58.3 GB** (−47 %); per decode token 135 → ≈ 84 GB
+  (ARCH, from the measured byte counts). On this machine the BF16 still came over the network, so the step time only
+  shows the compute side: the dense matmuls went from numpy BF16 (≈ 400 s per decode token, inside compute_s) to
+  ≈ 12 s of VOID kernel, but the on-the-fly quantisation (≈ 327 s per forward) took most of that gain back. The
+  PackStore (below) removes both the quantisation and the BF16 read.
+* **Not yet a speed claim:** no step was run with the packed weights coming from an SSD; the 58.3 GB figure is a byte
+  count, the time per token on the laptop depends on its measured SSD bandwidth.
+
+### PackStore (one-time packed copy on the SSD)
+
+`tools/vz_kimi_pack.py PackStore`: one file per tensor (header, outlier columns + their exact BF16 copy, 4096-aligned
+blob in the VZM layout), written to `.part`, fsync'd, renamed; SHA-256 per file; `verify_all()` after a copy or a
+reboot; a missing checksum means "not trusted". `KimiPacked(store=…)` reads stored tensors in the prefetch thread and
+does not fetch their BF16 originals. Tests: `tests/test_kimi_pack.py` (8 OK: bit-identical round trip in preload and
+mmap modes, flipped byte, truncated file, interrupted write). Real-weight check (`tools/vz_kimi_store_check.py`):
+see `results/kimi_k31/pack_store_check.json`.
