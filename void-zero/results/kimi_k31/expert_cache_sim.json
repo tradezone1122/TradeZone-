@@ -1,0 +1,320 @@
+{
+ "label": "ARCH (replay of real routes, no timing)",
+ "run": "results/kimi_k31/gen_paris.json",
+ "expert_bytes": 17547264,
+ "moe_layers": 92,
+ "positions": [
+  0,
+  6,
+  7
+ ],
+ "unbounded": [
+  {
+   "pos": 0,
+   "hits": 0,
+   "misses": 6346,
+   "hit_rate": 0.0,
+   "miss_bytes": 111354937344
+  },
+  {
+   "pos": 6,
+   "hits": 819,
+   "misses": 653,
+   "hit_rate": 0.5564,
+   "miss_bytes": 11458363392
+  },
+  {
+   "pos": 7,
+   "hits": 923,
+   "misses": 549,
+   "hit_rate": 0.627,
+   "miss_bytes": 9633447936
+  }
+ ],
+ "budgets": {
+  "4": {
+   "global_lru": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    },
+    {
+     "pos": 7,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    }
+   ],
+   "per_layer_lru": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    },
+    {
+     "pos": 7,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    }
+   ],
+   "layer_pinned": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 3,
+     "misses": 1469,
+     "hit_rate": 0.002,
+     "miss_bytes": 25776930816
+    },
+    {
+     "pos": 7,
+     "hits": 36,
+     "misses": 1436,
+     "hit_rate": 0.0245,
+     "miss_bytes": 25197871104
+    }
+   ]
+  },
+  "8": {
+   "global_lru": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    },
+    {
+     "pos": 7,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    }
+   ],
+   "per_layer_lru": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    },
+    {
+     "pos": 7,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    }
+   ],
+   "layer_pinned": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 5,
+     "misses": 1467,
+     "hit_rate": 0.0034,
+     "miss_bytes": 25741836288
+    },
+    {
+     "pos": 7,
+     "hits": 83,
+     "misses": 1389,
+     "hit_rate": 0.0564,
+     "miss_bytes": 24373149696
+    }
+   ]
+  },
+  "12": {
+   "global_lru": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    },
+    {
+     "pos": 7,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    }
+   ],
+   "per_layer_lru": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    },
+    {
+     "pos": 7,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    }
+   ],
+   "layer_pinned": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 9,
+     "misses": 1463,
+     "hit_rate": 0.0061,
+     "miss_bytes": 25671647232
+    },
+    {
+     "pos": 7,
+     "hits": 149,
+     "misses": 1323,
+     "hit_rate": 0.1012,
+     "miss_bytes": 23215030272
+    }
+   ]
+  },
+  "16": {
+   "global_lru": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    },
+    {
+     "pos": 7,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    }
+   ],
+   "per_layer_lru": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 0,
+     "misses": 1472,
+     "hit_rate": 0.0,
+     "miss_bytes": 25829572608
+    },
+    {
+     "pos": 7,
+     "hits": 1,
+     "misses": 1471,
+     "hit_rate": 0.0007,
+     "miss_bytes": 25812025344
+    }
+   ],
+   "layer_pinned": [
+    {
+     "pos": 0,
+     "hits": 0,
+     "misses": 6346,
+     "hit_rate": 0.0,
+     "miss_bytes": 111354937344
+    },
+    {
+     "pos": 6,
+     "hits": 16,
+     "misses": 1456,
+     "hit_rate": 0.0109,
+     "miss_bytes": 25548816384
+    },
+    {
+     "pos": 7,
+     "hits": 221,
+     "misses": 1251,
+     "hit_rate": 0.1501,
+     "miss_bytes": 21951627264
+    }
+   ]
+  }
+ }
+}
