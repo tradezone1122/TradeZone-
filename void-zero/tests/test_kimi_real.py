@@ -147,5 +147,65 @@ class TestMXZeroCopy(unittest.TestCase):
             R.MX(packed, scale[:, :-1])
 
 
+class TestAsyncExpertFetch(unittest.TestCase):
+    """S19: routed-expert fetch issued right after routing on its own pool, overlapped with the latent projection and
+    the shared expert, experts computed chunk by chunk.  Synthetic MoE layer (real VOID kernels, slow fake fetch):
+    output bit-identical to the blocking path for every chunk size, and the compute thread waits less."""
+
+    def _model(self, async_experts, chunk, delay):
+        import concurrent.futures as cf
+        import time
+        import vz_kimi_real as R
+        rng = np.random.default_rng(11)
+        d, lat, inter, E, k = 64, 64, 64, 24, 4
+        m = object.__new__(R.KimiReal)
+        m.k, m.E, m.lat, m.rscale, m.beta, m.lbeta, m.pos = k, E, lat, 2.5, 1.0, 0.0, 0
+        m.routes, m.router_logits, m.router_bias = {}, {}, {}
+        m.async_experts, m.expert_chunk = async_experts, chunk
+        m.xbg = cf.ThreadPoolExecutor(2) if async_experts else None
+        p = R.PFX + "layers.1.block_sparse_moe."
+        W = {p + "gate.weight": rng.standard_normal((E, d)).astype(np.float32),
+             p + "gate.e_score_correction_bias": rng.standard_normal(E).astype(np.float32) * 0.1,
+             p + "routed_expert_down_proj.weight": rng.standard_normal((lat, d)).astype(np.float32) * 0.1,
+             p + "routed_expert_norm.weight": np.ones(lat, np.float32),
+             p + "routed_expert_up_proj.weight": rng.standard_normal((d, lat)).astype(np.float32) * 0.1,
+             p + "shared_experts.gate_proj.weight": rng.standard_normal((inter, d)).astype(np.float32) * 0.1,
+             p + "shared_experts.up_proj.weight": rng.standard_normal((inter, d)).astype(np.float32) * 0.1,
+             p + "shared_experts.down_proj.weight": rng.standard_normal((d, inter)).astype(np.float32) * 0.1}
+        EX = {}
+        for e in range(E):
+            for w, (M, K) in (("w1", (inter, lat)), ("w3", (inter, lat)), ("w2", (lat, inter))):
+                EX[p + f"experts.{e}.{w}.weight_packed"] = rng.integers(0, 256, (M, K // 2), dtype=np.uint8)
+                EX[p + f"experts.{e}.{w}.weight_scale"] = rng.integers(118, 128, (M, K // 32), dtype=np.uint8)
+
+        def fetch(names):
+            time.sleep(delay(names) if callable(delay) else delay)
+            return {n: EX[n] for n in names}
+        m.fetch = fetch
+        m.eps = 1e-6
+        return m, W
+
+    def test_bit_identical_and_overlapped(self):
+        x = np.random.default_rng(3).standard_normal((5, 64)).astype(np.float32)
+        mA, W = self._model(False, 4, 0.05)
+        stA = {}
+        yA = mA.ffn(1, x, W, stA)
+        for chunk in (1, 3, 4, 64):
+            mB, _ = self._model(True, chunk, 0.05)
+            stB = {}
+            yB = mB.ffn(1, x, W, stB)
+            np.testing.assert_array_equal(yA, yB)
+            self.assertEqual(mA.routes, mB.routes)
+            self.assertEqual(stA["experts"], stB["experts"])
+            self.assertEqual(stA["expert_bytes"], stB["expert_bytes"])
+        self.assertGreater(stA["experts"], 4)
+        # S19b: first chunk arrives LAST (reverse arrival order) -> computed out of order, reduced in canonical order
+        first = sorted(int(e) for e in np.array(mA.routes[(1, 0)]["ids"]).reshape(-1))[0]
+        slow_first = lambda names: 0.15 if f"experts.{first}." in names[0] else 0.0  # noqa: E731
+        mC, _ = self._model(True, 2, slow_first)
+        np.testing.assert_array_equal(yA, mC.ffn(1, x, W, {}))
+        self.assertLessEqual(stB["expert_fetch_s"], stA["expert_fetch_s"])
+
+
 if __name__ == "__main__":
     unittest.main()

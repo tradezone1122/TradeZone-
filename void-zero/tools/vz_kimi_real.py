@@ -16,6 +16,7 @@ Execution path (CPU, labelled MEASURED-CPU):
 Operation order and constants follow vLLM commit 9ec9eff2 (vllm/models/kimi_k3/nvidia/model.py, kda.py, dsa.py) and
 config.json of the pinned checkpoint revision; see docs/VOID_ZERO_KIMI_K3_1_EXECUTION_REPORT.md.
 """
+import concurrent.futures as cf
 import ctypes as C
 import json
 import math
@@ -98,8 +99,14 @@ class MX:
 
 
 class KimiReal:
-    def __init__(self, hub=None, cfg_path=CFG_PATH, max_seq=256, trace=None, capture_mla=False):
+    def __init__(self, hub=None, cfg_path=CFG_PATH, max_seq=256, trace=None, capture_mla=False, async_experts=True,
+                 expert_chunk=4):
         self.capture_mla = capture_mla
+        # S19: routed-expert weights are fetched on their own pool as soon as routing is known (overlapping the MoE
+        # latent projection, the shared expert and the next layer's dense prefetch on hub.bg) and computed chunk by
+        # chunk as they arrive.  Accumulation order is unchanged, so results are bit-identical to the blocking path.
+        self.async_experts, self.expert_chunk = bool(async_experts), max(1, int(expert_chunk))
+        self.xbg = cf.ThreadPoolExecutor(2) if self.async_experts else None
         self.hub = hub or HUB.KimiHub()
         tc = json.load(open(cfg_path))["text_config"]
         self.c = tc
@@ -290,29 +297,61 @@ class KimiReal:
             self.router_logits[(l, self.pos + t)] = (lg[t].copy(), ids[t].copy(), wt[t].copy())
         self.router_bias[l] = np.ascontiguousarray(W[m + "gate.e_score_correction_bias"], np.float32).copy()
         uniq = sorted(set(int(e) for e in ids.reshape(-1)))
-        en = [m + f"experts.{e}.{w}.weight_{z}" for e in uniq for w in ("w1", "w2", "w3") for z in ("packed", "scale")]
-        t0 = time.time()
-        EW = self.fetch(en)
-        st["expert_fetch_s"] = round(time.time() - t0, 2)
+        def names(es):
+            return [m + f"experts.{e}.{w}.weight_{z}" for e in es for w in ("w1", "w2", "w3") for z in ("packed", "scale")]
         st["experts"] = len(uniq)
-        st["expert_bytes"] = int(sum(v.nbytes for v in EW.values()))
-        lat = self.mm(x, W[m + "routed_expert_down_proj.weight"])                       # [T][3584]
-        acc = np.zeros((T, self.lat), np.float32)
         t0 = time.time()
-        for e in uniq:
-            b = m + f"experts.{e}."
-            w1 = MX(EW[b + "w1.weight_packed"], EW[b + "w1.weight_scale"])
-            w3 = MX(EW[b + "w3.weight_packed"], EW[b + "w3.weight_scale"])
-            w2 = MX(EW[b + "w2.weight_packed"], EW[b + "w2.weight_scale"])
-            tk = [(t, j) for t in range(T) for j in range(self.k) if ids[t, j] == e]
-            xs = lat[[t for t, _ in tk]]
-            h = w2(self.situ(w1(xs), w3(xs)))
-            for i, (t, j) in enumerate(tk):
-                acc[t] += wt[t, j] * h[i]
-        st["expert_compute_s"] = round(time.time() - t0, 2)
-        routed = self.mm(self.rms(acc, W[m + "routed_expert_norm.weight"]), W[m + "routed_expert_up_proj.weight"])
+        if self.async_experts:
+            chunks = [uniq[i:i + self.expert_chunk] for i in range(0, len(uniq), self.expert_chunk)]
+            futs = [self.xbg.submit(self.fetch, names(c)) for c in chunks]         # issued now, run in background
+        else:
+            chunks, futs = [uniq], None
+            EW0 = self.fetch(names(uniq))                                           # blocking (pre-S19) path
+        blk = time.time() - t0
+        st["expert_issue_s"] = round(time.time() - t0, 3)
+        tov = time.time()
+        lat = self.mm(x, W[m + "routed_expert_down_proj.weight"])                       # [T][3584]
         shared = self.mm(self.situ(self.mm(x, W[m + "shared_experts.gate_proj.weight"]),
                                    self.mm(x, W[m + "shared_experts.up_proj.weight"])), W[m + "shared_experts.down_proj.weight"])
+        st["overlap_compute_s"] = round(time.time() - tov, 3)
+        acc = np.zeros((T, self.lat), np.float32)
+        wait, comp, nb = 0.0, 0.0, 0
+        hs = {}                                                                         # expert -> (token slots, output)
+        # S19b: consume chunks in ARRIVAL order (whichever fetch lands first is computed first) but reduce in the
+        # canonical expert order below, so the fp32 sums are performed in exactly the same order -> bit-identical.
+        order = (cf.as_completed(futs) if futs is not None else [None])
+        idx = {f: i for i, f in enumerate(futs)} if futs is not None else {None: 0}
+        it = iter(order)
+        while True:
+            tw = time.time()
+            try:
+                f = next(it)
+            except StopIteration:
+                break
+            EW = f.result() if f is not None else EW0
+            wait += time.time() - tw
+            nb += int(sum(v.nbytes for v in EW.values()))
+            tc = time.time()
+            for e in chunks[idx[f]]:
+                b = m + f"experts.{e}."
+                w1 = MX(EW[b + "w1.weight_packed"], EW[b + "w1.weight_scale"])
+                w3 = MX(EW[b + "w3.weight_packed"], EW[b + "w3.weight_scale"])
+                w2 = MX(EW[b + "w2.weight_packed"], EW[b + "w2.weight_scale"])
+                tk = [(t, j) for t in range(T) for j in range(self.k) if ids[t, j] == e]
+                xs = lat[[t for t, _ in tk]]
+                hs[e] = (tk, w2(self.situ(w1(xs), w3(xs))))
+            comp += time.time() - tc
+            del EW
+        tc = time.time()
+        for e in uniq:                                                                  # canonical reduction order
+            tk, h = hs.pop(e)
+            for i, (t, j) in enumerate(tk):
+                acc[t] += wt[t, j] * h[i]
+        comp += time.time() - tc
+        st["expert_fetch_s"] = round(wait if futs is not None else blk, 2)            # time the compute thread waited
+        st["expert_bytes"] = nb
+        st["expert_compute_s"] = round(comp, 2)
+        routed = self.mm(self.rms(acc, W[m + "routed_expert_norm.weight"]), W[m + "routed_expert_up_proj.weight"])
         return (routed + shared).astype(np.float32)
 
     # ------------------------------------------------------------------ model

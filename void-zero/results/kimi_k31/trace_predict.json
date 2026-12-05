@@ -1,0 +1,95 @@
+{
+ "label": "CPU offline; REAL Kimi K3.1 routes (one prompt, 8 positions x 92 MoE layers); causal",
+ "routes": "results/kimi_k31/gen_paris_q8pack.router.npz",
+ "tokens": 8,
+ "moe_layers": 92,
+ "expert_bytes": 17547264,
+ "methods": {
+  "prev_token": {
+   "W16": {
+    "recall": 0.3155,
+    "precision": 0.3155,
+    "wasted_MB_per_layer": 192.2,
+    "predictions": 637
+   }
+  },
+  "frequency": {
+   "W16": {
+    "recall": 0.2222,
+    "precision": 0.2222,
+    "wasted_MB_per_layer": 218.4,
+    "predictions": 637
+   },
+   "W24": {
+    "recall": 0.2708,
+    "precision": 0.1805,
+    "wasted_MB_per_layer": 345.1,
+    "predictions": 637
+   },
+   "W32": {
+    "recall": 0.3138,
+    "precision": 0.1569,
+    "wasted_MB_per_layer": 473.4,
+    "predictions": 637
+   },
+   "W48": {
+    "recall": 0.3773,
+    "precision": 0.1258,
+    "wasted_MB_per_layer": 736.4,
+    "predictions": 637
+   }
+  },
+  "nearest_trace": {
+   "W16": {
+    "recall": 0.3183,
+    "precision": 0.3183,
+    "wasted_MB_per_layer": 191.4,
+    "predictions": 637
+   },
+   "W24": {
+    "recall": 0.3454,
+    "precision": 0.2302,
+    "wasted_MB_per_layer": 324.2,
+    "predictions": 637
+   },
+   "W32": {
+    "recall": 0.3651,
+    "precision": 0.1825,
+    "wasted_MB_per_layer": 459.0,
+    "predictions": 637
+   },
+   "W48": {
+    "recall": 0.3954,
+    "precision": 0.1318,
+    "wasted_MB_per_layer": 731.3,
+    "predictions": 637
+   }
+  },
+  "nearest_freq": {
+   "W16": {
+    "recall": 0.3139,
+    "precision": 0.3139,
+    "wasted_MB_per_layer": 192.6,
+    "predictions": 637
+   },
+   "W24": {
+    "recall": 0.3623,
+    "precision": 0.2416,
+    "wasted_MB_per_layer": 319.4,
+    "predictions": 637
+   },
+   "W32": {
+    "recall": 0.3943,
+    "precision": 0.1972,
+    "wasted_MB_per_layer": 450.8,
+    "predictions": 637
+   },
+   "W48": {
+    "recall": 0.4141,
+    "precision": 0.138,
+    "wasted_MB_per_layer": 726.0,
+    "predictions": 637
+   }
+  }
+ }
+}

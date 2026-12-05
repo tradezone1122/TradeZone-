@@ -282,3 +282,18 @@ fused sigmoid, pipelined FMUL) needs 7.50 M cycles per position at AXI latency 1
 (`results/full_model/qwen2_5_0_5b_engine_fast_build.json`) — a wider single engine reaches about the same cycle count
 as three default engines. Which is cheaper in area / power is unknown without vendor synthesis (B1). Expert
 parallelism does not apply (dense model). Cycles only; no tokens / s, no frequency.
+
+## 7. Next phase (2026-12-05): streaming dispatch for Kimi (design; StreamEP archive not received)
+
+Status: DESIGN; existing HDL-SIM multi-engine (VC mesh, multicast, EP placement on up to 7 engines) is the base.
+StreamEP was requested as a source but its code was not provided; nothing from it is used.
+
+* Streaming dispatch: the router result of a layer is multicast as (expert, token-slot) descriptors; each engine
+  that owns an expert starts that expert's QMV as soon as its weights are resident (arrival-order compute, the same
+  rule as software S19b), and returns partial outputs that the host reduces in canonical order (bit-identical).
+* DMA overlap: weight DMA for expert e+1 on `vz_dma_mo` while expert e computes (already shown for QMV double
+  buffering, P2).
+* Load balancing: Kimi's 16-of-896 routing spreads experts over engines by placement (`tools/vz_tp.py ep`); hot
+  experts can be replicated (needs a measured hotness table — routing analyzer).
+* Software prototype first: a thread-per-engine simulation driven by the real Kimi routes, then the RTL interface
+  (descriptor FIFO + completion queue on the mesh host bridge).

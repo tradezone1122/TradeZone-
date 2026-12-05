@@ -1,0 +1,203 @@
+{
+ "label": "CPU (4-core container, real weights over the network); first N layers; mean over rounds",
+ "layers": 4,
+ "decode": 2,
+ "rounds": 2,
+ "chunk": 4,
+ "bit_identical_all_runs": true,
+ "mean": {
+  "A_blocking": {
+   "prefill": {
+    "wall_s": 70.11,
+    "expert_wait_s": 46.105,
+    "overlap_compute_s": 2.045,
+    "expert_compute_s": 0.53,
+    "dense_wait_s": 8.175
+   },
+   "decode1": {
+    "wall_s": 37.385,
+    "expert_wait_s": 13.01,
+    "overlap_compute_s": 2.095,
+    "expert_compute_s": 0.105,
+    "dense_wait_s": 9.67
+   },
+   "decode2": {
+    "wall_s": 35.645,
+    "expert_wait_s": 12.73,
+    "overlap_compute_s": 2.1,
+    "expert_compute_s": 0.12,
+    "dense_wait_s": 7.975
+   }
+  },
+  "B_async": {
+   "prefill": {
+    "wall_s": 68.48,
+    "expert_wait_s": 41.04,
+    "overlap_compute_s": 3.08,
+    "expert_compute_s": 2.26,
+    "dense_wait_s": 8.075
+   },
+   "decode1": {
+    "wall_s": 34.84,
+    "expert_wait_s": 10.5,
+    "overlap_compute_s": 3.14,
+    "expert_compute_s": 0.44,
+    "dense_wait_s": 7.97
+   },
+   "decode2": {
+    "wall_s": 34.24,
+    "expert_wait_s": 10.505,
+    "overlap_compute_s": 2.965,
+    "expert_compute_s": 0.3,
+    "dense_wait_s": 7.715
+   }
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "mode": "A_blocking",
+   "phases": [
+    {
+     "phase": "prefill",
+     "wall_s": 72.25,
+     "expert_wait_s": 47.61,
+     "overlap_compute_s": 2.09,
+     "expert_compute_s": 0.59,
+     "dense_wait_s": 8.28,
+     "experts": 225,
+     "expert_bytes": 3948134400
+    },
+    {
+     "phase": "decode1",
+     "wall_s": 36.9,
+     "expert_wait_s": 13.07,
+     "overlap_compute_s": 2.21,
+     "expert_compute_s": 0.11,
+     "dense_wait_s": 8.18,
+     "experts": 48,
+     "expert_bytes": 842268672
+    },
+    {
+     "phase": "decode2",
+     "wall_s": 35.9,
+     "expert_wait_s": 12.88,
+     "overlap_compute_s": 2.07,
+     "expert_compute_s": 0.12,
+     "dense_wait_s": 7.99,
+     "experts": 48,
+     "expert_bytes": 842268672
+    }
+   ]
+  },
+  {
+   "round": 0,
+   "mode": "B_async",
+   "phases": [
+    {
+     "phase": "prefill",
+     "wall_s": 67.94,
+     "expert_wait_s": 40.95,
+     "overlap_compute_s": 3.07,
+     "expert_compute_s": 2.13,
+     "dense_wait_s": 7.69,
+     "experts": 225,
+     "expert_bytes": 3948134400
+    },
+    {
+     "phase": "decode1",
+     "wall_s": 34.59,
+     "expert_wait_s": 9.77,
+     "overlap_compute_s": 3.34,
+     "expert_compute_s": 0.47,
+     "dense_wait_s": 7.83,
+     "experts": 48,
+     "expert_bytes": 842268672
+    },
+    {
+     "phase": "decode2",
+     "wall_s": 35.26,
+     "expert_wait_s": 10.94,
+     "overlap_compute_s": 2.87,
+     "expert_compute_s": 0.32,
+     "dense_wait_s": 8.06,
+     "experts": 48,
+     "expert_bytes": 842268672
+    }
+   ]
+  },
+  {
+   "round": 1,
+   "mode": "A_blocking",
+   "phases": [
+    {
+     "phase": "prefill",
+     "wall_s": 67.97,
+     "expert_wait_s": 44.6,
+     "overlap_compute_s": 2.0,
+     "expert_compute_s": 0.47,
+     "dense_wait_s": 8.07,
+     "experts": 225,
+     "expert_bytes": 3948134400
+    },
+    {
+     "phase": "decode1",
+     "wall_s": 37.87,
+     "expert_wait_s": 12.95,
+     "overlap_compute_s": 1.98,
+     "expert_compute_s": 0.1,
+     "dense_wait_s": 11.16,
+     "experts": 48,
+     "expert_bytes": 842268672
+    },
+    {
+     "phase": "decode2",
+     "wall_s": 35.39,
+     "expert_wait_s": 12.58,
+     "overlap_compute_s": 2.13,
+     "expert_compute_s": 0.12,
+     "dense_wait_s": 7.96,
+     "experts": 48,
+     "expert_bytes": 842268672
+    }
+   ]
+  },
+  {
+   "round": 1,
+   "mode": "B_async",
+   "phases": [
+    {
+     "phase": "prefill",
+     "wall_s": 69.02,
+     "expert_wait_s": 41.13,
+     "overlap_compute_s": 3.09,
+     "expert_compute_s": 2.39,
+     "dense_wait_s": 8.46,
+     "experts": 225,
+     "expert_bytes": 3948134400
+    },
+    {
+     "phase": "decode1",
+     "wall_s": 35.09,
+     "expert_wait_s": 11.23,
+     "overlap_compute_s": 2.94,
+     "expert_compute_s": 0.41,
+     "dense_wait_s": 8.11,
+     "experts": 48,
+     "expert_bytes": 842268672
+    },
+    {
+     "phase": "decode2",
+     "wall_s": 33.22,
+     "expert_wait_s": 10.07,
+     "overlap_compute_s": 3.06,
+     "expert_compute_s": 0.28,
+     "dense_wait_s": 7.37,
+     "experts": 48,
+     "expert_bytes": 842268672
+    }
+   ]
+  }
+ ],
+ "max_rss_mb": 7355
+}

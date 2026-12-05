@@ -64,7 +64,17 @@ ITEMS = [
      ["results/kimi_k31/resident_check.json", "results/kimi_k31/resident_plan_full_model.json"],
      "bit-identical; decode reads -46 % on layers 0-3; whole model -18 % at 14 GiB (ARCH)"),
     ("software", "S19", "Kimi: expert fetch overlapped with the dense stream (async I/O, no blocking after routing)",
-     "NOT DONE", [], "bottleneck 2 of the cost model"),
+     "DONE", ["results/kimi_k31/async_expert_check.json", "tests/test_kimi_real.py"],
+     "bit-identical; decode expert wait -19 %, decode wall -5.5 % (CPU, network-bound: little compute to hide behind)"),
+    ("software", "S20", "Kimi: experts computed in arrival order, reduced in canonical order (S19b)", "PARTIAL",
+     ["tests/test_kimi_real.py"], "bit-identical under reversed arrival (unit test); real-weight A/B: "
+     "results/kimi_k31/async_expert_check_s19b.json"),
+    ("software", "S21", "VOID EXPERT PREDICTOR: history / nearest-trace predictors on real Kimi routes", "DONE",
+     ["results/kimi_k31/trace_predict.json"], "measured, NOT adopted: 32 % recall at 16 (below the 46-49 % "
+     "next-router predictor); draft-route prediction is the next candidate"),
+    ("software", "S22", "External projects analysed (licences, code, transferable techniques)", "DONE",
+     ["docs/research/EXTERNAL_PROJECTS_ANALYSIS.md"], "4 archives received; S2-MoE, StreamEP, ExpertFlow-Apple "
+     "NOT received"),
     # ------------------------------------------------------------------ architecture
     ("architecture", "A1", "VZX-H v2 ISA + translator VZX -> VZX-H (one connected path)", "DONE",
      ["tests/test_e2e_hw_path.py", "tests/test_vzx2h2_q8pair.py"], ""),
@@ -171,8 +181,9 @@ RERUNS = [
 ]
 
 NEXT = [
-    "Kimi speed phase V (docs/KIMI_SPEED_BOTTLENECKS.md section 6): overlap expert fetch with the dense stream (S19), "
-    "then per-tensor Q4/Q8; the fixed benchmark harness (S15).",
+    "Kimi speed (docs/VOID_ZERO_MEMORY_ENGINE.md): cost-aware prefetch admission + wasted-byte accounting, then "
+    "multi-token verify with draft-route prefetch (docs/VOID_ZERO_SPECULATIVE_DECODING.md); per-tensor Q4/Q8; the "
+    "fixed benchmark harness (S15).",
     "Kimi speed (docs/KIMI_SPEED_BOTTLENECKS.md): per-tensor Q4/Q8 by measured sensitivity, layer-pinned expert cache, "
     "prefill kernel path (S14-S16); on the laptop: PackStore of all layers on the SSD, measured bandwidth and time "
     "per token.",

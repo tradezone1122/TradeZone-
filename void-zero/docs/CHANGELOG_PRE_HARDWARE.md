@@ -35,3 +35,8 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | (this commit) | progress | S12–S16 added to the master progress; affected suites re-run (90 OK); final report §12 + resume point | — |
 | c03e856 | phase V | per-op profile (real weights), container-disk benchmark, decode cost model; zero-copy expert tensors (bit-identical) | CPU / ARCH |
 | b9b279a | phase V | dense residency planner: bit-identical, decode reads −46 % on layers 0–3; whole model −18 % at 14 GiB | CPU / ARCH |
+| 755d0f0 | research | PHASE 0/1 inference research report; multi-token verify bytes model on real routes (1.64–2.5× fewer bytes) | ARCH |
+| (this commit) | S19 | non-blocking chunked expert fetch on its own pool, overlapped with latent / shared expert and the dense prefetch: bit-identical, decode expert wait −19 %, decode wall −5.5 % | CPU |
+| (this commit) | S19b | arrival-order expert compute with canonical-order reduction (bit-identical under reversed arrival) | CPU |
+| (this commit) | S21 | history / nearest-trace expert predictors on real routes: 32 % recall @16 — not adopted | CPU |
+| (this commit) | S22 | external projects analysed (MoE-Infinity Apache-2.0, ExpertFlow MIT, Specter no licence → ideas only); new docs: memory, intelligence, speculative decoding, Kimi benchmark, GPU comparison, acceleration architecture, new architecture | — |

@@ -1,0 +1,55 @@
+0 A_blocking 153.4 s [('prefill', 72.25, 47.61), ('decode1', 36.9, 13.07), ('decode2', 35.9, 12.88)]
+0 B_async 140.1 s [('prefill', 67.94, 40.95), ('decode1', 34.59, 9.77), ('decode2', 35.26, 10.94)]
+1 A_blocking 143.4 s [('prefill', 67.97, 44.6), ('decode1', 37.87, 12.95), ('decode2', 35.39, 12.58)]
+1 B_async 139.6 s [('prefill', 69.02, 41.13), ('decode1', 35.09, 11.23), ('decode2', 33.22, 10.07)]
+{
+ "bit_identical_all_runs": true,
+ "mean": {
+  "A_blocking": {
+   "prefill": {
+    "wall_s": 70.11,
+    "expert_wait_s": 46.105,
+    "overlap_compute_s": 2.045,
+    "expert_compute_s": 0.53,
+    "dense_wait_s": 8.175
+   },
+   "decode1": {
+    "wall_s": 37.385,
+    "expert_wait_s": 13.01,
+    "overlap_compute_s": 2.095,
+    "expert_compute_s": 0.105,
+    "dense_wait_s": 9.67
+   },
+   "decode2": {
+    "wall_s": 35.645,
+    "expert_wait_s": 12.73,
+    "overlap_compute_s": 2.1,
+    "expert_compute_s": 0.12,
+    "dense_wait_s": 7.975
+   }
+  },
+  "B_async": {
+   "prefill": {
+    "wall_s": 68.48,
+    "expert_wait_s": 41.04,
+    "overlap_compute_s": 3.08,
+    "expert_compute_s": 2.26,
+    "dense_wait_s": 8.075
+   },
+   "decode1": {
+    "wall_s": 34.84,
+    "expert_wait_s": 10.5,
+    "overlap_compute_s": 3.14,
+    "expert_compute_s": 0.44,
+    "dense_wait_s": 7.97
+   },
+   "decode2": {
+    "wall_s": 34.24,
+    "expert_wait_s": 10.505,
+    "overlap_compute_s": 2.965,
+    "expert_compute_s": 0.3,
+    "dense_wait_s": 7.715
+   }
+  }
+ }
+}
