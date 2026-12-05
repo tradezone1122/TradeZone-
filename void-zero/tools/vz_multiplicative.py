@@ -135,7 +135,13 @@ def main():
     router = cpu.get("bf16_numpy (router, kv_b)", 0)
     q4_pass = []
     if prec:
-        q4_pass = [r["config"][3:] for r in prec["rows"] if r.get("passes_slice_gate") and r["config"].startswith("q4:")]
+        # strict gate (prefill phase only, before any routing flip accumulates): rel. error <= 3x the Q8 prefill error
+        # and route agreement >= Q8 - 0.01.  The recorded gate (max over phases) passes every role because the Q8
+        # baseline's own error is dominated by its last decode token; the strict gate is used here.
+        q8 = prec["rows"][0]
+        q4_pass = [r["config"][3:] for r in prec["rows"] if r["config"].startswith("q4:")
+                   and r["rel_err_per_phase"][0] <= 3 * q8["rel_err_per_phase"][0]
+                   and r["route_agreement"] >= q8["route_agreement"] - 0.01]
     role = {r["role"]: r for r in led["dense"]}
     q4_saved = sum((role[k]["q8"] - role[k]["q4"]) / 1e9 for k in q4_pass if k in role)
     x1 = None

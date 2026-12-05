@@ -94,8 +94,9 @@ ITEMS = [
      "layers, 2 rounds): TPOT -10.0 %, prefill -16.7 %, decode expert wait 22.9 -> 4.5 s; peak RAM +2.9 GB; admission "
      "(S25) on top: no gain beyond noise"),
     ("software", "S27", "VOID ADAPTIVE PRECISION: per-tensor Q4 / Q8 format map + per-role sensitivity on real weights",
-     "PARTIAL", ["tools/vz_kimi_precision_check.py", "results/kimi_k31/byte_ledger.json"], "format map built; slice "
-     "gate per role (results/kimi_k31/precision_check.json); whole-model token check still required before adoption"),
+     "PARTIAL", ["tools/vz_kimi_precision_check.py", "results/kimi_k31/precision_check.json"], "real weights, 4 layers "
+     "vs BF16: Q4 on kda.qkv / attn.gate / attn.o / moe.latent passes the strict (prefill) gate, -19.67 GB per token "
+     "(ARCH); shared expert fails; Q4 everywhere fails (routes 96.9 %); whole-model token check required before adoption"),
     ("software", "S28", "VOID MULTI-TOKEN ENGINE: verify pass with per-token KDA state / conv snapshots + rollback",
      "DONE", ["tests/test_multitoken.py", "tools/vz_kimi_verify_cost.py"], "exact vs sequential (tested); cost on "
      "real weights: results/kimi_k31/verify_cost.json"),

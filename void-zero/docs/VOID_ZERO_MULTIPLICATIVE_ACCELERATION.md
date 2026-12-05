@@ -65,6 +65,16 @@ Three platforms, never mixed in one number without saying so:
 pass AND compute falls ≈ 34× below this CPU. Hence the route: (a) multi-token verify with a good drafter (bytes),
 (b) a compute engine instead of the CPU (VOID engines / FPGA), (c) weight-stationary memory for the full jump.
 
+## 4b. Per-role Q4 sensitivity on real weights (CPU, `results/kimi_k31/precision_check.json`)
+
+First 4 layers, prefill + 2 decode tokens, BF16 reference. Route agreement / max hidden error / prefill error:
+Q8 98.2 % / 0.135 / 0.0136; Q4 everywhere 96.9 % / 0.165 / 0.064 (fails); kda.qkv 98.4 % / 0.090 / 0.0071;
+attn.gate 99.2 % / 0.017 / 0.0074; attn.o 97.4 % / 0.095 / 0.018; moe.latent 97.9 % / 0.113 / 0.020; shared expert
+97.9 % / 0.143 / 0.059. The recorded gate (max over phases ≤ 3 × Q8) passes every single role because the Q8 run's own
+error is dominated by its last decode token (a routing difference), so the ledger uses a STRICT gate: prefill error
+≤ 3 × Q8 prefill and route agreement ≥ Q8 − 0.01 → kda.qkv, attn.gate, attn.o (borderline on routing), moe.latent pass
+(−19.67 GB per token, ARCH from the ledger); the shared expert fails. Not adopted until the whole-model token check.
+
 ## 5. GPU gap (requirement 1)
 
 No GPU is available and none is purchased: the GPU column uses the PUB row of `docs/VOID_ZERO_GPU_COMPARISON.md`

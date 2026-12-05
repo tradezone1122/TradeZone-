@@ -15,7 +15,7 @@ Category split: memory transfer, weight loading, expert execution, LM head and r
 
 ## Laptop ARCH: storage 2 GB/s, draft acceptance 0.5 (both PARAMETERS)
 
-Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined / product of individual) = 1.28.
+Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined / product of individual) = 1.29.
 
 | Stage | Latency s | I/O s | Compute s | GB per token | RAM resident GB | Individual | Combined | vs old baseline | Amdahl bound (I/O = 0) | GPU gap (PUB) | Accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -23,13 +23,13 @@ Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 42.62 | 42.62 | 28.40 | 85.25 | 0.0 | 1.67x | 1.67x | 21.1x | 2.50x | 4,559x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 35.11 | 35.11 | 28.40 | 70.22 | 15.0 | 1.12x | 2.02x | 25.6x | 2.50x | 3,755x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 35.11 | 35.11 | 18.87 | 70.22 | 15.0 | 1.16x | 2.02x | 25.6x | 3.76x | 3,755x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 35.11 | 35.11 | 18.87 | 70.22 | 15.0 | 1.00x | 2.02x | 25.6x | 3.76x | 3,755x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 21.18 | 21.18 | 18.87 | 42.35 | 15.0 | 1.24x | 3.35x | 42.4x | 3.76x | 2,265x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 25.27 | 25.27 | 18.87 | 50.55 | 15.0 | 1.16x | 2.81x | 35.5x | 3.76x | 2,703x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 21.18 | 21.18 | 18.87 | 42.35 | 15.0 | 1.06x | 3.35x | 42.4x | 3.76x | 2,265x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.5; compute per pass worst case T x) | 21.18 | 21.18 | 18.87 | 42.35 | 15.0 | 0.98x | 3.35x | 42.4x | 3.76x | 2,265x | NOT adopted at these parameters (no net gain); acceptance p=0.5 ASSUMED |
 
 ## Laptop ARCH: storage 2 GB/s, draft acceptance 0.7 (both PARAMETERS)
 
-Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined / product of individual) = 1.13.
+Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined / product of individual) = 1.14.
 
 | Stage | Latency s | I/O s | Compute s | GB per token | RAM resident GB | Individual | Combined | vs old baseline | Amdahl bound (I/O = 0) | GPU gap (PUB) | Accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -37,13 +37,13 @@ Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 42.62 | 42.62 | 28.40 | 85.25 | 0.0 | 1.67x | 1.67x | 21.1x | 2.50x | 4,559x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 35.11 | 35.11 | 28.40 | 70.22 | 15.0 | 1.12x | 2.02x | 25.6x | 2.50x | 3,755x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 35.11 | 35.11 | 18.87 | 70.22 | 15.0 | 1.16x | 2.02x | 25.6x | 3.76x | 3,755x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 35.11 | 35.11 | 18.87 | 70.22 | 15.0 | 1.00x | 2.02x | 25.6x | 3.76x | 3,755x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 21.18 | 21.18 | 18.87 | 42.35 | 15.0 | 1.24x | 3.35x | 42.4x | 3.76x | 2,265x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 25.27 | 25.27 | 18.87 | 50.55 | 15.0 | 1.16x | 2.81x | 35.5x | 3.76x | 2,703x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 21.18 | 21.18 | 18.87 | 42.35 | 15.0 | 1.06x | 3.35x | 42.4x | 3.76x | 2,265x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.7; compute per pass worst case T x) | 21.18 | 21.18 | 18.87 | 42.35 | 15.0 | 1.11x | 3.35x | 42.4x | 3.76x | 2,265x | NOT adopted at these parameters (no net gain); acceptance p=0.7 ASSUMED |
 
 ## Laptop ARCH: storage 2 GB/s, draft acceptance 0.9 (both PARAMETERS)
 
-Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined / product of individual) = 1.07.
+Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined / product of individual) = 1.09.
 
 | Stage | Latency s | I/O s | Compute s | GB per token | RAM resident GB | Individual | Combined | vs old baseline | Amdahl bound (I/O = 0) | GPU gap (PUB) | Accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -51,13 +51,13 @@ Reference (Q8 pack store, no overlap): 71.03 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 42.62 | 42.62 | 28.40 | 85.25 | 0.0 | 1.67x | 1.67x | 21.1x | 2.50x | 4,559x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 35.11 | 35.11 | 28.40 | 70.22 | 15.0 | 1.12x | 2.02x | 25.6x | 2.50x | 3,755x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 35.11 | 35.11 | 18.87 | 70.22 | 15.0 | 1.16x | 2.02x | 25.6x | 3.76x | 3,755x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 35.11 | 35.11 | 18.87 | 70.22 | 15.0 | 1.00x | 2.02x | 25.6x | 3.76x | 3,755x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 21.18 | 21.18 | 18.87 | 42.35 | 15.0 | 1.24x | 3.35x | 42.4x | 3.76x | 2,265x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 25.27 | 25.27 | 18.87 | 50.55 | 15.0 | 1.16x | 2.81x | 35.5x | 3.76x | 2,703x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 21.18 | 21.18 | 18.87 | 42.35 | 15.0 | 1.06x | 3.35x | 42.4x | 3.76x | 2,265x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.9; compute per pass worst case T x) | 19.86 | 15.99 | 19.86 | 31.98 | 15.0 | 1.24x | 3.58x | 45.2x | 3.58x | 2,124x | multi-token verify exact (greedy, tested); acceptance p=0.9 ASSUMED |
 
 ## Laptop ARCH: storage 4 GB/s, draft acceptance 0.5 (both PARAMETERS)
 
-Reference (Q8 pack store, no overlap): 49.71 s per token. Interaction (combined / product of individual) = 1.07.
+Reference (Q8 pack store, no overlap): 49.71 s per token. Interaction (combined / product of individual) = 1.08.
 
 | Stage | Latency s | I/O s | Compute s | GB per token | RAM resident GB | Individual | Combined | vs old baseline | Amdahl bound (I/O = 0) | GPU gap (PUB) | Accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -65,8 +65,8 @@ Reference (Q8 pack store, no overlap): 49.71 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 28.40 | 21.31 | 28.40 | 85.25 | 0.0 | 1.75x | 1.75x | 31.6x | 1.75x | 3,037x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 28.40 | 17.55 | 28.40 | 70.22 | 15.0 | 1.08x | 1.75x | 31.6x | 1.75x | 3,037x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 18.87 | 17.55 | 18.87 | 70.22 | 15.0 | 1.24x | 2.63x | 47.6x | 2.63x | 2,018x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 18.87 | 17.55 | 18.87 | 70.22 | 15.0 | 1.00x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 1.16x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 18.87 | 12.64 | 18.87 | 50.55 | 15.0 | 1.11x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 1.04x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.5; compute per pass worst case T x) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 0.90x | 2.63x | 47.6x | 2.63x | 2,018x | NOT adopted at these parameters (no net gain); acceptance p=0.5 ASSUMED |
 
 ## Laptop ARCH: storage 4 GB/s, draft acceptance 0.7 (both PARAMETERS)
@@ -79,8 +79,8 @@ Reference (Q8 pack store, no overlap): 49.71 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 28.40 | 21.31 | 28.40 | 85.25 | 0.0 | 1.75x | 1.75x | 31.6x | 1.75x | 3,037x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 28.40 | 17.55 | 28.40 | 70.22 | 15.0 | 1.08x | 1.75x | 31.6x | 1.75x | 3,037x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 18.87 | 17.55 | 18.87 | 70.22 | 15.0 | 1.24x | 2.63x | 47.6x | 2.63x | 2,018x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 18.87 | 17.55 | 18.87 | 70.22 | 15.0 | 1.00x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 1.16x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 18.87 | 12.64 | 18.87 | 50.55 | 15.0 | 1.11x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 1.04x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.7; compute per pass worst case T x) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 1.02x | 2.63x | 47.6x | 2.63x | 2,018x | NOT adopted at these parameters (no net gain); acceptance p=0.7 ASSUMED |
 
 ## Laptop ARCH: storage 4 GB/s, draft acceptance 0.9 (both PARAMETERS)
@@ -93,8 +93,8 @@ Reference (Q8 pack store, no overlap): 49.71 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 28.40 | 21.31 | 28.40 | 85.25 | 0.0 | 1.75x | 1.75x | 31.6x | 1.75x | 3,037x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 28.40 | 17.55 | 28.40 | 70.22 | 15.0 | 1.08x | 1.75x | 31.6x | 1.75x | 3,037x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 18.87 | 17.55 | 18.87 | 70.22 | 15.0 | 1.24x | 2.63x | 47.6x | 2.63x | 2,018x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 18.87 | 17.55 | 18.87 | 70.22 | 15.0 | 1.00x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 1.16x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 18.87 | 12.64 | 18.87 | 50.55 | 15.0 | 1.11x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 1.04x | 2.63x | 47.6x | 2.63x | 2,018x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.9; compute per pass worst case T x) | 18.87 | 10.59 | 18.87 | 42.35 | 15.0 | 1.14x | 2.63x | 47.6x | 2.63x | 2,018x | NOT adopted at these parameters (no net gain); acceptance p=0.9 ASSUMED |
 
 ## Laptop ARCH: storage 7 GB/s, draft acceptance 0.5 (both PARAMETERS)
@@ -107,8 +107,8 @@ Reference (Q8 pack store, no overlap): 40.58 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 28.40 | 12.18 | 28.40 | 85.25 | 0.0 | 1.43x | 1.43x | 31.6x | 1.43x | 3,037x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 28.40 | 10.03 | 28.40 | 70.22 | 15.0 | 1.06x | 1.43x | 31.6x | 1.43x | 3,037x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 18.87 | 10.03 | 18.87 | 70.22 | 15.0 | 1.31x | 2.15x | 47.6x | 2.15x | 2,018x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 18.87 | 10.03 | 18.87 | 70.22 | 15.0 | 1.00x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.11x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 18.87 | 7.22 | 18.87 | 50.55 | 15.0 | 1.07x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.03x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.5; compute per pass worst case T x) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 0.85x | 2.15x | 47.6x | 2.15x | 2,018x | NOT adopted at these parameters (no net gain); acceptance p=0.5 ASSUMED |
 
 ## Laptop ARCH: storage 7 GB/s, draft acceptance 0.7 (both PARAMETERS)
@@ -121,13 +121,13 @@ Reference (Q8 pack store, no overlap): 40.58 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 28.40 | 12.18 | 28.40 | 85.25 | 0.0 | 1.43x | 1.43x | 31.6x | 1.43x | 3,037x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 28.40 | 10.03 | 28.40 | 70.22 | 15.0 | 1.06x | 1.43x | 31.6x | 1.43x | 3,037x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 18.87 | 10.03 | 18.87 | 70.22 | 15.0 | 1.31x | 2.15x | 47.6x | 2.15x | 2,018x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 18.87 | 10.03 | 18.87 | 70.22 | 15.0 | 1.00x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.11x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 18.87 | 7.22 | 18.87 | 50.55 | 15.0 | 1.07x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.03x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.7; compute per pass worst case T x) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 0.96x | 2.15x | 47.6x | 2.15x | 2,018x | NOT adopted at these parameters (no net gain); acceptance p=0.7 ASSUMED |
 
 ## Laptop ARCH: storage 7 GB/s, draft acceptance 0.9 (both PARAMETERS)
 
-Reference (Q8 pack store, no overlap): 40.58 s per token. Interaction (combined / product of individual) = 0.91.
+Reference (Q8 pack store, no overlap): 40.58 s per token. Interaction (combined / product of individual) = 0.92.
 
 | Stage | Latency s | I/O s | Compute s | GB per token | RAM resident GB | Individual | Combined | vs old baseline | Amdahl bound (I/O = 0) | GPU gap (PUB) | Accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -135,8 +135,8 @@ Reference (Q8 pack store, no overlap): 40.58 s per token. Interaction (combined 
 | L1 overlap I/O and compute (S19 + dense prefetch) | 28.40 | 12.18 | 28.40 | 85.25 | 0.0 | 1.43x | 1.43x | 31.6x | 1.43x | 3,037x | overlap bit-identical (S19) |
 | L2 dense residency 14 GiB (R1) | 28.40 | 10.03 | 28.40 | 70.22 | 15.0 | 1.06x | 1.43x | 31.6x | 1.43x | 3,037x | residency bit-identical (R1) |
 | L3 CPU kernels: pre-packed experts + X1 shortcut | 18.87 | 10.03 | 18.87 | 70.22 | 15.0 | 1.31x | 2.15x | 47.6x | 2.15x | 2,018x | kernels identical maths |
-| L4 Q4 on roles passing the slice gate | 18.87 | 10.03 | 18.87 | 70.22 | 15.0 | 1.00x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 on gate-passing roles: none (slice gate only; whole-model check pending) |
-| L5 Q4 on ALL dense (quality not proven) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.11x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 ALL dense: quality NOT proven |
+| L4 Q4 on roles passing the slice gate | 18.87 | 7.22 | 18.87 | 50.55 | 15.0 | 1.07x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending) |
+| L5 Q4 on ALL dense (quality not proven) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.03x | 2.15x | 47.6x | 2.15x | 2,018x | Q4 ALL dense: quality NOT proven |
 | L6 multi-token verify + RAM drafter (k=1, p=0.9; compute per pass worst case T x) | 18.87 | 6.05 | 18.87 | 42.35 | 15.0 | 1.08x | 2.15x | 47.6x | 2.15x | 2,018x | NOT adopted at these parameters (no net gain); acceptance p=0.9 ASSUMED |
 
 ## VOID weight-stationary engines (ARCH, 100 GB/s NoC, 1 us sync)

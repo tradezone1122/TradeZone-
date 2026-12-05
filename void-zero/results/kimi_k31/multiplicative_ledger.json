@@ -113,17 +113,17 @@
     },
     {
      "stage": "L4 Q4 on roles passing the slice gate",
-     "latency_s": 35.11,
-     "io_s": 35.11,
+     "latency_s": 25.275,
+     "io_s": 25.275,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
-     "combined_speedup": 2.023,
-     "speedup_vs_old_baseline": 25.57,
+     "individual_speedup": 1.161,
+     "combined_speedup": 2.81,
+     "speedup_vs_old_baseline": 35.52,
      "amdahl_bound_io_zero": 3.76,
-     "gpu_gap_vs_PUB_x": 3755.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "gpu_gap_vs_PUB_x": 2703.0,
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -132,7 +132,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.244,
+     "individual_speedup": 1.061,
      "combined_speedup": 3.354,
      "speedup_vs_old_baseline": 42.39,
      "amdahl_bound_io_zero": 3.76,
@@ -154,7 +154,7 @@
      "accuracy": "NOT adopted at these parameters (no net gain); acceptance p=0.5 ASSUMED"
     }
    ],
-   "interaction": 1.277
+   "interaction": 1.29
   },
   {
    "bw_GBps": 2.0,
@@ -220,17 +220,17 @@
     },
     {
      "stage": "L4 Q4 on roles passing the slice gate",
-     "latency_s": 35.11,
-     "io_s": 35.11,
+     "latency_s": 25.275,
+     "io_s": 25.275,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
-     "combined_speedup": 2.023,
-     "speedup_vs_old_baseline": 25.57,
+     "individual_speedup": 1.161,
+     "combined_speedup": 2.81,
+     "speedup_vs_old_baseline": 35.52,
      "amdahl_bound_io_zero": 3.76,
-     "gpu_gap_vs_PUB_x": 3755.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "gpu_gap_vs_PUB_x": 2703.0,
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -239,7 +239,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.244,
+     "individual_speedup": 1.061,
      "combined_speedup": 3.354,
      "speedup_vs_old_baseline": 42.39,
      "amdahl_bound_io_zero": 3.76,
@@ -261,7 +261,7 @@
      "accuracy": "NOT adopted at these parameters (no net gain); acceptance p=0.7 ASSUMED"
     }
    ],
-   "interaction": 1.127
+   "interaction": 1.138
   },
   {
    "bw_GBps": 2.0,
@@ -327,17 +327,17 @@
     },
     {
      "stage": "L4 Q4 on roles passing the slice gate",
-     "latency_s": 35.11,
-     "io_s": 35.11,
+     "latency_s": 25.275,
+     "io_s": 25.275,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
-     "combined_speedup": 2.023,
-     "speedup_vs_old_baseline": 25.57,
+     "individual_speedup": 1.161,
+     "combined_speedup": 2.81,
+     "speedup_vs_old_baseline": 35.52,
      "amdahl_bound_io_zero": 3.76,
-     "gpu_gap_vs_PUB_x": 3755.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "gpu_gap_vs_PUB_x": 2703.0,
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -346,7 +346,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.244,
+     "individual_speedup": 1.061,
      "combined_speedup": 3.354,
      "speedup_vs_old_baseline": 42.39,
      "amdahl_bound_io_zero": 3.76,
@@ -368,7 +368,7 @@
      "accuracy": "multi-token verify exact (greedy, tested); acceptance p=0.9 ASSUMED"
     }
    ],
-   "interaction": 1.075
+   "interaction": 1.086
   },
   {
    "bw_GBps": 4.0,
@@ -435,16 +435,16 @@
     {
      "stage": "L4 Q4 on roles passing the slice gate",
      "latency_s": 18.87,
-     "io_s": 17.555,
+     "io_s": 12.637,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
+     "individual_speedup": 1.11,
      "combined_speedup": 2.634,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.63,
      "gpu_gap_vs_PUB_x": 2018.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -453,7 +453,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.163,
+     "individual_speedup": 1.043,
      "combined_speedup": 2.634,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.63,
@@ -475,7 +475,7 @@
      "accuracy": "NOT adopted at these parameters (no net gain); acceptance p=0.5 ASSUMED"
     }
    ],
-   "interaction": 1.073
+   "interaction": 1.078
   },
   {
    "bw_GBps": 4.0,
@@ -542,16 +542,16 @@
     {
      "stage": "L4 Q4 on roles passing the slice gate",
      "latency_s": 18.87,
-     "io_s": 17.555,
+     "io_s": 12.637,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
+     "individual_speedup": 1.11,
      "combined_speedup": 2.634,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.63,
      "gpu_gap_vs_PUB_x": 2018.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -560,7 +560,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.163,
+     "individual_speedup": 1.043,
      "combined_speedup": 2.634,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.63,
@@ -582,7 +582,7 @@
      "accuracy": "NOT adopted at these parameters (no net gain); acceptance p=0.7 ASSUMED"
     }
    ],
-   "interaction": 0.946
+   "interaction": 0.951
   },
   {
    "bw_GBps": 4.0,
@@ -649,16 +649,16 @@
     {
      "stage": "L4 Q4 on roles passing the slice gate",
      "latency_s": 18.87,
-     "io_s": 17.555,
+     "io_s": 12.637,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
+     "individual_speedup": 1.11,
      "combined_speedup": 2.634,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.63,
      "gpu_gap_vs_PUB_x": 2018.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -667,7 +667,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.163,
+     "individual_speedup": 1.043,
      "combined_speedup": 2.634,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.63,
@@ -689,7 +689,7 @@
      "accuracy": "NOT adopted at these parameters (no net gain); acceptance p=0.9 ASSUMED"
     }
    ],
-   "interaction": 0.847
+   "interaction": 0.851
   },
   {
    "bw_GBps": 7.0,
@@ -756,16 +756,16 @@
     {
      "stage": "L4 Q4 on roles passing the slice gate",
      "latency_s": 18.87,
-     "io_s": 10.032,
+     "io_s": 7.221,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
+     "individual_speedup": 1.074,
      "combined_speedup": 2.15,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.15,
      "gpu_gap_vs_PUB_x": 2018.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -774,7 +774,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.109,
+     "individual_speedup": 1.03,
      "combined_speedup": 2.15,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.15,
@@ -796,7 +796,7 @@
      "accuracy": "NOT adopted at these parameters (no net gain); acceptance p=0.5 ASSUMED"
     }
    ],
-   "interaction": 1.157
+   "interaction": 1.16
   },
   {
    "bw_GBps": 7.0,
@@ -863,16 +863,16 @@
     {
      "stage": "L4 Q4 on roles passing the slice gate",
      "latency_s": 18.87,
-     "io_s": 10.032,
+     "io_s": 7.221,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
+     "individual_speedup": 1.074,
      "combined_speedup": 2.15,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.15,
      "gpu_gap_vs_PUB_x": 2018.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -881,7 +881,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.109,
+     "individual_speedup": 1.03,
      "combined_speedup": 2.15,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.15,
@@ -903,7 +903,7 @@
      "accuracy": "NOT adopted at these parameters (no net gain); acceptance p=0.7 ASSUMED"
     }
    ],
-   "interaction": 1.021
+   "interaction": 1.023
   },
   {
    "bw_GBps": 7.0,
@@ -970,16 +970,16 @@
     {
      "stage": "L4 Q4 on roles passing the slice gate",
      "latency_s": 18.87,
-     "io_s": 10.032,
+     "io_s": 7.221,
      "compute_s": 18.87,
-     "stream_GB_per_token": 70.22,
+     "stream_GB_per_token": 50.55,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.0,
+     "individual_speedup": 1.074,
      "combined_speedup": 2.15,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.15,
      "gpu_gap_vs_PUB_x": 2018.0,
-     "accuracy": "Q4 on gate-passing roles: none (slice gate only; whole-model check pending)"
+     "accuracy": "Q4 on gate-passing roles: kda.qkv, attn.gate, attn.o, moe.latent (slice gate only; whole-model check pending)"
     },
     {
      "stage": "L5 Q4 on ALL dense (quality not proven)",
@@ -988,7 +988,7 @@
      "compute_s": 18.87,
      "stream_GB_per_token": 42.35,
      "ram_resident_GB": 15.03,
-     "individual_speedup": 1.109,
+     "individual_speedup": 1.03,
      "combined_speedup": 2.15,
      "speedup_vs_old_baseline": 47.58,
      "amdahl_bound_io_zero": 2.15,
@@ -1010,7 +1010,7 @@
      "accuracy": "NOT adopted at these parameters (no net gain); acceptance p=0.9 ASSUMED"
     }
    ],
-   "interaction": 0.914
+   "interaction": 0.916
   }
  ],
  "void_hardware": [
@@ -1103,8 +1103,13 @@
   "gap_old_baseline_x": 96016.0
  },
  "inputs": {
-  "q4_roles_passing": [],
-  "q4_saved_GB": 0,
+  "q4_roles_passing": [
+   "kda.qkv",
+   "attn.gate",
+   "attn.o",
+   "moe.latent"
+  ],
+  "q4_saved_GB": 19.67,
   "verify_compute_ratio": null,
   "x1_ratio": null,
   "cpu_compute_s": 28.4,

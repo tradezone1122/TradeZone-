@@ -1,0 +1,115 @@
+{
+ "label": "CPU (real Kimi K3.1 weights, first 4 layers, prefill + 2 decode); bytes ARCH from the exact ledger",
+ "reference": "BF16 path (weights as stored)",
+ "rows": [
+  {
+   "config": "q8",
+   "rel_err_per_phase": [
+    0.013619,
+    0.012661,
+    0.135412
+   ],
+   "rel_err_max": 0.135412,
+   "route_agreement": 0.98177,
+   "dense_GB_per_token": 59.42,
+   "saved_GB_vs_q8": 0.0,
+   "seconds": 103.2
+  },
+  {
+   "config": "q4_all",
+   "rel_err_per_phase": [
+    0.063794,
+    0.096778,
+    0.164661
+   ],
+   "rel_err_max": 0.164661,
+   "route_agreement": 0.96875,
+   "dense_GB_per_token": 31.55,
+   "saved_GB_vs_q8": 27.87,
+   "seconds": 191.9,
+   "passes_slice_gate": false
+  },
+  {
+   "config": "q4:kda.qkv",
+   "rel_err_per_phase": [
+    0.007108,
+    0.057019,
+    0.089699
+   ],
+   "rel_err_max": 0.089699,
+   "route_agreement": 0.98438,
+   "dense_GB_per_token": 50.3,
+   "saved_GB_vs_q8": 9.12,
+   "seconds": 124.3,
+   "passes_slice_gate": true
+  },
+  {
+   "config": "q4:moe.shared_expert",
+   "rel_err_per_phase": [
+    0.058895,
+    0.053805,
+    0.142703
+   ],
+   "rel_err_max": 0.142703,
+   "route_agreement": 0.97917,
+   "dense_GB_per_token": 53.34,
+   "saved_GB_vs_q8": 6.08,
+   "seconds": 99.5,
+   "passes_slice_gate": true
+  },
+  {
+   "config": "q4:attn.gate",
+   "rel_err_per_phase": [
+    0.007422,
+    0.01601,
+    0.017338
+   ],
+   "rel_err_max": 0.017338,
+   "route_agreement": 0.99219,
+   "dense_GB_per_token": 55.33,
+   "saved_GB_vs_q8": 4.1,
+   "seconds": 103.1,
+   "passes_slice_gate": true
+  },
+  {
+   "config": "q4:attn.o",
+   "rel_err_per_phase": [
+    0.017766,
+    0.026916,
+    0.095077
+   ],
+   "rel_err_max": 0.095077,
+   "route_agreement": 0.97396,
+   "dense_GB_per_token": 55.33,
+   "saved_GB_vs_q8": 4.1,
+   "seconds": 104.2,
+   "passes_slice_gate": true
+  },
+  {
+   "config": "q4:moe.latent",
+   "rel_err_per_phase": [
+    0.019775,
+    0.098026,
+    0.11275
+   ],
+   "rel_err_max": 0.11275,
+   "route_agreement": 0.97917,
+   "dense_GB_per_token": 57.06,
+   "saved_GB_vs_q8": 2.36,
+   "seconds": 94.6,
+   "passes_slice_gate": true
+  }
+ ],
+ "rule": "pass = route agreement >= q8 - 0.01 and hidden error <= 3x q8; necessary, not sufficient",
+ "hub": {
+  "bytes": 69660449792,
+  "reads": 15546,
+  "requests": 16135,
+  "seconds": 1068.8,
+  "MBps": 65.2,
+  "local_reads": 0,
+  "local_bytes": 0,
+  "cache": null
+ },
+ "max_rss_mb": 8529
+}
