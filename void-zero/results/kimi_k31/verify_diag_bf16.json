@@ -1,0 +1,87 @@
+{
+ "label": "CPU diagnosis, real weights, first 4 layers, bf16",
+ "continuation": [
+  17374,
+  13
+ ],
+ "rows": [
+  {
+   "layer": 0,
+   "token": 0,
+   "kind": "KDA",
+   "attn_in": 0.0,
+   "attn_out": 4.714078144716193e-07,
+   "ffn_in": 5.602664702350352e-07,
+   "ffn_out": 5.776389981824721e-07
+  },
+  {
+   "layer": 0,
+   "token": 1,
+   "kind": "KDA",
+   "attn_in": 0.0,
+   "attn_out": 5.478890240210403e-07,
+   "ffn_in": 7.673255974098745e-07,
+   "ffn_out": 5.798337700694215e-07
+  },
+  {
+   "layer": 1,
+   "token": 0,
+   "kind": "KDA",
+   "attn_in": 3.1908605777997083e-07,
+   "attn_out": 5.66123347840884e-07,
+   "ffn_in": 1.4767782161401404e-07,
+   "ffn_out": 8.270871963948477e-07,
+   "routes_equal": true
+  },
+  {
+   "layer": 1,
+   "token": 1,
+   "kind": "KDA",
+   "attn_in": 5.848247188020104e-07,
+   "attn_out": 5.759010692065671e-07,
+   "ffn_in": 2.1278753791867542e-07,
+   "ffn_out": 8.023063385658808e-07,
+   "routes_equal": true
+  },
+  {
+   "layer": 2,
+   "token": 0,
+   "kind": "KDA",
+   "attn_in": 4.57934193655626e-07,
+   "attn_out": 5.483760748999102e-07,
+   "ffn_in": 5.713365524272911e-07,
+   "ffn_out": 9.892135897418376e-07,
+   "routes_equal": true
+  },
+  {
+   "layer": 2,
+   "token": 1,
+   "kind": "KDA",
+   "attn_in": 6.162233408461018e-07,
+   "attn_out": 5.267111334919064e-07,
+   "ffn_in": 2.0894083152133622e-07,
+   "ffn_out": 8.756793112596988e-07,
+   "routes_equal": true
+  },
+  {
+   "layer": 3,
+   "token": 0,
+   "kind": "MLA/DSA",
+   "attn_in": 2.4648402395511965e-07,
+   "attn_out": 9.683808506857427e-07,
+   "ffn_in": 4.590117370973203e-07,
+   "ffn_out": 9.378248231763868e-07,
+   "routes_equal": true
+  },
+  {
+   "layer": 3,
+   "token": 1,
+   "kind": "MLA/DSA",
+   "attn_in": 2.528560806862776e-07,
+   "attn_out": 8.578313767106948e-07,
+   "ffn_in": 4.4105927274689376e-07,
+   "ffn_out": 1.1048253365770497e-06,
+   "routes_equal": true
+  }
+ ]
+}

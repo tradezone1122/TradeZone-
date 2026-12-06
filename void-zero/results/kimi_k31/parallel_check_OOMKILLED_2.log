@@ -1,0 +1,1 @@
+parallel_check run 2026-12-06 00:10: killed by the kernel OOM killer (exit 137) while a second real-weight probe ran beside it; rerun alone in chain2

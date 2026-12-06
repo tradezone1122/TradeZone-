@@ -144,7 +144,7 @@ the difference grows (layer 2: 6e-3) and flips two experts in layer 3 (256 ↔ 4
 tests: MXFP4 expert kernel (batched = per-row exactly), Q8 pack incl. outlier split (≤ 7e-8), BF16 matmul (≤ 7e-7),
 sigmoid router (exact), situ (element-wise), the `ffn` code path on a synthetic MoE layer (2e-7 per row). The cause is
 therefore specific to the real-weight packed path and is **not yet found**; the BF16 run of the same diagnosis decides
-whether it is in the pack path. <!-- F_DIAG --> Until then multi-token verification is NOT claimed exact on real weights.
+whether it is in the pack path. <!-- F_DIAG -->**BF16 result (verify_diag_bf16.json):** the same 2-token-vs-sequential comparison with every matrix in BF16 (no Q8 pack) stays exact to float32 rounding: layer 1 token 1 ffn_out 8.0e-7, layer 3 token 1 ffn_out 1.1e-6, routes equal at every layer measured. So the discrepancy is **inside the KimiPacked Q8 pack path on real weights** (BF16 path clean). Next isolation step queued: the same packed instance and layer-1 weights, `ffn` on both rows at once vs one row at a time (separates a batch dependence inside the pack path from a calibration / state difference between the two runs). Until then multi-token verification is NOT claimed exact on real weights.
 
 ## 9. Models (claim only what was run)
 
