@@ -1,0 +1,63 @@
+{
+ "label": "HDL-SIM (Verilator) rtl/vz_engine2.sv: REAL Kimi K3.1 Pro BF16 matrices (layer 0) as four Q4 planes, real captured input kda0.x; cycles only",
+ "results": {
+  "b_proj_t0": {
+   "shape": [
+    96,
+    7168
+   ],
+   "token": 0,
+   "cycles": 109649,
+   "rel_vs_float64": 0.0013723411089670724,
+   "weight_rel_err": 2.4112654320987653e-05,
+   "inexact_elements": 5870,
+   "clamped_groups": 0,
+   "P": 14,
+   "bit_exact": true,
+   "float64_vs_captured_cpu_beta_logit": 2.347311246363617e-07
+  },
+  "b_proj_t7": {
+   "shape": [
+    96,
+    7168
+   ],
+   "token": 7,
+   "cycles": 109649,
+   "rel_vs_float64": 0.0009960548128083216,
+   "weight_rel_err": 2.4112654320987653e-05,
+   "inexact_elements": 5870,
+   "clamped_groups": 0,
+   "P": 14,
+   "bit_exact": true,
+   "float64_vs_captured_cpu_beta_logit": 1.2309740825257824e-07
+  },
+  "f_a_proj_t0": {
+   "shape": [
+    128,
+    7168
+   ],
+   "token": 0,
+   "cycles": 141177,
+   "rel_vs_float64": 0.003018288561122528,
+   "weight_rel_err": 2.3113905325443786e-05,
+   "inexact_elements": 7892,
+   "clamped_groups": 0,
+   "P": 15,
+   "bit_exact": true
+  },
+  "f_a_proj_t7": {
+   "shape": [
+    128,
+    7168
+   ],
+   "token": 7,
+   "cycles": 141177,
+   "rel_vs_float64": 0.0007435482549357837,
+   "weight_rel_err": 2.3113905325443786e-05,
+   "inexact_elements": 7892,
+   "clamped_groups": 0,
+   "P": 15,
+   "bit_exact": true
+  }
+ }
+}

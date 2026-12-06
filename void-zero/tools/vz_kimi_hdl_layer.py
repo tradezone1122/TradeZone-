@@ -318,11 +318,18 @@ def onorm64(o, og, w, eps):
 
 
 # ---------------------------------------------------------------------------------------------- SiTU, AttnRes
-def situ_cmds(img, ga, ua, n, b, lb):
-    """out (in place of g) = b tanh(g/b) sigmoid(g) * lb tanh(u/lb), tanh(y) = 2 sigmoid(2y) - 1; u overwritten"""
+def situ_cmds(img, ga, ua, n, b, lb, tanh_op=False):
+    """out (in place of g) = b tanh(g/b) sigmoid(g) * lb tanh(u/lb); u overwritten.
+    tanh_op False: tanh(y) = 2 sigmoid(2y) - 1 (composed, cancellation near 0: 8.1e-6 on the real layer-0 data);
+    tanh_op True : the A10 TANH microprogram (VPU op 21, tools/vz_vpu.py m_tanh) - SIMD VPU / engine2 only."""
     sg = img.alloc(n)
     img.op("SIGMOID", n, ga, 0, sg)
     for a, beta in ((ga, b), (ua, lb)):
+        if tanh_op:
+            img.op("SCALE", n, a, 0, a, img.c(1.0 / beta))
+            img.op("TANH", n, a, 0, a)
+            img.op("SCALE", n, a, 0, a, img.c(beta))
+            continue
         img.op("SCALE", n, a, 0, a, img.c(2.0 / beta))
         img.op("SIGMOID", n, a, 0, a)
         img.op("SCALE", n, a, 0, a, img.c(2.0 * beta))
@@ -336,7 +343,7 @@ def situ64(g, u, b, lb):
     return b * np.tanh(g / b) * sig(g) * (lb * np.tanh(u / lb))
 
 
-def st_situ(R, z):
+def st_situ(R, z, tanh_op=False):
     g, u, out = z["situ.g"], z["situ.u"], z["situ.out"]
     b, lb = (float(x) for x in z["situ.beta"])
     n = g.size
@@ -347,7 +354,7 @@ def st_situ(R, z):
         m = min(CHN, n - i)
         ga = img.alloc(m, g.reshape(-1)[i:i + m])
         ua = img.alloc(m, u.reshape(-1)[i:i + m])
-        situ_cmds(img, ga, ua, m, b, lb)
+        situ_cmds(img, ga, ua, m, b, lb, tanh_op=tanh_op)
         img.__dict__.setdefault("parts", []).append((ga, i, m))
     r = R.run(img)
     for ga, i, m in img.parts:

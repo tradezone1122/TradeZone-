@@ -1,0 +1,6 @@
+read_verilog -sv -formal -I.. fv_fp32.sv ../vz_fmul_pipe.sv
+hierarchy -top fv_fadd_split
+proc
+flatten
+opt -fast
+sat -prove-asserts -verify -timeout 3000

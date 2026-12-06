@@ -87,6 +87,34 @@ def m_sigmoid(x, out):
         m_exp(6, 12) + [ui("FADD", 12, 12, C["ONE"])] + m_recip(12, out)
 
 
+def m_expm1_q(y, out):
+    """e^y - 1 WITHOUT cancellation (A10): same range reduction as m_exp (y = n ln2 + r), but the Horner chain stops
+    before its final "+1", so q = e^r - 1 = r (1 + r (1/2 + ...)) keeps full relative precision for small r; then
+    e^y - 1 = 2^n q + (2^n - 1) (for n = 0 the second term is exactly 0). Uses r5..r13."""
+    return [ui("FMAX", 5, y, C["EXP_LO"]), ui("FMIN", 5, 5, C["EXP_HI"]),
+            ui("FMUL", 6, 5, C["LOG2E"]), ui("FADD", 7, 6, C["RNDM"]), ui("FSUB", 8, 7, C["RNDM"]),
+            ui("ISUB", 9, 7, C["RNDM"]),
+            ui("FMUL", 10, 8, C["LN2HI"]), ui("FSUB", 11, 5, 10), ui("FMUL", 10, 8, C["LN2LO"]), ui("FSUB", 11, 11, 10),
+            ui("FMUL", 12, 11, C["C7"]), ui("FADD", 12, 12, C["C6"]),
+            ui("FMUL", 12, 12, 11), ui("FADD", 12, 12, C["C5"]),
+            ui("FMUL", 12, 12, 11), ui("FADD", 12, 12, C["C4"]),
+            ui("FMUL", 12, 12, 11), ui("FADD", 12, 12, C["C3"]),
+            ui("FMUL", 12, 12, 11), ui("FADD", 12, 12, C["HALF"]),
+            ui("FMUL", 12, 12, 11), ui("FADD", 12, 12, C["ONE"]),
+            ui("FMUL", 12, 12, 11),                                   # q = e^r - 1
+            ui("LDEX", 10, 12, 9), ui("LDEX", 13, C["ONE"], 9), ui("FSUB", 13, 13, C["ONE"]),
+            ui("FADD", out, 10, 13)]
+
+
+def m_tanh(x, out):
+    """tanh(x) = sign(x) * (-E / (2 + E)), E = e^{-2|x|} - 1 in (-1, 0] from m_expm1_q (no 2 sigma(2x) - 1
+    cancellation near 0). Uses r1, r2, r4 as scratch (TANH is element-wise without B / S), r5..r15."""
+    return [ui("AND", 1, x, C["ABSM"]), ui("AND", 2, x, C["SIGN"]), ui("FMUL", 4, 1, C["TWO"]),
+            ui("XOR", 4, 4, C["SIGN"])] + m_expm1_q(4, 4) + \
+        [ui("FADD", 6, 4, C["TWO"])] + m_recip(6, 7) + \
+        [ui("FSUB", 4, C["ZERO"], 4), ui("FMUL", out, 4, 7), ui("XOR", out, out, 2)]   # 0 - E: +0 stays +0
+
+
 PROGS = {  # VPU command op -> (microprogram, reduce?, accumulator init constant, uses B, uses S)
     0: ("ADD", [ui("FADD", 3, 0, 1)], False, None, True, False),
     1: ("MUL", [ui("FMUL", 3, 0, 1)], False, None, True, False),
@@ -109,6 +137,8 @@ PROGS = {  # VPU command op -> (microprogram, reduce?, accumulator init constant
     # CLIP: d = clamp(a, -s, s) (OLMo clip_qkv; the C runtime's VOP_CLIP for every non-NaN input; a NaN input gives
     # +s / -s by the total order of FMAX / FMIN instead of NaN - see docs/VZXH_COMPAT_CLIP.md).
     20: ("CLIP", [ui("XOR", 5, 2, C["SIGN"]), ui("FMAX", 3, 0, 5), ui("FMIN", 3, 3, 2)], False, None, False, True),
+    # A10: TANH as ONE microprogram (Kimi SiTU: b tanh(g / b), lb tanh(u / lb)); replaces 2 sigma(2y) - 1 (cancellation)
+    21: ("TANH", m_tanh(0, 3), False, None, False, False),
 }
 V1_MAX_OP = 15          # rtl/vz_vpu.sv (scalar VPU) decodes 4-bit ops only
 VOP = {v[0]: k for k, v in PROGS.items()}

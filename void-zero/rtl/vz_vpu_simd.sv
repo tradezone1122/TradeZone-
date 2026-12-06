@@ -135,7 +135,7 @@ module vz_vpu_simd #(
     logic [2:0]  pr;
     logic [32:0] a_end, b_end, d_end, kv_end;
     logic [3:0]  chk;
-    logic        mxop;                         // MV / VM (ops 16, 17); op 20 (CLIP) is an element-wise microprogram
+    logic        mxop;                         // MV / VM (ops 16, 17); op 20 (CLIP), 21 (TANH, A10) element-wise
     assign mxop = (cmd_op == 5'd16) || (cmd_op == 5'd17);
     always_comb begin
         pr     = (cmd_op == 5'd16) ? 3'b011 : (cmd_op == 5'd17) ? 3'b010 : uprop(cmd_op);
@@ -144,7 +144,7 @@ module vz_vpu_simd #(
         b_end  = mxop ? kv_end : 33'(cmd_b) + 33'(cmd_len);
         d_end  = 33'(cmd_d) + ((cmd_op == 5'd16) ? 33'(cmd_rows) : (pr[2] ? 33'd1 : 33'(cmd_len)));
         chk    = 4'd0;
-        if (cmd_op > 5'd17 && cmd_op != 5'd20)                    chk = 4'd1;   // 20: CLIP (VZX-H v2 extension)
+        if (cmd_op > 5'd17 && cmd_op != 5'd20 && cmd_op != 5'd21) chk = 4'd1;   // 20: CLIP, 21: TANH (VZX-H v2 ext.)
         else if (cmd_len == 16'd0 || (mxop && cmd_rows == 16'd0))   chk = 4'd2;
         else if (mxop && 32'(cmd_len) > 32'(DMAX))                 chk = 4'd12;
         else if (a_end > 33'(N))                                  chk = 4'd3;

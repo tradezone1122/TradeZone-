@@ -1,0 +1,1 @@
+fadd_split rounding mutation (fpa_s3 RNE drops the x[3] tie bit): caught, proof FAILS as it must

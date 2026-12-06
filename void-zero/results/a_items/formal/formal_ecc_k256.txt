@@ -1,0 +1,1 @@
+ecc_secded K=256 TIMEOUT 1700s (wall-clock limit of the run; neither proven nor refuted - K=8/32/64 PROVEN, 64 = the link width used)

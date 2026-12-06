@@ -1,0 +1,48 @@
+{
+ "simd_L16_stall0": {
+  "commands": 4,
+  "bit_exact": true,
+  "cycles": [
+   2290,
+   1094,
+   210,
+   54
+  ],
+  "real_situ_inputs": true,
+  "max_rel_vs_float64": 1.846542280658105e-07
+ },
+ "simd_L16_stall25": {
+  "commands": 4,
+  "bit_exact": true,
+  "cycles": [
+   2290,
+   1094,
+   210,
+   54
+  ],
+  "real_situ_inputs": true,
+  "max_rel_vs_float64": 1.846542280658105e-07
+ },
+ "label": "HDL-SIM (Icarus SIMD VPU, Verilator engine2) + model; A10 TANH op 21; float64 = numpy; the composed form on the same engine2 SiTU data measured 8.1e-6 (capture_paris_hdl_layer.json)",
+ "model_max_rel_vs_float64_per_sigma": {
+  "1e-30": 1.1920350601351887e-07,
+  "1e-08": 1.1920739931502893e-07,
+  "0.001": 2.1817322064146536e-07,
+  "0.05": 2.632457525564568e-07,
+  "0.5": 2.716517552868728e-07,
+  "2": 2.5056584150715605e-07,
+  "10": 2.4931975865067544e-07,
+  "50": 2.26568442226652e-07
+ },
+ "engine2_situ_layer0_tanh_op": {
+  "cycles": 3042043,
+  "programs": 1,
+  "instructions": 45,
+  "memory_bit_exact_vs_model": true,
+  "elements": 270336,
+  "rel_vs_cpu_void": 2.442571480633095e-07,
+  "rel_vs_float64": 2.3883015113289253e-07,
+  "cpu_void_rel_vs_float64": 1.409409101811008e-07,
+  "max_abs_err_vs_float64": 2.1855123488734307e-08
+ }
+}
