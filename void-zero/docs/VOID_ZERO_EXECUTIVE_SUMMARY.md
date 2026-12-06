@@ -1,6 +1,6 @@
 # Executive summary
 
-Date 2026-12-05. Branch `claude/void-zero-memory-computing-qcfhzy`. This file opens the two consolidated documents:
+Date 2026-12-06. Branch `claude/void-zero-memory-computing-qcfhzy`. This file opens the two consolidated documents:
 
 * **VOID_ZERO_REPORT.pdf** — status and results: this summary, master progress, the final pre-hardware completion
   report, the Kimi speed report, the Kimi benchmark, the GPU comparison rules and the change log.
@@ -16,10 +16,10 @@ ASIC result**, and no tokens/s, frequency, power, NVIDIA or 3X claim is made for
 
 | Area | Completion | Comment |
 |---|---|---|
-| Software | 84 % | VOID LANG → voidc → VZX → CPU runtime; Kimi K3.1 whole model on CPU with real weights |
-| Architecture | 73 % | engine2, VC mesh, multi-engine EP, streaming-EP model |
-| RTL (HDL-SIM) | 75 % | Qwen / OLMoE / OLMo whole models on engine2; all Kimi op classes on HDL with real data |
-| Formal | 78 % | 9 areas; QMV OUTS 8 and whole-mesh delivery still time out |
+| Software | 85 % | VOID LANG → voidc → VZX → CPU runtime; Kimi K3.1 whole model on CPU with real weights |
+| Architecture | 92 % | engine2, VC mesh with SECDED ECC, multi-engine EP, DSA indexer + exact top-k on the engine |
+| RTL (HDL-SIM) | 85 % | Qwen / OLMoE / OLMo whole models on engine2; all Kimi op classes on HDL with real data; real BF16 matrices on 1 and 3 engines |
+| Formal | 83 % | ECC codec, split fp32 adder PROVEN; QMV OUTS 8, whole-mesh delivery, fp32 multiplier still time out |
 | Tests | 100 % | regression suite |
 | FPGA readiness | 67 % | wrapper, driver, scripts; blocked by board |
 | ASIC readiness | 42 % | blocked by PDK / SRAM compiler / tools |
@@ -45,6 +45,24 @@ ASIC result**, and no tokens/s, frequency, power, NVIDIA or 3X claim is made for
 * **Cost-aware prefetch admission:** over-issuing prefetch with a FIFO I/O queue is worse than none (+56 % stall);
   window-bounded admission is never worse (ARCH, real routes). Unit built and tested.
 * Expert-history predictors: 22–32 % recall — measured, not adopted.
+
+## 3c. Hardware phase without hardware (2026-12-06)
+
+Everything below is HDL-SIM / FORMAL / SYNTH-EST; nothing ran on an FPGA or silicon.
+
+| Item | Result | Label |
+|---|---|---|
+| A6 DSA indexer on the engine | n = 4096 positions, 32 heads × 128, top-2048: VPU MV + RELU (new op 22) + VM, then TOPKD (new op 10, `rtl/vz_topk_radix.sv`, exact radix select, ties → lowest index); engine memory bit-exact vs model; scores 2.1e-7 vs float64; selection = C runtime 2048 / 2048; 1,239,096 cycles. Inputs synthetic (Kimi shapes) | HDL-SIM |
+| A9 ECC | SECDED codec PROVEN for K = 8 / 32 / 64 (every 1- and 2-bit error; mutation caught; K = 256 TIMEOUT); on every VC-mesh link (parameter, default off): single fault corrected, double fault flagged, nothing lost. SRAM words not yet protected | FORMAL / HDL-SIM / SYNTH-EST |
+| A10 TANH op | one microprogram (op 21): ≤ 3e-7 vs float64 (was 8.1e-6); real SiTU on engine2 bit-exact, 2.4e-7 | HDL-SIM |
+| R7 real BF16 matrices | Kimi layer-0 `b_proj`, `f_a_proj` on engine2: bit-exact vs model, 0.1–0.3 % vs float64 (int8 activations) | HDL-SIM |
+| R9 multi-engine | the same matrices on 3 engines over the 2×2 VC mesh: y and engine-0 memory bit-exact vs single engine | HDL-SIM |
+| C3 DFT | full-scan inserted on 6 blocks (51–837 flip-flops): equivalence with scan_en = 0 proven, shift test 0 errors, 2 mutations caught; +1.8 % to +42.5 % generic cells. MBIST / UPF need a PDK | FORMAL / HDL-SIM / SYNTH-EST |
+| F8 fp32 | split adder == fp_add PROVEN (mutation caught); pipelined multiplier TIMEOUT at 3195 s (bit-exact in simulation only) | FORMAL |
+
+Still open without hardware: R8 (whole Kimi model in HDL, ~10^10 cycles), ECC on SRAM words, whole Kimi layer on the
+multi-engine top, F2 / F7 / fmul proofs (time out). Blocked by hardware: FPGA place & route and board run, PDK, SRAM
+compiler, tape-out.
 
 ## 3a. Latest phase (directive f — 2026-12-06): independent, scalable architecture
 

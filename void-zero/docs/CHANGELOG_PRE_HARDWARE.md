@@ -57,3 +57,12 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | 2026-12-06 | A13 | interconnect v2: crossbar, cluster size, dataflow sync, barrier tree, exact KDA split (1600 units 1.483 -> 1.237 ms) | ARCH |
 | 2026-12-06 | S37 | multi-token verify cost T=1-4 (1.84x for 4 tokens) and discrepancy localised (layer-1 MoE, 2nd token) — not claimed exact | CPU |
 | 2026-12-06 | fix | parallel_check result-key clash; queue deadlock (pgrep matched waiters); logs kept | — |
+
+## Hardware phase without hardware (2026-12-06)
+
+| Commit | Area | Change | Label |
+|---|---|---|---|
+| 6cc225b | A9 | SECDED ECC codec (`rtl/vz_ecc_secded.sv`), proven K 8/32/64; on every VC-mesh link, fault injection, counters | FORMAL / HDL-SIM / SYNTH-EST |
+| 1da8bc9 | A10, R7, F8 | TANH op 21; real Kimi BF16 matrices on engine2; fp32 split adder proven | HDL-SIM / FORMAL |
+| dd00433 | R9 | real Kimi BF16 matrices on the 3-engine mesh top, bit-exact | HDL-SIM |
+| 035f7e9 | A6, C3, F8 | TOPKD (`rtl/vz_topk_radix.sv`, engine2 op 10) + RELU op 22: DSA indexer over 4096 positions; full-scan insertion tool on 6 blocks; fmul TIMEOUT recorded; `test_vzxh_clip` updated (ops 21 / 22 now defined) | HDL-SIM / FORMAL / SYNTH-EST |
