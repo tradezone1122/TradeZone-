@@ -1,0 +1,39 @@
+{
+ "label": "HDL-SIM (Verilator) rtl/vz_multi_engine2.sv 2x2 VC mesh, 3 x engine2, R2 protocol; REAL Kimi layer-0 BF16 matrices + real captured input; testbench memories latency 0; cycles only, no frequency, not hardware",
+ "results": {
+  "b_proj": {
+   "shape": [
+    96,
+    7168
+   ],
+   "engines": 3,
+   "qmvd_split": 4,
+   "x_words_broadcast": 57344,
+   "y_words_gathered": 256,
+   "copy_requests": 12,
+   "bit_exact_y": true,
+   "bit_exact_engine0_memory": true,
+   "rel_vs_float64": 0.0013723411089670724,
+   "sim_wall_s": 40.7,
+   "testbench_cycles": 390120,
+   "cycles_note": "whole script incl. host loading engine 0 over the mesh and the 64 K-word read-back: NOT a compute-speed figure"
+  },
+  "f_a_proj": {
+   "shape": [
+    128,
+    7168
+   ],
+   "engines": 3,
+   "qmvd_split": 4,
+   "x_words_broadcast": 57344,
+   "y_words_gathered": 320,
+   "copy_requests": 12,
+   "bit_exact_y": true,
+   "bit_exact_engine0_memory": true,
+   "rel_vs_float64": 0.003018288561122528,
+   "sim_wall_s": 40.8,
+   "testbench_cycles": 406100,
+   "cycles_note": "whole script incl. host loading engine 0 over the mesh and the 64 K-word read-back: NOT a compute-speed figure"
+  }
+ }
+}
