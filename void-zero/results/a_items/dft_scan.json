@@ -1,0 +1,86 @@
+{
+ "label": "C3 DFT: full-scan insertion (tools/vz_scan_insert.py). SYNTH-EST generic Yosys cells (not a technology library), FORMAL equivalence (Yosys equiv_*), HDL-SIM shift test (Icarus)",
+ "rows": {
+  "vz_task_pull": {
+   "module": "vz_task_pull",
+   "params": [],
+   "flip_flops": 214,
+   "chain_length": 214,
+   "shift_mismatches": 0,
+   "cells_before": 812,
+   "cells_after": 1026,
+   "scan_mux_cells": 214,
+   "memories_not_scanned": 0,
+   "functional_equivalent_with_scan_en_0": true,
+   "equiv_log_tail": ""
+  },
+  "vz_ep_dispatch": {
+   "module": "vz_ep_dispatch",
+   "params": [],
+   "flip_flops": 837,
+   "chain_length": 837,
+   "shift_mismatches": 0,
+   "cells_before": 4934,
+   "cells_after": 5771,
+   "scan_mux_cells": 837,
+   "memories_not_scanned": 0,
+   "functional_equivalent_with_scan_en_0": true,
+   "equiv_log_tail": ""
+  },
+  "vz_noc_ring_N=3_FW=16": {
+   "module": "vz_noc_ring",
+   "params": [
+    "N=3",
+    "FW=16"
+   ],
+   "flip_flops": 51,
+   "chain_length": 51,
+   "shift_mismatches": 0,
+   "cells_before": 120,
+   "cells_after": 171,
+   "scan_mux_cells": 51,
+   "memories_not_scanned": 0,
+   "functional_equivalent_with_scan_en_0": true,
+   "equiv_log_tail": ""
+  },
+  "vz_fmul_pipe": {
+   "module": "vz_fmul_pipe",
+   "params": [],
+   "flip_flops": 181,
+   "chain_length": 181,
+   "shift_mismatches": 0,
+   "cells_before": 4336,
+   "cells_after": 4517,
+   "scan_mux_cells": 181,
+   "memories_not_scanned": 0,
+   "functional_equivalent_with_scan_en_0": true,
+   "equiv_log_tail": ""
+  },
+  "vz_qmv_lane": {
+   "module": "vz_qmv_lane",
+   "params": [],
+   "flip_flops": 372,
+   "chain_length": 372,
+   "shift_mismatches": 0,
+   "cells_before": 20585,
+   "cells_after": 20957,
+   "scan_mux_cells": 372,
+   "memories_not_scanned": 0,
+   "functional_equivalent_with_scan_en_0": true,
+   "equiv_log_tail": ""
+  },
+  "vz_q8_lane": {
+   "module": "vz_q8_lane",
+   "params": [],
+   "flip_flops": 728,
+   "chain_length": 728,
+   "shift_mismatches": 0,
+   "cells_before": 41055,
+   "cells_after": 41783,
+   "scan_mux_cells": 728,
+   "memories_not_scanned": 0,
+   "functional_equivalent_with_scan_en_0": true,
+   "equiv_log_tail": ""
+  }
+ }
+}

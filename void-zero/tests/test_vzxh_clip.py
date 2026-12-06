@@ -84,7 +84,7 @@ class TestClipSemantics(unittest.TestCase):
         self.assertEqual(entry[CLIP], len(old))
         self.assertEqual(oe[5], 34)                        # rtl/vz_moe.sv FSIG checks this entry
         mem = np.zeros(64, np.uint32)
-        for op in (18, 19, 21, 25, 31):
+        for op in (18, 19, 23, 25, 31):                    # 21 TANH (A10), 22 RELU (A6) are defined since
             with self.assertRaises(V.VpuError) as e:
                 S.simd_exec(mem, op, 4, 0, 0, 8, 0, 16)
             self.assertEqual(e.exception.args[0], 1)
@@ -99,7 +99,7 @@ class TestClipSemantics(unittest.TestCase):
             self.assertEqual(f1.read(), f2.read())
         shutil.rmtree(tmp, True)
         REC["compat"] = dict(rom_prefix_ops_0_15=True, clip_entry=entry[CLIP], rom_words=len(rom),
-                             simd_error1_ops=[18, 19, 21, 25, 31], v1_error1_ops=[16, 17, 18, 20, 31])
+                             simd_error1_ops=[18, 19, 23, 25, 31], v1_error1_ops=[16, 17, 18, 20, 31])
 
 
 @unittest.skipUnless(HAVE, "iverilog not installed")

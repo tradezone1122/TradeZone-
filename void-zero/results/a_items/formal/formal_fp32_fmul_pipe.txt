@@ -1,0 +1,1 @@
+fp32 fmul_pipe TIMEOUT 3195s (sat BMC -seq 5, solver limit 3000 s; neither proven nor refuted - bit-exact vs fp_mul in HDL-SIM only)

@@ -144,7 +144,7 @@ module vz_vpu_simd #(
         b_end  = mxop ? kv_end : 33'(cmd_b) + 33'(cmd_len);
         d_end  = 33'(cmd_d) + ((cmd_op == 5'd16) ? 33'(cmd_rows) : (pr[2] ? 33'd1 : 33'(cmd_len)));
         chk    = 4'd0;
-        if (cmd_op > 5'd17 && cmd_op != 5'd20 && cmd_op != 5'd21) chk = 4'd1;   // 20: CLIP, 21: TANH (VZX-H v2 ext.)
+        if (cmd_op > 5'd17 && cmd_op != 5'd20 && cmd_op != 5'd21 && cmd_op != 5'd22) chk = 4'd1;   // 20 CLIP, 21 TANH, 22 RELU
         else if (cmd_len == 16'd0 || (mxop && cmd_rows == 16'd0))   chk = 4'd2;
         else if (mxop && 32'(cmd_len) > 32'(DMAX))                 chk = 4'd12;
         else if (a_end > 33'(N))                                  chk = 4'd3;

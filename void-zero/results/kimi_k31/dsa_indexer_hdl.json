@@ -1,0 +1,44 @@
+{
+ "label": "HDL-SIM (Verilator) rtl/vz_engine2.sv: Kimi DSA indexer (MV + RELU + VM on the VPU, TOPKD rtl/vz_topk_radix.sv) over n > index_topk; SYNTHETIC inputs with the Kimi K3.1 indexer shapes; cycles only, testbench memories latency 0",
+ "results": {
+  "indexer_n4096": {
+   "n": 4096,
+   "heads": 32,
+   "head_dim": 128,
+   "topk": 2048,
+   "cycles": 1239096,
+   "bit_exact_vs_model": true,
+   "scores_rel_vs_float64": 2.0518556310118947e-07,
+   "count": 2048,
+   "overlap_vs_float64_selection": 2048,
+   "overlap_vs_c_runtime_selection": 2048,
+   "radix_rule_equals_c_rule_on_same_scores": true
+  },
+  "topkd": {
+   "ties": {
+    "n": 3000,
+    "k": 1000,
+    "cycles": 102050
+   },
+   "k_ge_n": {
+    "n": 300,
+    "k": 300,
+    "cycles": 316
+   },
+   "inf": {
+    "n": 500,
+    "k": 37,
+    "cycles": 17050
+   },
+   "err_k0": {
+    "code": 10
+   },
+   "err_range": {
+    "code": 15
+   },
+   "err_nan": {
+    "code": 10
+   }
+  }
+ }
+}

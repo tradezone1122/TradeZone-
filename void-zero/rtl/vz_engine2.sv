@@ -16,6 +16,9 @@
 //           (DDW = 32, default) or rtl/vz_dma_w.sv (DDW = 256: 8 words per beat, A4 general DMA)
 //           (up to 4 read bursts outstanding, A4; same ports and error semantics as rtl/vz_dma.sv)
 //   9 VPUD  a = descriptor: 0 op 1 len 2 a 3 b 4 d 5 s 6 rows 7 stride   (any SIMD command, 32-bit addresses, MV / VM)
+//  10 TOPKD a = descriptor: 0 scores 1 n 2 k 3 output 4 count  (A6, rtl/vz_topk_radix.sv: exact top-k, ascending
+//           indices, lowest index first on ties - the Kimi DSA indexer selection over n > index_topk positions);
+//           errors: n == 0 / k == 0 / a NaN score -> 10, an address range beyond the memory -> 15
 // WIDE ADDRESSES: descriptors carry 32-bit word / byte addresses, so programs are not limited to 64 K words.
 // Errors (err_code; the program halts, nothing is dropped silently): VPU codes 1..8 and 12, 9 illegal instruction,
 //   10 attention / MoE parameter, 11 pc out of range, 12 host write while running (as rtl/vz_engine.sv; a VPU code 12
@@ -182,6 +185,14 @@ module vz_engine2 #(
         .m_rresp(w_rresp), .m_rlast(w_rlast), .m_rvalid(w_rvalid), .m_rready(w_rready), .n_beats(qmv_beats),
         .max_outstanding(qmv_max_outstanding), .tile_cycles(q_tc));
 
+    // ---------------------------------------------------------------- top-k unit (A6, TOPKD)
+    logic        k_start, k_busy, k_done, k_we;
+    logic [3:0]  k_e;
+    logic [31:0] k_wa, k_wd, k_ra, k_np;
+    vz_topk_radix #(.AW(AW)) topk(.clk(clk), .rst_n(rst_n), .start(k_start), .desc(32'(f_a)), .busy(k_busy),
+        .done(k_done), .err(k_e), .mem_we(k_we), .mem_wa(k_wa), .mem_wd(k_wd), .mem_ra(k_ra), .mem_rd(v_rd),
+        .n_passes(k_np));
+
     // ---------------------------------------------------------------- DMA
     logic        d_start, d_busy, d_done, d_dir, dl_we;
     logic [2:0]  d_e;
@@ -256,6 +267,7 @@ module vz_engine2 #(
         if (t_busy)      v_ra = t_ra;
         if (e_busy)      begin v_we = e_we; v_wa = 32'(e_wa); v_wd = e_wd; v_ra = 32'(e_ra); end
         if (q_busy)      begin v_we = q_we; v_wa = q_wa; v_wd = q_wd; v_ra = q_ra; end
+        if (k_busy)      begin v_we = k_we; v_wa = k_wa; v_wd = k_wd; v_ra = k_ra; end
         if (d_busy)      begin v_we = dl_we; v_wa = d_hi + 32'(dl_wa); v_wd = dl_wd; v_ra = d_hi + 32'(dl_ra);
                                v_wcnt = dl_wcnt; end
         v_wwide = DDW'({h_wd2, v_wd});              // single-word writers: word 0 (v_wcnt = 1); host 2-word write: word 1
@@ -270,7 +282,7 @@ module vz_engine2 #(
 
     // ---------------------------------------------------------------- sequencer FSM
     localparam logic [3:0] I = 4'd0, FE = 4'd1, DE = 4'd2, ISS = 4'd3, WV = 4'd4, WE = 4'd5, HALT = 4'd6, DRD = 4'd7,
-                           DGO = 4'd8, WQ = 4'd9, WD = 4'd10, DIX = 4'd11, DIX2 = 4'd12;
+                           DGO = 4'd8, WQ = 4'd9, WD = 4'd10, DIX = 4'd11, DIX2 = 4'd12, WK = 4'd13;
     logic [3:0] st;
     logic [7:0] dop;                                // instruction that requested the descriptor read
     logic [31:0] c0;
@@ -281,12 +293,12 @@ module vz_engine2 #(
             st <= I; pc <= '0; ins <= '0; done <= 1'b0; err_code <= '0; qmv_err <= '0; dma_err <= '0; n_exec <= '0;
             cycles <= '0; qmv_cycles <= '0; dma_cycles <= '0; att_cycles <= '0;
             s_valid <= 1'b0; a_start <= 1'b0; t_start <= 1'b0; e_route <= 1'b0; e_comb <= 1'b0; q_start <= 1'b0;
-            d_start <= 1'b0; v_clr <= 1'b0; nidx <= '0; is_norm <= 1'b0; is_vpud <= 1'b0; dri <= '0; drv <= 1'b0;
+            d_start <= 1'b0; k_start <= 1'b0; v_clr <= 1'b0; nidx <= '0; is_norm <= 1'b0; is_vpud <= 1'b0; dri <= '0; drv <= 1'b0;
             rd_desc <= 1'b0; dop <= '0; d_dir <= 1'b0; d_ext <= '0; d_loc <= '0; d_len <= '0; d_hi <= '0; c0 <= '0;
             for (int k = 0; k < 8; k++) DP[k] <= '0;
         end else begin
             done <= 1'b0; a_start <= 1'b0; t_start <= 1'b0; e_route <= 1'b0; e_comb <= 1'b0; q_start <= 1'b0;
-            d_start <= 1'b0; v_clr <= 1'b0;
+            d_start <= 1'b0; k_start <= 1'b0; v_clr <= 1'b0;
             if (busy) cycles <= cycles + 32'd1;
             if (q_busy) qmv_cycles <= qmv_cycles + 32'd1;
             if (d_busy) dma_cycles <= dma_cycles + 32'd1;
@@ -315,6 +327,7 @@ module vz_engine2 #(
                               else begin e_comb <= 1'b1; st <= WE; end
                         8'd6: begin t_start <= 1'b1; st <= WE; end
                         8'd7: begin q_start <= 1'b1; st <= WQ; end
+                        8'd10: begin k_start <= 1'b1; st <= WK; end
                         8'd8, 8'd9: begin
                             if (32'(f_a) + 32'd8 > 32'(N)) begin err_code <= 4'd15; st <= HALT; end
                             else begin dri <= '0; drv <= 1'b0; rd_desc <= 1'b1; st <= DRD; end
@@ -361,6 +374,11 @@ module vz_engine2 #(
                 end
                 WQ: if (q_done && !q_start) begin
                     if (q_e != 4'd0) begin err_code <= 4'd13; qmv_err <= q_e; st <= HALT; end
+                    else begin pc <= pc + 16'd1; st <= FE; end
+                end
+                WK: if (k_done && !k_start) begin
+                    if (k_e == 4'd2) begin err_code <= 4'd15; st <= HALT; end
+                    else if (k_e != 4'd0) begin err_code <= 4'd10; st <= HALT; end
                     else begin pc <= pc + 16'd1; st <= FE; end
                 end
                 WD: if (d_done && !d_start) begin

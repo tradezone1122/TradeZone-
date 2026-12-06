@@ -261,7 +261,7 @@ def mx_dequant(packed, scales):
 
 
 # ------------------------------------------------------------------ VZX-H v2 (rtl/vz_engine2.sv) program model
-H2_OPS = dict(V.H_OPS, ATTD=6, QMVD=7, DMAD=8, VPUD=9)
+H2_OPS = dict(V.H_OPS, ATTD=6, QMVD=7, DMAD=8, VPUD=9, TOPKD=10)
 QMV_LIMITS = dict(LANES=16, BANK_AW=12, ACT_AW=5, OUT_AW=8, WDW=256)
 
 
@@ -379,6 +379,12 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
                         else:
                             for i in range(n):
                                 st["dma_writes"][ea + 4 * i] = int(mem[la + i])
+                elif op == 10:
+                    if f["a"] + 5 > N:
+                        raise V.VpuError(15)
+                    e = topk_exec(mem, f["a"])
+                    if e:
+                        raise V.VpuError(15 if e == 2 else 10)
                 else:
                     raise V.VpuError(9)
             except V.VpuError as e:
@@ -391,8 +397,51 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
         V.MOE_FSIG = saved_fsig
 
 
+def topk_key(f):
+    """rtl/vz_topk_radix.sv: fp32 bits -> order-preserving unsigned key (-0 == +0)"""
+    f = np.asarray(f, np.uint32).copy()
+    f[f == 0x80000000] = 0
+    return np.where(f >> 31 == 1, ~f, f ^ np.uint32(0x80000000)).astype(np.uint32)
+
+
+def topk_select(scores_u32, k):
+    """the selection of rtl/vz_topk_radix.sv (and src/vz_ops2.c vz_dsa_select): k largest, ascending indices, lowest
+    index first among equal k-th values. Returns (indices, passes, T) - T the k-th largest key (radix, MSB first)."""
+    key = topk_key(scores_u32)
+    n = len(key)
+    if k >= n:
+        return np.arange(n, dtype=np.uint32), 0, None
+    T = 0
+    for b in range(31, -1, -1):                       # T = max t with #{key >= t} >= k, built bit by bit
+        c = T | (1 << b)
+        if int(np.count_nonzero(key >= c)) >= k:
+            T = c
+    g = int(np.count_nonzero(key > T))
+    eq = np.flatnonzero(key == T)[:k - g]
+    sel = np.sort(np.concatenate([np.flatnonzero(key > T), eq])).astype(np.uint32)
+    return sel, 34, T
+
+
+def topk_exec(mem, a):
+    """TOPKD descriptor at a: 0 scores 1 n 2 k 3 output 4 count. Returns the unit's error (0 ok, 1 n/k == 0 or NaN -> the
+    engine reports 10, 2 range -> 15)."""
+    N = len(mem)
+    src, n, k, dst, cnt = (int(v) for v in mem[a:a + 5])
+    if n == 0 or k == 0:
+        return 1
+    if src + n > N or dst + min(k, n) > N or cnt >= N:
+        return 2
+    sc = mem[src:src + n].copy()
+    if k < n and np.any(((sc >> 23) & 0xFF == 0xFF) & (sc & 0x7FFFFF != 0)):
+        return 3
+    sel, _, _ = topk_select(sc, k)
+    mem[dst:dst + len(sel)] = sel
+    mem[cnt] = len(sel)
+    return 0
+
+
 SEQ2_SRCS = ["vz_vpu_simd.sv", "vz_fmul_pipe.sv", "vz_attn.sv", "vz_attn2.sv", "vz_moe.sv", "vz_tile.sv", "vz_epi_lane.sv", "vz_epi_pipe.sv",
-             "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_mx_lane.sv", "vz_qmv_unit.sv", "vz_dma_mo.sv", "vz_dma_w.sv", "vz_engine2.sv",
+             "vz_epi_prod.sv", "vz_fadd_pipe.sv", "vz_qmv_lane.sv", "vz_mx_lane.sv", "vz_qmv_unit.sv", "vz_dma_mo.sv", "vz_dma_w.sv", "vz_topk_radix.sv", "vz_engine2.sv",
              "tb/axi_mem_file.sv"]
 
 

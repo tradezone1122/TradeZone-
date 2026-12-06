@@ -139,6 +139,9 @@ PROGS = {  # VPU command op -> (microprogram, reduce?, accumulator init constant
     20: ("CLIP", [ui("XOR", 5, 2, C["SIGN"]), ui("FMAX", 3, 0, 5), ui("FMIN", 3, 3, 2)], False, None, False, True),
     # A10: TANH as ONE microprogram (Kimi SiTU: b tanh(g / b), lb tanh(u / lb)); replaces 2 sigma(2y) - 1 (cancellation)
     21: ("TANH", m_tanh(0, 3), False, None, False, False),
+    # A6: RELU d = max(a, +0) (Kimi DSA indexer: sum_h w_h relu(q_h . k_j)); FMAX total order: relu(-0) = +0, as the
+    # C runtime's (d > 0 ? d : 0); a NaN input is not defined here (the indexer scores are finite by construction)
+    22: ("RELU", [ui("FMAX", 3, 0, C["ZERO"])], False, None, False, False),
 }
 V1_MAX_OP = 15          # rtl/vz_vpu.sv (scalar VPU) decodes 4-bit ops only
 VOP = {v[0]: k for k, v in PROGS.items()}

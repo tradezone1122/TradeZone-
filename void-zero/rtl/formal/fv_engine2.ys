@@ -1,11 +1,11 @@
 # A-item formal: rtl/vz_engine2.sv sequencer properties (`ifdef FORMAL block) for ANY sub-unit behaviour.
 # The unit instances are deleted; the wires they drove become free inputs every cycle (setundef -anyseq -undriven).
 read_verilog -sv -formal -I.. -DFORMAL ../vz_engine2.sv
-read_verilog -sv -lib -I.. ../vz_vpu_simd.sv ../vz_attn.sv ../vz_attn2.sv ../vz_moe.sv ../vz_qmv_unit.sv ../vz_dma_mo.sv
+read_verilog -sv -lib -I.. ../vz_vpu_simd.sv ../vz_attn.sv ../vz_attn2.sv ../vz_moe.sv ../vz_qmv_unit.sv ../vz_dma_mo.sv ../vz_topk_radix.sv
 chparam -set L 2 -set AW 8 -set DMAX 16 -set IAW 2 vz_engine2
 hierarchy -top vz_engine2
 proc
-delete t:vz_vpu_simd t:vz_attn t:vz_attn2 t:vz_moe t:vz_qmv_unit t:vz_dma_mo
+delete t:vz_vpu_simd t:vz_attn t:vz_attn2 t:vz_moe t:vz_qmv_unit t:vz_dma_mo t:vz_topk_radix
 setundef -anyseq -undriven
 async2sync
 flatten

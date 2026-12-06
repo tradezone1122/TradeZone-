@@ -13,6 +13,7 @@ vz_tile.sv
 vz_qmv_unit.sv
 vz_dma_mo.sv
 vz_dma_w.sv
+vz_topk_radix.sv
 vz_engine2.sv
 vz_mesh_router_vc.sv
 vz_mesh_vc.sv

@@ -1,6 +1,6 @@
 # VOID ZERO — elaboration for the list of inferred memories (the SRAM macros an ASIC flow must generate).
 # Same parameters as synth_generic.ys (QMX 1). Driven by asic/scripts/mem_list.py, which dumps the $mem_v2 cells.
-read_verilog -sv -DSYNTHESIS vz_fmul_pipe.sv vz_vpu_simd.sv vz_attn.sv vz_attn2.sv vz_moe.sv vz_qmv_lane.sv vz_mx_lane.sv vz_epi_lane.sv vz_fadd_pipe.sv vz_epi_prod.sv vz_epi_pipe.sv vz_tile.sv vz_qmv_unit.sv vz_dma_mo.sv vz_dma_w.sv vz_engine2.sv vz_engine2_axi.sv
+read_verilog -sv -DSYNTHESIS vz_fmul_pipe.sv vz_vpu_simd.sv vz_attn.sv vz_attn2.sv vz_moe.sv vz_qmv_lane.sv vz_mx_lane.sv vz_epi_lane.sv vz_fadd_pipe.sv vz_epi_prod.sv vz_epi_pipe.sv vz_tile.sv vz_qmv_unit.sv vz_dma_mo.sv vz_dma_w.sv vz_topk_radix.sv vz_engine2.sv vz_engine2_axi.sv
 hierarchy -top vz_engine2_axi -chparam L 2 -chparam AW 10 -chparam DMAX 16 -chparam IAW 6 -chparam QACT_AW 3 -chparam DDW 256 -chparam QMX 1
 proc
 opt_clean
