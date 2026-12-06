@@ -88,13 +88,13 @@ def main():
         c = json.load(open(K + "parallel_check.json"))
         L += ["## Real Kimi weights: experts through N logical workers in the real executor (CPU)", "",
               c["label"] + ".", "",
-              "| Config | Logical | Physical | Expert compute s | Speed-up vs serial | Bit-identical | Logical imbalance | "
-              "Physical utilisation | Tasks | Activation MB between physical workers |", "|---" * 10 + "|"]
+              "| Config | Schedule | Logical | Physical | Expert compute s | Speed-up vs serial | Bit-identical | Logical imbalance | "
+              "Physical imbalance | Physical utilisation | Tasks | Activation MB between physical workers |", "|---" * 12 + "|"]
         for r in c["rows"]:
-            L.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
-                r["config"], r.get("logical"), r.get("physical"), r["expert_compute_s"],
+            L.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+                r["config"], r.get("sched", "—"), r.get("logical"), r.get("physical"), r["expert_compute_s"],
                 r.get("expert_speedup_vs_serial", "—"), "yes" if r["identical"] else "**NO**",
-                r.get("logical_imbalance", "—"), r.get("physical_utilisation", "—"), r.get("tasks", "—"),
+                r.get("logical_imbalance", "—"), r.get("physical_imbalance", "—"), r.get("physical_utilisation", "—"), r.get("tasks", "—"),
                 r.get("noc_MB", "—")))
         L.append("")
     else:

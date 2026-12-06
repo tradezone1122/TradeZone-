@@ -1,0 +1,29 @@
+{
+ "label": "FORMAL (Yosys SAT) + HDL-SIM (Icarus) rtl/vz_ecc_secded.sv on rtl/vz_mesh_vc.sv ECC=1, 3x3 mesh, 2 VCs; cycles only",
+ "results": {
+  "mutation": "caught",
+  "formal": "PROVEN K=8,32 (this run)",
+  "double_fault_every_cycle": {
+   "cycles": 3051,
+   "ejected": 506,
+   "dropped": 0,
+   "corrected": 0,
+   "uncorrectable": 20,
+   "note": "uncorrectable flits are delivered as received and counted; corrupted headers may misroute, so delivery is not checked"
+  },
+  "no_fault": {
+   "cycles": 186,
+   "ejected": 540,
+   "dropped": 0,
+   "corrected": 0,
+   "uncorrectable": 0
+  },
+  "single_fault_every_cycle": {
+   "cycles": 192,
+   "ejected": 540,
+   "dropped": 0,
+   "corrected": 22,
+   "uncorrectable": 0
+  }
+ }
+}

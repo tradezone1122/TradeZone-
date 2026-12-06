@@ -10,7 +10,10 @@ module fv_mesh_vc_deliver #(parameter int B = 40, parameter int X = 2, parameter
     logic [N-1:0] inj_valid, ej_valid;
     logic [N*FW-1:0] inj_flit, ej_flit;
     logic [N*V-1:0] inj_ready, ej_ready;
-    logic [31:0] dropped;
+    logic [31:0] dropped, ecc_corrected, ecc_uncorrectable;
+    logic fault_en = 1'b0;                                      // A9 ports: ECC off (default), no fault injection
+    logic [15:0] fault_link = '0;
+    logic [FW + $clog2(FW + 1 + $clog2(FW + 1)):0] fault_mask = '0;
     assign inj_valid = $anyseq;
     assign inj_flit = $anyseq;
     assign ej_ready = '1;
