@@ -171,10 +171,12 @@ ITEMS = [
     ("architecture", "A8", "Reliability: error codes / range checks in every unit", "DONE", ["tests/test_rtl_a5.py"], ""),
     ("architecture", "A9", "Reliability: ECC / parity on memories and links", "PARTIAL",
      ["rtl/vz_ecc_secded.sv", "tests/test_rtl_ecc.py", "results/a_items/ecc_results.json",
-      "results/a_items/formal/formal_ecc_k64.txt", "results/a_items/ecc_synth.txt"],
+      "results/a_items/formal/formal_ecc_k64.txt", "results/a_items/ecc_synth.txt", "rtl/vz_mem_ecc.sv",
+      "tests/test_rtl_mem_ecc.py", "results/a_items/mem_ecc_results.json"],
      "SECDED codec PROVEN (K 8/32/64, every word, every 1-/2-bit error; mutation caught; K 256 TIMEOUT) and on every "
      "VC-mesh link (ECC = 1): 1 wire flipped per cycle -> all flits correct, 2 -> detected, never mis-corrected "
-     "(HDL-SIM). Links done; data / weight SRAM words not yet wrapped"),
+     "(HDL-SIM). Memory words: rtl/vz_mem_ecc.sv (K 32 -> 39-bit words): 448 single-hit reads corrected, 419 double-hit "
+     "reads flagged, 0 wrong of 10 000 (mutation caught). Not yet: the protected memory inside engine2, scrubbing"),
     ("architecture", "A10", "Tanh / SiTU as one microcode op (accuracy: composed form 8.1e-6 vs float64)", "DONE",
      ["tests/test_rtl_tanh.py", "results/kimi_k31/situ_tanh_hdl.json", "tools/vz_vpu.py"],
      "TANH = VPU op 21, one microprogram (expm1 without the final +1, no cancellation): <= 2.6e-7 rel at every scale; "

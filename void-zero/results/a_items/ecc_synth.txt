@@ -26,3 +26,6 @@ SYNTH-EST xcup vz_ecc_dec K=256:      LUT3                          227
 SYNTH-EST xcup vz_ecc_dec K=256:      LUT4                          131
 SYNTH-EST xcup vz_ecc_dec K=256:      LUT5                          100
 SYNTH-EST xcup vz_ecc_dec K=256:      LUT6                         1169
+vz_ecc_enc K=32:  Number of cells: 169  LUT6 52 
+vz_ecc_dec K=32:  Number of cells: 476  LUT6 159 
+memory words K=32: 39-bit codewords (+21.9 % storage) - rtl/vz_mem_ecc.sv

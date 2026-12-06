@@ -1,0 +1,12 @@
+{
+ "label": "HDL-SIM (Icarus) rtl/vz_mem_ecc.sv K=32 AW=8, tests/test_rtl_mem_ecc.py",
+ "result": {
+  "reads": 10000,
+  "single_hit_reads": 448,
+  "double_hit_reads": 419,
+  "n_corrected": 448,
+  "n_uncorrectable": 419,
+  "bad": 0
+ },
+ "mutation_no_correction_bad_reads": 368
+}
