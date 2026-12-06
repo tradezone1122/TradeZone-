@@ -1,24 +1,6 @@
 {
  "label": "HDL-SIM (Icarus Verilog); cycles, no clock frequency",
  "results": {
-  "attn_n50_D64_G2_L8_stall0": {
-   "cycles": 2541,
-   "vpu_cycles": 2510,
-   "rel_err_vs_f64": 1.7481066943404388e-07,
-   "cycles_per_nD": 0.39703125
-  },
-  "attn_n64_D128_G4_L16_stall15": {
-   "cycles": 6354,
-   "vpu_cycles": 5420,
-   "rel_err_vs_f64": 2.3356064223487107e-07,
-   "cycles_per_nD": 0.19390869140625
-  },
-  "attn_n37_D64_G1_L16_stall0": {
-   "cycles": 568,
-   "vpu_cycles": 545,
-   "rel_err_vs_f64": 1.590575216277357e-07,
-   "cycles_per_nD": 0.23986486486486486
-  },
   "L16_stall0": {
    "commands": 28,
    "bit_exact": true,
@@ -276,6 +258,24 @@
     "VM": 5.1405433678080035e-08,
     "MV256": 9.108548294495905e-08
    }
+  },
+  "attn_n50_D64_G2_L8_stall0": {
+   "cycles": 2541,
+   "vpu_cycles": 2510,
+   "rel_err_vs_f64": 1.7481066943404388e-07,
+   "cycles_per_nD": 0.39703125
+  },
+  "attn_n64_D128_G4_L16_stall15": {
+   "cycles": 6354,
+   "vpu_cycles": 5420,
+   "rel_err_vs_f64": 2.3356064223487107e-07,
+   "cycles_per_nD": 0.19390869140625
+  },
+  "attn_n37_D64_G1_L16_stall0": {
+   "cycles": 568,
+   "vpu_cycles": 545,
+   "rel_err_vs_f64": 1.590575216277357e-07,
+   "cycles_per_nD": 0.23986486486486486
   }
  }
 }
