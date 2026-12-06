@@ -43,7 +43,7 @@ routing / quantisation / scheduling by the CPU profile's op shares (ARCH split o
 | routing | Expert Intelligence | own-router predictor for prefetch | built (S25) |
 | quantisation | Adaptive Precision | pack once (pack store) | built |
 | scheduling / sync | Dynamic Execution | graph scheduler; engine schedule from the compiler | prototype (CPU) |
-| all dense bytes | Model Companion + Multi-Token Verification | one dense read per verify pass of k+1 tokens | built; exact on synthetic tests; on real weights T=2–3 differ from the sequential path (max rel err 0.135, `verify_cost_T1-3_OOMKILLED.log`) — under investigation, NOT claimed exact |
+| all dense bytes | Model Companion + Multi-Token Verification | one dense read per verify pass of k+1 tokens | built; exact on synthetic tests; on real weights T=2–4 differ from the sequential path (max rel err 0.135, `verify_cost.json`; localised to the layer-1 MoE output of the 2nd token, `verify_diag.json`) — NOT claimed exact |
 
 ## 4. Combined result and Amdahl (requirements 5–8)
 

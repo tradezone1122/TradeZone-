@@ -115,6 +115,35 @@ ITEMS = [
      "workers inside the real executor", "PARTIAL", ["tools/vz_parallel_exec.py", "tests/test_parallel.py"],
      "bit-identical for 1-1600 logical workers (tested); real-weight run results/kimi_k31/parallel_check.json; KDA / "
      "attention / dense stages not yet through the engine"),
+    ("software", "S33", "VOID RESUME: execution checkpoint of the Kimi executor (atomic pointer commit, SHA-256) + "
+     "generate --checkpoint / --resume", "DONE", ["tools/vz_kimi_real.py", "tests/test_resume.py"],
+     "interrupted + resumed == uninterrupted bit for bit; corrupt / foreign / too-small checkpoints refused; crash at the "
+     "commit keeps the previous checkpoint (CPU tests)"),
+    ("software", "S34", "VOID ADAPTIVE COMPUTE: dynamic logical -> physical rebalancing in ParallelExperts", "DONE",
+     ["tools/vz_parallel_exec.py", "tests/test_parallel.py"], "bit-identical 4-1600 logical workers; with one congested "
+     "physical worker < 0.8x the static time (CPU test); real-weight static vs dynamic in parallel_check.json"),
+    ("software", "S35", "VOID RUNTIME for Kimi: existing engines composed in the execution path, monitoring, fault -> "
+     "restore -> retry, strict Q4 policy", "PARTIAL", ["tools/vz_kimi_runtime.py", "tests/test_runtime.py",
+                                                       "docs/VOID_ZERO_RUNTIME_ARCHITECTURE.md"],
+     "fault-injection test gives the uninterrupted outputs; Q4 refused for roles that failed the gate, none adopted by "
+     "default; real-weight base vs runtime run: results/kimi_k31/runtime_check.json"),
+    ("software", "S36", "VOID DISTRIBUTED MEMORY: placement map of the exact Kimi tensors on N units + RAM + SSD", "DONE",
+     ["tools/vz_dist_mem.py", "results/kimi_k31/dist_mem.json", "tests/test_runtime.py"],
+     "ARCH: every row owned once, no duplicated matrix bytes; out-of-sample heat: any SSD spill makes the token "
+     "SSD-bound (0.3-62 s); whole model in units (256 x 8 GB / 512 x 4 GB) -> 5.9 / 3.2 ms data movement"),
+    ("software", "S37", "Multi-token verify on real weights: cost T=1-4 and discrepancy diagnosis", "PARTIAL",
+     ["results/kimi_k31/verify_cost.json", "results/kimi_k31/verify_diag.json", "tools/vz_kimi_verify_diag.py"],
+     "4 tokens per pass cost 1.84x one token (CPU compute); T>=2 differs from sequential by 0.135: localised to layer-1 "
+     "MoE output of the 2nd token (1.9e-3) -> 2 expert flips in layer 3; kernels proven row-independent; cause open"),
+    ("architecture", "A13", "Interconnect study v2: crossbar, hierarchical cluster size, dataflow sync, barrier tree, "
+     "exact KDA row split", "DONE", ["results/kimi_k31/parallel_sim.json", "tools/vz_parallel_sim.py"],
+     "ARCH 1600 units: hier 1.483 -> 1.237 ms (eff 0.50 -> 0.60); mesh 2.25 -> 1.78 ms; crossbar loses and is "
+     "unbuildable (2.56 M crosspoints)"),
+    ("hardware", "H10", "VOID task-pull dispatcher RTL (dynamic load balancing)", "DONE",
+     ["rtl/vz_task_pull.sv", "tests/test_rtl_task_pull.py", "rtl/formal/fv_task_pull.ys",
+      "results/kimi_k31/task_pull_hdl.json", "results/kimi_k31/task_pull_synth_xcup.txt"],
+     "HDL-SIM on real Kimi routes: 2,594 vs 8,960 cycles static with a 4x slow unit (bound 2,521); FORMAL k-induction "
+     "proof + mutation check; SYNTH-EST 64 units ~1,780 LUT"),
     ("architecture", "A11", "Multi-engine streaming (barrier-free) EP model on real Kimi routes", "DONE",
      ["results/kimi_k31/ep_stream_sim.json"], "ARCH: 1.15-1.69x with engine-resident weights; loses when weights "
      "are re-read per micro-batch; RTL queues not built"),
@@ -234,9 +263,20 @@ RERUNS = [
     "QMV unit OUTS 8 formal: TIMEOUT at 3,600 s and 10,800 s (recorded, not counted).",
     "Per-role Q4 precision check: first run OOM-killed at 10.9 GB (unbounded weight memo, 16 GB container; log kept as "
     "results/kimi_k31/precision_check_OOMKILLED.log); memo capped (VZ_MEMO_GB, same bytes) and re-run.",
+    "verify_cost (real weights): first re-run OOM-killed after T=3 (log verify_cost_T1-3_OOMKILLED.log); re-run alone "
+    "completed T=1-4.",
+    "parallel_check (real weights): first run OOM-killed (parallel_check_OOMKILLED.log); second run crashed on a "
+    "result-key clash (wall_s) after the serial row (parallel_check_KEYERROR.log); fixed and re-run.",
+    "Full test suite in one process OOM-killed (6.3 GB RSS) while a real-weight diagnosis ran beside it: not counted; "
+    "re-run one file per process after the real-weight chain.",
+    "Measurement queue deadlock: wait loops using pgrep -f matched each other's command lines; replaced by one "
+    "sequential chain script.",
 ]
 
 NEXT = [
+    "Directive (f) resume point: finish the chain (BF16 verify diagnosis, parallel static/dynamic on real weights, "
+    "runtime check, suite per file); locate and fix the verify discrepancy; KDA row split in the executor and RTL; "
+    "hierarchical task-puller top; whole-model Q4 token check.",
     "VOID MASSIVE PARALLEL: KDA / attention heads and dense stages through the logical-worker engine (real weights, "
     "bit-identical); then RTL: shard dispatch (vz_ep_dispatch), cluster crossbar + hierarchical multicast, barrier tree, "
     "multi-engine beyond 3 engines in HDL-SIM against ParallelExperts.",
@@ -269,6 +309,11 @@ STRATEGY = [
     "docs/VOID_PARALLEL_BENCHMARKS.md; S31, S32, A12): many execution units instead of one faster unit; 16 / 64 / 256 "
     "/ 512 / 1600 logical units simulated on the real Kimi token (ARCH) and the routed experts executed by logical "
     "workers in the real executor (bit-identical, CPU). 1600 units are NOT claimed to give 1600x.",
+    "**Directive (f) — independent, scalable VOID architecture** (docs/VOID_ZERO_RUNTIME_ARCHITECTURE.md; S33-S37, A13, "
+    "H10): VOID Distributed Memory (placement map, SSD never treated as RAM), resume after interruption, Predictive "
+    "Execution (S25 + accuracy / wasted bytes), Adaptive Compute (dynamic rebalancing in software and RTL, precision "
+    "only after the BF16 gate), interconnect v2, a Kimi runtime composing the existing engines. Existing engines "
+    "improved, none duplicated; vision / audio not run, not claimed.",
 ]
 
 

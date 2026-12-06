@@ -46,6 +46,19 @@ ASIC result**, and no tokens/s, frequency, power, NVIDIA or 3X claim is made for
   window-bounded admission is never worse (ARCH, real routes). Unit built and tested.
 * Expert-history predictors: 22–32 % recall — measured, not adopted.
 
+## 3a. Latest phase (directive f — 2026-12-06): independent, scalable architecture
+
+* **Resume after interruption** (CPU, tested bit-identical), **dynamic load rebalancing** in software (bit-identical)
+  and in RTL (`vz_task_pull.sv`: HDL-SIM on real Kimi routes 2,594 vs 8,960 cycles static with a slow unit; formal
+  proof), a **Kimi runtime** that composes the existing engines with monitoring and fault recovery, and a
+  **distributed-memory placement map** of the exact Kimi tensors (ARCH: any SSD spill makes a token SSD-bound; the
+  whole model in unit memory needs ≈ 1.56 TB).
+* **Interconnect v2** (ARCH): barrier tree + dataflow sync + exact KDA split take 1600 units from 1.483 to 1.237 ms
+  (efficiency 0.50 → 0.60).
+* **Multi-token verify on real weights is NOT exact yet**: the 2nd token's layer-1 MoE output differs by 1.9e-3, which
+  flips 2 experts in layer 3; kernels are proven row-independent; cause open. Details:
+  `docs/VOID_ZERO_RUNTIME_ARCHITECTURE.md`.
+
 ## 3b. Latest phase (directives b, c, d — 2026-12-05 evening)
 
 * **S15 benchmark harness** built (one process per config and round, all metrics); **cost-aware admission wired into

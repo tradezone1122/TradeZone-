@@ -51,3 +51,9 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | 2026-12-05 | X1–X5 | execution-architecture doc; compute-in-memory model (162× / 48× less data at 16 / 64 engines) | ARCH |
 | 2026-12-05 | S31 / S32 / A12 | VOID MASSIVE PARALLEL: scheduler + simulator (16–1600 units, 4 interconnects; hierarchical chosen), logical-worker expert engine in the real executor (bit-identical 1–1600 workers), parallel docs | ARCH + CPU |
 | 2026-12-05 | fix | MemoHub byte cap after an OOM kill (log kept) | — |
+| 2026-12-06 | S33 | execution checkpoint / resume of the Kimi executor (atomic, SHA-256; bit-identical after resume) | CPU |
+| 2026-12-06 | S34 / H10 | dynamic rebalancing: ParallelExperts sched=dynamic (bit-identical) + rtl/vz_task_pull.sv (HDL-SIM on real routes, k-induction proof, SYNTH-EST) | CPU + HDL-SIM + FORMAL + SYNTH-EST |
+| 2026-12-06 | S35 / S36 | Kimi runtime composing the existing engines (monitoring, fault -> restore -> retry); distributed-memory placement of the exact Kimi tensors | CPU + ARCH |
+| 2026-12-06 | A13 | interconnect v2: crossbar, cluster size, dataflow sync, barrier tree, exact KDA split (1600 units 1.483 -> 1.237 ms) | ARCH |
+| 2026-12-06 | S37 | multi-token verify cost T=1-4 (1.84x for 4 tokens) and discrepancy localised (layer-1 MoE, 2nd token) — not claimed exact | CPU |
+| 2026-12-06 | fix | parallel_check result-key clash; queue deadlock (pgrep matched waiters); logs kept | — |
