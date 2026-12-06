@@ -1,0 +1,14 @@
+# directive (f) formal: rtl/vz_task_pull.sv safety invariants (`ifdef FORMAL block) for ANY request / load / seal
+# behaviour that respects the completion contract (done only from busy units, assumed): one-hot grants, grants only to
+# idle requesters and only when a task exists, no queue over/underflow, conservation (every loaded task issued exactly
+# once: issued + queued == loaded).  Unbounded proof by k-induction.
+read_verilog -sv -formal -I.. -DFORMAL ../vz_task_pull.sv
+hierarchy -top vz_task_pull
+proc
+async2sync
+flatten
+opt -fast
+memory -nomap
+memory_map
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -set rst 0 -seq 1 -maxsteps 20 -timeout 1200 -verify

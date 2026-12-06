@@ -136,6 +136,32 @@ Benchmark metrics required: prefill tokens/s, decode tokens/s, TPOT, TTFT, peak 
 SSD read bandwidth, total bytes read, CPU utilisation, energy when measurable, model accuracy, output quality,
 end-to-end time; before / after every improvement.
 
+## Directive 2026-12-05 (f) — independent, scalable VOID architecture (distributed memory, predictive execution, adaptive compute, runtime)
+
+Cumulative on this branch (no new project, no rewrite). Rules restated by the owner: audit the whole repository first;
+search before assuming an engine is missing; never duplicate an engine whose function exists (improve it instead);
+never delete or replace files, tests, models or data; keep VZM / VZX / VZX-H; change the core design only when tests
+and measurements show it is needed; implement the safe improvements, not only a plan; no faster-than-NVIDIA claim
+without one unified real test; label every result CPU MEASURED / ARCH SIMULATION / HDL-SIM / FORMAL / FPGA / ASIC.
+
+Work items: (2) VOID Distributed Memory — place weights across units, local memory per unit, less movement, no
+duplicate loads, a location map, limited memory, external storage on demand, RESUME AFTER INTERRUPTION, measure
+transfer / wait / memory (SSD is never treated as HBM / local memory). (3) VOID Predictive Execution — predict MoE
+experts, prefetch, predict attention data, cut expert wait, cancel unneeded loads, measure prediction accuracy and
+unused bytes, compare with the previous system; outputs and their order must not change. (4) VOID Adaptive Compute —
+pick execution units per op, load-based distribution, per-layer precision only after a BF16 / reference check,
+rebalance a congested unit, parallel and sequential ops, measure every decision. (5) Scaling — hierarchical
+interconnect, communication / synchronisation overhead, load imbalance, expert placement, unit counts, mesh / ring /
+crossbar / hierarchical, RTL→FPGA path; 1600 logical workers are NOT 1600 physical processors. (6) VOID Runtime manages
+units, tasks, memory, weight loading, data movement, MoE and attention, resources, resume, performance / error
+monitoring — engines connected in the execution path. (7) Models: Kimi K3.1 Pro, MoE, dense, reasoning, vision,
+audio, multimodal — test what exists in the repository first; claim nothing untested. (8) Before / after for every
+improvement: prefill, TPOT, tokens/s, memory, storage read bandwidth, communication, synchronisation, power when
+measured, output quality vs the reference; effect of unit count, memory size, storage speed; never compare a
+simulation to a real GPU as equivalent. (9) RTL readiness, missing units, HDL-SIM, formal, FPGA / ASIC requirements
+(memory, links, power); no claim of hardware before it is built and tested. (10) MASTER_PROGRESS, engines (new and
+pre-existing), files, real results, failures with causes, tasks blocked on unavailable hardware, exact resume point.
+
 ## Decisions
 
 | Date | Decision | Evidence |
@@ -146,3 +172,4 @@ end-to-end time; before / after every improvement.
 | 2026-12-05 | Streaming EP kept for engine-resident weights only | `results/kimi_k31/ep_stream_sim.json` |
 | 2026-12-05 | Self-draft d2 real-weight run deprioritised behind the S15 harness (network bandwidth shared) | this log |
 | 2026-12-05 | Old baseline for the multiplicative ledger = whole-model decode token of `gen_paris.json` (CPU, BF16, weights over the network, 897.8 s mean of steps 1-2); GPU row PUB only until a GPU run of the same harness exists | `results/kimi_k31/gen_paris.json`, `docs/VOID_ZERO_GPU_COMPARISON.md` |
+| 2026-12-05 | Directive (f): improve existing engines (S25 prefetch, ParallelExperts, KimiPacked fmt_map, residency planner, dyn exec) rather than add parallel copies; new code only for missing functions (execution checkpoint / resume, runtime composition, dynamic rebalancing) | audit, docs/VOID_ZERO_RUNTIME_ARCHITECTURE.md |

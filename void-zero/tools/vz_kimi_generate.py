@@ -42,7 +42,12 @@ def main():
     ap.add_argument("--keep", type=int, default=8, help="with --pack: outlier input channels kept exact per matrix")
     ap.add_argument("--store", help="with --pack: PackStore directory on the SSD; packed tensors found there are read "
                                     "instead of the BF16 originals, missing ones are packed once and written there")
+    ap.add_argument("--checkpoint", help="VOID RESUME: execution checkpoint prefix; state saved after the prefill and after "
+                                         "every generated token (atomic, SHA-256 verified)")
+    ap.add_argument("--resume", action="store_true", help="continue from the last committed --checkpoint")
     a = ap.parse_args()
+    if a.resume and not a.checkpoint:
+        ap.error("--resume needs --checkpoint")
     tok = TK.KimiTokenizer()
     ids = tok.encode(a.prompt, bos=not a.no_bos)
     if a.store and not a.pack:
@@ -98,7 +103,20 @@ def main():
         return
     gen = []
     feed = ids
-    for s in range(a.new):
+    first = 0
+    if a.resume and os.path.exists(a.checkpoint + ".json"):
+        mj = m.load_state(a.checkpoint)
+        if mj.get("prompt_ids") != ids:
+            raise SystemExit("--resume: checkpoint belongs to another prompt")
+        gen = list(mj["generated_ids"])
+        if os.path.exists(a.out):
+            old = json.load(open(a.out))
+            res["steps"] = old.get("steps", [])[:len(gen)]
+            res["started"] = old.get("started", res["started"])
+        res["resumed"] = res.get("resumed", []) + [dict(at=time.strftime("%Y-%m-%d %H:%M:%S"), pos=m.pos, tokens=len(gen))]
+        feed, first = [gen[-1]], len(gen)
+        print(f"resumed at pos {m.pos} after {len(gen)} generated tokens", flush=True)
+    for s in range(first, a.new):
         t0 = time.time()
         lg = m.forward(feed)[-1]
         nxt = int(np.argmax(lg))
@@ -111,6 +129,8 @@ def main():
         res["text"] = a.prompt + tok.decode(gen)
         print(f"step {s}: {nxt} {tok.decode([nxt])!r}  ({time.time() - t0:.0f} s)  text={res['text']!r}", flush=True)
         save()
+        if a.checkpoint:
+            m.save_state(a.checkpoint, meta=dict(prompt_ids=ids, generated_ids=gen))
         feed = [nxt]
     res["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
     save()

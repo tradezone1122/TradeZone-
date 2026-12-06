@@ -1,0 +1,13 @@
+{'config': 'serial (current executor)', 'logical': 1, 'physical': 1, 'expert_compute_s': 4.76, 'wall_s': 99.44, 'identical': True}
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/reg_wt/void-zero/tools/vz_kimi_parallel_check.py", line 67, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/reg_wt/void-zero/tools/vz_kimi_parallel_check.py", line 57, in main
+    rows.append(dict(config="parallel", **par.summary(), expert_compute_s=round(ec, 3), wall_s=round(w, 2),
+                ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     expert_speedup_vs_serial=round(ec0 / ec, 3) if ec > 0 else None, identical=bool(same),
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     max_abs_diff=float(max(np.abs(h - h0).max() for h, h0 in zip(H, H0)))))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: dict() got multiple values for keyword argument 'wall_s'

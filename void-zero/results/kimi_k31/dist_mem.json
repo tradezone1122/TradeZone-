@@ -1,0 +1,451 @@
+{
+ "label": "ARCH: placement of the exact Kimi K3.1 Pro tensors (pinned checkpoint headers) on N units + host RAM + SSD; heat from the real routes of every position EXCEPT the measured decode token (out-of-sample); bandwidths are PARAMETERS; time = data-movement time only (no compute, no interconnect: see parallel_sim.json for those)",
+ "tensors": 497172,
+ "total_GB": 1560.32,
+ "decode_token_tensors": 11411,
+ "decode_position": 7,
+ "first_position": 0,
+ "rows": [
+  {
+   "summary": {
+    "units": 0,
+    "unit_GB": 0.0,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 0.0,
+     "host": 15.032,
+     "ssd": 1545.29
+    },
+    "per_unit_max_GB": 0.0,
+    "per_unit_mean_GB": 0.0,
+    "unit_imbalance": 0.0,
+    "replicated_GB": 0.0,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 0.0,
+     "host_bytes": 12683465728,
+     "ssd_bytes": 124663889920,
+     "unit_s": 0.0,
+     "host_s": 0.25367,
+     "ssd_s": 17.80913,
+     "bound": "ssd_s",
+     "time_s": 17.80913
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 0.0,
+     "host_bytes": 12683465728,
+     "ssd_bytes": 124663889920,
+     "unit_s": 0.0,
+     "host_s": 0.25367,
+     "ssd_s": 62.33194,
+     "bound": "ssd_s",
+     "time_s": 62.33194
+    }
+   ]
+  },
+  {
+   "summary": {
+    "units": 16,
+    "unit_GB": 16.0,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 255.572,
+     "host": 15.032,
+     "ssd": 1289.718
+    },
+    "per_unit_max_GB": 15.9998,
+    "per_unit_mean_GB": 15.9851,
+    "unit_imbalance": 1.0009,
+    "replicated_GB": 0.2017,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 128289013760.0,
+     "host_bytes": 122830848,
+     "ssd_bytes": 9124577280,
+     "unit_s": 0.08033,
+     "host_s": 0.00246,
+     "ssd_s": 1.30351,
+     "bound": "ssd_s",
+     "time_s": 1.30351
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 128289013760.0,
+     "host_bytes": 122830848,
+     "ssd_bytes": 9124577280,
+     "unit_s": 0.08033,
+     "host_s": 0.00246,
+     "ssd_s": 4.56229,
+     "bound": "ssd_s",
+     "time_s": 4.56229
+    }
+   ]
+  },
+  {
+   "summary": {
+    "units": 64,
+    "unit_GB": 16.0,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 981.017,
+     "host": 15.032,
+     "ssd": 564.273
+    },
+    "per_unit_max_GB": 16.0,
+    "per_unit_mean_GB": 15.3408,
+    "unit_imbalance": 1.043,
+    "replicated_GB": 0.8067,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 134088015872.0,
+     "host_bytes": 0,
+     "ssd_bytes": 4053417984,
+     "unit_s": 0.02125,
+     "host_s": 0.0,
+     "ssd_s": 0.57906,
+     "bound": "ssd_s",
+     "time_s": 0.57906
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 134088015872.0,
+     "host_bytes": 0,
+     "ssd_bytes": 4053417984,
+     "unit_s": 0.02125,
+     "host_s": 0.0,
+     "ssd_s": 2.02671,
+     "bound": "ssd_s",
+     "time_s": 2.02671
+    }
+   ]
+  },
+  {
+   "summary": {
+    "units": 256,
+    "unit_GB": 8.0,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 1560.323,
+     "host": 0.0,
+     "ssd": 0.0
+    },
+    "per_unit_max_GB": 6.1517,
+    "per_unit_mean_GB": 6.1076,
+    "unit_imbalance": 1.0072,
+    "replicated_GB": 3.2267,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 140561481728.0,
+     "host_bytes": 0,
+     "ssd_bytes": 0,
+     "unit_s": 0.00593,
+     "host_s": 0.0,
+     "ssd_s": 0.0,
+     "bound": "unit_s",
+     "time_s": 0.00593
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 140561481728.0,
+     "host_bytes": 0,
+     "ssd_bytes": 0,
+     "unit_s": 0.00593,
+     "host_s": 0.0,
+     "ssd_s": 0.0,
+     "bound": "unit_s",
+     "time_s": 0.00593
+    }
+   ]
+  },
+  {
+   "summary": {
+    "units": 512,
+    "unit_GB": 4.0,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 1560.323,
+     "host": 0.0,
+     "ssd": 0.0
+    },
+    "per_unit_max_GB": 3.0987,
+    "per_unit_mean_GB": 3.0601,
+    "unit_imbalance": 1.0126,
+    "replicated_GB": 6.4535,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 143788212224.0,
+     "host_bytes": 0,
+     "ssd_bytes": 0,
+     "unit_s": 0.00319,
+     "host_s": 0.0,
+     "ssd_s": 0.0,
+     "bound": "unit_s",
+     "time_s": 0.00319
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 143788212224.0,
+     "host_bytes": 0,
+     "ssd_bytes": 0,
+     "unit_s": 0.00319,
+     "host_s": 0.0,
+     "ssd_s": 0.0,
+     "bound": "unit_s",
+     "time_s": 0.00319
+    }
+   ]
+  },
+  {
+   "summary": {
+    "units": 1600,
+    "unit_GB": 1.0,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 1182.267,
+     "host": 15.032,
+     "ssd": 363.024
+    },
+    "per_unit_max_GB": 1.0,
+    "per_unit_mean_GB": 0.7515,
+    "unit_imbalance": 1.3306,
+    "replicated_GB": 20.1671,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 155080294400.0,
+     "host_bytes": 280756224,
+     "ssd_bytes": 2140766208,
+     "unit_s": 0.00156,
+     "host_s": 0.00562,
+     "ssd_s": 0.30582,
+     "bound": "ssd_s",
+     "time_s": 0.30582
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 155080294400.0,
+     "host_bytes": 280756224,
+     "ssd_bytes": 2140766208,
+     "unit_s": 0.00156,
+     "host_s": 0.00562,
+     "ssd_s": 1.07038,
+     "bound": "ssd_s",
+     "time_s": 1.07038
+    }
+   ]
+  },
+  {
+   "summary": {
+    "units": 1600,
+    "unit_GB": 0.5,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 561.959,
+     "host": 15.032,
+     "ssd": 983.331
+    },
+    "per_unit_max_GB": 0.5,
+    "per_unit_mean_GB": 0.3638,
+    "unit_imbalance": 1.3743,
+    "replicated_GB": 20.1671,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 150851403776.0,
+     "host_bytes": 140378112,
+     "ssd_bytes": 6510034944,
+     "unit_s": 0.00153,
+     "host_s": 0.00281,
+     "ssd_s": 0.93,
+     "bound": "ssd_s",
+     "time_s": 0.93
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 150851403776.0,
+     "host_bytes": 140378112,
+     "ssd_bytes": 6510034944,
+     "unit_s": 0.00153,
+     "host_s": 0.00281,
+     "ssd_s": 3.25502,
+     "bound": "ssd_s",
+     "time_s": 3.25502
+    }
+   ]
+  },
+  {
+   "summary": {
+    "units": 64,
+    "unit_GB": 4.0,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 247.928,
+     "host": 15.032,
+     "ssd": 1297.363
+    },
+    "per_unit_max_GB": 4.0,
+    "per_unit_mean_GB": 3.8863,
+    "unit_imbalance": 1.0293,
+    "replicated_GB": 0.8067,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 128788742144.0,
+     "host_bytes": 140378112,
+     "ssd_bytes": 9212313600,
+     "unit_s": 0.02039,
+     "host_s": 0.00281,
+     "ssd_s": 1.31604,
+     "bound": "ssd_s",
+     "time_s": 1.31604
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 128788742144.0,
+     "host_bytes": 140378112,
+     "ssd_bytes": 9212313600,
+     "unit_s": 0.02039,
+     "host_s": 0.00281,
+     "ssd_s": 4.60616,
+     "bound": "ssd_s",
+     "time_s": 4.60616
+    }
+   ]
+  },
+  {
+   "summary": {
+    "units": 16,
+    "unit_GB": 1.0,
+    "host_GB": 15.032,
+    "bytes_GB": {
+     "unit": 15.67,
+     "host": 15.032,
+     "ssd": 1529.62
+    },
+    "per_unit_max_GB": 0.9925,
+    "per_unit_mean_GB": 0.9912,
+    "unit_imbalance": 1.0013,
+    "replicated_GB": 0.2017,
+    "duplicated_matrix_bytes": 0
+   },
+   "movement": [
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 7
+     },
+     "unit_bytes": 13510328320.0,
+     "host_bytes": 15014756352,
+     "ssd_bytes": 109011337216,
+     "unit_s": 0.00846,
+     "host_s": 0.3003,
+     "ssd_s": 15.57305,
+     "bound": "ssd_s",
+     "time_s": 15.57305
+    },
+    {
+     "bw": {
+      "unit": 100,
+      "host": 50,
+      "ssd": 2
+     },
+     "unit_bytes": 13510328320.0,
+     "host_bytes": 15014756352,
+     "ssd_bytes": 109011337216,
+     "unit_s": 0.00846,
+     "host_s": 0.3003,
+     "ssd_s": 54.50567,
+     "bound": "ssd_s",
+     "time_s": 54.50567
+    }
+   ]
+  }
+ ]
+}

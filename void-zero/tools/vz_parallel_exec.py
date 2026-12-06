@@ -15,7 +15,15 @@ here; VOID engines later) round-robin: workers on one physical worker run one af
 Statistics per stage: wall, busy per logical worker, busy per physical worker, idle, imbalance, and the activation
 bytes that would cross the interconnect between physical workers.  Label: CPU (this container) — the time is a CPU
 measurement, not an engine measurement.
+
+VOID ADAPTIVE COMPUTE (directive f): sched="dynamic" keeps the weight-stationary logical ownership (logical worker j
+still owns shard j) but maps logical workers to physical workers at run time: physical workers pull the next logical
+worker from one queue ordered by estimated work (rows x tokens, largest first).  A congested or slow physical worker
+simply pulls fewer; the per-shard results and the reduction order are unchanged, so outputs stay bit-identical.  The
+interconnect bytes are computed from the ACTUAL logical -> physical assignment of each stage.  `phys_delay` (seconds
+added per logical task on given physical workers) injects congestion for tests and the A/B measurement only.
 """
+import threading
 import concurrent.futures as cf
 import time
 
@@ -34,26 +42,53 @@ def shards(M, n, gran=16):
 
 
 class ParallelExperts:
-    def __init__(self, n_logical=16, n_physical=4, gran=16):
-        self.n, self.P, self.gran = int(n_logical), int(n_physical), gran
+    def __init__(self, n_logical=16, n_physical=4, gran=16, sched="static", phys_delay=None):
+        assert sched in ("static", "dynamic")
+        self.n, self.P, self.gran, self.sched = int(n_logical), int(n_physical), gran, sched
+        self.phys_delay = dict(phys_delay or {})
         self.pool = cf.ThreadPoolExecutor(self.P, thread_name_prefix="vz-par")
         self.stats = []
         self._mx = {}
 
-    def _stage(self, jobs):
-        """jobs[j] = list of callables for logical worker j; physical p runs workers j = p, p + P, ..."""
+    def _stage(self, jobs, work=None):
+        """jobs[j] = list of callables for logical worker j.  static: physical p runs j = p, p + P, ...;
+        dynamic: physical workers pull logical workers from one queue (largest estimated work first).
+        Returns (wall, busy per logical worker, physical worker of each logical worker, busy per physical worker)."""
         busy = np.zeros(self.n)
+        owner = np.full(self.n, -1, int)
+        pbusy = np.zeros(self.P)
+        if self.sched == "dynamic":
+            w = work if work is not None else [len(j) for j in jobs]
+            queue = sorted((j for j in range(self.n) if jobs[j]), key=lambda j: (-w[j], j))
+        lock, nxt = threading.Lock(), [0]
+
+        def run(p, j):
+            t = time.perf_counter()
+            for f in jobs[j]:
+                f()
+                if p in self.phys_delay:
+                    time.sleep(self.phys_delay[p])
+            dt = time.perf_counter() - t
+            busy[j] += dt
+            pbusy[p] += dt
+            owner[j] = p
 
         def phys(p):
-            for j in range(p, self.n, self.P):
-                t = time.perf_counter()
-                for f in jobs[j]:
-                    f()
-                busy[j] += time.perf_counter() - t
+            if self.sched == "static":
+                for j in range(p, self.n, self.P):
+                    run(p, j)
+                return
+            while True:
+                with lock:
+                    if nxt[0] >= len(queue):
+                        return
+                    j = queue[nxt[0]]
+                    nxt[0] += 1
+                run(p, j)
 
         t0 = time.perf_counter()
         list(self.pool.map(phys, range(self.P)))
-        return time.perf_counter() - t0, busy
+        return time.perf_counter() - t0, busy, owner, pbusy
 
     def experts(self, MX, situ, items):
         """items: list of (expert, xs [n_tok][K], w1p, w1s, w3p, w3s, w2p, w2s) -> {expert: y [n_tok][M2]}"""
@@ -71,7 +106,8 @@ class ParallelExperts:
                     def f(e=e, xs=xs, a=a, b=b, w1p=w1p, w1s=w1s, w3p=w3p, w3s=w3s):
                         hbuf[e][:, a:b] = situ(MX(w1p[a:b], w1s[a:b])(xs), MX(w3p[a:b], w3s[a:b])(xs))
                     jobs[j].append(f)
-        wa, ba = self._stage(jobs)
+        wkA = [sum((b - a) for e in plan for a, b in plan[e][0][j]) for j in range(n)]
+        wa, ba, oa, pa = self._stage(jobs, wkA)
         jobs = [[] for _ in range(n)]
         for e, xs, w1p, w1s, w3p, w3s, w2p, w2s in items:
             for j, rr in enumerate(plan[e][1]):
@@ -79,14 +115,15 @@ class ParallelExperts:
                     def f(e=e, a=a, b=b, w2p=w2p, w2s=w2s):
                         ybuf[e][:, a:b] = MX(w2p[a:b], w2s[a:b])(hbuf[e])
                     jobs[j].append(f)
-        wb, bb = self._stage(jobs)
+        wkB = [sum((b - a) for e in plan for a, b in plan[e][1][j]) for j in range(n)]
+        wb, bb, ob, pb = self._stage(jobs, wkB)
         # interconnect bytes between PHYSICAL workers (logical workers on one physical worker share memory)
         Pn = min(self.P, n)
         noc = 0
         for e, xs, *_ in items:
             nt = xs.shape[0]
-            used_a = len({j % self.P for j, rr in enumerate(plan[e][0]) if rr})
-            used_b = len({j % self.P for j, rr in enumerate(plan[e][1]) if rr})
+            used_a = len({int(oa[j]) for j, rr in enumerate(plan[e][0]) if rr})       # actual physical owners
+            used_b = len({int(ob[j]) for j, rr in enumerate(plan[e][1]) if rr})
             noc += xs.nbytes * max(0, used_a - 1)                       # x multicast to stage-A holders
             noc += hbuf[e].nbytes * max(0, used_b - 1)                  # h all-gather to stage-B holders
             noc += ybuf[e].nbytes * (Pn - 1) // Pn                     # y rows back to the reducer
@@ -94,6 +131,7 @@ class ParallelExperts:
                   busy_logical=float(ba.sum() + bb.sum()),
                   max_logical_A=float(ba.max()), mean_logical_A=float(ba.mean()),
                   max_logical_B=float(bb.max()), mean_logical_B=float(bb.mean()), noc_bytes=int(noc),
+                  max_phys=float(pa.max() + pb.max()), mean_phys=float(pa.mean() + pb.mean()),
                   tasks=sum(len(r) for p in plan.values() for r in p[0]) + sum(len(r) for p in plan.values() for r in p[1]))
         self.stats.append(st)
         return ybuf
@@ -106,6 +144,8 @@ class ParallelExperts:
         busy = sum(x["busy_logical"] for x in s)
         imb = (sum(x["max_logical_A"] + x["max_logical_B"] for x in s) /
                max(1e-12, sum(x["mean_logical_A"] + x["mean_logical_B"] for x in s)))
-        return dict(logical=self.n, physical=self.P, calls=len(s), wall_s=round(wall, 4), busy_s=round(busy, 4),
+        pimb = sum(x["max_phys"] for x in s) / max(1e-12, sum(x["mean_phys"] for x in s))
+        return dict(logical=self.n, physical=self.P, sched=self.sched, calls=len(s), wall_s=round(wall, 4),
+                    busy_s=round(busy, 4), physical_imbalance=round(pimb, 3),
                     physical_utilisation=round(busy / max(1e-12, wall * self.P), 3), logical_imbalance=round(imb, 3),
                     noc_MB=round(sum(x["noc_bytes"] for x in s) / 1e6, 3), tasks=sum(x["tasks"] for x in s))

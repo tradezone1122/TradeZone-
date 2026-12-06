@@ -1,0 +1,92 @@
+# SYNTH-EST: Yosys synth_xilinx -family xcup (UltraScale+ cells), rtl/vz_task_pull.sv, TW=11, QW=4; no place & route, no timing
+## P=4
+
+4. Printing statistics.
+
+=== vz_task_pull ===
+
+   Number of wires:                101
+   Number of wire bits:            482
+   Number of public wires:          22
+   Number of public wire bits:      83
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                188
+     BUFG                            1
+     CARRY4                         18
+     FDRE                           38
+     IBUF                           23
+     INV                             3
+     LUT2                           13
+     LUT3                            6
+     LUT4                            3
+     LUT5                           10
+     LUT6                           20
+     MUXF7                           9
+     MUXF8                           4
+     MUXF9                           1
+     OBUF                           38
+     RAM32M16                        1
+
+## P=16
+
+4. Printing statistics.
+
+=== vz_task_pull ===
+
+   Number of wires:                335
+   Number of wire bits:           1157
+   Number of public wires:          22
+   Number of public wire bits:     135
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                570
+     BUFG                            1
+     CARRY4                         31
+     FDRE                           52
+     IBUF                           47
+     INV                             7
+     LUT2                           65
+     LUT3                           23
+     LUT4                           37
+     LUT5                           31
+     LUT6                          116
+     MUXF7                          63
+     MUXF8                          24
+     MUXF9                          10
+     OBUF                           62
+     RAM32M16                        1
+
+## P=64
+
+4. Printing statistics.
+
+=== vz_task_pull ===
+
+   Number of wires:               1781
+   Number of wire bits:           6387
+   Number of public wires:          22
+   Number of public wire bits:     331
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               3041
+     BUFG                            1
+     CARRY4                        128
+     FDRE                          102
+     IBUF                          143
+     INV                             9
+     LUT1                           15
+     LUT2                          207
+     LUT3                          147
+     LUT4                           57
+     LUT5                          205
+     LUT6                         1146
+     MUXF7                         452
+     MUXF8                         185
+     MUXF9                          85
+     OBUF                          158
+     RAM32M16                        1
+

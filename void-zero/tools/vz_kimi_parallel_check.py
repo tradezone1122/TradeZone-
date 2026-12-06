@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--decode", type=int, default=2)
     ap.add_argument("--units", default="16,64,256,512,1600")
     ap.add_argument("--physical", type=int, default=4)
+    ap.add_argument("--sched", default="static,dynamic", help="logical -> physical mapping(s) to measure")
     ap.add_argument("--out", default="results/kimi_k31/parallel_check.json")
     a = ap.parse_args()
     ref = json.load(open(a.ref))
@@ -51,13 +52,15 @@ def main():
                  wall_s=round(w0, 2), identical=True)]
     print(rows[-1], flush=True)
     for n in [int(x) for x in a.units.split(",")]:
-        par = PX.ParallelExperts(n, a.physical)
-        H, ec, w, rt = run(hub, ids, gen, a.layers, a.decode, par)
-        same = all(np.array_equal(h, h0) for h, h0 in zip(H, H0)) and rt == rt0
-        rows.append(dict(config="parallel", **par.summary(), expert_compute_s=round(ec, 3), wall_s=round(w, 2),
-                         expert_speedup_vs_serial=round(ec0 / ec, 3) if ec > 0 else None, identical=bool(same),
-                         max_abs_diff=float(max(np.abs(h - h0).max() for h, h0 in zip(H, H0)))))
-        print(rows[-1], flush=True)
+        for sched in a.sched.split(","):
+            par = PX.ParallelExperts(n, a.physical, sched=sched)
+            H, ec, w, rt = run(hub, ids, gen, a.layers, a.decode, par)
+            same = all(np.array_equal(h, h0) for h, h0 in zip(H, H0)) and rt == rt0
+            sm = {("engine_" + k if k == "wall_s" else k): v for k, v in par.summary().items()}   # no key clash
+            rows.append(dict(config="parallel", **sm, expert_compute_s=round(ec, 3), wall_s=round(w, 2),
+                             expert_speedup_vs_serial=round(ec0 / ec, 3) if ec > 0 else None, identical=bool(same),
+                             max_abs_diff=float(max(np.abs(h - h0).max() for h, h0 in zip(H, H0)))))
+            print(rows[-1], flush=True)
     json.dump(dict(label="CPU (real Kimi K3.1 weights, first %d layers, prefill + %d decode; %d physical threads; "
                          "vz_matmul is itself OpenMP-parallel)" % (a.layers, a.decode, a.physical),
                    rows=rows, hub=hub.stats(), max_rss_mb=R.rss_mb()), open(a.out, "w"), indent=1)

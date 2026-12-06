@@ -18,3 +18,4 @@ done
 rm -f fv_node_tmp.ys
 run mesh_host_axil fv_mesh_host_axil.ys
 run ep_dispatch fv_ep_dispatch.ys
+run task_pull fv_task_pull.ys

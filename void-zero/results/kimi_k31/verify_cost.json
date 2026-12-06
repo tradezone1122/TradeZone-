@@ -1,0 +1,57 @@
+{
+ "label": "CPU compute (weights memoised; 4-core container) + exact bytes per pass; first 4 layers",
+ "continuation": [
+  17374,
+  13,
+  17374,
+  17374
+ ],
+ "rows": [
+  {
+   "T": 1,
+   "compute_s": 19.327,
+   "dense_bytes": 5736284672,
+   "expert_bytes": 842268672,
+   "experts_per_moe_layer": 16.0,
+   "max_rel_err_vs_sequential": 0.0
+  },
+  {
+   "T": 2,
+   "compute_s": 26.561,
+   "dense_bytes": 5736284672,
+   "expert_bytes": 1544159232,
+   "experts_per_moe_layer": 29.33,
+   "max_rel_err_vs_sequential": 0.1350439,
+   "rollback_rel_err": 5e-07
+  },
+  {
+   "T": 3,
+   "compute_s": 31.358,
+   "dense_bytes": 5736284672,
+   "expert_bytes": 1947746304,
+   "experts_per_moe_layer": 37.0,
+   "max_rel_err_vs_sequential": 0.1350439,
+   "rollback_rel_err": 0.0098893
+  },
+  {
+   "T": 4,
+   "compute_s": 35.531,
+   "dense_bytes": 5736284672,
+   "expert_bytes": 2439069696,
+   "experts_per_moe_layer": 46.33,
+   "max_rel_err_vs_sequential": 0.1350439,
+   "rollback_rel_err": 0.0094334
+  }
+ ],
+ "hub": {
+  "bytes": 100919710720,
+  "reads": 19361,
+  "requests": 20479,
+  "seconds": 1410.7,
+  "MBps": 71.5,
+  "local_reads": 0,
+  "local_bytes": 0,
+  "cache": null
+ },
+ "max_rss_mb": 8316
+}

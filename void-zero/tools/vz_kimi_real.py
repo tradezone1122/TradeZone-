@@ -162,6 +162,84 @@ class KimiReal:
         self.router_logits, self.router_bias = {}, {}
         self.mla_cap = {}
 
+    # ------------------------------------------------------------------ VOID RESUME (directive f): execution checkpoint
+    STATE_VERSION = 1
+
+    def state_dict(self):
+        """Everything the next forward depends on (weights excluded): position, KDA conv tail + recurrent state per
+        KDA layer, MLA latent / rope-key / DSA index-key cache rows [0, pos) per MLA layer.  Diagnostics (routes, router
+        logits) are not computation state and are not saved."""
+        d = {"version": np.array(self.STATE_VERSION), "pos": np.array(self.pos)}
+        for l, v in getattr(self, "conv", {}).items():
+            d[f"conv_{l}"] = v
+        for l, v in getattr(self, "S", {}).items():
+            d[f"S_{l}"] = v
+        for l, c in getattr(self, "cache", {}).items():
+            for k, v in c.items():
+                d[f"cache_{l}_{k}"] = v[:self.pos]
+        return d
+
+    def load_state_dict(self, d):
+        if int(d["version"]) != self.STATE_VERSION:
+            raise ValueError("checkpoint state version %s != %s" % (int(d["version"]), self.STATE_VERSION))
+        pos = int(d["pos"])
+        want = {f"conv_{l}" for l in self.conv} | {f"S_{l}" for l in self.S} | \
+               {f"cache_{l}_{k}" for l, c in self.cache.items() for k in c}
+        have = set(d) - {"version", "pos"}
+        if want != have:
+            raise ValueError("checkpoint layers do not match this model (missing %d, extra %d)" %
+                             (len(want - have), len(have - want)))
+        for l in self.cache:
+            if pos > self.cache[l]["c"].shape[0]:
+                raise ValueError("checkpoint position %d exceeds max_seq %d" % (pos, self.cache[l]["c"].shape[0]))
+        for l in self.conv:
+            if d[f"conv_{l}"].shape != self.conv[l].shape or d[f"S_{l}"].shape != self.S[l].shape:
+                raise ValueError("checkpoint KDA state shape mismatch at layer %d" % l)
+        for l in self.conv:
+            self.conv[l][...] = d[f"conv_{l}"]
+            self.S[l][...] = d[f"S_{l}"]
+        for l, c in self.cache.items():
+            for k in c:
+                c[k][:pos] = d[f"cache_{l}_{k}"]
+                c[k][pos:] = 0
+        self.pos = pos
+
+    def save_state(self, path, meta=None, keep=2):
+        """Atomic checkpoint with ONE commit point.  The state goes to <path>.<pos>.npz (written, fsynced); then the
+        pointer <path>.json {file, sha256, pos, meta} is replaced atomically (os.replace).  A crash before the replace
+        leaves the previous checkpoint valid; older state files beyond the last `keep` are pruned (runtime files only)."""
+        import glob
+        import hashlib
+        data = "%s.%d.npz" % (path, self.pos)
+        with open(data + ".tmp", "wb") as f:
+            np.savez(f, **self.state_dict())
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(data + ".tmp", data)
+        h = hashlib.sha256(open(data, "rb").read()).hexdigest()
+        mj = dict(meta or {}, file=os.path.basename(data), sha256=h, pos=int(self.pos), state_version=self.STATE_VERSION)
+        with open(path + ".json.tmp", "w") as f:
+            json.dump(mj, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(path + ".json.tmp", path + ".json")                   # commit
+        old = sorted(glob.glob(glob.escape(path) + ".*.npz"), key=os.path.getmtime)
+        for o in old[:-keep] if keep else []:
+            if os.path.basename(o) != mj["file"]:
+                os.remove(o)
+        return mj
+
+    def load_state(self, path):
+        """Read the committed pointer, verify the state file's SHA-256, restore; returns the saved meta."""
+        import hashlib
+        mj = json.load(open(path + ".json"))
+        data = os.path.join(os.path.dirname(os.path.abspath(path)), mj["file"])
+        if hashlib.sha256(open(data, "rb").read()).hexdigest() != mj["sha256"]:
+            raise ValueError("checkpoint %s is corrupt (SHA-256 mismatch)" % data)
+        with np.load(data, allow_pickle=False) as z:
+            self.load_state_dict({k: z[k] for k in z.files})
+        return mj
+
     # ------------------------------------------------------------------ weights
     def layer_names(self, l):
         p = f"{PFX}layers.{l}."

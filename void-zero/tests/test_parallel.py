@@ -54,6 +54,35 @@ class TestParallelExpertsInExecutor(unittest.TestCase):
                     self.assertGreater(s["noc_MB"], 0)
 
 
+class TestDynamicRebalance(unittest.TestCase):
+    """VOID ADAPTIVE COMPUTE: run-time logical -> physical mapping, bit-identical, and it routes around a slow unit."""
+
+    def test_bit_identical_dynamic(self):
+        fx = TestAsyncExpertFetch()
+        x = np.random.default_rng(7).standard_normal((5, 64)).astype(np.float32)
+        mA, W = fx._model(True, 4, 0.0)
+        yA = mA.ffn(1, x, W, {})
+        for n, p in ((4, 2), (16, 4), (64, 3), (1600, 4)):
+            mB, _ = fx._model(True, 4, 0.0)
+            mB.par = PX.ParallelExperts(n, p, sched="dynamic")
+            yB = mB.ffn(1, x, W, {})
+            np.testing.assert_array_equal(yA, yB)
+            self.assertEqual(mB.par.summary()["sched"], "dynamic")
+
+    def test_congested_unit(self):
+        fx = TestAsyncExpertFetch()
+        x = np.random.default_rng(7).standard_normal((5, 64)).astype(np.float32)
+        out, wall = {}, {}
+        for sched in ("static", "dynamic"):
+            m, W = fx._model(True, 64, 0.0)
+            m.par = PX.ParallelExperts(16, 4, sched=sched, phys_delay={0: 0.004})
+            out[sched] = m.ffn(1, x, W, {})
+            s = m.par.summary()
+            wall[sched] = s["wall_s"]
+        np.testing.assert_array_equal(out["static"], out["dynamic"])
+        self.assertLess(wall["dynamic"], 0.8 * wall["static"], wall)
+
+
 class TestParallelSim(unittest.TestCase):
     def test_invariants(self):
         out = os.path.join(tempfile.mkdtemp(), "ps.json")

@@ -1,0 +1,48 @@
+{
+ "label": "HDL-SIM (Verilator) of rtl/vz_task_pull.sv, 4 units; tasks = routed experts of real Kimi K3.1 layer 1 over all reference positions, duration = tokens x 64 cycles (ARCH cycle model); static_rr_cycles computed from the same durations",
+ "rows": [
+  {
+   "slow_unit": -1,
+   "slow_factor": 1,
+   "tasks": 102,
+   "pull_cycles": 2078,
+   "static_rr_cycles": 2240,
+   "tasks_per_unit": [
+    25,
+    25,
+    26,
+    26
+   ],
+   "lower_bound_cycles": 2048,
+   "pull_minus_static_cycles_per_task": -1.59
+  },
+  {
+   "slow_unit": 0,
+   "slow_factor": 4,
+   "tasks": 102,
+   "pull_cycles": 2594,
+   "static_rr_cycles": 8960,
+   "tasks_per_unit": [
+    6,
+    32,
+    32,
+    32
+   ],
+   "lower_bound_cycles": 2521
+  },
+  {
+   "slow_unit": 2,
+   "slow_factor": 4,
+   "tasks": 102,
+   "pull_cycles": 2593,
+   "static_rr_cycles": 7680,
+   "tasks_per_unit": [
+    32,
+    31,
+    7,
+    32
+   ],
+   "lower_bound_cycles": 2521
+  }
+ ]
+}

@@ -54,8 +54,12 @@ def mxb(M, Kd):                            # MXFP4 as stored: 4-bit codes + one 
 
 class Op:
     """one operation: rows x K matrix (weights) or `heads` per-head tasks; out_bytes leave the stage"""
-    def __init__(self, name, M=0, Kd=0, fmt="q4", heads=0, head_bytes=0, head_flops=0, out=None, group=None):
+    def __init__(self, name, M=0, Kd=0, fmt="q4", heads=0, head_bytes=0, head_flops=0, out=None, group=None,
+                 split=1, merge_bytes=0):
         self.name, self.M, self.Kd, self.heads = name, M, Kd, heads
+        # directive (f) load balance: a per-head task may be split `split` ways (KDA: the 128 value rows of the
+        # recurrent state update independently — exact; MLA: KV chunks merged by a softmax-merge of merge_bytes each)
+        self.split, self.merge_bytes = split, merge_bytes
         self.wbytes = (q4b(M, Kd) if fmt == "q4" else mxb(M, Kd)) if M else heads * head_bytes
         self.flops = 2 * M * Kd if M else heads * head_flops
         self.out = (M * 2 if out is None else out)          # bf16 activations out
@@ -75,7 +79,8 @@ def layer_stages(l, ctx):
                   min(c, ITOP) * 4, False))         # index-key cache read, scores, top-2048 merge
         sel = min(ctx, ITOP)
         S.append(("mla.sparse_attn", [Op("attn", heads=MLA_H, head_bytes=sel * (R + DR) * 2 // MLA_H,
-                                          head_flops=2 * sel * (R + DR + R) + 2 * (DN * R + R * DV), out=DV * 2)],
+                                          head_flops=2 * sel * (R + DR + R) + 2 * (DN * R + R * DV), out=DV * 2,
+                                          split=max(1, sel // 128), merge_bytes=(R + 2) * 4)],
                   MLA_H * DV * 2, False))
         S.append(("attn.o", [Op("o_proj", D, HK * DK)], D * 2, False))
     else:
@@ -83,7 +88,7 @@ def layer_stages(l, ctx):
                   (DK + HK) * 2, True))       # head-aligned: q/k/v/g of head h stay on h's units; f_a / b gathered
         S.append(("kda.f_b+conv", [Op("f_b", HK * DK, DK)], 0, True))
         S.append(("kda.recurrence", [Op("delta", heads=HK, head_bytes=2 * DK * DK * 4, head_flops=8 * DK * DK,
-                                        out=DK * 2)], HK * DK * 2, False))   # state read + write per head
+                                        out=DK * 2, split=DK)], HK * DK * 2, False))   # state read + write per head
         S.append(("attn.o", [Op("o_proj", D, HK * DK)], D * 2, False))
     if l == 0:
         S.append(("mlp.gate_up", [Op("gate", DENSE_I, D), Op("up", DENSE_I, D)], DENSE_I * 2, False))
@@ -105,15 +110,26 @@ TOPO = {
     "mesh_unicast": (lambda n: 2 * (math.ceil(math.sqrt(n)) - 1), 4, 1.0, False),
     "ring": (lambda n: n // 2, 2, 1.0, True),
     "hier": (lambda n: 2 + 2 * (math.ceil(math.sqrt(max(1, n / 16))) - 1), 4, 4.0, True),
+    # directive (f): full crossbar — one hop between any two units, one port per unit (N^2 crosspoints: only small N
+    # is buildable; reported, not hidden)
+    "crossbar": (lambda n: 1, 1, 1.0, True),
 }
+
+
+def diameter(topo, n, p):
+    """hops; the hierarchical cluster size is a parameter (p['cluster'], default 16 = the original design)"""
+    if topo == "hier":
+        c = p.get("cluster", 16)
+        return 2 + 2 * (math.ceil(math.sqrt(max(1, n / c))) - 1)
+    return TOPO[topo][0](n)
 
 
 def comm_time(topo, n, nbytes, p):
     """all-gather / multicast of nbytes so that every unit holds them, + barrier"""
     if n == 1 or nbytes == 0:
         return 0.0, 0.0, 0
-    diam, deg, f, mc = TOPO[topo]
-    d = diam(n)
+    _, deg, f, mc = TOPO[topo]
+    d = diameter(topo, n, p)
     lat = d * p["hop_ns"] * 1e-9
     bw = p["link_GBps"] * 1e9 * f
     if mc:
@@ -126,7 +142,13 @@ def comm_time(topo, n, nbytes, p):
 
 
 def barrier(topo, n, p):
-    return 0.0 if n == 1 else 2 * TOPO[topo][0](n) * p["hop_ns"] * 1e-9
+    """global barrier: a reduce + release across the network diameter (default), or, with p['barrier'] == 'tree', a
+    dedicated log2(N)-level AND-reduce / release tree (one hop per level)"""
+    if n == 1:
+        return 0.0
+    if p.get("barrier") == "tree":
+        return 2 * math.ceil(math.log2(n)) * p["hop_ns"] * 1e-9
+    return 2 * diameter(topo, n, p) * p["hop_ns"] * 1e-9
 
 
 def place(ops, n, p, routes_layer, strategy):
@@ -155,8 +177,10 @@ def place(ops, n, p, routes_layer, strategy):
                 rows = o.M // ng + (1 if i < o.M % ng else 0)
                 items.append(max(o.wbytes * rows / o.M / bl, o.flops * rows / o.M / F))
         else:
-            for _ in range(o.heads):
-                items.append(max(o.wbytes / o.heads / bl, o.flops / o.heads / F))
+            sh = p.get("split_heads")                  # False | "kda" (exact, no merge) | "all" (+ MLA KV chunks)
+            sp = o.split if (sh == "all" or (sh == "kda" and not o.merge_bytes)) else 1
+            for _ in range(o.heads * sp):
+                items.append(max(o.wbytes / o.heads / sp / bl, o.flops / o.heads / sp / F))
     items.sort(reverse=True)
     if items:
         h = [(load[u], u) for u in range(n)]
@@ -193,8 +217,13 @@ def token(n, p, topo, strategy, routes, ctx, physical=None):
                     tasks = sum(1 for _ in ops)
                     phys += vpp * p["switch_us"] * 1e-6 * min(1, tasks)
                     load = phys
+                if p.get("split_heads") == "all":                # partial softmax states merged across KV chunks
+                    # (modelled pessimistically as an all-gather to every unit; the real merge is a reduction)
+                    gather += sum(o.heads * (o.split - 1) * o.merge_bytes for o in ops if o.merge_bytes)
                 ct, lt, mv = comm_time(topo, P, gather, p)       # aligned stages declare only what they gather
-                bt = barrier(topo, P, p)
+                # sync 'global' (default): a barrier after every stage; 'dataflow': only stages that gather data
+                # need one — aligned stages with nothing to gather depend on locally produced rows only
+                bt = barrier(topo, P, p) if (p.get("sync", "global") == "global" or gather > 0) else 0.0
                 cache[key] = (float(load.max()), float(load.mean()), float(load.sum()), ct, lt, mv, bt)
             mx, mean, tot, ct, lt, mv, bt = cache[key]
             comp += mx
@@ -301,10 +330,26 @@ def main():
                                          efficiency=o1 / r["latency_s"] / n,
                                          comm_share=r["comm_s"] / r["latency_s"],
                                          sync_share=r["sync_s"] / r["latency_s"]))
+    # directive (f): interconnect comparison incl. crossbar, hierarchical cluster size, sync mode, barrier tree
+    ic = []
+    for n in units:
+        for topo, cl in [("mesh", None), ("ring", None), ("crossbar", None)] + [("hier", c) for c in (4, 8, 16, 32, 64)]:
+            for sync, bar, sh in (("global", "mesh", False), ("dataflow", "mesh", False), ("dataflow", "tree", False),
+                                  ("dataflow", "tree", "kda"), ("dataflow", "tree", "all")):
+                q = dict(p, sync=sync, barrier=bar, split_heads=sh, **({"cluster": cl} if cl else {}))
+                r = token(n, q, topo, "shard", routes, a.ctx)
+                ic.append(dict(units=n, topo=topo, cluster=cl, sync=sync, barrier=bar, split_heads=sh,
+                               latency_s=r["latency_s"],
+                               speedup=one["latency_s"] / r["latency_s"],
+                               efficiency=one["latency_s"] / r["latency_s"] / n,
+                               comm_share=r["comm_s"] / r["latency_s"], sync_share=r["sync_s"] / r["latency_s"],
+                               idle_share=r["idle_s"] / r["latency_s"], hops=diameter(topo, n, q),
+                               crossbar_crosspoints=(n * n if topo == "crossbar" else
+                                                     (cl * cl * math.ceil(n / cl) if topo == "hier" else None))))
     res = dict(label="ARCH software simulation (exact Kimi shapes, real routes, parameterised machine; ASSUMED 1 GHz "
                      "for 128-bit links); no hardware measurement", params=dict(vars(a), **p),
                resident_bytes_GB={k: round(v / 1e9, 2) for k, v in rb.items()}, one_unit=one, rows=rows,
-               virtual=virt, laptop=laptop, sensitivity=sens)
+               virtual=virt, laptop=laptop, sensitivity=sens, interconnect=ic)
     json.dump(res, open(a.out, "w"), indent=1)
     print("resident GB", res["resident_bytes_GB"], "1 unit %.1f ms" % (one["latency_s"] * 1e3))
     for r in rows:
