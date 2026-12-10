@@ -19,10 +19,10 @@ ASIC result**, and no tokens/s, frequency, power, NVIDIA or 3X claim is made for
 | Software | 85 % | VOID LANG → voidc → VZX → CPU runtime; Kimi K3.1 whole model on CPU with real weights |
 | Architecture | 92 % | engine2, VC mesh with SECDED ECC, multi-engine EP, DSA indexer + exact top-k on the engine |
 | RTL (HDL-SIM) | 85 % | Qwen / OLMoE / OLMo whole models on engine2; all Kimi op classes on HDL with real data; real BF16 matrices on 1 and 3 engines |
-| Formal | 83 % | ECC codec, split fp32 adder PROVEN; QMV OUTS 8, whole-mesh delivery, fp32 multiplier still time out |
+| Formal | 89 % | ECC codec, fp32 adder and multiplier, ATTD sequencer, engine2 with TOPKD PROVEN; QMV OUTS 8 and whole-mesh delivery still time out |
 | Tests | 100 % | regression suite |
 | FPGA readiness | 67 % | wrapper, driver, scripts; blocked by board |
-| ASIC readiness | 42 % | blocked by PDK / SRAM compiler / tools |
+| ASIC readiness | 50 % | scan, MBIST + SRAM wrapper, UPF template done here; blocked by PDK / SRAM compiler / tools |
 
 ## 2. What works
 
@@ -58,10 +58,16 @@ Everything below is HDL-SIM / FORMAL / SYNTH-EST; nothing ran on an FPGA or sili
 | R7 real BF16 matrices | Kimi layer-0 `b_proj`, `f_a_proj` on engine2: bit-exact vs model, 0.1–0.3 % vs float64 (int8 activations) | HDL-SIM |
 | R9 multi-engine | the same matrices on 3 engines over the 2×2 VC mesh: y and engine-0 memory bit-exact vs single engine | HDL-SIM |
 | C3 DFT | full-scan inserted on 6 blocks (51–837 flip-flops): equivalence with scan_en = 0 proven, shift test 0 errors, 2 mutations caught; +1.8 % to +42.5 % generic cells. MBIST / UPF need a PDK | FORMAL / HDL-SIM / SYNTH-EST |
-| F8 fp32 | split adder == fp_add PROVEN (mutation caught); pipelined multiplier TIMEOUT at 3195 s (bit-exact in simulation only) | FORMAL |
+| F8 fp32 | split adder == fp_add PROVEN (mutation caught); pipelined multiplier == fp_mul PROVEN by split proof (z3 product lemma + SAT; the direct proof TIMEOUT at 3195 s is kept) | FORMAL |
+| F8 ATTD | attention command sequencer PROVEN for every descriptor and any VPU behaviour (k-induction, 4.5 s); 5 mutants not proven | FORMAL |
+| F4 engine2 + TOPKD | engine2 sequencer properties extended to op 10, PROVEN in 7 s; mutation caught | FORMAL |
+| A9 scrubbing | `vz_mem_ecc` SCRUB = 1 (write-back + idle patrol): 288 soft errors → 283 scrubbed, 0 uncorrectable reads (518 without scrubbing); +351 cells | HDL-SIM / SYNTH-EST |
+| C4 MBIST | March C- controller + SRAM wrapper with BIST port: 300 / 300 injected faults detected (5 kinds), 0 false fails, 10 n + 3 cycles; 98 LUT + 72 FF. Compiled macro needs a PDK | HDL-SIM / SYNTH-EST |
+| C3 UPF | power-intent TEMPLATE (always-on mesh, switchable engine domains, isolation); not verified | — |
+| F2 retry | QMV OUTS 8 on a smaller configuration: TIMEOUT again (k = 2 induction) | FORMAL |
 
-Still open without hardware: R8 (whole Kimi model in HDL, ~10^10 cycles), ECC on SRAM words, whole Kimi layer on the
-multi-engine top, F2 / F7 / fmul proofs (time out). Blocked by hardware: FPGA place & route and board run, PDK, SRAM
+Still open without hardware: R8 (whole Kimi model in HDL, ~10^10 cycles), the ECC memory inside engine2, whole Kimi
+layer on the multi-engine top, F2 / F7 proofs (time out), formal proof of the VPU exp / recip microprograms. Blocked by hardware: FPGA place & route and board run, PDK, SRAM
 compiler, tape-out.
 
 ## 3a. Latest phase (directive f — 2026-12-06): independent, scalable architecture

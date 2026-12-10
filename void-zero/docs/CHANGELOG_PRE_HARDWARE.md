@@ -66,3 +66,11 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | 1da8bc9 | A10, R7, F8 | TANH op 21; real Kimi BF16 matrices on engine2; fp32 split adder proven | HDL-SIM / FORMAL |
 | dd00433 | R9 | real Kimi BF16 matrices on the 3-engine mesh top, bit-exact | HDL-SIM |
 | 035f7e9 | A6, C3, F8 | TOPKD (`rtl/vz_topk_radix.sv`, engine2 op 10) + RELU op 22: DSA indexer over 4096 positions; full-scan insertion tool on 6 blocks; fmul TIMEOUT recorded; `test_vzxh_clip` updated (ops 21 / 22 now defined) | HDL-SIM / FORMAL / SYNTH-EST |
+| e9ce414 | A9 | SECDED-protected memory words `rtl/vz_mem_ecc.sv` (K 32 → 39-bit), fault injection, counters | HDL-SIM / SYNTH-EST |
+| a340953 | F4 | engine2 formal properties extended to TOPKD; PROVEN, mutation caught | FORMAL |
+| e1a913a | F8 | pipelined fp32 multiplier == fp_mul by split proof | FORMAL |
+| 739352e | A9 | scrubbing (write-back + patrol, `SCRUB` param, default off) | HDL-SIM / SYNTH-EST |
+| 48ccb4b | C4 | March C- MBIST `rtl/vz_mbist.sv` + SRAM wrapper `rtl/vz_sram_wrap.sv` | HDL-SIM / SYNTH-EST |
+| 1791ac3 | C3 | UPF power-intent template (not verified) | — |
+| 7beb053 | F8 | ATTD command sequencer PROVEN; FORMAL-only debug ports in `rtl/vz_attn2.sv` | FORMAL |
+| 21da5b8 | F2 | QMV OUTS 8 smaller configuration TIMEOUT recorded | FORMAL |
