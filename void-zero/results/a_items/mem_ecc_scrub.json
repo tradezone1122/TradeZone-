@@ -1,0 +1,33 @@
+{
+ "label": "HDL-SIM (Icarus) rtl/vz_mem_ecc.sv K=32 AW=7 SCRUB=1 vs 0, rtl/tb/tb_mem_ecc_scrub.sv, tests/test_rtl_mem_ecc.py",
+ "scrub_on": {
+  "scrub": 1,
+  "reads": 3600,
+  "clean": 3600,
+  "single": 0,
+  "double": 0,
+  "multi": 0,
+  "injected": 288,
+  "writes": 217,
+  "n_corrected": 0,
+  "n_uncorrectable": 0,
+  "n_scrubbed": 283,
+  "bad": 0
+ },
+ "scrub_off": {
+  "scrub": 0,
+  "reads": 3600,
+  "clean": 1923,
+  "single": 1029,
+  "double": 422,
+  "multi": 226,
+  "injected": 288,
+  "writes": 217,
+  "n_corrected": 1159,
+  "n_uncorrectable": 518,
+  "n_scrubbed": 0,
+  "bad": 0
+ },
+ "mutation_no_writeback_bad_reads": 1677,
+ "note": "multi (>=3 accumulated flips) reads are outside SECDED and not checked; with SCRUB=1 none occur. A write-back is skipped while the host writes (the word is fixed on a later sweep)."
+}

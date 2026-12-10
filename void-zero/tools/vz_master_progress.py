@@ -172,11 +172,15 @@ ITEMS = [
     ("architecture", "A9", "Reliability: ECC / parity on memories and links", "PARTIAL",
      ["rtl/vz_ecc_secded.sv", "tests/test_rtl_ecc.py", "results/a_items/ecc_results.json",
       "results/a_items/formal/formal_ecc_k64.txt", "results/a_items/ecc_synth.txt", "rtl/vz_mem_ecc.sv",
-      "tests/test_rtl_mem_ecc.py", "results/a_items/mem_ecc_results.json"],
+      "tests/test_rtl_mem_ecc.py", "results/a_items/mem_ecc_results.json", "rtl/tb/tb_mem_ecc_scrub.sv",
+      "results/a_items/mem_ecc_scrub.json"],
      "SECDED codec PROVEN (K 8/32/64, every word, every 1-/2-bit error; mutation caught; K 256 TIMEOUT) and on every "
      "VC-mesh link (ECC = 1): 1 wire flipped per cycle -> all flits correct, 2 -> detected, never mis-corrected "
      "(HDL-SIM). Memory words: rtl/vz_mem_ecc.sv (K 32 -> 39-bit words): 448 single-hit reads corrected, 419 double-hit "
-     "reads flagged, 0 wrong of 10 000 (mutation caught). Not yet: the protected memory inside engine2, scrubbing"),
+     "reads flagged, 0 wrong of 10 000 (mutation caught). Scrubbing (SCRUB = 1: write-back + idle patrol, +351 cells "
+     "SYNTH-EST): 288 single-bit soft errors over 12 rounds with racing host writes -> 283 scrubbed, 3 600 reads all "
+     "clean, 0 uncorrectable; SCRUB = 0 on the same stimulus -> 518 uncorrectable reads (HDL-SIM; mutation caught). "
+     "Not yet: the protected memory inside engine2 (its data memory is the VPU's multi-port array)"),
     ("architecture", "A10", "Tanh / SiTU as one microcode op (accuracy: composed form 8.1e-6 vs float64)", "DONE",
      ["tests/test_rtl_tanh.py", "results/kimi_k31/situ_tanh_hdl.json", "tools/vz_vpu.py"],
      "TANH = VPU op 21, one microprogram (expm1 without the final +1, no cancellation): <= 2.6e-7 rel at every scale; "

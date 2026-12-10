@@ -29,3 +29,8 @@ SYNTH-EST xcup vz_ecc_dec K=256:      LUT6                         1169
 vz_ecc_enc K=32:  Number of cells: 169  LUT6 52 
 vz_ecc_dec K=32:  Number of cells: 476  LUT6 159 
 memory words K=32: 39-bit codewords (+21.9 % storage) - rtl/vz_mem_ecc.sv
+
+SYNTH-EST (Yosys generic synth, rtl/vz_mem_ecc.sv K=32 AW=10, 2026-12-10): SCRUB=0 165328 cells, SCRUB=1 165679 cells
+(+351 cells: second encoder, patrol pointer, write-back control). In both, the array is mapped to flip-flops (39 975 /
+39 936 DFFE) because the verification fault-injection port makes it a 2-write-port memory; in a design f_we = 0 and the
+array is an SRAM macro, so +351 cells is the meaningful number. No timing / area in um^2 (no PDK).
