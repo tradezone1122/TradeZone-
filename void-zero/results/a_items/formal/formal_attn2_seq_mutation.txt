@@ -1,0 +1,8 @@
+FORMAL mutation check of rtl/formal/fv_attn2.ys (2026-12-10): each mutant of rtl/vz_attn2.sv must NOT be proven.
+op_c3    (command 3 EXP -> op 5)             : base-case counterexample (FAIL)  - caught
+g_check  (G > 256 no longer rejected)         : base-case counterexample (FAIL)  - caught
+err_code (VPU error reported as code 9)       : base-case counterexample (FAIL)  - caught
+q_stride (q uses qstride P[11] not P[10])     : not proven (induction fails; maxsteps 24) - caught as "not proven";
+skip_vm  (head ends after command 6, no VM)   : not proven (induction fails; maxsteps 24) - caught as "not proven";
+  these two need a second head (> 24 cycles from reset) for a concrete trace, so the base case up to 24 finds none:
+  they are detected by the failing induction, not by a reset trace (stated).

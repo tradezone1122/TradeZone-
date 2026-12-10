@@ -1,0 +1,15 @@
+FORMAL (Yosys sat k-induction, rtl/formal/fv_attn2.ys, 2026-12-10): rtl/vz_attn2.sv (ATTD command sequencer) PROVEN
+- base case + induction step (length 1) SUCCESS in 4.5 s, for EVERY 12-word descriptor (anyconst) and ANY VPU behaviour
+  (m_ready / m_done / m_err free; contract: an error carries a nonzero code; done only for an issued command).
+- Proven: every issued command's op / len / a / b / d / s / rows / stride == the model sequence (tools/vz_simd.py attn2_cmds)
+  MV MAX SUBS EXP SUM RECIP SCALE VM per head, head h addresses q = D0 + h*D10, out = D5 + h*D11; exactly 8 G
+  commands before done without error; an invalid descriptor (n = 0, D = 0, n or D > 0xFFFF, G > 256) -> err 10 and no
+  command; a VPU error -> done with that code, nothing further.
+- Method (split): command fields are checked against the DUT's descriptor copy P and head counter h; the invariants
+  P == descriptor (after the read phase, word by word during it) and h == reference head are proven in the same run, so
+  together they give the fields against the descriptor itself (avoids the 32-bit multiplier equality in SAT; the first
+  unsplit run did not finish in 20 min and was stopped).
+- History (kept): first runs FAILED on wrapper errors (no init; invariant after VPU abort; the setup-state check also
+  applied in idle after a run) - all wrapper, no RTL change; FORMAL-only ports added to rtl/vz_attn2.sv (ifdef FORMAL).
+- Not covered: the arithmetic inside each VPU command (VPU: HDL-SIM bit-exact; fp32 add / mul units PROVEN separately).
+Mutations: see formal_attn2_seq_mutation.txt

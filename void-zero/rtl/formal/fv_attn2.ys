@@ -1,0 +1,7 @@
+read_verilog -sv -formal -DFORMAL fv_attn2.sv ../vz_attn2.sv
+hierarchy -top fv_attn2
+proc
+async2sync
+flatten
+opt -fast
+sat -tempinduct -prove-asserts -set-assumes -set-init-zero -seq 1 -maxsteps 24 -timeout 1500 -verify

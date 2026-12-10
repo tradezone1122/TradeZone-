@@ -229,11 +229,14 @@ ITEMS = [
      ["results/a_items/formal/formal_mesh_router_vc_x1_y1.txt", "results/a_items/formal/formal_node_agent.txt"], "PROVEN"),
     ("formal", "F7", "Whole-mesh delivery / latency bound (multi-engine communication)", "PARTIAL",
      ["results/a_items/formal/formal_mesh_vc_deliver_z3.txt"], "bounded only; TIMEOUT / solver OOM"),
-    ("formal", "F8", "Attention datapath (ATTD) and fp32 arithmetic units", "PARTIAL",
+    ("formal", "F8", "Attention datapath (ATTD) and fp32 arithmetic units", "DONE",
      ["results/a_items/formal/formal_fp32_fadd_split.txt", "results/a_items/formal/formal_fp32_fadd_mutation.txt",
-      "results/a_items/formal/formal_fp32_fmul_pipe.txt"],
-     "split fp32 adder == fp_add PROVEN (mutation caught); pipelined multiplier == fp_mul TIMEOUT (3195 s, not proven, "
-     "bit-exact in HDL-SIM only); ATTD not formal"),
+      "results/a_items/formal/formal_fp32_fmul_split.txt", "results/a_items/formal/formal_fp32_fmul_split_mutation.txt",
+      "results/a_items/formal/formal_attn2_seq.txt", "results/a_items/formal/formal_attn2_seq_mutation.txt"],
+     "fp32 adder == fp_add PROVEN; pipelined multiplier == fp_mul PROVEN by split proof (z3 product lemma + SAT, the "
+     "direct proof TIMEOUT kept); ATTD command sequencer PROVEN for every descriptor and any VPU behaviour (k-induction, "
+     "4.5 s; 5 mutants not proven). Not formal: the VPU microprograms (exp, recip) built from these units - HDL-SIM "
+     "bit-exact only"),
     ("formal", "F9", "Streaming EP dispatch queue: credits, FIFO bounds, completion safety (k-induction)", "DONE",
      ["results/a_items/formal/formal_ep_dispatch.txt"],
      "PROVEN, 3 mutants caught; tag-level ordering covered by HDL-SIM only"),

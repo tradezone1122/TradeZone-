@@ -30,6 +30,10 @@ module vz_attn2 (
     input  logic         m_done,
     input  logic         m_err,
     input  logic [3:0]   m_code
+`ifdef FORMAL
+    , output logic [2:0] f_st, output logic [8:0] f_h, output logic [3:0] f_c     // rtl/formal/fv_attn2.sv only
+    , output logic [8:0] f_G, output logic [3:0] f_ri, output logic f_rv, output logic [383:0] f_P
+`endif
 );
     localparam logic [2:0] I = 3'd0, RD = 3'd1, CHK = 3'd2, ISS = 3'd3, WT = 3'd4;
     logic [2:0]  st;
@@ -40,6 +44,12 @@ module vz_attn2 (
     logic [8:0]  h, G;
     logic [31:0] q, o, scr, n;
     assign busy = (st != I);
+`ifdef FORMAL
+    assign f_st = st; assign f_h = h; assign f_c = c; assign f_G = G; assign f_ri = ri; assign f_rv = rv;
+    for (genvar k = 0; k < 12; k++) begin : g_fp
+        assign f_P[32*k +: 32] = P[k];
+    end
+`endif
     assign mem_ra = desc + 32'(ri);
     always_comb begin
         q   = P[0] + 32'(h) * P[10];
