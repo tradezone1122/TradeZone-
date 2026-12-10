@@ -394,8 +394,8 @@ module vz_engine2 #(
     // A-item formal (rtl/formal/fv_engine2.ys): sequencer properties for ANY behaviour of the sub-units — the VPU,
     // attention, MoE, QMV and DMA instances are removed and their outputs left unconstrained, except the interface
     // contract below (proved for rtl/vz_vpu_simd.sv by rtl/formal/fv_vpu_simd.ys).
-    logic       f_past, f_start, fq_ev, fd_ev, f_hwe;
-    logic [3:0] f_st, f_err, f_qe;
+    logic       f_past, f_start, fq_ev, fd_ev, fk_ev, f_hwe;
+    logic [3:0] f_st, f_err, f_qe, f_ke;
     logic [2:0] f_de;
     logic [15:0] f_pc;
     initial f_past = 1'b0;
@@ -403,22 +403,25 @@ module vz_engine2 #(
         f_past <= 1'b1; f_st <= st; f_err <= err_code; f_pc <= pc; f_start <= start; f_hwe <= h_we;
         fq_ev <= (st == WQ && q_done && !q_start); f_qe <= q_e;
         fd_ev <= (st == WD && d_done && !d_start); f_de <= d_e;
+        fk_ev <= (st == WK && k_done && !k_start); f_ke <= k_e;
     end
     always_comb begin
         assume (!(v_done && v_derr) || v_err != 4'd0);                 // contract: a VPU error carries a nonzero code
-        assert (st <= DIX2);                                            // legal state
+        assert (st <= WK);                                              // legal state
         assert (s_valid == (st == ISS));                                // a command is offered only while issuing
         assert (rd_desc == (st == DRD));
-        assert ($onehot0({a_start, t_start, e_route, e_comb, q_start, d_start}));   // one unit started at a time
+        assert ($onehot0({a_start, t_start, e_route, e_comb, q_start, d_start, k_start}));   // one unit at a time
         if (q_start) assert (st == WQ);
         if (d_start) assert (st == WD);
+        if (k_start) assert (st == WK);
         if (a_start || t_start || e_route || e_comb) assert (st == WE);
         if (done) assert (st == I);                                     // done only when the sequencer is idle again
-        if (busy && !e_busy && !q_busy && !d_busy) assert (!v_we);      // a host write never reaches memory while busy
+        if (busy && !e_busy && !q_busy && !d_busy && !k_busy) assert (!v_we);      // a host write never reaches memory while busy
         if (f_past && rst_n) begin
             // no silent dropping: a QMV / DMA error halts with its code, and the pc does not advance past it
             if (fq_ev && f_qe != 4'd0) assert (st == HALT && err_code == 4'd13 && qmv_err == f_qe && pc == f_pc);
             if (fd_ev && f_de != 3'd0) assert (st == HALT && err_code == 4'd14 && dma_err == f_de && pc == f_pc);
+            if (fk_ev && f_ke != 4'd0) assert (st == HALT && err_code == (f_ke == 4'd2 ? 4'd15 : 4'd10) && pc == f_pc);
             // an error, once raised, stays until the next start
             if (f_err != 4'd0 && !(f_st == I && f_start)) assert (err_code != 4'd0);
             // a host write while running is always reported (code 12, or an earlier nonzero code is kept)
