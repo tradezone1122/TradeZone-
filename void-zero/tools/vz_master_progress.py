@@ -260,8 +260,13 @@ ITEMS = [
     ("asic", "C3", "DFT: full-scan insertion + verification; power intent", "PARTIAL",
      ["tools/vz_scan_insert.py", "results/a_items/dft_scan.json", "tests/test_dft_scan.py"],
      "scan chains inserted on 6 blocks (generic cells): FORMAL equivalence with scan_en = 0, HDL-SIM shift test, "
-     "2 mutations caught; MBIST / UPF power intent need a PDK"),
-    ("asic", "C4", "SRAM macro wrappers + MBIST", "BLOCKED", [], "needs an SRAM compiler (PDK)"),
+     "2 mutations caught; MBIST: see C4; UPF power intent needs a PDK (power domains / cells)"),
+    ("asic", "C4", "SRAM macro wrappers + MBIST", "PARTIAL",
+     ["rtl/vz_mbist.sv", "rtl/vz_sram_wrap.sv", "tests/test_rtl_mbist.py", "results/a_items/mbist_results.json"],
+     "March C- MBIST controller + SRAM wrapper with BIST port (HDL-SIM): 300 / 300 injected faults detected "
+     "(stuck-at, transition, coupling rising / falling, address decoder; 60 each), 0 false fails, 10 n + 3 cycles; "
+     "2 mutations lose 68 / 17 detections; SYNTH-EST 98 LUT + 72 FF (AW 10). Not done: the compiled SRAM macro behind "
+     "the wrapper and its timing (needs an SRAM compiler / PDK); intra-word coupling backgrounds"),
     ("asic", "C5", "Technology synthesis, STA, power estimate", "BLOCKED", [], "needs a PDK + tools"),
     ("asic", "C6", "Floorplan, P&R, sign-off, tape-out", "BLOCKED", [], "needs a PDK, tools, a foundry"),
     # ------------------------------------------------------------------ hardware-dependent acceptance (listed, not scored)
