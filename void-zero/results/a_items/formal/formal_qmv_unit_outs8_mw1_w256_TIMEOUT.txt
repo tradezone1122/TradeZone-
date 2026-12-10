@@ -1,0 +1,5 @@
+FORMAL (yosys sat -tempinduct, rtl/formal/fv_qmv.ys) rtl/vz_qmv_unit.sv OUTS 8 / MW 1 / WDW 256 (smaller than the
+OUTS 8 / MW 8 / WDW 512 board build), 2026-12-10, timeout 1700 s: INCONCLUSIVE (TIMEOUT, 28 m 43 s wall).
+Base case k = 1 and k = 2 PROVEN; induction step k = 1 FAILED (not inductive at depth 1); induction step k = 2 still
+solving (368 261 vars / 1 050 746 clauses) at the limit. OUTS 4 (all MW / WDW / MXF) remains PROVEN in 35 s.
+Next step (not done): find the missing OUTS-8 invariant from the k = 1 counterexample to induction (CTI).
