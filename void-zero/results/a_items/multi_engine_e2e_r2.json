@@ -8,6 +8,10 @@
   6911
  ],
  "engines": 3,
+ "mesh": [
+  2,
+  2
+ ],
  "engine_ddw": 64,
  "protocol_options": {
   "multicast": true,
@@ -28,11 +32,17 @@
   "descriptor_words_written": 1196,
   "resident_hits": 190,
   "resident_loads": 104,
-  "resident_flushes": 0
+  "resident_flushes": 0,
+  "ep_batches": 0,
+  "ep_groups": 0,
+  "ep_tp_remainder_groups": 0,
+  "ep_rejected": 0,
+  "ep_words_in": 0,
+  "ep_words_back": 0
  },
  "total_cycles_incl_load_and_readback": 4215606,
  "host_flits_received": 269158,
- "simulation_seconds": 344.3,
+ "simulation_seconds": 472.9,
  "positions": [
   {
    "pos": 0,

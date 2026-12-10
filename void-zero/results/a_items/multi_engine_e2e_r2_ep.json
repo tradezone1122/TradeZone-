@@ -8,6 +8,10 @@
   6911
  ],
  "engines": 3,
+ "mesh": [
+  2,
+  2
+ ],
  "engine_ddw": 64,
  "protocol_options": {
   "multicast": true,
@@ -39,7 +43,7 @@
  },
  "total_cycles_incl_load_and_readback": 3892753,
  "host_flits_received": 268645,
- "simulation_seconds": 450.1,
+ "simulation_seconds": 443.7,
  "positions": [
   {
    "pos": 0,
