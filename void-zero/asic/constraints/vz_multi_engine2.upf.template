@@ -1,0 +1,46 @@
+# VOID ZERO — C3 power intent TEMPLATE (IEEE 1801 UPF 2.x) for rtl/vz_multi_engine2.sv (X = Y = 2: 3 engines).
+# STATUS: TEMPLATE, NOT VERIFIED. No UPF-aware simulator / synthesis / LEC tool and no PDK library cells are available
+# here, so supply-set names, isolation / retention cell choices and voltages are placeholders to be filled from the PDK.
+# Intent:
+#   PD_TOP  always-on: VC mesh (rtl/vz_mesh_vc.sv), node agents (rtl/vz_engine2_node.sv), host port.
+#   PD_ENG<e> one switchable domain per engine2 instance (eng[g].en): an idle engine (no resident program, no queued
+#             task) is powered off by the host; its mesh node stays alive, so the network never loses a route.
+#   Isolation: every engine output into PD_TOP clamped to 0 while off (m_valid / AXI valid low = "no request");
+#             the node agent sees an engine that never answers and must not dispatch to it (host policy, documented).
+#   Retention: none - an engine is reloaded (program + weights by DMA) after power-up; its data memory is lost.
+#   Instance path names follow the generate block "eng[g]" of rtl/vz_multi_engine2.sv; check after elaboration.
+
+set_design_top vz_multi_engine2
+
+create_power_domain PD_TOP -include_scope
+create_supply_port VDD
+create_supply_port VSS
+create_supply_net  VDD
+create_supply_net  VSS
+connect_supply_net VDD -ports VDD
+connect_supply_net VSS -ports VSS
+create_supply_set  SS_AON -function {power VDD} -function {ground VSS}
+associate_supply_set SS_AON -handle PD_TOP.primary
+
+foreach g {1 2 3} {
+    create_power_domain PD_ENG$g -elements [list eng[$g].en]
+    create_supply_net  VDD_ENG$g
+    create_supply_set  SS_ENG$g -function [list power VDD_ENG$g] -function {ground VSS}
+    associate_supply_set SS_ENG$g -handle PD_ENG$g.primary
+    # header switch; ctrl from a host-written power register (to be added in the node agent: not in the RTL yet)
+    create_power_switch SW_ENG$g -domain PD_ENG$g \
+        -input_supply_port  {vin VDD} -output_supply_port [list vout VDD_ENG$g] \
+        -control_port [list sleep eng_pwr_off[$g]] -on_state [list on vin {!sleep}] -off_state [list off {sleep}]
+    set_isolation ISO_ENG$g -domain PD_ENG$g -applies_to outputs -clamp_value 0 \
+        -isolation_supply_set SS_AON -isolation_signal eng_pwr_off[$g] -isolation_sense high
+    set_isolation_control ISO_ENG$g -domain PD_ENG$g -location parent
+}
+
+add_power_state SS_AON -state ON {-supply_expr {power == FULL_ON && ground == FULL_ON}}
+foreach g {1 2 3} {
+    add_power_state SS_ENG$g -state ON  {-supply_expr {power == FULL_ON}}
+    add_power_state SS_ENG$g -state OFF {-supply_expr {power == OFF}}
+}
+# TODO (needs RTL + PDK): eng_pwr_off register in the node agent with the off / on sequence (drain -> isolate ->
+# switch off; switch on -> wait for supply -> reset -> de-isolate), level shifters if PD_ENG runs at a lower voltage,
+# UPF simulation of the sequence, and LEC of the power-aware netlist.

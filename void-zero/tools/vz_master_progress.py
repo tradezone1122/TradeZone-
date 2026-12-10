@@ -258,9 +258,11 @@ ITEMS = [
      ["docs/REPORT_ASIC_READINESS.md", "asic/scripts/synth_generic.ys"], ""),
     ("asic", "C2", "Timing constraints template (SDC)", "DONE", ["asic/constraints/vz_engine2_axi.sdc.template"], "template"),
     ("asic", "C3", "DFT: full-scan insertion + verification; power intent", "PARTIAL",
-     ["tools/vz_scan_insert.py", "results/a_items/dft_scan.json", "tests/test_dft_scan.py"],
+     ["tools/vz_scan_insert.py", "results/a_items/dft_scan.json", "tests/test_dft_scan.py",
+      "asic/constraints/vz_multi_engine2.upf.template"],
      "scan chains inserted on 6 blocks (generic cells): FORMAL equivalence with scan_en = 0, HDL-SIM shift test, "
-     "2 mutations caught; MBIST: see C4; UPF power intent needs a PDK (power domains / cells)"),
+     "2 mutations caught; MBIST: see C4; UPF power intent written as a TEMPLATE (always-on mesh, one switchable "
+     "domain per engine, isolation, no retention) - NOT verified (no UPF tool / PDK), power-switch register not in RTL"),
     ("asic", "C4", "SRAM macro wrappers + MBIST", "PARTIAL",
      ["rtl/vz_mbist.sv", "rtl/vz_sram_wrap.sv", "tests/test_rtl_mbist.py", "results/a_items/mbist_results.json"],
      "March C- MBIST controller + SRAM wrapper with BIST port (HDL-SIM): 300 / 300 injected faults detected "
