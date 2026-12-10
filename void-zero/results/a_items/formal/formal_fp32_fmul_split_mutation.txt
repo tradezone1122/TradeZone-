@@ -1,0 +1,1 @@
+fmul split proof, rounding mutation (round-to-nearest-even tie bit dropped) in the RTL copy: lemma B/C FAILS as it must; 35-bit register mutation of lemma A: counterexample found

@@ -1,0 +1,1 @@
+fp32 fmul_pipe == fp_mul PROVEN by split proof (rtl/formal/run_fmul_split.sh): lemma A product split + no truncation (z3, integers), lemma B/C pipeline with free partial products (Yosys SAT, 1 s), lemma D fp_mul_p(product) == fp_mul (0 s). The direct BMC timed out (formal_fp32_fmul_pipe.txt, kept); a direct bit-level proof of lemma A timed out at 300 s (Yosys sat, z3 smtbmc).
