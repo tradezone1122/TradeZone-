@@ -47,12 +47,18 @@
   "descriptor_words_written": 5164,
   "resident_hits": 741,
   "resident_loads": 1215,
-  "resident_flushes": 3
+  "resident_flushes": 3,
+  "ep_batches": 0,
+  "ep_groups": 0,
+  "ep_tp_remainder_groups": 0,
+  "ep_rejected": 0,
+  "ep_words_in": 0,
+  "ep_words_back": 0
  },
  "total_cycles": 22414187,
  "host_flits_received": 495050,
- "simulation_seconds": 2417.0,
- "device_model_seconds": 19.4,
+ "simulation_seconds": 2424.7,
+ "device_model_seconds": 12.5,
  "cycles_per_position_incl_logits_readback": [
   7359213,
   7362237
