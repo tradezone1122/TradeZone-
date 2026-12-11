@@ -1,0 +1,5 @@
+test_multi_engine_full_model INTERRUPTED 2026-12-10T23:00:11Z background time limit (no result; rerun follows)
+test_multi_engine_full_model INTERRUPTED 2026-12-10 (container restart, started 23:00:12, no output; rerun follows)
+test_full_model_engine INTERRUPTED 2026-12-11T01:56:16Z background time limit 2h (shared with test_multi_engine_full_model, which passed); no result; rerun split per test
+test_full_model_engine[olmo_1b] INTERRUPTED 2026-12-11T03:45:44Z container restart (started 03:17, no output); rerun follows
+test_full_model_engine[olmo_1b] INTERRUPTED 2026-12-11T04:21:37Z container restart again (rerun started 03:45, no output); rerun follows

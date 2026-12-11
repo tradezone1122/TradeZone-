@@ -1,0 +1,27 @@
+test_rtl rc=0 13 passed in 370.01s (0:06:10)
+test_rtl_qmv_bf16 rc=0 3 passed in 44.48s
+test_rtl_ecc rc=0 5 passed in 28.97s
+test_rtl_mem_ecc rc=0 1 passed in 4.55s
+test_dft_scan rc=0 2 passed in 33.50s
+test_void_isa rc=0 7 passed in 56.42s
+test_void_kv rc=0 5 passed in 130.73s (0:02:10)
+test_void_model rc=0 5 passed in 43.22s
+test_void_moe rc=0 6 passed in 15.04s
+test_void_parallel rc=0 1 passed in 132.44s (0:02:12)
+test_void_prefetch rc=0 5 passed in 162.99s (0:02:42)
+test_void_sim rc=0 10 passed in 75.66s (0:01:15)
+test_void_stream rc=0 9 passed in 102.54s (0:01:42)
+test_void_tiny rc=0 1 passed, 12 subtests passed in 0.62s
+test_voidc rc=0 9 passed in 2.57s
+test_vz rc=0 40 passed in 75.38s (0:01:15)
+test_vzx2h2_q8pair rc=0 2 passed in 0.28s
+test_void_dense rc=0 6 passed in 648.36s (0:10:48)
+test_rtl_kimi_bf16_real rc=0 1 passed in 53.84s
+test_rtl_kimi_multi_engine rc=0 2 passed in 217.78s (0:03:37)
+test_multi_engine_e2e rc=0 4 passed in 3191.02s (0:53:11)
+test_multi_engine_full_model rc=0 1 passed in 2530.01s (0:42:10)
+test_full_model_engine[qwen2_5_0_5b_full_model_engine and not fast] rc=0 1 passed, 3 deselected in 1404.18s (0:23:24)
+test_full_model_engine[fast_build] rc=0 1 passed, 3 deselected in 780.28s (0:13:00)
+test_full_model_engine[olmoe] rc=0 1 passed, 3 deselected in 2652.38s (0:44:12)
+test_full_model_engine[olmo_1b] rc=0 1 passed, 3 deselected in 4397.28s (1:13:17)
+ALLDONE
