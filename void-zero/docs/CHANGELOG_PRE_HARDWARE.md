@@ -74,3 +74,4 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | 1791ac3 | C3 | UPF power-intent template (not verified) | — |
 | 7beb053 | F8 | ATTD command sequencer PROVEN; FORMAL-only debug ports in `rtl/vz_attn2.sv` | FORMAL |
 | 21da5b8 | F2 | QMV OUTS 8 smaller configuration TIMEOUT recorded | FORMAL |
+| ef0066a | R-1 | Regression 2026-12-11: 23/23 suites pass (full_model_engine run per test); 5 interruptions recorded, all rerun | CPU / HDL-SIM |

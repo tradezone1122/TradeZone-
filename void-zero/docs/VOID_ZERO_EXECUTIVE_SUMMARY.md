@@ -20,7 +20,7 @@ ASIC result**, and no tokens/s, frequency, power, NVIDIA or 3X claim is made for
 | Architecture | 92 % | engine2, VC mesh with SECDED ECC, multi-engine EP, DSA indexer + exact top-k on the engine |
 | RTL (HDL-SIM) | 85 % | Qwen / OLMoE / OLMo whole models on engine2; all Kimi op classes on HDL with real data; real BF16 matrices on 1 and 3 engines |
 | Formal | 89 % | ECC codec, fp32 adder and multiplier, ATTD sequencer, engine2 with TOPKD PROVEN; QMV OUTS 8 and whole-mesh delivery still time out |
-| Tests | 100 % | regression suite |
+| Tests | 100 % | regression suite (2026-12-11: 23/23 suites pass, `results/regression_2026-12-11_pre_hw`) |
 | FPGA readiness | 67 % | wrapper, driver, scripts; blocked by board |
 | ASIC readiness | 50 % | scan, MBIST + SRAM wrapper, UPF template done here; blocked by PDK / SRAM compiler / tools |
 
