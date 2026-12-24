@@ -1,0 +1,62 @@
+{
+ "ponytail": {
+  "files": 234,
+  "parsed": 134,
+  "symbols": 572,
+  "file_edges": 122,
+  "calls": 1148,
+  "parse_errors": 0,
+  "full_index_s": 0.71,
+  "reindex_no_change_s": 0.021,
+  "reindex_processed": 0,
+  "top_langs": {
+   "other": 63,
+   "markdown": 63,
+   "js": 58,
+   "json": 21,
+   "yaml": 8,
+   "toml": 7
+  },
+  "db_bytes": 344064
+ },
+ "founder-skill": {
+  "files": 30,
+  "parsed": 24,
+  "symbols": 93,
+  "file_edges": 5,
+  "calls": 855,
+  "parse_errors": 0,
+  "full_index_s": 0.046,
+  "reindex_no_change_s": 0.004,
+  "reindex_processed": 0,
+  "top_langs": {
+   "markdown": 14,
+   "python": 10,
+   "json": 4,
+   "other": 2
+  },
+  "db_bytes": 176128
+ },
+ "claude-mem": {
+  "files": 5087,
+  "parsed": 4396,
+  "symbols": 31679,
+  "file_edges": 2862,
+  "calls": 27514,
+  "parse_errors": 0,
+  "full_index_s": 7.196,
+  "reindex_no_change_s": 0.145,
+  "reindex_processed": 0,
+  "top_langs": {
+   "ts": 3740,
+   "other": 363,
+   "js": 232,
+   "markdown": 214,
+   "python": 210,
+   "json": 189
+  },
+  "db_bytes": 15241216
+ },
+ "_label": "CPU (this container, 4 vCPU); external repositories read as data only, never executed",
+ "_maxrss_kb": 44864
+}

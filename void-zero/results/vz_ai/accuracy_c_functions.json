@@ -1,0 +1,99 @@
+{
+ "label": "CPU",
+ "true_pos": 271,
+ "false_pos": 0,
+ "false_neg": 16,
+ "precision": 1.0,
+ "recall": 0.9442508710801394,
+ "files": {
+  "src/vz_bench.c": {
+   "compiler": 14,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_compute_bench.c": {
+   "compiler": 5,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_fpga.c": {
+   "compiler": 25,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_kernels.c": {
+   "compiler": 29,
+   "missed_literal": [],
+   "missed_macro_generated": [
+    "lut_tile_1_1",
+    "lut_tile_1_4",
+    "lut_tile_2_1",
+    "lut_tile_2_4",
+    "lut_tile_3_1",
+    "lut_tile_3_4",
+    "lut_tile_4_1",
+    "lut_tile_4_4",
+    "mac_row_1_1",
+    "mac_row_1_4",
+    "mac_row_2_1",
+    "mac_row_2_4",
+    "mac_row_3_1",
+    "mac_row_3_4",
+    "mac_row_4_1",
+    "mac_row_4_4"
+   ],
+   "extra": []
+  },
+  "src/vz_kimi.c": {
+   "compiler": 15,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_llm.c": {
+   "compiler": 112,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_ndp.c": {
+   "compiler": 14,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_ndp_device.c": {
+   "compiler": 7,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_ops2.c": {
+   "compiler": 5,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_qgemm.c": {
+   "compiler": 17,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_rt.c": {
+   "compiler": 31,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  },
+  "src/vz_stream.c": {
+   "compiler": 13,
+   "missed_literal": [],
+   "missed_macro_generated": [],
+   "extra": []
+  }
+ }
+}

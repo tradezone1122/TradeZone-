@@ -1,0 +1,7 @@
+{"label": "CPU", "suite": "tests/test_vz_ai.py (8 tests)",
+ "mutants": {"no_incremental (always re-parse)": "2 failed",
+             "no_include_resolve (C #include not mapped)": "2 failed",
+             "c_no_calls (C call graph empty)": "1 failed",
+             "no_removal (deleted files stay indexed)": "1 failed",
+             "fact_any_status (status not checked)": "1 failed"},
+ "caught": "5 / 5"}

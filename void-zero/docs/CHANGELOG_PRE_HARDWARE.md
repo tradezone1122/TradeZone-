@@ -75,3 +75,4 @@ Later commits of this phase (final regression, isolated re-runs, master progress
 | 7beb053 | F8 | ATTD command sequencer PROVEN; FORMAL-only debug ports in `rtl/vz_attn2.sv` | FORMAL |
 | 21da5b8 | F2 | QMV OUTS 8 smaller configuration TIMEOUT recorded | FORMAL |
 | ef0066a | R-1 | Regression 2026-12-11: 23/23 suites pass (full_model_engine run per test); 5 interruptions recorded, all rerun | CPU / HDL-SIM |
+| (this commit) | VOID AI P1/P3 | Repository audit for the VOID AI directive; project analyzer + persistent incremental project memory `tools/vz_ai.py` (8 tests, 5/5 mutants); 9 VOID AI docs | CPU |
