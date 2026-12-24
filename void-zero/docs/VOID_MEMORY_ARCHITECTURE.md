@@ -4,7 +4,7 @@ VOID has two different memories; they must not be confused.
 
 | Memory | Holds | Where | Status |
 |---|---|---|---|
-| **Model memory** (existing) | weights, experts, KV cache, residency between RAM and SSD | `src/vz_llm.c` planner, expert cache, paged KV | TESTED (CPU) |
+| **Model memory** (existing) | weights, experts, KV cache, residency between RAM and SSD | `src/vz_llm.c` planner, expert cache, paged KV | TESTED (CPU) — detail: `docs/VOID_ZERO_MEMORY_ENGINE.md` |
 | **Project memory** (new) | what VOID knows about a software project | `tools/vz_ai.py`, `<repo>/.void/memory.db` | **v0 IMPLEMENTED + TESTED** |
 
 ## 1. Project memory v0 (SQLite, one file per repository)

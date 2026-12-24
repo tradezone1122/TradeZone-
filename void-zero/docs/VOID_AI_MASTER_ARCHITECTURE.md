@@ -25,6 +25,7 @@ results / logs) is a **model-execution platform**, not yet an intelligence platf
 | VOID 1600 | 1–1600 **logical** workers mapped onto P physical workers (threads now, engines later); static and dynamic (pull) scheduling; RTL task-pull unit | TESTED (CPU, HDL-SIM) | `tools/vz_parallel_exec.py`, `rtl/vz_task_pull.sv`, `test_parallel.py` |
 | Serving | multi-request scheduler, KV session per request, batched decode | TESTED (CPU) | `tools/vz_serve.py` |
 | Evaluation | perplexity / logit comparison against PyTorch | TESTED (CPU) | `tools/vz_eval.py` |
+| Existing "VOID Intelligence Engine" / "VOID Memory Engine" | **model-side**: Kimi expert prediction, routing analysis, drafting, residency, expert cache — about running a model faster, not about understanding projects | PARTIAL (CPU / ARCH) | `docs/VOID_ZERO_INTELLIGENCE_ENGINE.md`, `docs/VOID_ZERO_MEMORY_ENGINE.md` |
 | **Training / fine-tuning** | **none** (only quantisation calibration). No optimizer, no backward pass, no dataset pipeline | **MISSING** | `git grep` for backward / optimizer / train: no hit |
 | **Project understanding** (scan, dependency graph, call graph) | none before this phase | **MISSING → now IMPLEMENTED v0** | `tools/vz_ai.py` |
 | **Project memory** (persistent, incremental) | none before this phase (only `.claude/napkin.md`, a text runbook) | **MISSING → now IMPLEMENTED v0** | `tools/vz_ai.py` |
