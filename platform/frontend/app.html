@@ -447,6 +447,15 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
 .prov-res .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .prov-res .mchips button{font-size:12px;font-family:var(--mono);padding:3px 9px;border-radius:8px;background:var(--s2);color:var(--t1);direction:ltr}
 .prov-res .mchips button.on{background:var(--acc);color:#fff}
+
+/* drawer lists: plain icon + one line, like the main menu items */
+#drawer .agent-row{gap:12px;padding:11px 10px;border-radius:12px}
+#drawer .agent-row.on{background:rgba(255,255,255,.06)}
+#drawer .agent-ic{width:20px;height:20px;border:0;border-radius:0;background:none!important;color:var(--t2)!important}
+#drawer .agent-ic svg{width:20px;height:20px}
+#drawer .agent-row.on .agent-ic{color:var(--t1)!important}
+#drawer .row-title{font-size:15.5px;font-weight:400}
+#drawer .row-sub{display:none}
 </style>
 
 </head>
@@ -722,7 +731,7 @@ function renderDrawer(){
   agents().forEach(a=>{
     const cc=curChat();const r=el('div','agent-row'+((cc?cc.agentId:(S.pendingAgent!=='general'?S.pendingAgent:null))===a.id?' on':''));r.setAttribute('role','button');r.tabIndex=0;
     const txt=el('div','row-txt');txt.append(el('div','row-title',a.name),el('div','row-sub',a.role));
-    r.append(agentIcon(a),txt);
+    r.append(agentIcon(a),txt);r.title=a.role||'';
     if(!BUILTIN.includes(a))r.append(delBtn('حذف الوكيل',()=>deleteAgent(a.id)));
     const go=()=>{startWithAgent(a.id)};
     r.onclick=e=>{if(!e.target.closest('.row-del'))go()};
