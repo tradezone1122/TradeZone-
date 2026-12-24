@@ -71,7 +71,8 @@ def _write(items: list[dict]) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".providers.")
     try:
-        os.fchmod(fd, 0o600)
+        if hasattr(os, "fchmod"):          # POSIX; on Windows the file stays in the user's profile ACLs
+            os.fchmod(fd, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump({"providers": items}, f, ensure_ascii=False, indent=1)
         os.replace(tmp, p)

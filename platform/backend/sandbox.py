@@ -6,7 +6,11 @@ It is a guard rail against accidents. Backend "docker" (config sandbox.backend =
 restricted container; it needs a running Docker daemon and the image from sandbox_image/.
 """
 from __future__ import annotations
-import os, resource, subprocess, shutil
+import os, subprocess, shutil
+try:
+    import resource
+except ImportError:          # Windows: no POSIX rlimits
+    resource = None
 from pathlib import Path
 from . import settings
 
@@ -65,7 +69,7 @@ def run(argv: list[str], cfg: dict, stdin: str | None = None) -> dict:
     env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(workspace()), "LANG": "C.UTF-8"}
     try:
         p = subprocess.run([path, *argv[1:]], cwd=workspace(), env=env, input=stdin, text=True,
-                           capture_output=True, timeout=cfg["timeout"], preexec_fn=limits)
+                           capture_output=True, timeout=cfg["timeout"], **({"preexec_fn": limits} if resource else {}))
     except subprocess.TimeoutExpired:
         return {"exit_code": None, "timed_out": True, "stdout": "", "stderr": "timeout"}
     cap = int(cfg["max_output"])

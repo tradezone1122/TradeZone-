@@ -30,8 +30,12 @@ def init(cfg: dict | None = None, rag=None) -> None:
     S.cfg = cfg or settings.load()
     S.router = Router(S.cfg)
     if rag is None:
-        from .rag import Rag
-        rag = Rag()
+        try:
+            from .rag import Rag
+            rag = Rag()
+        except Exception as e:        # e.g. a Python whose SQLite lacks FTS5: run without the knowledge base
+            log.warning("knowledge base disabled: %s", e)
+            rag = None
     S.rag = rag
     S.token = secrets.token_urlsafe(24) if S.cfg.get("tools_enabled") else None
 
@@ -117,6 +121,8 @@ async def upload(request: Request):
     d = settings.STORAGE / "uploads"; d.mkdir(parents=True, exist_ok=True)
     path = d / name
     path.write_bytes(body)
+    if S.rag is None:
+        return err("saved, but the knowledge base is not available on this computer", 503)
     try:
         n = S.rag.ingest(path, name)
     except Exception as e:
@@ -125,7 +131,7 @@ async def upload(request: Request):
 
 async def rag_search(request: Request):
     q = request.query_params.get("q", "")
-    return JSONResponse({"query": q, "hits": S.rag.search(q, int(request.query_params.get("k", 4))) if q else []})
+    return JSONResponse({"query": q, "hits": S.rag.search(q, int(request.query_params.get("k", 4))) if q and S.rag else []})
 
 async def skills_list(request: Request):
     return JSONResponse({"skills": skills.scan(settings.VENDOR_RAG / "skills")})
@@ -237,7 +243,7 @@ async def art_view(request: Request):
     return HTMLResponse(page)
 
 async def health(request: Request):
-    return JSONResponse({"status": "ok", "rag_chunks": S.rag.count(), "upstreams": list(S.router.ups),
+    return JSONResponse({"status": "ok", "rag_chunks": S.rag.count() if S.rag else None, "upstreams": list(S.router.ups),
                          "tools_enabled": S.cfg.get("tools_enabled", False)})
 
 async def index(request: Request):

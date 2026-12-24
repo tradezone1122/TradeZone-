@@ -491,7 +491,7 @@ class Toolbox:
                 raise ToolFailure("The docker sandbox is selected but the docker CLI is not installed; commands will not run outside it.")
             argv, kw = execsafe.docker_argv(command, self.root, self.cfg, name), {"start_new_session": True}
         else:
-            argv, kw = ["bash", "-c", command], {"preexec_fn": execsafe.limits_preexec(self.cfg, timeout)}
+            argv, kw = execsafe.local_shell(command, self.cfg, timeout)
         try:
             proc = subprocess.Popen(argv, cwd=self.root, env=self._env(), stdin=subprocess.DEVNULL,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
@@ -503,10 +503,7 @@ class Toolbox:
         except subprocess.TimeoutExpired:
             if docker:
                 subprocess.run(["docker", "kill", name], capture_output=True, timeout=30)
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                proc.kill()
+            execsafe.kill_tree(proc)
             out, _ = proc.communicate()
             timed_out = True
         text = out.decode("utf-8", errors="replace")
@@ -514,10 +511,11 @@ class Toolbox:
         if docker and code == 125 and ("docker daemon" in text.lower() or "docker api" in text.lower() or "unable to find image" in text.lower()):
             raise ToolFailure("The docker sandbox is unavailable: " + text.strip()[:300])
         note = ""
-        if code in (-signal.SIGXFSZ, 128 + signal.SIGXFSZ):
+        xfsz, xcpu, kill = (getattr(signal, n, None) for n in ("SIGXFSZ", "SIGXCPU", "SIGKILL"))
+        if xfsz and code in (-xfsz, 128 + xfsz):
             note = f" (stopped: a file grew past the {self.cfg.get('max_file_mb', 1024)} MB limit)"
-        elif code in (-signal.SIGXCPU, 128 + signal.SIGXCPU, -signal.SIGKILL) and not timed_out:
-            note = " (stopped by the CPU-time limit)" if code != -signal.SIGKILL else " (killed)"
+        elif xcpu and code in (-xcpu, 128 + xcpu, -kill) and not timed_out:
+            note = " (stopped by the CPU-time limit)" if code != -kill else " (killed)"
         head = f"exit code: {code}" + (f" (killed after {timeout}s timeout)" if timed_out else note)
         return ToolResult(code == 0 and not timed_out, f"{head}\n{text}" if text else head,
                           {"exit_code": code, "timed_out": timed_out, "sandbox": "docker" if docker else "local"})
@@ -623,7 +621,7 @@ class _Background:
                 raise ToolFailure("The docker sandbox is selected but docker is not installed.")
             argv, kw = execsafe.docker_argv(command, root, cfg, f"uagent-{bid}"), {"start_new_session": True}
         else:
-            argv, kw = ["bash", "-c", command], {"preexec_fn": execsafe.limits_preexec(cfg, life)}
+            argv, kw = execsafe.local_shell(command, cfg, life)
         proc = subprocess.Popen(argv, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=fh, stderr=subprocess.STDOUT, **kw)
         with self.lock:
             self.procs[bid] = {"key": key, "proc": proc, "log": log, "fh": fh, "command": command, "started": time.time(),
@@ -667,10 +665,8 @@ class _Background:
         if p["proc"].poll() is None:
             if p.get("docker"):
                 subprocess.run(["docker", "kill", f"uagent-{bid}"], capture_output=True, timeout=30)
-            try:
-                os.killpg(p["proc"].pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                p["proc"].kill()
+            from . import execsafe
+            execsafe.kill_tree(p["proc"])
             p["proc"].wait(timeout=10)
         p["fh"].close()
 

@@ -11,9 +11,15 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import signal
+import subprocess
 from pathlib import Path
 
 _DANGER = [
+    # Windows (cmd / PowerShell)
+    (r"(?i)\b(rd|rmdir)\s+(/[sq]\s+)*/s\b[^&|]*\b[a-z]:\\?\s*($|[&|])|\bformat\s+[a-z]:","يحذف أو يهيّئ قرص كامل في ويندوز"),
+    (r"(?i)\b(rd|rmdir|del|erase)\b[^&|]*\b[a-z]:\\(windows|users|program files)\b", "يحذف ملفات من مجلدات نظام ويندوز"),
+    (r"(?i)remove-item\b[^|;]*-recurse[^|;]*\b[a-z]:\\(\s|$|windows|users|program)", "يحذف مجلدات نظام في ويندوز"),
     (r"(^|[;&|`(]\s*)sudo\b|\bdoas\b|\bsu\s+-?\s*$|\bsu\s+root\b", "يطلب صلاحيات المدير (sudo/su)"),
     (r"\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s+)+(--no-preserve-root\s+)?(/|~|\$HOME|\.\.)(/\*?)?(\s|$)", "يحذف مجلد النظام أو مجلد المستخدم أو ما فوق المشروع"),
     (r"\brm\s+(-[a-zA-Z]*\s+)*/(bin|boot|dev|etc|lib|lib64|opt|proc|root|sbin|srv|sys|usr|var|home|mnt|media)(/|\s|$)", "يحذف ملفات من مجلدات النظام"),
@@ -40,6 +46,58 @@ def danger_reason(command: str) -> str | None:
         if rx.search(command or ""):
             return why
     return None
+
+
+IS_WINDOWS = os.name == "nt"
+
+
+def _windows_bash() -> str | None:
+    """Git for Windows' bash, if installed (never the WSL launcher in System32)."""
+    import shutil
+    cands = []
+    for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramW6432"), os.environ.get("LOCALAPPDATA")):
+        if base:
+            cands += [Path(base) / "Git" / "bin" / "bash.exe", Path(base) / "Programs" / "Git" / "bin" / "bash.exe"]
+    git = shutil.which("git")
+    if git:
+        cands.append(Path(git).resolve().parent.parent / "bin" / "bash.exe")
+    for c in cands:
+        if c.is_file():
+            return str(c)
+    return None
+
+
+def shell_kind() -> str:
+    """Which shell run_command uses on this machine: "bash" or "cmd" (Windows without Git Bash)."""
+    if not IS_WINDOWS:
+        return "bash"
+    return "bash" if _windows_bash() else "cmd"
+
+
+def local_shell(command: str, cfg: dict, timeout: int) -> tuple:
+    """(args, popen kwargs) to run a shell command on this machine, with limits where the OS has them."""
+    if not IS_WINDOWS:
+        return ["bash", "-c", command], {"preexec_fn": limits_preexec(cfg, timeout)}
+    flags = {"creationflags": getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)}
+    bash = _windows_bash()
+    if bash:
+        return [bash, "-c", command], flags
+    return command, {**flags, "shell": True}           # cmd.exe /c
+
+
+def kill_tree(proc) -> None:
+    """Kill a command and everything it started."""
+    if proc.poll() is not None:
+        return
+    if IS_WINDOWS:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, timeout=30)
+        if proc.poll() is None:
+            proc.kill()
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        proc.kill()
 
 
 def limits_preexec(cfg: dict, timeout: int):

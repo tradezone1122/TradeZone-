@@ -47,7 +47,7 @@ class Ctx:
         self.trace = trace if trace is not None else []
         self.budget = budget if budget is not None else {"delegations": 0}
 
-def _t_rag(c: Ctx, a):  return json.dumps(c.S.rag.search(str(a["query"]), 4))
+def _t_rag(c: Ctx, a):  return json.dumps(c.S.rag.search(str(a["query"]), 4) if c.S.rag else [])
 def _t_msave(c, a):     return json.dumps({"id": memory.save(str(a["content"]))})
 def _t_mrecall(c, a):   return json.dumps(memory.recall(str(a["query"])))
 def _t_skill(c, a):

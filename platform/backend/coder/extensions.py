@@ -135,9 +135,9 @@ def run_hooks(hooks: dict, event: str, payload: dict, root: Path, env: dict, cfg
                      "UNIFIED_FILE": str(payload.get("args", {}).get("path", "")) if isinstance(payload.get("args"), dict) else ""})
         timeout = max(1, min(h["timeout"], 600))
         try:
-            r = subprocess.run(["bash", "-c", h["command"]], cwd=root, env=henv, input=json.dumps(payload, ensure_ascii=False),
-                               capture_output=True, text=True, timeout=timeout,
-                               preexec_fn=execsafe.limits_preexec(cfg, timeout))
+            argv, kw = execsafe.local_shell(h["command"], cfg, timeout)
+            r = subprocess.run(argv, cwd=root, env=henv, input=json.dumps(payload, ensure_ascii=False),
+                               capture_output=True, text=True, timeout=timeout, **kw)
             results.append({"command": h["command"], "code": r.returncode, "stdout": r.stdout[-4000:], "stderr": r.stderr[-4000:],
                             "origin": h["origin"]})
         except subprocess.TimeoutExpired:

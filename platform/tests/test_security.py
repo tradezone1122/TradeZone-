@@ -254,3 +254,44 @@ def test_server_refuses_network_without_accounts(tmp_path):
     r = subprocess.run([sys.executable, "run.py", "--host", "0.0.0.0", "--port", "1"], cwd=PLATFORM, env=env,
                        capture_output=True, text=True, timeout=60)
     assert r.returncode != 0 and "refusing to listen on 0.0.0.0" in r.stderr
+
+
+# ── Windows support (simulated: the logic is chosen by execsafe.IS_WINDOWS) ──
+
+def test_windows_dangerous_commands():
+    from backend.coder import execsafe as e
+    for c in ["rd /s /q C:\\", "format D:", "del /s /q C:\\Windows\\System32", "Remove-Item -Recurse -Force C:\\Users"]:
+        assert e.danger_reason(c), c
+    for c in ["rd /s /q build", "del out.txt", "python -m pytest", "Remove-Item -Recurse dist"]:
+        assert e.danger_reason(c) is None, c
+
+
+def test_windows_shell_selection(monkeypatch, tmp_path):
+    from backend.coder import execsafe as e, prompt
+    monkeypatch.setattr(e, "IS_WINDOWS", True)
+    monkeypatch.setattr(e, "_windows_bash", lambda: None)
+    args, kw = e.local_shell("dir", {}, 10)
+    assert args == "dir" and kw.get("shell") is True and "preexec_fn" not in kw
+    assert e.shell_kind() == "cmd" and "cmd.exe" in prompt._shell_note()
+    monkeypatch.setattr(e, "_windows_bash", lambda: "C:\\Program Files\\Git\\bin\\bash.exe")
+    args, kw = e.local_shell("ls", {}, 10)
+    assert args[1:] == ["-c", "ls"] and "preexec_fn" not in kw and e.shell_kind() == "bash"
+
+
+def test_modules_import_without_posix_resource(monkeypatch):
+    """The app must start on Windows, where the POSIX `resource` module does not exist."""
+    import builtins, importlib, sys
+    real = builtins.__import__
+    def fake(name, *a, **k):
+        if name == "resource":
+            raise ImportError("no resource on Windows")
+        return real(name, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", fake)
+    monkeypatch.delitem(sys.modules, "resource", raising=False)
+    import backend.sandbox as sb
+    try:
+        sb2 = importlib.reload(sb)
+        assert sb2.resource is None
+    finally:
+        monkeypatch.setattr(builtins, "__import__", real)
+        importlib.reload(sb)
