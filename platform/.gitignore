@@ -12,3 +12,8 @@
 **/*.model
 **/*.tiktoken
 bench/results/
+
+# Local runtime data (holds API keys and accounts) and the launcher virtualenv
+storage/
+.venv/
+config/platform.json
