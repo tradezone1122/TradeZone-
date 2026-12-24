@@ -4,7 +4,7 @@
   "arch": "Qwen2ForCausalLM",
   "params": 494032768,
   "tensors": 290,
-  "prepare_validate_s": 16.6024432182312,
+  "prepare_validate_s": 12.338134050369263,
   "validation": {
    "engine_correctness": {
     "positions": 48,
@@ -39,8 +39,8 @@
   },
   "generate": {
    "text": " Paris. The capital of France is Paris. The capital of France is Paris. The capital of France is Paris. The",
-   "tok_s": 46.41029929319084,
-   "first_s": 0.04377577999980531
+   "tok_s": 48.99588626863295,
+   "first_s": 0.04455123099978664
   },
   "recovery": {
    "resumed_from": 8,
@@ -52,7 +52,7 @@
   "arch": "OlmoForCausalLM",
   "params": 1279787008,
   "tensors": 114,
-  "prepare_validate_s": 26.474352598190308,
+  "prepare_validate_s": 33.528226375579834,
   "validation": {
    "engine_correctness": {
     "positions": 48,
@@ -87,13 +87,13 @@
   },
   "generate": {
    "text": " Paris. The largest city in France is Marseille. The official language of France is French. The currency of France",
-   "tok_s": 20.993277579887316,
-   "first_s": 0.11319042400009494
+   "tok_s": 17.071150567488722,
+   "first_s": 0.12039178599980005
   }
  },
  "two_resident_rss_mb": {
-  "Qwen2.5-0.5B": 365.8359375,
-  "OLMo-1B-0724": 1141.0234375
+  "Qwen2.5-0.5B": 365.6875,
+  "OLMo-1B-0724": 1140.83984375
  },
  "offline": true,
  "label": "CPU MEASURED"

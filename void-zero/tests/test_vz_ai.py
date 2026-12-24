@@ -116,13 +116,16 @@ class RepoIndex(unittest.TestCase):
         self.assertEqual(m.deps("rtl/vz_multi_engine2.sv"),
                          ["rtl/vz_engine2.sv", "rtl/vz_engine2_node.sv", "rtl/vz_mesh_vc.sv"])
         self.assertIn("tools/vz_generate.py", m.rdeps("tools/vz_lib.py"))
-        self.assertEqual(m.defs("vz_llm_open_ex"), [("src/vz_llm.c", "function", 464)])
+        src = open(os.path.join(ROOT, "src", "vz_llm.c")).read().splitlines()
+        line = next(i + 1 for i, x in enumerate(src) if x.startswith("vz_llm *vz_llm_open_ex("))
+        self.assertEqual(m.defs("vz_llm_open_ex"), [("src/vz_llm.c", "function", line)])
         # every call site of read_full in src/vz_llm.c, compared with a plain text search of the file
         src = open(os.path.join(ROOT, "src", "vz_llm.c")).read().split("\n")
         grep = sorted(i + 1 for i, l in enumerate(src) if "read_full(" in l and "static int read_full" not in l)
         mine = sorted(r[2] for r in m.callers("read_full") if r[0] == "src/vz_llm.c")
         self.assertEqual(mine, grep)
-        self.assertIn(("vz_llm_open_ex", 550), [(r[1], r[2]) for r in m.callers("read_full")])
+        ram = next(i + 1 for i, l in enumerate(src) if "read_full(m->fd, m->all" in l)   # the RAM-mode whole-file read
+        self.assertIn(("vz_llm_open_ex", ram), [(r[1], r[2]) for r in m.callers("read_full")])
 
     def test_facts_status(self):
         m = self.m

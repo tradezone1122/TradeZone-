@@ -48,11 +48,11 @@
    "fma"
   ],
   "ram_total": 16868503552,
-  "ram_available": 15813283840,
+  "ram_available": 15393742848,
   "cgroup_limit": null,
-  "ram_budget": 15813283840,
-  "store": "/tmp/vzorch_80vno0lq/home",
-  "disk_free": 1977860096,
+  "ram_budget": 15393742848,
+  "store": "/tmp/vzorch_d5m50dgz/home",
+  "disk_free": 1857449984,
   "disk_total": 270553174016,
   "storage": {
    "block": "vdh",

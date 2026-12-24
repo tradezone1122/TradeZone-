@@ -171,6 +171,7 @@ def run_tests(cwd, tests, timeout=3600, env=None):
                 "returncode": 0}
     cmd = [sys.executable, "-m", "pytest", "-q", "-rfE", "-p", "no:cacheprovider", *tests]
     t0 = time.time()
+    env = dict(env or os.environ, PYTHONDONTWRITEBYTECODE="1")
     p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env)
     out = p.stdout + p.stderr
     res = parse_results(out)
@@ -191,6 +192,39 @@ def debug_failures(m, output, root):
         if x not in uniq:
             uniq.append(x)
     return uniq[-10:]
+
+
+def suspects(m, root, edits, failing):
+    """Functions the change touched (enclosing symbol of each replaced span, from project memory of the original
+    tree) that the failing tests reach through the call graph (up to 4 calls deep)."""
+    touched = set()
+    for e in edits:
+        if e.get("old") is None:
+            continue
+        src = open(os.path.join(root, e["path"]), errors="replace").read()
+        i = src.find(e["old"])
+        if i < 0:
+            continue
+        first = src.count("\n", 0, i) + 1
+        last = first + e["old"].count("\n")
+        for ln in range(first, last + 1):
+            r = m.q("SELECT name FROM symbols WHERE path=? AND line<=? AND kind IN ('function','method') "
+                    "ORDER BY line DESC LIMIT 1", e["path"], ln)
+            if r:
+                touched.add(r[0][0].split(".")[-1])
+    out = []
+    for t in failing:
+        fn = t.split("::")[-1].split("[")[0]
+        reach, frontier = set(), {fn}
+        for _ in range(4):
+            nxt = set()
+            for f in frontier:
+                nxt |= set(m.callees(f))
+            frontier = nxt - reach
+            reach |= nxt
+        for s in sorted(touched & {x.split(".")[-1] for x in reach}):
+            out.append({"test": t, "changed_function": s})
+    return out
 
 
 # ------------------------------------------------------------------ task engine
@@ -254,10 +288,12 @@ class TaskEngine:
                 try:
                     rec["debug"] = debug_failures(m, rec["after"].get("tail", "") + rec["build_result"].get("out", ""),
                                                   wroot)
+                    rec["suspects"] = suspects(m, root, edits, rec["after"]["failing"])
                 finally:
                     m.close()
-            patch = subprocess.run(["git", "-C", wt, "diff", "HEAD"], capture_output=True, text=True).stdout
-            subprocess.run(["git", "-C", wt, "add", "-N", "."], capture_output=True)
+            created = [os.path.join(wroot, e["path"]) for e in edits if e.get("old") is None]
+            if created:                                       # only files the edits created (never build / cache output)
+                subprocess.run(["git", "-C", wt, "add", "-N", "--", *created], capture_output=True)
             patch = subprocess.run(["git", "-C", wt, "diff", "HEAD", "--", sub if sub != "." else "."],
                                    capture_output=True, text=True).stdout
             open(os.path.join(tdir, "change.patch"), "w").write(patch)

@@ -1,0 +1,51 @@
+# unshare -n python3 tools/vz_offline_run.py python3 -m pytest ... (network namespace: loopback only)
+Thu Dec 24 15:12:07 UTC 2026
+[offline] outbound: [Errno 101] Network is unreachable; loopback up
+vz_llm: read of 4096 bytes at offset 40960 failed after 3 attempts
+vz_llm: read of 196608 bytes at offset 0 failed after 3 attempts
+vz_llm: read of 4096 bytes at offset 73728 failed after 3 attempts
+PASSED tests/test_model_import.py::TinyModels::test_archives
+PASSED tests/test_model_import.py::TinyModels::test_budget_selects_adaptation
+PASSED tests/test_model_import.py::TinyModels::test_corrupt_header_invalid
+PASSED tests/test_model_import.py::TinyModels::test_custom_code_never_executed
+PASSED tests/test_model_import.py::TinyModels::test_estimate_matches_converter
+PASSED tests/test_model_import.py::TinyModels::test_no_tokenizer_partial
+PASSED tests/test_model_import.py::TinyModels::test_not_a_model
+PASSED tests/test_model_import.py::TinyModels::test_pickle_only_refused
+PASSED tests/test_model_import.py::TinyModels::test_shape_mismatch_invalid
+PASSED tests/test_model_import.py::TinyModels::test_supported
+PASSED tests/test_model_import.py::TinyModels::test_symlink_outside_ignored
+PASSED tests/test_model_import.py::TinyModels::test_unknown_architecture
+PASSED tests/test_model_import.py::TinyModels::test_unsupported_operator
+PASSED tests/test_model_import.py::RealModels::test_estimate_vs_existing_vzm
+PASSED tests/test_model_import.py::RealModels::test_real_directories
+PASSED tests/test_orchestrator.py::Tiny::test_a_prepare_validated_strict
+PASSED tests/test_orchestrator.py::Tiny::test_b_lifecycle
+PASSED tests/test_orchestrator.py::Tiny::test_c_reference_generation
+PASSED tests/test_orchestrator.py::Tiny::test_d_recovery_sigkill
+PASSED tests/test_orchestrator.py::Tiny::test_e_crash_loop_fails
+PASSED tests/test_orchestrator.py::Tiny::test_f_resources
+PASSED tests/test_orchestrator.py::Tiny::test_g_two_models_isolated
+PASSED tests/test_orchestrator.py::Tiny::test_h_registry_survives_restart
+PASSED tests/test_orchestrator.py::Tiny::test_i_validation_catches_wrong_weights
+PASSED tests/test_orchestrator.py::Tiny::test_j_unsupported_never_prepared
+PASSED tests/test_orchestrator.py::Tiny::test_k_changed_directory_refused
+PASSED tests/test_orchestrator.py::RealModels::test_real_flow
+PASSED tests/test_platform.py::Platform::test_1_security
+PASSED tests/test_platform.py::Platform::test_2_model_lifecycle_over_http
+PASSED tests/test_platform.py::Platform::test_3_bad_model_reported
+PASSED tests/test_platform.py::Platform::test_4_project_analysis_and_continuity
+PASSED tests/test_platform.py::Platform::test_5_task_keep_and_rollback
+PASSED tests/test_platform.py::Offline::test_guard_refuses_outbound
+PASSED tests/test_loader_errors.py::LoaderErrors::test_lazy_embedding_read_failure_is_an_error_then_recovers
+PASSED tests/test_loader_errors.py::LoaderErrors::test_ram_mode_read_failure_refuses_to_open
+PASSED tests/test_loader_errors.py::LoaderErrors::test_stream_mode_global_read_failure_refuses_to_open
+PASSED tests/test_vz_ai.py::RepoIndex::test_c_functions_vs_compiler
+PASSED tests/test_vz_ai.py::RepoIndex::test_facts_status
+PASSED tests/test_vz_ai.py::RepoIndex::test_incremental_unchanged
+PASSED tests/test_vz_ai.py::RepoIndex::test_known_relationships
+PASSED tests/test_vz_ai.py::RepoIndex::test_python_defs_vs_pyclbr
+PASSED tests/test_vz_ai.py::RepoIndex::test_scan_matches_git
+PASSED tests/test_vz_ai.py::Incremental::test_change_add_remove
+PASSED tests/test_vz_ai.py::Incremental::test_parse_error_recorded
+44 passed in 94.48s (0:01:34)

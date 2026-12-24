@@ -1,0 +1,77 @@
+{
+ "model_http": {
+  "generate_tok_s": 172.92448382684594,
+  "events": 13
+ },
+ "project": {
+  "knowledge_map": {
+   "root": "/tmp/vzplat_ubb0qyfp/proj",
+   "files": 5,
+   "languages": {
+    "python": 5
+   },
+   "build": [],
+   "tests": {
+    "count": 2,
+    "dirs": [
+     "tests"
+    ]
+   },
+   "entry_points": [],
+   "most_depended_on": [
+    [
+     "calc/stats.py",
+     2
+    ],
+    [
+     "calc/report.py",
+     1
+    ]
+   ],
+   "git": {
+    "head": "5507f63",
+    "branch": "master",
+    "dirty_files": 0
+   }
+  }
+ },
+ "tasks": {
+  "keep": {
+   "id": "20261224-151333-1e22",
+   "status": "KEEP",
+   "new_failures": []
+  },
+  "keep_tests": {
+   "baseline": 3,
+   "after": 4
+  },
+  "rollback": {
+   "new_failures": [
+    "tests/test_report.py::test_summary",
+    "tests/test_stats.py::test_mean"
+   ],
+   "debug": [
+    {
+     "file": "tests/test_report.py",
+     "line": 7,
+     "symbol": "test_summary"
+    },
+    {
+     "file": "tests/test_stats.py",
+     "line": 7,
+     "symbol": "test_mean"
+    }
+   ],
+   "suspects": [
+    {
+     "test": "tests/test_report.py::test_summary",
+     "changed_function": "mean"
+    },
+    {
+     "test": "tests/test_stats.py::test_mean",
+     "changed_function": "mean"
+    }
+   ]
+  }
+ }
+}

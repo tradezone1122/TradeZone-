@@ -360,7 +360,14 @@ static void io_stop(vz_llm *m) {
 static uint8_t *load_region(vz_llm *m, uint64_t off, uint64_t len, uint8_t **owner) {
     const uint64_t a = off / ALIGN * ALIGN, e = up4k(off + len);
     uint8_t *buf = big_alloc(e - a);
-    read_full(m->fd_direct, buf, e - a, (off_t)a);
+    const int oom = !buf;
+    if (oom || read_full(m->fd_direct, buf, e - a, (off_t)a)) {   /* never hand out a partly read buffer */
+        if (buf) big_free(buf);
+        snprintf(m->last_err, sizeof m->last_err, "%s %llu bytes at offset %llu",
+                 oom ? "cannot allocate" : "read error loading", (unsigned long long)(e - a), (unsigned long long)a);
+        *owner = NULL;
+        return NULL;
+    }
     *owner = buf;
     ST_LOCK(m);
     m->st[S_BYTES] += (double)(e - a);
@@ -547,7 +554,7 @@ vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, 
     if (mode == VZ_MODE_RAM) {
         m->all = big_alloc(up4k(fsize));
         if (!m->all) { fail(m, "cannot allocate RAM for the whole model (use stream mode)"); return NULL; }
-        read_full(m->fd, m->all, fsize, 0);
+        if (read_full(m->fd, m->all, fsize, 0)) { fail(m, "read error while loading the model into RAM"); return NULL; }
         m->st[S_BYTES] = (double)fsize;
         m->st[S_RESIDENT] = (double)fsize;
         m->embd = resolve(m, m->t_embd, m->all);
@@ -560,11 +567,19 @@ vz_llm *vz_llm_open_ex(const char *path, int mode, int max_seq, int io_threads, 
         const vzm_entry *eh = &m->ents[m->t_head], *ee = &m->ents[m->t_embd];
         if (m->t_norm >= 0) {
             const vzm_entry *en = &m->ents[m->t_norm];
-            m->norm = resolve(m, m->t_norm, load_region(m, en->offset, en->nbytes, &m->gbuf_norm) - en->offset);
+            uint8_t *pn = load_region(m, en->offset, en->nbytes, &m->gbuf_norm);
+            if (!pn) { fail(m, "cannot load the output norm"); return NULL; }
+            m->norm = resolve(m, m->t_norm, pn - en->offset);
         }
-        m->head = resolve(m, m->t_head, load_region(m, eh->offset, eh->nbytes, &m->gbuf_head) - eh->offset);
+        uint8_t *ph = load_region(m, eh->offset, eh->nbytes, &m->gbuf_head);
+        if (!ph) { fail(m, "cannot load the output head"); return NULL; }
+        m->head = resolve(m, m->t_head, ph - eh->offset);
         if (m->h.tie) m->embd = m->head;
-        else if (!lazy) m->embd = resolve(m, m->t_embd, load_region(m, ee->offset, ee->nbytes, &m->gbuf_embd) - ee->offset);
+        else if (!lazy) {
+            uint8_t *pe = load_region(m, ee->offset, ee->nbytes, &m->gbuf_embd);
+            if (!pe) { fail(m, "cannot load the embedding table"); return NULL; }
+            m->embd = resolve(m, m->t_embd, pe - ee->offset);
+        }
         m->embd_res = m->h.tie || !lazy;
         m->rowbuf = aligned_alloc(ALIGN, up4k((size_t)m->h.d_model * 4) + 2 * ALIGN);
         m->R = ring > 1 ? ring : 2;
@@ -743,8 +758,11 @@ int vz_llm_set_plan(vz_llm *m, const int *dense_resident, const int *expert_slot
             m->embd_res = 0;
         } else if (embd_resident && !m->gbuf_embd) {
             const vzm_entry *ee = &m->ents[m->t_embd];
-            m->embd = resolve(m, m->t_embd, load_region(m, ee->offset, ee->nbytes, &m->gbuf_embd) - ee->offset);
-            m->embd_res = 1;
+            uint8_t *pe = load_region(m, ee->offset, ee->nbytes, &m->gbuf_embd);
+            if (pe) {                          /* on failure the table stays on disk (rows read per token) */
+                m->embd = resolve(m, m->t_embd, pe - ee->offset);
+                m->embd_res = 1;
+            }
         }
     }
     m->st[S_RESIDENT] = m->st[S_MEM_GLOBAL] + m->st[S_MEM_RING] + m->st[S_MEM_DENSE] + m->st[S_MEM_EXPERT];
@@ -978,6 +996,7 @@ int vz_llm_embed_rows(vz_llm *m, const int32_t *ids, int T, float *out) {
         if (ids[t] < 0 || ids[t] >= (int)m->h.vocab) return -2;
         embd_row(m, ids[t], out + (size_t)t * d);
     }
+    if (m->io_err) { snprintf(m->last_err, sizeof m->last_err, "I/O error reading embedding rows"); return -4; }
     return 0;
 }
 
@@ -1370,7 +1389,7 @@ static int moe_block(vz_llm *m, int l, const uint8_t *lbase, const float *xn, in
 /* read bytes [off, off+n) (n <= 2*ALIGN) through an aligned O_DIRECT window into dst */
 static void read_small(vz_llm *m, uint8_t *win, uint64_t off, size_t n, void *dst) {
     const uint64_t a = off / ALIGN * ALIGN, e = up4k(off + n);
-    read_full(m->fd_direct, win, e - a, (off_t)a);
+    if (read_full(m->fd_direct, win, e - a, (off_t)a)) { m->io_err = 1; memset(dst, 0, n); return; }
     memcpy(dst, win + (off - a), n);
     ST_LOCK(m);
     m->st[S_BYTES] += (double)(e - a);
@@ -1957,9 +1976,10 @@ static int forward_impl(vz_llm *m, const int32_t *tok, int T, int pos, const int
     int err = 0;
     m->last_err[0] = 0;
     for (int t = 0; t < T; t++) embd_row(m, tok[t], x + (size_t)t * d);
+    if (m->io_err) { snprintf(m->last_err, sizeof m->last_err, "I/O error reading embedding rows"); err = -4; }
     dump(m, "embed", -1, x, (int64_t)T * d);
 
-    for (int l = 0; l < L; l++) {
+    for (int l = 0; l < L && !err; l++) {
         const uint8_t *base = acquire_layer(m, l);
         if (!base) { err = -4; break; }
         vz_tensor W[T_NLAYER];
