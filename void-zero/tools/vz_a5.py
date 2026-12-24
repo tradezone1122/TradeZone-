@@ -307,7 +307,8 @@ def qmv_exec(mem, ext, da, state, lim=QMV_LIMITS):
     return M * G * 36
 
 
-def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, MFS=0, VFP=0, DDW=32, QMX=0):
+def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, MFS=0, VFP=0, DDW=32, QMX=0, QLIM=None,
+              XU=1):
     """Model of rtl/vz_engine2.sv. mem: uint32 data memory (2^AW words, modified in place); prog: 128-bit words;
     ext: bytes of the external image file (as the AXI models see it). The SIMD semantics apply to every VPU command,
     including those issued by the ATT / ROUTE / COMB / NORM engines. Returns dict(err ('done' or code), qmv_err,
@@ -331,6 +332,9 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
             f = V.h_fields(w)
             op = f["op"]
             st["exec"] = pc + 1
+            if not XU and op in (2, 3, 4, 6, 10):     # VZP-1 build (rtl/vz_engine2.sv XU = 0): unit not built
+                st["err"] = 9
+                return st
             try:
                 if op in (0, 1, 2, 3, 4, 5):
                     r, _ = V.seq_exec(mem, [w, 0])
@@ -348,7 +352,7 @@ def seq2_exec(mem, prog, ext, L=16, DMAX=2048, QACT_AW=5, dext=None, QWDW=256, M
                         vexec(mem, *c)
                 elif op == 7:
                     try:
-                        st["qmv_bytes"] += qmv_exec(mem, ext, f["a"], qstate, dict(QMV_LIMITS, ACT_AW=QACT_AW, WDW=QWDW, MXF=QMX))
+                        st["qmv_bytes"] += qmv_exec(mem, ext, f["a"], qstate, dict(QMV_LIMITS, ACT_AW=QACT_AW, WDW=QWDW, MXF=QMX, **(QLIM or {})))
                     except _QmvError as e:
                         st["err"], st["qmv_err"] = 13, e.args[0]
                         return st
@@ -477,7 +481,7 @@ def run_tb_engine2(mem, prog, ext_path, AW=18, L=16, DMAX=2048, gap=0, nload=Non
 
 
 def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, QWDW=256, MFS=0, QOUTS=4, VFP=0, DDW=32,
-                    board=False, QMX=0):
+                    board=False, QMX=0, QLANES=16, QBANK_AW=12, QMEM=0, IMEM=0, XU=1):
     """board: build the FPGA board wrapper rtl/vz_engine2_axi.sv driven only through AXI-Lite (rtl/tb/tb_engine2_axi.sv,
     same plusargs / RESULT line) instead of the bare engine.
     IAW: program memory 2**IAW instructions; QACT_AW: QMV activation groups (K <= 64 * 2**QACT_AW). tool: "verilator" (default when installed; ~100x faster than Icarus on this design) or "icarus"."""
@@ -485,19 +489,23 @@ def compile_engine2(AW=18, L=16, DMAX=2048, tool=None, IAW=9, QACT_AW=5, QMW=1, 
     tool = tool or ("verilator" if shutil.which("verilator") else "icarus")
     tbn = "tb_engine2_axi" if board else "tb_engine2"
     srcs = SEQ2_SRCS + (["vz_engine2_axi.sv"] if board else [])
+    vzp = dict(QLANES=QLANES, QBANK_AW=QBANK_AW, QMEM=QMEM, IMEM=IMEM, XU=XU)      # VZP-1 parameters (defaults: unchanged)
+    sram = os.path.join(os.path.dirname(RTL), "hardware", "void_zero_processor", "rtl", "sram")
+    if QMEM or IMEM:                                   # SRAM-macro memories: wrapper + behavioural macro models
+        srcs = srcs + [os.path.join(sram, "vz_sram_1p.sv"), os.path.join(sram, "ihp_sram_models.sv")]
     if tool == "verilator":
         tmp = tempfile.mkdtemp(prefix="eng2v_")
         atexit.register(shutil.rmtree, tmp, True)      # ~160 MB of objects per build; the binary lives per process
         subprocess.run(["verilator", "--binary", "--timing", "-j", "4", "-O3", "-Wno-fatal", "-Wno-lint", "-Wno-style",
                         "-Wno-TIMESCALEMOD", "-I" + RTL, "--top-module", tbn, f"-GAW={AW}", f"-GL={L}",
-                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", f"-GQMW={QMW}", f"-GQWDW={QWDW}", f"-GMFS={MFS}", f"-GQOUTS={QOUTS}", f"-GVFP={VFP}", f"-GDDW={DDW}", f"-GQMX={QMX}", "-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in srcs] +
+                        f"-GDMAX={DMAX}", f"-GIAW={IAW}", f"-GQACT_AW={QACT_AW}", f"-GQMW={QMW}", f"-GQWDW={QWDW}", f"-GMFS={MFS}", f"-GQOUTS={QOUTS}", f"-GVFP={VFP}", f"-GDDW={DDW}", f"-GQMX={QMX}"] + [f"-G{k}={v}" for k, v in vzp.items()] + ["-Mdir", tmp, "-o", "sim"] + [os.path.join(RTL, s) for s in srcs] +
                        [os.path.join(RTL, "tb", tbn + ".sv")], check=True, capture_output=True, text=True)
         return os.path.join(tmp, "sim")
     tmp = tempfile.mkdtemp(prefix="eng2c_")
     atexit.register(shutil.rmtree, tmp, True)
     exe = os.path.join(tmp, "sim.vvp")
     subprocess.run(["iverilog", "-g2012", "-I", RTL, "-o", exe, f"-P{tbn}.AW={AW}", f"-P{tbn}.L={L}",
-                    f"-P{tbn}.DMAX={DMAX}", f"-P{tbn}.IAW={IAW}", f"-P{tbn}.QACT_AW={QACT_AW}", f"-P{tbn}.QMW={QMW}", f"-P{tbn}.QWDW={QWDW}", f"-P{tbn}.MFS={MFS}", f"-P{tbn}.QOUTS={QOUTS}", f"-P{tbn}.VFP={VFP}", f"-P{tbn}.DDW={DDW}", f"-P{tbn}.QMX={QMX}"] + [os.path.join(RTL, s) for s in srcs] +
+                    f"-P{tbn}.DMAX={DMAX}", f"-P{tbn}.IAW={IAW}", f"-P{tbn}.QACT_AW={QACT_AW}", f"-P{tbn}.QMW={QMW}", f"-P{tbn}.QWDW={QWDW}", f"-P{tbn}.MFS={MFS}", f"-P{tbn}.QOUTS={QOUTS}", f"-P{tbn}.VFP={VFP}", f"-P{tbn}.DDW={DDW}", f"-P{tbn}.QMX={QMX}"] + [f"-P{tbn}.{k}={v}" for k, v in vzp.items()] + [os.path.join(RTL, s) for s in srcs] +
                    [os.path.join(RTL, "tb", tbn + ".sv")], check=True, capture_output=True, text=True)
     return exe
 

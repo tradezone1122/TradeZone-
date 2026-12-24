@@ -1,0 +1,121 @@
+{
+ "label": "HDL-SIM (Verilator) rtl/vz_engine2.sv VZP-1 configuration, flip-flop (REF) vs SRAM macro (VZP: QMEM 1, IMEM 1) builds vs tools/vz_a5.py seq2_exec; tests/test_hw_vzp1_engine.py",
+ "config": {
+  "AW": 8,
+  "L": 2,
+  "DMAX": 16,
+  "IAW": 6,
+  "QLANES": 2,
+  "QBANK_AW": 6,
+  "XU": 0
+ },
+ "qmv_limits": {
+  "LANES": 2,
+  "BANK_AW": 6
+ },
+ "results": {
+  "full_program_memory": {
+   "err": 0,
+   "model_err": "done",
+   "exec": 64,
+   "cycles_ref": 1578,
+   "cycles_vzp": 1642,
+   "qmv_cycles": 0,
+   "qmv_beats": 0,
+   "bit_exact": true
+  },
+  "host_write_while_running": {
+   "err_ref": 12,
+   "err_vzp": 12
+  },
+  "qmv_pass_exceeds_bank": {
+   "err": 13,
+   "model_err": 13,
+   "exec": 1,
+   "cycles_ref": 20,
+   "cycles_vzp": 21,
+   "qmv_cycles": 15,
+   "qmv_beats": 0,
+   "bit_exact": true
+  },
+  "qmv_silu": {
+   "err": 0,
+   "model_err": "done",
+   "exec": 3,
+   "cycles_ref": 1770,
+   "cycles_vzp": 1773,
+   "qmv_cycles": 630,
+   "qmv_beats": 108,
+   "bit_exact": true
+  },
+  "removed_ATT": {
+   "err": 9,
+   "model_err": 9,
+   "exec": 2,
+   "cycles_ref": 28,
+   "cycles_vzp": 30,
+   "qmv_cycles": 0,
+   "qmv_beats": 0,
+   "bit_exact": true
+  },
+  "removed_ROUTE": {
+   "err": 9,
+   "model_err": 9,
+   "exec": 2,
+   "cycles_ref": 28,
+   "cycles_vzp": 30,
+   "qmv_cycles": 0,
+   "qmv_beats": 0,
+   "bit_exact": true
+  },
+  "removed_COMB": {
+   "err": 9,
+   "model_err": 9,
+   "exec": 2,
+   "cycles_ref": 28,
+   "cycles_vzp": 30,
+   "qmv_cycles": 0,
+   "qmv_beats": 0,
+   "bit_exact": true
+  },
+  "removed_ATTD": {
+   "err": 9,
+   "model_err": 9,
+   "exec": 2,
+   "cycles_ref": 28,
+   "cycles_vzp": 30,
+   "qmv_cycles": 0,
+   "qmv_beats": 0,
+   "bit_exact": true
+  },
+  "removed_TOPKD": {
+   "err": 9,
+   "model_err": 9,
+   "exec": 2,
+   "cycles_ref": 28,
+   "cycles_vzp": 30,
+   "qmv_cycles": 0,
+   "qmv_beats": 0,
+   "bit_exact": true
+  },
+  "vpud_mv": {
+   "err": 0,
+   "model_err": "done",
+   "exec": 2,
+   "cycles_ref": 49,
+   "cycles_vzp": 51,
+   "qmv_cycles": 0,
+   "qmv_beats": 0,
+   "bit_exact": true
+  },
+  "formal_sequencer": {
+   "label": "FORMAL (Yosys SAT temporal induction, 20 steps)",
+   "results": [
+    "IMEM=0 XU=0 PROVEN",
+    "IMEM=0 XU=1 PROVEN",
+    "IMEM=1 XU=0 PROVEN",
+    "IMEM=1 XU=1 PROVEN"
+   ]
+  }
+ }
+}

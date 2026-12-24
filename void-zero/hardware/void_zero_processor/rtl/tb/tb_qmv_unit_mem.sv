@@ -13,7 +13,7 @@ module tb_qmv_unit_mem #(parameter int MEM = 0, parameter int LANES = 16, parame
         .mem_we(mem_we), .mem_wa(mem_wa), .mem_wd(mem_wd), .mem_ra(mem_ra), .mem_rd(mem_rd), .m_araddr(araddr),
         .m_arlen(arlen), .m_arsize(arsize), .m_arburst(arburst), .m_arvalid(arvalid), .m_arready(arready), .m_rdata(rdata),
         .m_rresp(rresp), .m_rlast(rlast), .m_rvalid(rvalid), .m_rready(rready), .n_beats(n_beats),
-        .max_outstanding(max_out), .tile_cycles(tcyc));
+        .max_outstanding(max_out), .tile_cycles(tcyc), .tst_i(16'd0), .tst_o());
     axi_mem_file #(.DW(256)) ext(.clk(clk), .rst_n(rst_n), .araddr(araddr), .arlen(arlen), .arvalid(arvalid),
         .arready(arready), .rdata(rdata), .rresp(rresp), .rlast(rlast), .rvalid(rvalid), .rready(rready));
     logic [31:0] mem [0:N-1];

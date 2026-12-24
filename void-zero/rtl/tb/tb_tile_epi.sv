@@ -18,7 +18,7 @@ module tb_tile_epi #(parameter int EPI = 1);
     logic busy, done; logic [3:0] err_code; logic [31:0] perf_cycles;
     logic [15:0] rd_addr = 0; logic signed [31:0] rd_data;
 
-    vz_tile #(.EPI(EPI), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW)) dut (.*);
+    vz_tile #(.EPI(EPI), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW)) dut (.*, .tst_i(16'd0), .tst_o());
 
     logic [531:0] writes [0:16383];
     logic [43:0]  cmdv   [0:0];

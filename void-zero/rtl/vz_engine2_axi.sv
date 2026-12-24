@@ -32,7 +32,9 @@
 module vz_engine2_axi #(
     parameter int L = 16, parameter int AW = 18, parameter int DMAX = 2048, parameter int IAW = 9,
     parameter int QACT_AW = 5, parameter int QMW = 1, parameter int QWDW = 256, parameter int QOUTS = 4, parameter int QMX = 0,
-    parameter int VFP = 0, parameter int DDW = 32, parameter int MFS = 0
+    parameter int VFP = 0, parameter int DDW = 32, parameter int MFS = 0,
+    parameter int QLANES = 16, parameter int QBANK_AW = 12, parameter int QMEM = 0, parameter int IMEM = 0,
+    parameter int XU = 1                                                                            // VZP-1 (rtl/vz_engine2.sv)
 ) (
     input  logic            aclk,
     input  logic            aresetn,
@@ -92,7 +94,10 @@ module vz_engine2_axi #(
     input  logic [1:0]      md_bresp,
     input  logic            md_bvalid,
     output logic            md_bready,
-    output logic            irq
+    output logic            irq,
+    // memory test bus (VZP-1 MBIST, rtl/vz_engine2.sv tst_i / tst_o); tie tst_i to 0 when unused
+    input  logic [15:0]     tst_i,
+    output logic            tst_o
 );
     // ------------------------------------------------------------ engine
     logic         imem_we, h_we, start, busy, done, nonfinite;
@@ -104,7 +109,8 @@ module vz_engine2_axi #(
     logic [31:0]  n_exec, cycles, vpu_cycles, qmv_cycles, dma_cycles, att_cycles, qmv_beats, qmv_maxo;
     logic [31:0]  w_araddr, d_araddr, d_awaddr;
     vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW), .QOUTS(QOUTS),
-                 .VFP(VFP), .DDW(DDW), .MFS(MFS), .QMX(QMX)) eng (
+                 .VFP(VFP), .DDW(DDW), .MFS(MFS), .QMX(QMX), .QLANES(QLANES), .QBANK_AW(QBANK_AW), .QMEM(QMEM),
+                 .IMEM(IMEM), .XU(XU)) eng (
         .clk(aclk), .rst_n(aresetn), .imem_we(imem_we), .imem_addr(imem_addr), .imem_data(imem_data), .h_we(h_we),
         .h_wa(h_wa), .h_wd(h_wd), .h_ra(h_ra), .h_rd(h_rd), .h_w2(1'b0), .h_wd2(32'd0), .h_rd2(),
         .start(start), .start_pc(start_pc), .busy(busy), .done(done),
@@ -118,7 +124,7 @@ module vz_engine2_axi #(
         .d_arready(md_arready), .d_rdata(md_rdata), .d_rresp(md_rresp), .d_rlast(md_rlast), .d_rvalid(md_rvalid),
         .d_rready(md_rready), .d_awaddr(d_awaddr), .d_awlen(md_awlen), .d_awsize(md_awsize), .d_awburst(md_awburst),
         .d_awvalid(md_awvalid), .d_awready(md_awready), .d_wdata(md_wdata), .d_wstrb(md_wstrb), .d_wlast(md_wlast),
-        .d_wvalid(md_wvalid), .d_wready(md_wready), .d_bresp(md_bresp), .d_bvalid(md_bvalid), .d_bready(md_bready));
+        .d_wvalid(md_wvalid), .d_wready(md_wready), .d_bresp(md_bresp), .d_bvalid(md_bvalid), .d_bready(md_bready), .tst_i(tst_i), .tst_o(tst_o));
 
     logic [63:0] w_base, d_base;
     logic [15:0] start_pc;

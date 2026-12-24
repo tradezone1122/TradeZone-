@@ -94,6 +94,9 @@ module vz_multi_engine2 #(
                 .start_pc(start_pc), .busy(busy), .done(done), .err_code(err_code),
                 .qmv_err(qmv_err), .dma_err(dma_err), .nonfinite(nonfinite), .cycles(cycles), .rx_words(rxw),
                 .refused(e_refused[e*32 +: 32]), .n_req(nreq), .bad(bad));
+            /* verilator lint_off UNUSEDSIGNAL */
+            logic tst_unused;                       // memory test bus not used here
+            /* verilator lint_on UNUSEDSIGNAL */
             vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW),
                          .QOUTS(QOUTS), .VFP(VFP), .DDW(DDW), .MFS(MFS)) en(.clk(clk), .rst_n(rst_n),
                 .imem_we(imem_we), .imem_addr(imem_addr), .imem_data(imem_data), .h_we(h_we), .h_wa(h_wa),
@@ -114,7 +117,7 @@ module vz_multi_engine2 #(
                 .d_awburst(d_awburst), .d_awvalid(d_awvalid[e]), .d_awready(d_awready[e]),
                 .d_wdata(d_wdata[e*DDW +: DDW]), .d_wstrb(d_wstrb[e*DDW/8 +: DDW/8]), .d_wlast(d_wlast[e]),
                 .d_wvalid(d_wvalid[e]), .d_wready(d_wready[e]), .d_bresp(d_bresp[e*2 +: 2]),
-                .d_bvalid(d_bvalid[e]), .d_bready(d_bready[e]));
+                .d_bvalid(d_bvalid[e]), .d_bready(d_bready[e]), .tst_i(16'd0), .tst_o(tst_unused));
             assign e_busy[e] = busy;
             assign e_cycles[e*32 +: 32] = cycles;
         end

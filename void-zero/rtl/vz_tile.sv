@@ -89,9 +89,22 @@ module vz_tile #(
     output logic [31:0]        perf_cycles,   // cycles spent in the last QMV (issue to last write)
     // result read port
     input  logic [15:0]        rd_addr,
-    output logic signed [31:0] rd_data
+    output logic signed [31:0] rd_data,
+    // memory test bus (MEM != 0: the SRAM macros' BIST ports, hardware/void_zero_processor/rtl/sram/vz_sram_1p.sv);
+    // tie tst_i to 0 when unused. MEM = 0: ignored, tst_o = 0.
+    /* verilator lint_off UNUSEDSIGNAL */
+    input  logic [15:0]        tst_i,
+    /* verilator lint_on UNUSEDSIGNAL */
+    output logic               tst_o
 );
     localparam int LB = (LANES > 1) ? $clog2(LANES) : 1;
+    logic [3:0]       t_o;                        // memory test: mismatch of act / ameta / wmeta / result SRAMs
+    logic [LANES-1:0] t_cw;                       //              mismatch of the per-lane code SRAMs
+    if (MEM == 0) begin : g_tst0
+        assign t_o = '0;
+        assign t_cw = '0;
+    end
+    assign tst_o = (|t_o) || (|t_cw);
 `ifndef SYNTHESIS
     initial if (MEM != 0 && (EPI != 1 || CW != 1 || MW != 1)) $fatal(1, "vz_tile: MEM != 0 needs EPI = 1, CW = 1, MW = 1");
 `endif
@@ -254,8 +267,12 @@ module vz_tile #(
             logic act_we;
             assign act_we = wr_valid && !wr_meta && !busy && wr_in_range && wr_sel;
             vz_sram_1p #(.DEPTH(2**ACT_AW), .WIDTH(512)) u_act(.clk(clk), .en(1'b1), .we(act_we),
-                .addr(act_we ? wr_addr[ACT_AW-1:0] : ACT_AW'(g)), .din(wr_data), .bm({512{1'b1}}), .dout(s1_act));
+                .addr(act_we ? wr_addr[ACT_AW-1:0] : ACT_AW'(g)), .din(wr_data), .bm({512{1'b1}}), .dout(s1_act),
+                .tst_i(tst_i), .tst_o(t_o[0]));
         end else begin : g_act_ff
+            if (MEM != 0) begin : g_t0
+                assign t_o[0] = 1'b0;
+            end
             always_ff @(posedge clk)
                 if (en) s1_act <= actbuf[ACT_AW'(g)];      // codes: read in g_cw1 / g_cw2
 
@@ -277,7 +294,7 @@ module vz_tile #(
                 assign we_l = wr_codes && wr_addr[BANK_AW +: LB] == LB'(l);
                 vz_sram_1p #(.DEPTH(2**BANK_AW), .WIDTH(256)) u_codes(.clk(clk), .en(1'b1), .we(we_l),
                     .addr(we_l ? wr_addr[BANK_AW-1:0] : BANK_AW'(iaddr)), .din(wr_data[255:0]), .bm({256{1'b1}}),
-                    .dout(s1_codes[256*l +: 256]));
+                    .dout(s1_codes[256*l +: 256]), .tst_i(tst_i), .tst_o(t_cw[l]));
             end
         end else if (CW == 1) begin : g_cw1
             for (genvar l = 0; l < LANES; l++) begin : lb
@@ -391,8 +408,12 @@ module vz_tile #(
                 logic am_we;
                 assign am_we = wr_valid && wr_meta && wr_sel && !busy && wr_in_range;
                 vz_sram_1p #(.DEPTH(2**ACT_AW), .WIDTH(64)) u_am(.clk(clk), .en(1'b1), .we(am_we),
-                    .addr(am_we ? wr_addr[ACT_AW-1:0] : ACT_AW'(g)), .din(wr_data[63:0]), .bm({64{1'b1}}), .dout(s1_am));
+                    .addr(am_we ? wr_addr[ACT_AW-1:0] : ACT_AW'(g)), .din(wr_data[63:0]), .bm({64{1'b1}}), .dout(s1_am),
+                    .tst_i(tst_i), .tst_o(t_o[1]));
             end else begin : g_am_ff
+                if (MEM != 0) begin : g_t1
+                    assign t_o[1] = 1'b0;
+                end
                 always_ff @(posedge clk) begin
                     if (wr_valid && wr_meta && wr_sel && !busy && wr_in_range) ameta[wr_addr[ACT_AW-1:0]] <= wr_data[63:0];
                     if (en) s1_am <= ameta[ACT_AW'(g)];
@@ -412,7 +433,9 @@ module vz_tile #(
                 else if (en) begin e1_valid <= wb; e1_first <= s3_first; e1_last <= s3_last; e1_rb <= s3_rb; e1_mask <= s3_mask; end
             end
             assign cpl = e1_valid;
+            /* verilator lint_off UNUSEDSIGNAL */
             logic [32*LANES-1:0] y_all;                   // MEM != 0: epilogue outputs of all lanes (one SRAM word)
+            /* verilator lint_on UNUSEDSIGNAL */
             if (MEM != 0) begin : g_wm_sram
                 // weight meta of ALL lanes in one SRAM word (all lanes read the same iaddr); lane = bit-mask slice
                 logic wm_we;
@@ -424,7 +447,7 @@ module vz_tile #(
                 end
                 vz_sram_1p #(.DEPTH(2**BANK_AW), .WIDTH(32*LANES)) u_wm(.clk(clk), .en(1'b1), .we(wm_we),
                     .addr(wm_we ? wr_addr[BANK_AW-1:0] : BANK_AW'(iaddr)), .din({LANES{wr_data[31:0]}}), .bm(wm_bm),
-                    .dout(wm_q));
+                    .dout(wm_q), .tst_i(tst_i), .tst_o(t_o[2]));
                 // results of ALL lanes in one SRAM word (all lanes write the same row block); host read when no write
                 logic r_we;
                 logic [32*LANES-1:0] r_bm, r_q;
@@ -434,7 +457,8 @@ module vz_tile #(
                     assign rd_lane[l] = r_q[32*l +: 32];
                 end
                 vz_sram_1p #(.DEPTH(2**OUT_AW), .WIDTH(32*LANES)) u_res(.clk(clk), .en(1'b1), .we(r_we),
-                    .addr(r_we ? e1_rb : rd_addr[OUT_AW-1:0]), .din(y_all), .bm(r_bm), .dout(r_q));
+                    .addr(r_we ? e1_rb : rd_addr[OUT_AW-1:0]), .din(y_all), .bm(r_bm), .dout(r_q),
+                    .tst_i(tst_i), .tst_o(t_o[3]));
             end
             for (go = 0; go < LANES; go++) begin : obuf
                 if (MEM != 0) begin : g_mws

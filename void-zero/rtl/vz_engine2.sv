@@ -39,8 +39,19 @@ module vz_engine2 #(
     parameter int DDW     = 32,      // A4: general DMA data width. 32: rtl/vz_dma_mo.sv (unchanged default); 256 (64 / 128 /
                                      // 512): rtl/vz_dma_w.sv, WN = DDW / 32 words per beat written / read in one cycle
                                      // through the VPU memory's wide host port; same DMAD semantics and error codes
-    parameter int MFS     = 0        // A3: ROUTE mode 1 with the fused sigmoid pipeline (rtl/vz_moe.sv FSIG); same ids /
+    parameter int MFS     = 0,       // A3: ROUTE mode 1 with the fused sigmoid pipeline (rtl/vz_moe.sv FSIG); same ids /
                                      // weights, scratch sigmoid / key words not written
+    // VZP-1 (hardware/void_zero_processor): reduced QMV and SRAM-macro memories. Defaults = the unchanged engine.
+    parameter int QLANES  = 16,      // QMV lanes (rtl/vz_qmv_unit.sv LANES)
+    parameter int QBANK_AW = 12,     // QMV weight-bank words per lane 2**QBANK_AW (rtl/vz_qmv_unit.sv BANK_AW)
+    parameter int QMEM    = 0,       // QMV tile memories: 0 flip-flops, 1 SRAM macros, 2 hybrid (rtl/vz_tile.sv MEM)
+    parameter int XU      = 1,       // 1: ATT / ATTD attention, ROUTE / COMB MoE and TOPKD units present (unchanged).
+                                     // 0 (VZP-1): the four units are not built; ops 2 3 4 6 10 halt with error 9
+                                     // (illegal instruction in this build). VPU, VPUD, NORM, QMVD, DMAD are unchanged
+    parameter int IMEM    = 0        // program memory: 0 flip-flop array (unchanged); 1 single-port SRAM macros
+                                     // (hardware/void_zero_processor/rtl/sram/vz_sram_1p.sv; 2**IAW x 128 = 2 x 64x64 at
+                                     // IAW 6). IMEM = 1 adds ONE cycle per fetched instruction (state FW: the macro's
+                                     // read latency); instruction order and bits are unchanged
 ) (
     input  logic          clk,
     input  logic          rst_n,
@@ -112,12 +123,30 @@ module vz_engine2 #(
     input  logic          d_wready,
     input  logic [1:0]    d_bresp,
     input  logic          d_bvalid,
-    output logic          d_bready
+    output logic          d_bready,
+    // memory test bus (VZP-1 MBIST): QMV tile SRAMs (QMEM != 0) and the program memory SRAM (IMEM = 1); tie tst_i to 0
+    // when unused. tst_o: a test read mismatched in the previous cycle (hardware/void_zero_processor/rtl/sram/vz_sram_1p.sv)
+    input  logic [15:0]   tst_i,
+    output logic          tst_o
 );
     localparam int IM = 1 << IAW;
     localparam int N  = 1 << AW;
-    logic [127:0] imem [0:IM-1];
-    always_ff @(posedge clk) if (imem_we && !busy && imem_addr < 16'(IM)) imem[imem_addr[IAW-1:0]] <= imem_data;
+    logic         im_we, t_im, t_q;
+    logic [127:0] im_q;                              // IMEM = 1: macro output, valid in the cycle after FE
+    assign im_we = imem_we && !busy && imem_addr < 16'(IM);
+    generate if (IMEM == 0) begin : g_imem_ff
+        logic [127:0] imem [0:IM-1];
+        always_ff @(posedge clk) if (im_we) imem[imem_addr[IAW-1:0]] <= imem_data;
+        assign im_q = imem[pc[IAW-1:0]];             // combinational read in FE (original behaviour)
+        assign t_im = 1'b0;
+    end else begin : g_imem_sram
+        // single port: the host writes only while idle (im_we needs !busy); while running the macro reads pc every
+        // cycle. pc is stable in FE, so the word read at the end of FE is the instruction at pc, used in FW.
+        vz_sram_1p #(.DEPTH(IM), .WIDTH(128)) u_imem(.clk(clk), .en(1'b1), .we(im_we),
+            .addr(im_we ? imem_addr[IAW-1:0] : pc[IAW-1:0]), .din(imem_data), .bm({128{1'b1}}), .dout(im_q),
+            .tst_i(tst_i), .tst_o(t_im));
+    end endgenerate
+    assign tst_o = t_im || t_q;
 
     // ---------------------------------------------------------------- SIMD VPU
     logic        v_valid, v_ready, v_done, v_derr, v_we, v_clr, v_busy, v_nf;
@@ -150,48 +179,56 @@ module vz_engine2 #(
     logic [3:0]  a_err;
     logic [4:0]  a_op;
     logic [15:0] a_len, a_a, a_b, a_d, a_s;
-    vz_attn attn(.clk(clk), .rst_n(rst_n), .start(a_start), .q(f_a), .k(f_b), .v(f_x0), .n(f_len), .dd(f_x1), .out(f_d),
-        .scale(f_s), .busy(a_busy), .done(a_done), .err(a_err), .m_valid(a_valid), .m_ready(v_ready), .m_op(a_op),
-        .m_len(a_len), .m_a(a_a), .m_b(a_b), .m_d(a_d), .m_s(a_s), .m_done(v_done), .m_err(v_derr), .m_code(v_err));
-
     logic        t_start, t_busy, t_done, t_valid;
     logic [3:0]  t_err;
     logic [4:0]  t_op;
     logic [15:0] t_len, t_rows, t_stride;
     logic [31:0] t_a, t_b, t_d, t_s, t_ra;
-    vz_attn2 attn2(.clk(clk), .rst_n(rst_n), .start(t_start), .desc(32'(f_a)), .busy(t_busy), .done(t_done), .err(t_err),
-        .mem_ra(t_ra), .mem_rd(v_rd), .m_valid(t_valid), .m_ready(v_ready), .m_op(t_op), .m_len(t_len), .m_rows(t_rows),
-        .m_stride(t_stride), .m_a(t_a), .m_b(t_b), .m_d(t_d), .m_s(t_s), .m_done(v_done), .m_err(v_derr), .m_code(v_err));
-
     logic        e_route, e_comb, e_busy, e_done, e_valid, e_we;
     logic [3:0]  e_err;
     logic [4:0]  e_op;
     logic [15:0] e_len, e_a, e_b, e_d, e_s, e_wa, e_ra;
     logic [31:0] e_wd;
+    logic        k_start, k_busy, k_done, k_we;
+    logic [3:0]  k_e;
+    logic [31:0] k_wa, k_wd, k_ra, k_np;
+    generate if (XU != 0) begin : g_xu
+    vz_attn attn(.clk(clk), .rst_n(rst_n), .start(a_start), .q(f_a), .k(f_b), .v(f_x0), .n(f_len), .dd(f_x1), .out(f_d),
+        .scale(f_s), .busy(a_busy), .done(a_done), .err(a_err), .m_valid(a_valid), .m_ready(v_ready), .m_op(a_op),
+        .m_len(a_len), .m_a(a_a), .m_b(a_b), .m_d(a_d), .m_s(a_s), .m_done(v_done), .m_err(v_derr), .m_code(v_err));
+
+    vz_attn2 attn2(.clk(clk), .rst_n(rst_n), .start(t_start), .desc(32'(f_a)), .busy(t_busy), .done(t_done), .err(t_err),
+        .mem_ra(t_ra), .mem_rd(v_rd), .m_valid(t_valid), .m_ready(v_ready), .m_op(t_op), .m_len(t_len), .m_rows(t_rows),
+        .m_stride(t_stride), .m_a(t_a), .m_b(t_b), .m_d(t_d), .m_s(t_s), .m_done(v_done), .m_err(v_derr), .m_code(v_err));
+
     vz_moe #(.FSIG(MFS)) moe(.clk(clk), .rst_n(rst_n), .start_route(e_route), .start_comb(e_comb), .logits(f_a), .bias(f_b), .scale(f_s),
         .wout(f_d), .idout(f_x0), .scr(f_x1), .y(f_a), .wts(f_b), .out(f_d), .ne(f_len[10:0]), .kk(f_sub[4:0]),
         .mode(f_sub[6]), .no_renorm(f_sub[7]), .dd(f_len), .busy(e_busy), .done(e_done), .err(e_err),
         .m_valid(e_valid), .m_ready(v_ready), .m_op(e_op), .m_len(e_len), .m_a(e_a), .m_b(e_b), .m_d(e_d), .m_s(e_s),
         .m_done(v_done), .m_err(v_derr), .m_code(v_err), .mem_we(e_we), .mem_wa(e_wa), .mem_wd(e_wd), .mem_ra(e_ra),
         .mem_rd(v_rd), .mem_rd2(v_rd2), .nonfinite(e_nf), .nf_clr(v_clr));
+    vz_topk_radix #(.AW(AW)) topk(.clk(clk), .rst_n(rst_n), .start(k_start), .desc(32'(f_a)), .busy(k_busy),
+        .done(k_done), .err(k_e), .mem_we(k_we), .mem_wa(k_wa), .mem_wd(k_wd), .mem_ra(k_ra), .mem_rd(v_rd),
+        .n_passes(k_np));
+    end else begin : g_no_xu                        // VZP-1: units not built, outputs idle
+        assign {a_busy, a_done, a_err, a_valid, a_op, a_len, a_a, a_b, a_d, a_s} = '0;
+        assign {t_busy, t_done, t_err, t_valid, t_op, t_len, t_rows, t_stride, t_a, t_b, t_d, t_s, t_ra} = '0;
+        assign {e_busy, e_done, e_err, e_valid, e_op, e_len, e_a, e_b, e_d, e_s, e_we, e_wa, e_wd, e_ra, e_nf} = '0;
+        assign {k_busy, k_done, k_e, k_we, k_wa, k_wd, k_ra, k_np} = '0;
+    end endgenerate
 
     // ---------------------------------------------------------------- QMV unit
     logic        q_start, q_busy, q_done, q_we;
     logic [3:0]  q_e;
     logic [31:0] q_wa, q_wd, q_ra, q_tc;
-    vz_qmv_unit #(.ACT_AW(QACT_AW), .MW(QMW), .WDW(QWDW), .OUTS(QOUTS), .MXF(QMX)) qmv(.clk(clk), .rst_n(rst_n), .start(q_start), .desc(32'(f_a)), .busy(q_busy), .done(q_done), .err(q_e),
+    vz_qmv_unit #(.ACT_AW(QACT_AW), .MW(QMW), .WDW(QWDW), .OUTS(QOUTS), .MXF(QMX), .LANES(QLANES), .BANK_AW(QBANK_AW),
+                  .MEM(QMEM)) qmv(.clk(clk), .rst_n(rst_n), .start(q_start), .desc(32'(f_a)), .busy(q_busy), .done(q_done), .err(q_e),
         .mem_we(q_we), .mem_wa(q_wa), .mem_wd(q_wd), .mem_ra(q_ra), .mem_rd(v_rd), .m_araddr(w_araddr), .m_arlen(w_arlen),
         .m_arsize(w_arsize), .m_arburst(w_arburst), .m_arvalid(w_arvalid), .m_arready(w_arready), .m_rdata(w_rdata),
         .m_rresp(w_rresp), .m_rlast(w_rlast), .m_rvalid(w_rvalid), .m_rready(w_rready), .n_beats(qmv_beats),
-        .max_outstanding(qmv_max_outstanding), .tile_cycles(q_tc));
+        .max_outstanding(qmv_max_outstanding), .tile_cycles(q_tc), .tst_i(tst_i), .tst_o(t_q));
 
-    // ---------------------------------------------------------------- top-k unit (A6, TOPKD)
-    logic        k_start, k_busy, k_done, k_we;
-    logic [3:0]  k_e;
-    logic [31:0] k_wa, k_wd, k_ra, k_np;
-    vz_topk_radix #(.AW(AW)) topk(.clk(clk), .rst_n(rst_n), .start(k_start), .desc(32'(f_a)), .busy(k_busy),
-        .done(k_done), .err(k_e), .mem_we(k_we), .mem_wa(k_wa), .mem_wd(k_wd), .mem_ra(k_ra), .mem_rd(v_rd),
-        .n_passes(k_np));
+    // ---------------------------------------------------------------- top-k unit (A6, TOPKD): in g_xu above
 
     // ---------------------------------------------------------------- DMA
     logic        d_start, d_busy, d_done, d_dir, dl_we;
@@ -282,7 +319,8 @@ module vz_engine2 #(
 
     // ---------------------------------------------------------------- sequencer FSM
     localparam logic [3:0] I = 4'd0, FE = 4'd1, DE = 4'd2, ISS = 4'd3, WV = 4'd4, WE = 4'd5, HALT = 4'd6, DRD = 4'd7,
-                           DGO = 4'd8, WQ = 4'd9, WD = 4'd10, DIX = 4'd11, DIX2 = 4'd12, WK = 4'd13;
+                           DGO = 4'd8, WQ = 4'd9, WD = 4'd10, DIX = 4'd11, DIX2 = 4'd12, WK = 4'd13,
+                           FW = 4'd14;      // IMEM = 1 only: wait for the program-memory macro
     logic [3:0] st;
     logic [7:0] dop;                                // instruction that requested the descriptor read
     logic [31:0] c0;
@@ -311,11 +349,16 @@ module vz_engine2 #(
                 end
                 FE: begin
                     if (pc >= 16'(IM)) begin err_code <= 4'd11; st <= HALT; end
-                    else begin ins <= imem[pc[IAW-1:0]]; st <= DE; end
+                    else if (IMEM == 0) begin ins <= im_q; st <= DE; end
+                    else st <= FW;
                 end
+                FW: begin ins <= im_q; st <= DE; end
                 DE: begin
                     n_exec <= n_exec + 32'd1;
                     is_norm <= 1'b0; is_vpud <= 1'b0; nidx <= '0; dop <= f_op;
+                    if (XU == 0 && (f_op == 8'd2 || f_op == 8'd3 || f_op == 8'd4 || f_op == 8'd6 || f_op == 8'd10)) begin
+                        err_code <= 4'd9; st <= HALT;       // unit not built in this configuration
+                    end else
                     case (f_op)
                         8'd0: st <= HALT;
                         8'd1: begin s_valid <= 1'b1; st <= ISS; end
@@ -407,7 +450,7 @@ module vz_engine2 #(
     end
     always_comb begin
         assume (!(v_done && v_derr) || v_err != 4'd0);                 // contract: a VPU error carries a nonzero code
-        assert (st <= WK);                                              // legal state
+        assert (st <= WK || (IMEM != 0 && st == FW));                   // legal state
         assert (s_valid == (st == ISS));                                // a command is offered only while issuing
         assert (rd_desc == (st == DRD));
         assert ($onehot0({a_start, t_start, e_route, e_comb, q_start, d_start, k_start}));   // one unit at a time

@@ -9,7 +9,7 @@ module fv_sram_1p #(parameter int DEPTH = 256, parameter int WIDTH = 72, paramet
     (* anyseq *) logic [WIDTH-1:0] din, bm;
     logic [WIDTH-1:0] dout;
     vz_sram_1p #(.DEPTH(DEPTH), .WIDTH(WIDTH), .MAXMD(MAXMD)) dut(.clk(clk), .en(en), .we(we), .addr(addr), .din(din),
-        .bm(bm), .dout(dout));
+        .bm(bm), .dout(dout), .tst_i(16'd0), .tst_o());
     logic [WIDTH-1:0] ref_m [DEPTH];
     logic [WIDTH-1:0] rq;
     logic rd_q = 1'b0;

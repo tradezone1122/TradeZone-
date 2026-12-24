@@ -42,12 +42,15 @@ module vz_tile_node #(
     // tile
     logic wr_valid, cmd_valid, cmd_ready, busy, done; logic [3:0] err_code; logic [31:0] perf;
     logic [15:0] rd_addr; logic signed [31:0] rd_data;
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic tst_unused;                       // memory test bus not used here
+    /* verilator lint_on UNUSEDSIGNAL */
     vz_tile #(.EPI(EPI), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW)) u_tile (
         .clk(clk), .rst_n(rst_n), .stall(1'b0),
         .wr_valid(wr_valid), .wr_sel(typ == T_WRA || typ == T_WRAM), .wr_meta(is_meta), .wr_addr(addr[15:0]), .wr_data(data), .wr_n(4'd0),
         .cmd_valid(cmd_valid), .cmd_ready(cmd_ready), .cmd_op(data[43:40]), .cmd_wbase(data[39:24]),
         .cmd_rows(data[23:8]), .cmd_groups(data[7:0]),
-        .busy(busy), .done(done), .err_code(err_code), .perf_cycles(perf), .rd_addr(rd_addr), .rd_data(rd_data));
+        .busy(busy), .done(done), .err_code(err_code), .perf_cycles(perf), .rd_addr(rd_addr), .rd_data(rd_data), .tst_i(16'd0), .tst_o(tst_unused));
 
     typedef enum logic [2:0] { S_IDLE, S_CMD1, S_WAIT, S_DONE, S_RADDR, S_RDATA, S_RSEND } st_t;
     st_t st;

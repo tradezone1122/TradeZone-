@@ -66,7 +66,10 @@ module vz_qmv_unit #(
     // statistics
     output logic [31:0]   n_beats,
     output logic [31:0]   max_outstanding,
-    output logic [31:0]   tile_cycles
+    output logic [31:0]   tile_cycles,
+    // memory test bus (VZP-1 MBIST; rtl/vz_tile.sv tst_i / tst_o, MEM != 0 only); tie tst_i to 0 when unused
+    input  logic [15:0]   tst_i,
+    output logic          tst_o
 );
 `include "vz_fp32.svh"
 `include "vz_fpdiv.svh"
@@ -100,7 +103,7 @@ module vz_qmv_unit #(
         .clk(clk), .rst_n(rst_n), .stall(1'b0), .wr_valid(t_wv), .wr_sel(t_sel), .wr_meta(t_meta), .wr_addr(t_wa),
         .wr_data(t_wd), .wr_n(t_wn), .cmd_valid(t_cv), .cmd_ready(t_cr), .cmd_op(P[9][1] ? 4'd3 : 4'd1), .cmd_wbase(16'd0), .cmd_rows(t_rows),
         .cmd_groups(8'(G)), .busy(t_busy), .done(t_done), .err_code(t_err), .perf_cycles(t_perf), .rd_addr(t_ra),
-        .rd_data(t_rd));
+        .rd_data(t_rd), .tst_i(tst_i), .tst_o(tst_o));
 
     // ---------------------------------------------------------------- activation quantiser state
     logic [31:0] XB [0:63];
