@@ -12,6 +12,7 @@ and nothing here is a silicon performance claim.**
 | `00_AUDIT_AND_GAPS.md` | what existed, what was missing, what this phase added |
 | `PROCESSOR_MASTER_ARCHITECTURE.md` | the architecture and every component's state |
 | `COMPONENT_REUSE_TABLE.md` | which existing parts are reused |
+| `QMV_MEMORY_AREA_STUDY.md` | QMV area split, SRAM version, VZP-1 10 mm² budget (IHP 130 nm) |
 
 | Documents (directive §11) | |
 |---|---|

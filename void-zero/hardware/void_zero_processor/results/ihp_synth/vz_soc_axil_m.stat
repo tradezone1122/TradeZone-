@@ -1,0 +1,27 @@
+
+6. Printing statistics.
+
+=== vz_soc_axil_m ===
+
+   Number of wires:                127
+   Number of wire bits:            289
+   Number of public wires:          27
+   Number of public wire bits:     189
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                183
+     sg13g2_a21oi_1                  1
+     sg13g2_a22oi_1                  1
+     sg13g2_and2_1                   2
+     sg13g2_dfrbpq_1                83
+     sg13g2_inv_1                    1
+     sg13g2_mux2_1                  76
+     sg13g2_nand2_1                 10
+     sg13g2_nand2b_1                 2
+     sg13g2_nand3_1                  1
+     sg13g2_o21ai_1                  5
+     sg13g2_or2_1                    1
+
+   Chip area for module '\vz_soc_axil_m': 5642.746200
+

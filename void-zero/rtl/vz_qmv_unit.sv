@@ -34,7 +34,9 @@ module vz_qmv_unit #(
     parameter int OUTS    = 4,
     parameter int MW      = 1,
     parameter int WDW     = 256,
-    parameter int MXF     = 0         // 1: MXFP4 (flags bit 1) supported
+    parameter int MXF     = 0,        // 1: MXFP4 (flags bit 1) supported
+    parameter int MEM     = 0         // tile memory implementation (rtl/vz_tile.sv MEM): 0 flip-flops (default), 1 SRAM
+                                      // macros, 2 hybrid; MEM != 0 needs MW = 1 and WDW = 256
 ) (
     input  logic          clk,
     input  logic          rst_n,
@@ -93,7 +95,8 @@ module vz_qmv_unit #(
     logic [3:0]   t_err;
     logic [31:0]  t_perf;
     logic signed [31:0] t_rd;
-    vz_tile #(.EPI(1), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW), .MW(MW), .CW(WDW / 256), .MXF(MXF)) tile(
+    vz_tile #(.EPI(1), .LANES(LANES), .BANK_AW(BANK_AW), .ACT_AW(ACT_AW), .OUT_AW(OUT_AW), .MW(MW), .CW(WDW / 256), .MXF(MXF),
+             .MEM(MEM)) tile(
         .clk(clk), .rst_n(rst_n), .stall(1'b0), .wr_valid(t_wv), .wr_sel(t_sel), .wr_meta(t_meta), .wr_addr(t_wa),
         .wr_data(t_wd), .wr_n(t_wn), .cmd_valid(t_cv), .cmd_ready(t_cr), .cmd_op(P[9][1] ? 4'd3 : 4'd1), .cmd_wbase(16'd0), .cmd_rows(t_rows),
         .cmd_groups(8'(G)), .busy(t_busy), .done(t_done), .err_code(t_err), .perf_cycles(t_perf), .rd_addr(t_ra),

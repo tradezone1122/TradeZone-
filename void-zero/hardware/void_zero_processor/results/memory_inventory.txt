@@ -1,0 +1,26 @@
+Memory inventory (Yosys 0.33 after proc / opt / memory -nomap; flattened). Tool output, not hand-counted.
+== vz_qmv_unit LANES 2 BANK_AW 8 (ACT_AW 5, OUT_AW 8, EPI 1, MW 1, WDW 256, MXF 0, MEM 0)
+MEM tile.genblk3.g_cw1.lb[0].bank                                          depth=256 width=256 rd=1 wr=1 bits=65536
+MEM tile.genblk3.g_cw1.lb[1].bank                                          depth=256 width=256 rd=1 wr=1 bits=65536
+MEM tile.actbuf                                                            depth=32 width=512 rd=1 wr=1 bits=16384
+MEM tile.genblk5.g_epi.obuf[0].g_res_ff.mem                                depth=256 width=32 rd=1 wr=1 bits=8192
+MEM tile.genblk5.g_epi.obuf[0].genblk1.g_mw1.wmeta                         depth=256 width=32 rd=1 wr=1 bits=8192
+MEM tile.genblk5.g_epi.obuf[1].g_res_ff.mem                                depth=256 width=32 rd=1 wr=1 bits=8192
+MEM tile.genblk5.g_epi.obuf[1].genblk1.g_mw1.wmeta                         depth=256 width=32 rd=1 wr=1 bits=8192
+MEM tile.genblk5.g_epi.ameta                                               depth=32 width=64 rd=1 wr=1 bits=2048
+memory bits 182272 other ff bits 6000 sum 188272
+
+== vz_engine2_axi L 2 AW 8 DMAX 16 IAW 6 DDW 256 (QMV unit as a blackbox; proc_rom = VPU microcode ROMs)
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39234                depth=512 width=20 rd=1 wr=0 bits=10240
+MEM eng.imem                                                               depth=64 width=128 rd=1 wr=1 bits=8192
+MEM eng.vpu.bank[0].m                                                      depth=128 width=32 rd=2 wr=1 bits=4096
+MEM eng.vpu.bank[1].m                                                      depth=128 width=32 rd=2 wr=1 bits=4096
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39238                depth=32 width=32 rd=1 wr=0 bits=1024
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39242                depth=32 width=32 rd=1 wr=0 bits=1024
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39250                depth=32 width=32 rd=1 wr=0 bits=1024
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39254                depth=32 width=32 rd=1 wr=0 bits=1024
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39258                depth=32 width=32 rd=1 wr=0 bits=1024
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39262                depth=32 width=32 rd=1 wr=0 bits=1024
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39246                depth=32 width=9 rd=1 wr=0 bits=288
+MEM $flatten\eng.\vpu.$auto$proc_rom.cc:150:do_switch$39266                depth=32 width=3 rd=1 wr=0 bits=96
+memory bits 33152 other ff bits 7014 sum 40166

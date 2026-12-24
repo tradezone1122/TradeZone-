@@ -20,7 +20,7 @@ build() {   # out title files...
     echo "built $out"
 }
 build docs/VOID_ZERO_REPORT.pdf "VOID ZERO - Consolidated Report (status and results)" \
-    hardware/void_zero_processor/PROCESSOR_FINAL_REPORT.md hardware/void_zero_processor/00_AUDIT_AND_GAPS.md hardware/void_zero_processor/DRAWINGS.md \
+    hardware/void_zero_processor/PROCESSOR_FINAL_REPORT.md hardware/void_zero_processor/QMV_MEMORY_AREA_STUDY.md hardware/void_zero_processor/00_AUDIT_AND_GAPS.md hardware/void_zero_processor/DRAWINGS.md \
     hardware/void_zero_processor/PROCESSOR_MASTER_ARCHITECTURE.md hardware/void_zero_processor/COMPONENT_REUSE_TABLE.md hardware/void_zero_processor/PHYSICAL_PACKAGE_DESIGN.md \
     hardware/void_zero_processor/MOTHERBOARD_ARCHITECTURE.md hardware/void_zero_processor/CPU_ARCHITECTURE.md hardware/void_zero_processor/AI_PROCESSING_ENGINE.md \
     hardware/void_zero_processor/MEMORY_AND_INTERCONNECT.md hardware/void_zero_processor/POWER_AND_THERMAL_DESIGN.md hardware/void_zero_processor/RTL_IMPLEMENTATION_PLAN.md \

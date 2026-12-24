@@ -58,7 +58,12 @@ module vz_tile #(
     parameter int OUT_AW  = 10,      // results per lane    = 2**OUT_AW
     parameter int MW      = 1,       // weight-meta write width (1 or 8; 8 only with EPI = 1)
     parameter int CW      = 1,       // weight-code write width (1 or 2)
-    parameter int MXF     = 0        // 1: OP_QMVX (MXFP4) supported (EPI = 1 only)
+    parameter int MXF     = 0,       // 1: OP_QMVX (MXFP4) supported (EPI = 1 only)
+    parameter int MEM     = 0        // memory implementation (VOID ZERO PROCESSOR memory-area study, 2026-12-24):
+                                     // 0 = flip-flop arrays (original, default); 1 = all tile memories in single-port
+                                     // SRAM macros (hardware/void_zero_processor/rtl/sram/vz_sram_1p.sv); 2 = hybrid:
+                                     // codes, weight meta, results in SRAM, activations + activation meta in flip-flops.
+                                     // MEM != 0 needs EPI = 1, CW = 1, MW = 1. Same results and cycle counts (tested).
 ) (
     input  logic               clk,
     input  logic               rst_n,
@@ -87,6 +92,9 @@ module vz_tile #(
     output logic signed [31:0] rd_data
 );
     localparam int LB = (LANES > 1) ? $clog2(LANES) : 1;
+`ifndef SYNTHESIS
+    initial if (MEM != 0 && (EPI != 1 || CW != 1 || MW != 1)) $fatal(1, "vz_tile: MEM != 0 needs EPI = 1, CW = 1, MW = 1");
+`endif
     localparam logic [3:0] OP_NOP = 4'd0, OP_QMV = 4'd1, OP_CLRERR = 4'd2, OP_QMVX = 4'd3;
     logic is_qmv;                                  // QMV or (supported) QMVX
     assign is_qmv = (cmd_op == OP_QMV) || (cmd_op == OP_QMVX && MXF != 0 && EPI == 1);
@@ -239,19 +247,39 @@ module vz_tile #(
     end
 
     // synchronous memory reads for the issue (one word per lane bank + one activation word)
-    always_ff @(posedge clk)
-        if (en) s1_act <= actbuf[ACT_AW'(g)];      // codes: read in g_cw1 / g_cw2
+    generate
+        if (MEM == 1) begin : g_act_sram
+            // single port: a write (only while idle) takes the port; otherwise read g every cycle (g is stable while
+            // stalled, so no output hold is needed)
+            logic act_we;
+            assign act_we = wr_valid && !wr_meta && !busy && wr_in_range && wr_sel;
+            vz_sram_1p #(.DEPTH(2**ACT_AW), .WIDTH(512)) u_act(.clk(clk), .en(1'b1), .we(act_we),
+                .addr(act_we ? wr_addr[ACT_AW-1:0] : ACT_AW'(g)), .din(wr_data), .bm({512{1'b1}}), .dout(s1_act));
+        end else begin : g_act_ff
+            always_ff @(posedge clk)
+                if (en) s1_act <= actbuf[ACT_AW'(g)];      // codes: read in g_cw1 / g_cw2
 
-    // host / DMA writes (ignored while busy: hazard, error 6; or out of range: error 7)
-    always_ff @(posedge clk) begin
-        if (wr_valid && !wr_meta && !busy && wr_in_range && wr_sel) actbuf[wr_addr[ACT_AW-1:0]] <= wr_data;
-    end
+            // host / DMA writes (ignored while busy: hazard, error 6; or out of range: error 7)
+            always_ff @(posedge clk) begin
+                if (wr_valid && !wr_meta && !busy && wr_in_range && wr_sel) actbuf[wr_addr[ACT_AW-1:0]] <= wr_data;
+            end
+        end
+    endgenerate
     generate
         // R4: one memory per lane (identical behaviour to the former 2-D array bank[LANES][...], whose LANES read
         // ports in one array made Yosys memory_libmap run out of memory on the whole engine)
         logic wr_codes;
         assign wr_codes = wr_valid && !wr_meta && !busy && wr_in_range && !wr_sel;
-        if (CW == 1) begin : g_cw1
+        if (MEM != 0) begin : g_cw_sram
+            // one single-port SRAM per lane (CW = 1 only); write while idle, else read iaddr every cycle
+            for (genvar l = 0; l < LANES; l++) begin : lb
+                logic we_l;
+                assign we_l = wr_codes && wr_addr[BANK_AW +: LB] == LB'(l);
+                vz_sram_1p #(.DEPTH(2**BANK_AW), .WIDTH(256)) u_codes(.clk(clk), .en(1'b1), .we(we_l),
+                    .addr(we_l ? wr_addr[BANK_AW-1:0] : BANK_AW'(iaddr)), .din(wr_data[255:0]), .bm({256{1'b1}}),
+                    .dout(s1_codes[256*l +: 256]));
+            end
+        end else if (CW == 1) begin : g_cw1
             for (genvar l = 0; l < LANES; l++) begin : lb
                 logic [255:0] bank [2**BANK_AW];
                 logic [255:0] rq;
@@ -359,14 +387,22 @@ module vz_tile #(
             logic [31:0] s2_wm [LANES];
             logic [31:0] s3_wm [LANES];
             logic [63:0] ameta [2**ACT_AW];
-            always_ff @(posedge clk) begin
-                if (wr_valid && wr_meta && wr_sel && !busy && wr_in_range) ameta[wr_addr[ACT_AW-1:0]] <= wr_data[63:0];
+            if (MEM == 1) begin : g_am_sram
+                logic am_we;
+                assign am_we = wr_valid && wr_meta && wr_sel && !busy && wr_in_range;
+                vz_sram_1p #(.DEPTH(2**ACT_AW), .WIDTH(64)) u_am(.clk(clk), .en(1'b1), .we(am_we),
+                    .addr(am_we ? wr_addr[ACT_AW-1:0] : ACT_AW'(g)), .din(wr_data[63:0]), .bm({64{1'b1}}), .dout(s1_am));
+            end else begin : g_am_ff
+                always_ff @(posedge clk) begin
+                    if (wr_valid && wr_meta && wr_sel && !busy && wr_in_range) ameta[wr_addr[ACT_AW-1:0]] <= wr_data[63:0];
+                    if (en) s1_am <= ameta[ACT_AW'(g)];
+                end
+            end
+            always_ff @(posedge clk)
                 if (en) begin
-                    s1_am <= ameta[ACT_AW'(g)];
                     s2_am <= s1_am; s3_am <= s2_am;
                     for (int l = 0; l < LANES; l++) begin s2_wm[l] <= s1_wm[l]; s3_wm[l] <= s2_wm[l]; end
                 end
-            end
             logic e1_valid;
             logic e1_first, e1_last;
             logic [OUT_AW-1:0] e1_rb;
@@ -376,8 +412,33 @@ module vz_tile #(
                 else if (en) begin e1_valid <= wb; e1_first <= s3_first; e1_last <= s3_last; e1_rb <= s3_rb; e1_mask <= s3_mask; end
             end
             assign cpl = e1_valid;
+            logic [32*LANES-1:0] y_all;                   // MEM != 0: epilogue outputs of all lanes (one SRAM word)
+            if (MEM != 0) begin : g_wm_sram
+                // weight meta of ALL lanes in one SRAM word (all lanes read the same iaddr); lane = bit-mask slice
+                logic wm_we;
+                logic [32*LANES-1:0] wm_q, wm_bm;
+                assign wm_we = wr_valid && wr_meta && !wr_sel && !busy && wr_in_range;
+                for (genvar l = 0; l < LANES; l++) begin : bmk
+                    assign wm_bm[32*l +: 32] = {32{wr_addr[BANK_AW +: LB] == LB'(l)}};
+                    assign s1_wm[l] = wm_q[32*l +: 32];
+                end
+                vz_sram_1p #(.DEPTH(2**BANK_AW), .WIDTH(32*LANES)) u_wm(.clk(clk), .en(1'b1), .we(wm_we),
+                    .addr(wm_we ? wr_addr[BANK_AW-1:0] : BANK_AW'(iaddr)), .din({LANES{wr_data[31:0]}}), .bm(wm_bm),
+                    .dout(wm_q));
+                // results of ALL lanes in one SRAM word (all lanes write the same row block); host read when no write
+                logic r_we;
+                logic [32*LANES-1:0] r_bm, r_q;
+                assign r_we = en && e1_valid && e1_last && (|e1_mask);
+                for (genvar l = 0; l < LANES; l++) begin : rbm
+                    assign r_bm[32*l +: 32] = {32{e1_mask[l]}};
+                    assign rd_lane[l] = r_q[32*l +: 32];
+                end
+                vz_sram_1p #(.DEPTH(2**OUT_AW), .WIDTH(32*LANES)) u_res(.clk(clk), .en(1'b1), .we(r_we),
+                    .addr(r_we ? e1_rb : rd_addr[OUT_AW-1:0]), .din(y_all), .bm(r_bm), .dout(r_q));
+            end
             for (go = 0; go < LANES; go++) begin : obuf
-                if (MW == 1) begin : g_mw1
+                if (MEM != 0) begin : g_mws
+                end else if (MW == 1) begin : g_mw1
                     logic [31:0] wmeta [2**BANK_AW];
                     always_ff @(posedge clk) begin
                         if (wr_valid && wr_meta && !wr_sel && !busy && wr_in_range && 32'(wr_addr[BANK_AW +: LB]) == go)
@@ -409,10 +470,13 @@ module vz_tile #(
                 vz_epi_lane u_epi (.clk(clk), .en(en), .in_valid(wb), .dot(fmt_r ? mx_lo[go] : lane_dot[go]), .mx(fmt_r),
                                    .dot_hi(mx_hi[go]), .wmeta(s3_wm[go]), .ameta(s3_am),
                                    .acc_valid(e1_valid), .first(e1_first), .y(y_n));
-                logic [31:0] mem [2**OUT_AW];
-                always_ff @(posedge clk) begin
-                    if (en && e1_valid && e1_last && e1_mask[go]) mem[e1_rb] <= y_n;
-                    rd_lane[go] <= mem[rd_addr[OUT_AW-1:0]];
+                assign y_all[32*go +: 32] = y_n;
+                if (MEM == 0) begin : g_res_ff
+                    logic [31:0] mem [2**OUT_AW];
+                    always_ff @(posedge clk) begin
+                        if (en && e1_valid && e1_last && e1_mask[go]) mem[e1_rb] <= y_n;
+                        rd_lane[go] <= mem[rd_addr[OUT_AW-1:0]];
+                    end
                 end
             end
             /* verilator lint_off UNUSEDSIGNAL */

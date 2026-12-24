@@ -1,0 +1,18 @@
+
+7. Printing statistics.
+
+=== vz_ecc_enc ===
+
+   Number of wires:                 78
+   Number of wire bits:            147
+   Number of public wires:           2
+   Number of public wire bits:      71
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 83
+     sg13g2_xnor2_1                 74
+     sg13g2_xor2_1                   9
+
+   Chip area for module '\vz_ecc_enc': 1204.761600
+

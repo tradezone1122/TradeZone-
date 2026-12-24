@@ -1,0 +1,625 @@
+{
+ "sources": {
+  "stdcell_lib": "sg13g2_stdcell_typ_1p20V_25C.lib",
+  "lef_dir": "IHP-Open-PDK via OpenROAD-flow-scripts flow/platforms/ihp-sg13g2 (Apache-2.0)"
+ },
+ "macros_used": {
+  "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
+   "w_um": 236.8,
+   "h_um": 336.46,
+   "area_mm2": 0.0797,
+   "bits": 16384,
+   "um2_per_bit": 4.86
+  },
+  "RM_IHPSG13_1P_1024x64_c2_bm_bist": {
+   "w_um": 784.48,
+   "h_um": 336.46,
+   "area_mm2": 0.2639,
+   "bits": 65536,
+   "um2_per_bit": 4.03
+  },
+  "RM_IHPSG13_1P_1024x8_c2_bm_bist": {
+   "w_um": 146.88,
+   "h_um": 336.46,
+   "area_mm2": 0.0494,
+   "bits": 8192,
+   "um2_per_bit": 6.03
+  },
+  "RM_IHPSG13_1P_2048x64_c2_bm_bist": {
+   "w_um": 784.48,
+   "h_um": 626.7,
+   "area_mm2": 0.4916,
+   "bits": 131072,
+   "um2_per_bit": 3.75
+  },
+  "RM_IHPSG13_1P_256x48_c2_bm_bist": {
+   "w_um": 596.48,
+   "h_um": 118.78,
+   "area_mm2": 0.0708,
+   "bits": 12288,
+   "um2_per_bit": 5.77
+  },
+  "RM_IHPSG13_1P_256x64_c2_bm_bist": {
+   "w_um": 784.48,
+   "h_um": 118.78,
+   "area_mm2": 0.0932,
+   "bits": 16384,
+   "um2_per_bit": 5.69
+  },
+  "RM_IHPSG13_1P_512x64_c2_bm_bist": {
+   "w_um": 784.48,
+   "h_um": 191.34,
+   "area_mm2": 0.1501,
+   "bits": 32768,
+   "um2_per_bit": 4.58
+  },
+  "RM_IHPSG13_1P_64x64_c2_bm_bist": {
+   "w_um": 784.48,
+   "h_um": 64.36,
+   "area_mm2": 0.0505,
+   "bits": 4096,
+   "um2_per_bit": 12.33
+  }
+ },
+ "ff_cell": {
+  "cell": "sg13g2_dfrbpq_1",
+  "area_um2": 48.9888
+ },
+ "qmv_implementations": {
+  "MEM0": {
+   "label": "flip-flop arrays (MEM=0, original)",
+   "logic_mm2_SYNTH_EST": 15.9624,
+   "flip_flops": 189419,
+   "macros": {},
+   "macro_mm2_PUB_LEF": 0.0,
+   "total_mm2": 15.9624
+  },
+  "MEM1": {
+   "label": "SRAM macros (MEM=1)",
+   "logic_mm2_SYNTH_EST": 1.3207,
+   "flip_flops": 5931,
+   "macros": {
+    "RM_IHPSG13_1P_256x64_c2_bm_bist": 10,
+    "RM_IHPSG13_1P_64x64_c2_bm_bist": 9
+   },
+   "macro_mm2_PUB_LEF": 1.3862,
+   "total_mm2": 2.7069
+  },
+  "MEM2": {
+   "label": "hybrid (MEM=2)",
+   "logic_mm2_SYNTH_EST": 2.8264,
+   "flip_flops": 24939,
+   "macros": {
+    "RM_IHPSG13_1P_256x64_c2_bm_bist": 10
+   },
+   "macro_mm2_PUB_LEF": 0.9318,
+   "total_mm2": 3.7582
+  }
+ },
+ "qmv_breakdown_MEM0": {
+  "rows": [
+   {
+    "group": "flip-flop memories",
+    "what": "tile memory arrays as flip-flops incl. their write decode / read multiplexers (tile MEM=0 minus tile MEM=1)",
+    "area_mm2": 14.641,
+    "flip_flops": 183488,
+    "source": "SYNTH-EST (difference of two runs)"
+   },
+   {
+    "group": "flip-flop memories",
+    "what": "QMV unit small buffers XB 64x32, QB 64x8, P 11x32 (flip-flop cells only; their multiplexers are inside the next row)",
+    "area_mm2": 0.1427,
+    "flip_flops": 2912,
+    "source": "flip-flop count x cell area (lib)"
+   },
+   {
+    "group": "pure compute",
+    "what": "2 x vz_qmv_lane combinational (int4 x int8 dot products)",
+    "area_mm2": 0.3365,
+    "flip_flops": 0,
+    "source": "SYNTH-EST"
+   },
+   {
+    "group": "pure compute",
+    "what": "2 x vz_epi_lane combinational (fp32 epilogue multiply / add)",
+    "area_mm2": 0.2769,
+    "flip_flops": 0,
+    "source": "SYNTH-EST"
+   },
+   {
+    "group": "other sequential",
+    "what": "lane + epilogue pipeline registers",
+    "area_mm2": 0.049,
+    "flip_flops": 1000,
+    "source": "SYNTH-EST"
+   },
+   {
+    "group": "control and address",
+    "what": "tile command decode, issue FSM, address generation, error checks, completion tracking (combinational)",
+    "area_mm2": 0.0208,
+    "flip_flops": 0,
+    "source": "SYNTH-EST"
+   },
+   {
+    "group": "other sequential",
+    "what": "tile control / pipeline registers",
+    "area_mm2": 0.0224,
+    "flip_flops": 457,
+    "source": "SYNTH-EST"
+   },
+   {
+    "group": "other sequential",
+    "what": "QMV unit registers other than XB / QB / P (descriptor state, AXI fetch queue, tile write staging, quantiser state)",
+    "area_mm2": 0.0765,
+    "flip_flops": 1562,
+    "source": "SYNTH-EST minus the row above"
+   },
+   {
+    "group": "mixed: compute + control",
+    "what": "QMV unit combinational: activation quantiser (fp32 max / divide / round), AXI fetcher and descriptor control, XB / QB multiplexers (one module, not separable without restructuring)",
+    "area_mm2": 0.3967,
+    "flip_flops": 0,
+    "source": "SYNTH-EST"
+   }
+  ],
+  "sum_mm2": 15.9625,
+  "top_mm2": 15.9624,
+  "total_flip_flops": 189419
+ },
+ "blocks_SYNTH_EST": {
+  "vz_rv32_core": {
+   "area_mm2": 0.1651,
+   "flip_flops": 1499,
+   "modules": {
+    "vz_rv32_core": 0.1651
+   },
+   "module_ff": {
+    "vz_rv32_core": 1499
+   }
+  },
+  "vz_sysctl": {
+   "area_mm2": 0.0107,
+   "flip_flops": 125,
+   "modules": {
+    "vz_sysctl": 0.0107
+   },
+   "module_ff": {
+    "vz_sysctl": 125
+   }
+  },
+  "vz_irq_ctrl": {
+   "area_mm2": 0.0021,
+   "flip_flops": 27,
+   "modules": {
+    "vz_irq_ctrl": 0.0021
+   },
+   "module_ff": {
+    "vz_irq_ctrl": 27
+   }
+  },
+  "vz_soc_axil_m": {
+   "area_mm2": 0.0056,
+   "flip_flops": 83,
+   "modules": {
+    "vz_soc_axil_m": 0.0056
+   },
+   "module_ff": {
+    "vz_soc_axil_m": 83
+   }
+  },
+  "mesh_host_axil": {
+   "area_mm2": 0.7911,
+   "flip_flops": 10540,
+   "modules": {
+    "vz_mesh_host_axil": 0.7911
+   },
+   "module_ff": {
+    "vz_mesh_host_axil": 10540
+   }
+  },
+  "boot_rom": {
+   "area_mm2": 0.0411,
+   "flip_flops": 31,
+   "modules": {
+    "vz_boot_rom": 0.0411
+   },
+   "module_ff": {
+    "vz_boot_rom": 31
+   }
+  },
+  "ecc_enc": {
+   "area_mm2": 0.0012,
+   "flip_flops": 0,
+   "modules": {
+    "vz_ecc_enc": 0.0012
+   },
+   "module_ff": {
+    "vz_ecc_enc": 0
+   }
+  },
+  "ecc_dec": {
+   "area_mm2": 0.0037,
+   "flip_flops": 0,
+   "modules": {
+    "vz_ecc_dec": 0.0037
+   },
+   "module_ff": {
+    "vz_ecc_dec": 0
+   }
+  },
+  "mbist": {
+   "area_mm2": 0.0067,
+   "flip_flops": 75,
+   "modules": {
+    "vz_mbist": 0.0067
+   },
+   "module_ff": {
+    "vz_mbist": 75
+   }
+  },
+  "engine2_noqmv": {
+   "area_mm2": 2.4749,
+   "flip_flops": 22935,
+   "modules": {
+    "vz_vpu_simd": 1.2897,
+    "vz_dma_w": 0.0706,
+    "vz_moe": 0.2121,
+    "vz_topk_radix": 0.0614,
+    "vz_attn": 0.0241,
+    "vz_attn2": 0.0649,
+    "vz_engine2": 0.7521
+   },
+   "module_ff": {
+    "vz_vpu_simd": 10494,
+    "vz_dma_w": 553,
+    "vz_moe": 2000,
+    "vz_topk_radix": 498,
+    "vz_attn": 168,
+    "vz_attn2": 404,
+    "vz_engine2": 8818
+   }
+  },
+  "engine2_axi_noqmv": {
+   "area_mm2": 2.5315,
+   "flip_flops": 23527,
+   "modules": {
+    "vz_vpu_simd": 1.2915,
+    "vz_dma_w": 0.0705,
+    "vz_engine2": 0.7518,
+    "vz_moe": 0.212,
+    "vz_topk_radix": 0.0621,
+    "vz_attn": 0.0241,
+    "vz_attn2": 0.0647,
+    "vz_engine2_axi": 0.0549
+   },
+   "module_ff": {
+    "vz_vpu_simd": 10494,
+    "vz_dma_w": 553,
+    "vz_engine2": 8818,
+    "vz_moe": 2000,
+    "vz_topk_radix": 498,
+    "vz_attn": 168,
+    "vz_attn2": 404,
+    "vz_engine2_axi": 592
+   }
+  }
+ },
+ "vzp1_floor": {
+  "die_mm2": 10.0,
+  "die_side_um": 3162.3,
+  "core_side_um": 2602.3,
+  "core_mm2": 6.772,
+  "pad_sites": 132,
+  "pad_um": [
+   80.0,
+   180.0
+  ],
+  "utilisation": 0.6,
+  "macro_halo": 1.15,
+  "labels": {
+   "pads": "PUB-LEF sg13g2_io (80 x 180 um pad, 180 x 180 um corner)",
+   "seal": "PUB-CFG IO_SEALRING_OFFSET 70 um",
+   "ring_margin": "ASSUMPTION 30 um",
+   "utilisation": "ASSUMPTION 0.60",
+   "halo": "ASSUMPTION 1.15"
+  }
+ },
+ "vzp1_items": [
+  {
+   "block": "QMV unit, SRAM version (LANES 2, BANK_AW 8)",
+   "logic_cell_mm2": 1.3207,
+   "macro_mm2": 1.3862,
+   "ff": 5931,
+   "placed_mm2": 3.7953,
+   "source": "SYNTH-EST + PUB-LEF",
+   "decision": "keep (reduced size)",
+   "note": "10 x 256x64 + 9 x 64x64 macros"
+  },
+  {
+   "block": "VPU (L 2, AW 8, DMAX 16; banks 2 x 128x32, 2 read ports, kept in flip-flops)",
+   "logic_cell_mm2": 1.2915,
+   "macro_mm2": 0,
+   "ff": 10494,
+   "placed_mm2": 2.1525,
+   "source": "SYNTH-EST",
+   "decision": "keep (reduced size)",
+   "note": "dual-read banks: a single-port macro would need duplication (2 x 256x64 per bank) and would be larger than the flip-flops at this depth"
+  },
+  {
+   "block": "attention (vz_attn)",
+   "logic_cell_mm2": 0.0241,
+   "macro_mm2": 0,
+   "ff": 168,
+   "placed_mm2": 0.0402,
+   "source": "SYNTH-EST",
+   "decision": "DEFER to VZP-2 (not needed to prove QMV + VPU silicon)",
+   "note": ""
+  },
+  {
+   "block": "attention v2 (vz_attn2)",
+   "logic_cell_mm2": 0.0647,
+   "macro_mm2": 0,
+   "ff": 404,
+   "placed_mm2": 0.1078,
+   "source": "SYNTH-EST",
+   "decision": "DEFER to VZP-2 (not needed to prove QMV + VPU silicon)",
+   "note": ""
+  },
+  {
+   "block": "MoE router (vz_moe)",
+   "logic_cell_mm2": 0.212,
+   "macro_mm2": 0,
+   "ff": 2000,
+   "placed_mm2": 0.3533,
+   "source": "SYNTH-EST",
+   "decision": "DEFER to VZP-2 (not needed to prove QMV + VPU silicon)",
+   "note": ""
+  },
+  {
+   "block": "top-k (vz_topk_radix)",
+   "logic_cell_mm2": 0.0621,
+   "macro_mm2": 0,
+   "ff": 498,
+   "placed_mm2": 0.1035,
+   "source": "SYNTH-EST",
+   "decision": "DEFER to VZP-2 (not needed to prove QMV + VPU silicon)",
+   "note": ""
+  },
+  {
+   "block": "general DMA (vz_dma_w 256)",
+   "logic_cell_mm2": 0.0705,
+   "macro_mm2": 0,
+   "ff": 553,
+   "placed_mm2": 0.1175,
+   "source": "SYNTH-EST",
+   "decision": "keep",
+   "note": ""
+  },
+  {
+   "block": "engine2 sequencer + 64x128 program memory (flip-flops)",
+   "logic_cell_mm2": 0.7518,
+   "macro_mm2": 0,
+   "ff": 8818,
+   "placed_mm2": 1.253,
+   "source": "SYNTH-EST",
+   "decision": "keep; program memory to 2 x 64x64 macros possible (not done)",
+   "note": ""
+  },
+  {
+   "block": "AXI4-Lite host wrapper (vz_engine2_axi registers)",
+   "logic_cell_mm2": 0.0549,
+   "macro_mm2": 0,
+   "ff": 592,
+   "placed_mm2": 0.0915,
+   "source": "SYNTH-EST",
+   "decision": "keep: the control CPU drives it directly (replaces mesh + bridge)",
+   "note": ""
+  },
+  {
+   "block": "control CPU vz_rv32_core",
+   "logic_cell_mm2": 0.1651,
+   "macro_mm2": 0,
+   "ff": 1499,
+   "placed_mm2": 0.2752,
+   "source": "SYNTH-EST",
+   "decision": "keep",
+   "note": ""
+  },
+  {
+   "block": "system / power / thermal controller",
+   "logic_cell_mm2": 0.0107,
+   "macro_mm2": 0,
+   "ff": 125,
+   "placed_mm2": 0.0178,
+   "source": "SYNTH-EST",
+   "decision": "keep",
+   "note": ""
+  },
+  {
+   "block": "interrupt controller",
+   "logic_cell_mm2": 0.0021,
+   "macro_mm2": 0,
+   "ff": 27,
+   "placed_mm2": 0.0035,
+   "source": "SYNTH-EST",
+   "decision": "keep",
+   "note": ""
+  },
+  {
+   "block": "CPU AXI4-Lite master",
+   "logic_cell_mm2": 0.0056,
+   "macro_mm2": 0,
+   "ff": 83,
+   "placed_mm2": 0.0093,
+   "source": "SYNTH-EST",
+   "decision": "keep",
+   "note": ""
+  },
+  {
+   "block": "CPU data RAM 4 KiB + ECC (1024 x 39 bit in one 1024x64 macro)",
+   "logic_cell_mm2": 0.0049,
+   "macro_mm2": 0.2639,
+   "ff": 0,
+   "placed_mm2": 0.3117,
+   "source": "PUB-LEF + SYNTH-EST (ECC enc / dec)",
+   "decision": "REDUCE from 64 KiB (SoC v0 simulation) to 4 KiB",
+   "note": "64 KiB would be 4 x 2048x64 = 1.97 mm2"
+  },
+  {
+   "block": "boot ROM: the current 6.7 KB firmware as standard-cell ROM",
+   "logic_cell_mm2": 0.0411,
+   "macro_mm2": 0,
+   "ff": 0,
+   "placed_mm2": 0.0685,
+   "source": "SYNTH-EST",
+   "decision": "REDUCE from 64 KiB ROM space to the firmware size (or execute from the QSPI flash port)",
+   "note": ""
+  },
+  {
+   "block": "MBIST controller (vz_mbist AW 11, DW 64), macros have BIST ports",
+   "logic_cell_mm2": 0.0067,
+   "macro_mm2": 0,
+   "ff": 75,
+   "placed_mm2": 0.0112,
+   "source": "SYNTH-EST",
+   "decision": "keep",
+   "note": ""
+  },
+  {
+   "block": "off-chip memory link (replaces a DRAM controller: weights + DMA to an FPGA companion over a narrow bus)",
+   "logic_cell_mm2": 0.05,
+   "macro_mm2": 0.101,
+   "ff": 0,
+   "placed_mm2": 0.1995,
+   "source": "ASSUMPTION 0.05 mm2 logic (no RTL yet) + PUB-LEF 2 FIFO macros",
+   "decision": "NEW, not designed",
+   "note": "DDR / LPDDR PHY + controller deferred to VZP-2 (licensed IP)"
+  },
+  {
+   "block": "clock / reset: external clock, reset synchroniser, clock gate (inside sysctl / SoC top)",
+   "logic_cell_mm2": 0.005,
+   "macro_mm2": 0,
+   "ff": 0,
+   "placed_mm2": 0.0083,
+   "source": "ASSUMPTION (cells counted in sysctl; PLL none)",
+   "decision": "PLL DEFERRED (no open PLL macro used)",
+   "note": ""
+  },
+  {
+   "block": "JTAG TAP + debug access",
+   "logic_cell_mm2": 0.02,
+   "macro_mm2": 0,
+   "ff": 0,
+   "placed_mm2": 0.0333,
+   "source": "ASSUMPTION (no RTL yet)",
+   "decision": "NEW, not designed",
+   "note": ""
+  },
+  {
+   "block": "mesh host bridge (vz_mesh_host_axil X 2 Y 2, queues in flip-flops)",
+   "logic_cell_mm2": 0.7911,
+   "macro_mm2": 0,
+   "ff": 0,
+   "placed_mm2": 1.3185,
+   "source": "SYNTH-EST",
+   "decision": "REMOVE for VZP-1 (one engine: the CPU talks to the engine wrapper directly)",
+   "note": "not counted in the total",
+   "excluded": true
+  }
+ ],
+ "vzp1_totals": {
+  "placed_mm2_kept": 8.348,
+  "core_mm2": 6.772,
+  "fits": false,
+  "margin_mm2": -1.576,
+  "deferred_placed_mm2": 0.605
+ },
+ "vzp1_scan": {
+  "flip_flops_kept": 28197,
+  "delta_um2_per_ff": 14.5152,
+  "logic_mm2": 0.4093,
+  "placed_mm2": 0.6821,
+  "source": "PUB-LIB sg13g2_sdfrbpq_1 - sg13g2_dfrbpq_1 cell area x SYNTH-EST flip-flop count"
+ },
+ "qmv_ba6": {
+  "logic_mm2": 1.3223,
+  "macro_mm2": 1.002,
+  "macros": {
+   "RM_IHPSG13_1P_256x64_c2_bm_bist": 1,
+   "RM_IHPSG13_1P_64x64_c2_bm_bist": 18
+  }
+ },
+ "vzp1_scenarios": {
+  "core_mm2": 6.772,
+  "steps": [
+   {
+    "step": "S0: SoC v0 blocks, one engine, QMV SRAM (BANK_AW 8), attention / MoE / top-k deferred, mesh + bridge removed, scan DFT added",
+    "placed_mm2": 9.03,
+    "source": "SYNTH-EST + PUB-LEF + ASSUMPTION",
+    "util_0.5": 10.434,
+    "util_0.6": 9.03,
+    "util_0.7": 8.028,
+    "die_mm2_needed": 12.71
+   },
+   {
+    "step": "S1: QMV weight bank 64 words per lane (BANK_AW 6; rows x groups per pass <= 128)",
+    "placed_mm2": 8.591,
+    "delta": -0.439,
+    "source": "SYNTH-EST + PUB-LEF (tested bit-exact)",
+    "util_0.5": 9.995,
+    "util_0.6": 8.591,
+    "util_0.7": 7.588,
+    "die_mm2_needed": 12.19
+   },
+   {
+    "step": "S2: engine2 program memory 64 x 128 into 2 x 64x64 macros (RTL change NOT made)",
+    "placed_mm2": 7.824,
+    "saving_range_mm2": [
+     0.553,
+     0.981
+    ],
+    "source": "ESTIMATE: bits x (flip-flop cell 49.0 .. measured 80.3 um2 per bit) / utilisation - macro PUB-LEF x halo",
+    "util_0.5": 9.052,
+    "util_0.6": 7.824,
+    "util_0.7": 6.948,
+    "die_mm2_needed": 11.27
+   },
+   {
+    "step": "S3: VPU banks 2 x 128 x 32 (2 read ports) into duplicated macros 4 x 256x64 (RTL change NOT made)",
+    "placed_mm2": 7.37,
+    "saving_range_mm2": [
+     0.24,
+     0.668
+    ],
+    "source": "ESTIMATE: bits x (flip-flop cell 49.0 .. measured 80.3 um2 per bit) / utilisation - macro PUB-LEF x halo",
+    "util_0.5": 8.421,
+    "util_0.6": 7.37,
+    "util_0.7": 6.62,
+    "die_mm2_needed": 10.72
+   }
+  ]
+ },
+ "vzp1_sensitivity": {
+  "util_0.5": 10.434,
+  "util_0.6": 9.03,
+  "util_0.7": 8.028
+ },
+ "vzp1_pads": {
+  "signals": {
+   "clock_reset": 2,
+   "jtag": 5,
+   "uart": 2,
+   "qspi_flash": 6,
+   "offchip_link_ASSUMPTION": 22,
+   "trip_irq_gpio": 5,
+   "test_scan": 2,
+   "debug_clock_out": 1
+  },
+  "power": {
+   "core_vdd_vss_pairs": 8,
+   "io_vdd_vss_pairs": 4
+  },
+  "sites": 132,
+  "total": 69
+ }
+}

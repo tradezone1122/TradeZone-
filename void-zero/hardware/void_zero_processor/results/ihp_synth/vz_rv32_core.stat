@@ -1,0 +1,42 @@
+
+6. Printing statistics.
+
+=== vz_rv32_core ===
+
+   Number of wires:               7659
+   Number of wire bits:           9895
+   Number of public wires:          90
+   Number of public wire bits:    2103
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               9304
+     sg13g2_a21o_1                 116
+     sg13g2_a21oi_1                994
+     sg13g2_a221oi_1               228
+     sg13g2_a22oi_1                554
+     sg13g2_and2_1                 208
+     sg13g2_and3_1                  34
+     sg13g2_and4_1                  15
+     sg13g2_dfrbpq_1              1499
+     sg13g2_inv_1                  222
+     sg13g2_mux2_1                1168
+     sg13g2_mux4_1                 306
+     sg13g2_nand2_1               1011
+     sg13g2_nand2b_1               125
+     sg13g2_nand3_1                357
+     sg13g2_nand3b_1                16
+     sg13g2_nand4_1                100
+     sg13g2_nor2_1                 620
+     sg13g2_nor2b_1                 77
+     sg13g2_nor3_1                  95
+     sg13g2_nor4_1                  37
+     sg13g2_o21ai_1               1076
+     sg13g2_or2_1                   74
+     sg13g2_or3_1                   13
+     sg13g2_or4_1                    4
+     sg13g2_xnor2_1                267
+     sg13g2_xor2_1                  88
+
+   Chip area for module '\vz_rv32_core': 165114.860400
+

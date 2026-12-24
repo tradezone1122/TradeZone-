@@ -43,3 +43,13 @@ Directive §7 checklist:
 * Every new block gets a reference model or a self-checking testbench before integration. Formal properties are
   added for control logic (the existing `rtl/formal` style).
 * Synthesis with `tools/synth_sky130.sh` on every new block, to keep a SYNTH-EST area record.
+
+## Added by the QMV memory-area study (2026-12-24)
+| Item | State |
+|---|---|
+| QMV tile memories in single-port SRAM macros (`rtl/vz_tile.sv` / `vz_qmv_unit.sv` `MEM = 1`, hybrid `MEM = 2`) | **done**: HDL-SIM cycle-identical, SYNTH-EST −83 % |
+| engine2: expose the QMV `LANES` / `BANK_AW` / `MEM` parameters (today engine2 always builds QMV at LANES 16, BANK_AW 12) | needed for the VZP-1 engine; not done |
+| engine2 program memory 64 × 128 → 2 × 64x64 macros (single port: host writes while idle, fetch reads while running) | next; estimated −0.55 … −0.98 mm² placed |
+| VPU banks (2 read ports) → duplicated single-port macros | next; estimated −0.24 … −0.67 mm² placed |
+| QMV `XB` (combinational read) → macro with one extra cycle in the quantiser FSM | optional; changes cycle counts |
+| off-chip memory link controller and JTAG TAP for VZP-1 | not designed |

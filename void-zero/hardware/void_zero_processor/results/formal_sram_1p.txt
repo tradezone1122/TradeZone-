@@ -1,0 +1,5 @@
+FORMAL (bounded, yosys sat -seq 6, both memories start at zero): hardware/void_zero_processor/formal/fv_sram_1p.sh
+PASS depth=32  width=40  maxmd=2048 steps=6   (one 64x64 macro, address zero-extended, 24 padding bits)
+PASS depth=2   width=576 maxmd=2048 steps=6   (9 macros side by side)
+KILLED depth=256 width=72 maxmd=64            (first attempt: killed for lack of memory while 3 syntheses ran; no counterexample)
+RUNNING depth=128 width=72 maxmd=64 steps=6   (depth stacking, 2 x 2 macros): not finished at commit time (> 22 min)

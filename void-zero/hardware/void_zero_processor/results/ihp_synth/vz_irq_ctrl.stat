@@ -1,0 +1,35 @@
+
+6. Printing statistics.
+
+=== vz_irq_ctrl ===
+
+   Number of wires:                 87
+   Number of wire bits:            212
+   Number of public wires:          13
+   Number of public wire bits:     107
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                110
+     sg13g2_a21oi_1                 20
+     sg13g2_a221oi_1                 2
+     sg13g2_a22oi_1                  6
+     sg13g2_and2_1                   1
+     sg13g2_and3_1                   3
+     sg13g2_and4_1                   1
+     sg13g2_dfrbpq_1                27
+     sg13g2_inv_1                   12
+     sg13g2_mux2_1                   8
+     sg13g2_nand2_1                  2
+     sg13g2_nand2b_1                 1
+     sg13g2_nand3_1                  1
+     sg13g2_nand4_1                  3
+     sg13g2_nor2_1                   3
+     sg13g2_nor2b_1                  1
+     sg13g2_nor3_1                   1
+     sg13g2_nor4_1                   3
+     sg13g2_o21ai_1                 12
+     sg13g2_or2_1                    3
+
+   Chip area for module '\vz_irq_ctrl': 2144.394000
+

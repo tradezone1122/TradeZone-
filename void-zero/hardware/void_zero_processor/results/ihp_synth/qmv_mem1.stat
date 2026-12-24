@@ -1,0 +1,292 @@
+
+16. Printing statistics.
+
+=== $paramod$3e51b9a6775588e030e5197970cd9ae072e2509f\vz_tile ===
+
+   Number of wires:               1771
+   Number of wire bits:           4616
+   Number of public wires:          92
+   Number of public wire bits:    2921
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2204
+     $paramod$69f6fb3ca512a36b51c9edda348feae4a8c6f91b\vz_sram_1p      1
+     $paramod$8a31bf79bfe273330cbc0284a1e3e460ab79155d\vz_sram_1p      2
+     $paramod$f094279a12b193038aec04956c719b9dee87ced8\vz_sram_1p      1
+     $paramod$fbb36734daeb0108de28394fa0355c4e9c3611ab\vz_sram_1p      2
+     sg13g2_a21o_1                  82
+     sg13g2_a21oi_1                 67
+     sg13g2_a221oi_1                 4
+     sg13g2_a22oi_1                 29
+     sg13g2_and2_1                 111
+     sg13g2_and3_1                  21
+     sg13g2_and4_1                  29
+     sg13g2_dfrbpq_1               457
+     sg13g2_inv_1                   57
+     sg13g2_mux2_1                 408
+     sg13g2_nand2_1                133
+     sg13g2_nand2b_1                66
+     sg13g2_nand3_1                 52
+     sg13g2_nand3b_1                 3
+     sg13g2_nand4_1                 25
+     sg13g2_nor2_1                 126
+     sg13g2_nor2b_1                115
+     sg13g2_nor3_1                  34
+     sg13g2_nor4_1                  30
+     sg13g2_o21ai_1                 78
+     sg13g2_or2_1                   18
+     sg13g2_or3_1                    8
+     sg13g2_or4_1                    1
+     sg13g2_xnor2_1                147
+     sg13g2_xor2_1                  93
+     vz_epi_lane                     2
+     vz_qmv_lane                     2
+
+   Area for cell type \vz_qmv_lane is unknown!
+   Area for cell type \vz_epi_lane is unknown!
+   Area for cell type $paramod$f094279a12b193038aec04956c719b9dee87ced8\vz_sram_1p is unknown!
+   Area for cell type $paramod$fbb36734daeb0108de28394fa0355c4e9c3611ab\vz_sram_1p is unknown!
+   Area for cell type $paramod$69f6fb3ca512a36b51c9edda348feae4a8c6f91b\vz_sram_1p is unknown!
+   Area for cell type $paramod$8a31bf79bfe273330cbc0284a1e3e460ab79155d\vz_sram_1p is unknown!
+
+   Chip area for module '$paramod$3e51b9a6775588e030e5197970cd9ae072e2509f\vz_tile': 43226.983800
+
+=== $paramod$69f6fb3ca512a36b51c9edda348feae4a8c6f91b\vz_sram_1p ===
+
+   Number of wires:                 13
+   Number of wire bits:            395
+   Number of public wires:          12
+   Number of public wire bits:     394
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  3
+     RM_IHPSG13_1P_64x64_c2_bm_bist      1
+     sg13g2_inv_1                    1
+     sg13g2_or2_1                    1
+
+   Area for cell type \RM_IHPSG13_1P_64x64_c2_bm_bist is unknown!
+
+   Chip area for module '$paramod$69f6fb3ca512a36b51c9edda348feae4a8c6f91b\vz_sram_1p': 14.515200
+
+=== $paramod$8a31bf79bfe273330cbc0284a1e3e460ab79155d\vz_sram_1p ===
+
+   Number of wires:                 13
+   Number of wire bits:            398
+   Number of public wires:          12
+   Number of public wire bits:     397
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  3
+     RM_IHPSG13_1P_256x64_c2_bm_bist      1
+     sg13g2_inv_1                    1
+     sg13g2_or2_1                    1
+
+   Area for cell type \RM_IHPSG13_1P_256x64_c2_bm_bist is unknown!
+
+   Chip area for module '$paramod$8a31bf79bfe273330cbc0284a1e3e460ab79155d\vz_sram_1p': 14.515200
+
+=== $paramod$f094279a12b193038aec04956c719b9dee87ced8\vz_sram_1p ===
+
+   Number of wires:                 13
+   Number of wire bits:           3083
+   Number of public wires:          12
+   Number of public wire bits:    3082
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 10
+     RM_IHPSG13_1P_64x64_c2_bm_bist      8
+     sg13g2_inv_1                    1
+     sg13g2_or2_1                    1
+
+   Area for cell type \RM_IHPSG13_1P_64x64_c2_bm_bist is unknown!
+
+   Chip area for module '$paramod$f094279a12b193038aec04956c719b9dee87ced8\vz_sram_1p': 14.515200
+
+=== $paramod$fbb36734daeb0108de28394fa0355c4e9c3611ab\vz_sram_1p ===
+
+   Number of wires:                 13
+   Number of wire bits:           1550
+   Number of public wires:          12
+   Number of public wire bits:    1549
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  6
+     RM_IHPSG13_1P_256x64_c2_bm_bist      4
+     sg13g2_inv_1                    1
+     sg13g2_or2_1                    1
+
+   Area for cell type \RM_IHPSG13_1P_256x64_c2_bm_bist is unknown!
+
+   Chip area for module '$paramod$fbb36734daeb0108de28394fa0355c4e9c3611ab\vz_sram_1p': 14.515200
+
+=== vz_epi_lane ===
+
+   Number of wires:              13439
+   Number of wire bits:          16680
+   Number of public wires:         155
+   Number of public wire bits:    3396
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              13444
+     sg13g2_a21o_1                 359
+     sg13g2_a21oi_1               1270
+     sg13g2_a221oi_1                55
+     sg13g2_a22oi_1                173
+     sg13g2_and2_1                 447
+     sg13g2_and3_1                  43
+     sg13g2_and4_1                 117
+     sg13g2_dfrbpq_1               128
+     sg13g2_inv_1                  471
+     sg13g2_mux2_1                 620
+     sg13g2_mux4_1                  62
+     sg13g2_nand2_1               1809
+     sg13g2_nand2b_1               690
+     sg13g2_nand3_1                509
+     sg13g2_nand3b_1                34
+     sg13g2_nand4_1                137
+     sg13g2_nor2_1                1153
+     sg13g2_nor2b_1                497
+     sg13g2_nor3_1                 349
+     sg13g2_nor4_1                 139
+     sg13g2_o21ai_1               1386
+     sg13g2_or2_1                  388
+     sg13g2_or3_1                  143
+     sg13g2_or4_1                   37
+     sg13g2_xnor2_1               1552
+     sg13g2_xor2_1                 876
+
+   Chip area for module '\vz_epi_lane': 144677.345400
+
+=== vz_qmv_lane ===
+
+   Number of wires:              16519
+   Number of wire bits:          17636
+   Number of public wires:          41
+   Number of public wire bits:    1158
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              16850
+     sg13g2_a21o_1                 322
+     sg13g2_a21oi_1               2725
+     sg13g2_a22oi_1                 84
+     sg13g2_and2_1                 563
+     sg13g2_and3_1                 370
+     sg13g2_dfrbpq_1               372
+     sg13g2_inv_1                  538
+     sg13g2_mux2_1                 331
+     sg13g2_nand2_1               1848
+     sg13g2_nand2b_1               402
+     sg13g2_nand3_1                556
+     sg13g2_nand3b_1                18
+     sg13g2_nand4_1                  4
+     sg13g2_nor2_1                1754
+     sg13g2_nor2b_1                364
+     sg13g2_nor3_1                 266
+     sg13g2_nor4_1                  23
+     sg13g2_o21ai_1               2010
+     sg13g2_or2_1                  285
+     sg13g2_or3_1                  219
+     sg13g2_xnor2_1               2926
+     sg13g2_xor2_1                 870
+
+   Chip area for module '\vz_qmv_lane': 186459.084000
+
+=== vz_qmv_unit ===
+
+   Number of wires:              37058
+   Number of wire bits:          43224
+   Number of public wires:         276
+   Number of public wire bits:    6442
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              41357
+     $paramod$3e51b9a6775588e030e5197970cd9ae072e2509f\vz_tile      1
+     sg13g2_a21o_1                 760
+     sg13g2_a21oi_1               2618
+     sg13g2_a221oi_1                54
+     sg13g2_a22oi_1               2501
+     sg13g2_and2_1                1010
+     sg13g2_and3_1                 151
+     sg13g2_and4_1                 688
+     sg13g2_dfrbpq_1              4474
+     sg13g2_inv_1                 1074
+     sg13g2_mux2_1                2954
+     sg13g2_mux4_1                  64
+     sg13g2_nand2_1               5132
+     sg13g2_nand2b_1              1711
+     sg13g2_nand3_1                835
+     sg13g2_nand3b_1                53
+     sg13g2_nand4_1                525
+     sg13g2_nor2_1                3410
+     sg13g2_nor2b_1               1186
+     sg13g2_nor3_1                 953
+     sg13g2_nor4_1                 208
+     sg13g2_o21ai_1               3162
+     sg13g2_or2_1                  621
+     sg13g2_or3_1                  248
+     sg13g2_or4_1                   29
+     sg13g2_xnor2_1               4748
+     sg13g2_xor2_1                2187
+
+   Area for cell type $paramod$3e51b9a6775588e030e5197970cd9ae072e2509f\vz_tile is unknown!
+
+   Chip area for module '\vz_qmv_unit': 615146.729400
+
+=== design hierarchy ===
+
+   vz_qmv_unit                       1
+     $paramod$3e51b9a6775588e030e5197970cd9ae072e2509f\vz_tile      1
+       $paramod$69f6fb3ca512a36b51c9edda348feae4a8c6f91b\vz_sram_1p      1
+       $paramod$8a31bf79bfe273330cbc0284a1e3e460ab79155d\vz_sram_1p      2
+       $paramod$f094279a12b193038aec04956c719b9dee87ced8\vz_sram_1p      1
+       $paramod$fbb36734daeb0108de28394fa0355c4e9c3611ab\vz_sram_1p      2
+       vz_epi_lane                   2
+       vz_qmv_lane                   2
+
+   Number of wires:              98823
+   Number of wire bits:         123846
+   Number of public wires:         832
+   Number of public wire bits:   25839
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:             104169
+     RM_IHPSG13_1P_256x64_c2_bm_bist     10
+     RM_IHPSG13_1P_64x64_c2_bm_bist      9
+     sg13g2_a21o_1                2204
+     sg13g2_a21oi_1              10675
+     sg13g2_a221oi_1               168
+     sg13g2_a22oi_1               3044
+     sg13g2_and2_1                3141
+     sg13g2_and3_1                 998
+     sg13g2_and4_1                 951
+     sg13g2_dfrbpq_1              5931
+     sg13g2_inv_1                 3155
+     sg13g2_mux2_1                5264
+     sg13g2_mux4_1                 188
+     sg13g2_nand2_1              12579
+     sg13g2_nand2b_1              3961
+     sg13g2_nand3_1               3017
+     sg13g2_nand3b_1               160
+     sg13g2_nand4_1                832
+     sg13g2_nor2_1                9350
+     sg13g2_nor2b_1               3023
+     sg13g2_nor3_1                2217
+     sg13g2_nor4_1                 562
+     sg13g2_o21ai_1              10032
+     sg13g2_or2_1                 1991
+     sg13g2_or3_1                  980
+     sg13g2_or4_1                  104
+     sg13g2_xnor2_1              13851
+     sg13g2_xor2_1                5772
+
+   Chip area for top module '\vz_qmv_unit': 1320733.663200
+

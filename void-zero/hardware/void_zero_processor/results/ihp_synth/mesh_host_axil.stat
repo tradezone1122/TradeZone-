@@ -1,0 +1,41 @@
+
+7. Printing statistics.
+
+=== vz_mesh_host_axil ===
+
+   Number of wires:              18527
+   Number of wire bits:          29425
+   Number of public wires:         123
+   Number of public wire bits:   10876
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              29210
+     sg13g2_a21o_1                   8
+     sg13g2_a21oi_1                190
+     sg13g2_a221oi_1                 2
+     sg13g2_a22oi_1               5070
+     sg13g2_and2_1                  29
+     sg13g2_and3_1                  11
+     sg13g2_and4_1                  31
+     sg13g2_dfrbpq_1             10540
+     sg13g2_inv_1                   75
+     sg13g2_mux2_1               10340
+     sg13g2_nand2_1                345
+     sg13g2_nand2b_1                23
+     sg13g2_nand3_1                 79
+     sg13g2_nand3b_1                 2
+     sg13g2_nand4_1               1358
+     sg13g2_nor2_1                 302
+     sg13g2_nor2b_1                 40
+     sg13g2_nor3_1                  29
+     sg13g2_nor4_1                 277
+     sg13g2_o21ai_1                168
+     sg13g2_or2_1                  147
+     sg13g2_or3_1                    4
+     sg13g2_or4_1                    3
+     sg13g2_xnor2_1                 53
+     sg13g2_xor2_1                  84
+
+   Chip area for module '\vz_mesh_host_axil': 791080.894800
+

@@ -26,7 +26,7 @@ Buffers are flip-flops at this size, so these numbers overstate logic and are no
 
 | Unit (parameters) | sky130 cell area | Status |
 |---|---|---|
-| `vz_qmv_unit` (LANES 2, BANK_AW 8) | 7,735,340 µm² (7.74 mm²), 836,292 cells, **189,409 flip-flops** | done (≈ 31 min); the flip-flops are the tile banks / buffers, which become SRAM macros in silicon, so logic-only area is much smaller (not separated yet) |
+| `vz_qmv_unit` (LANES 2, BANK_AW 8) | 7,735,340 µm² (7.74 mm²), 836,292 cells, **189,409 flip-flops** | done (≈ 31 min); separated in `QMV_MEMORY_AREA_STUDY.md`: 92 % is flip-flop memory; the SRAM version (`MEM = 1`) is 2.71 mm² in IHP 130 nm (cells + macros) |
 | `vz_vpu_simd` (L 2, AW 8, DMAX 16) | 665,194 µm² (0.67 mm²), 83,351 cells, 10,494 flip-flops | done |
 | `vz_mesh_router_vc` (router of a 3×3 mesh) | 121,009 µm², 11,326 cells, 2,672 flip-flops | done |
 | `vz_mesh_host_axil` (X 2, Y 2) | 382,649 µm² (queues as flip-flops) | done |

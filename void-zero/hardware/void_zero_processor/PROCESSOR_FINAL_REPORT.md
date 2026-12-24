@@ -4,6 +4,17 @@ Labels: HDL-SIM / FORMAL / SYNTH-EST / ARCH-MODEL / PUB / PROPOSAL (definitions 
 **PHYSICAL: nothing.** No part of the processor has been manufactured, programmed into an FPGA, or measured on
 hardware.
 
+## Update — QMV memory-area study (second pass, same day; details in `QMV_MEMORY_AREA_STUDY.md`)
+| Result | Value | Label |
+|---|---|---|
+| QMV (LANES 2, BANK_AW 8) with flip-flop memories, IHP SG13G2 130 nm | 15.96 mm² of cells; 92 % of it (14.64 mm²) is memory built from flip-flops; the arithmetic is ≈ 0.6 mm² | SYNTH-EST |
+| the 189,409 flip-flops | 182,272 tile memory bits + 1,216 read registers + 457 tile control + 2,912 XB / QB / P + 1,562 unit registers + 1,000 lane pipelines (IHP count 189,419) | SYNTH-EST + tool inventory |
+| SRAM version (`MEM = 1`, new, single-port IHP macros) | 1.32 mm² of cells + 19 macros 1.39 mm² = **2.71 mm² (−83 %)**; hybrid 3.76 mm²; 64-word bank 2.32 mm² | SYNTH-EST + PUB-LEF |
+| equivalence | bit-exact vs model and **identical cycle counts** for MEM 0 / 1 / 2 in 6 scenarios (Q4G64 + MXFP4, 3 sizes); SRAM wrapper formally proven (bounded) | HDL-SIM / FORMAL |
+| VZP-1 at 10 mm² | core after the pad ring is 6.77 mm²; the kept blocks need 9.03 mm² placed at 60 % utilisation → **does not fit**. With BANK_AW 6 (done) and two further memory conversions (estimated) 7.37 mm²: fits only at ~70 % utilisation or on a ~10.7–11 mm² die | SYNTH-EST + PUB-LEF + ASSUMPTION |
+| removed / deferred for VZP-1 | mesh + bridge removed; attention, MoE, top-k, PLL, temperature sensor, DRAM / PCIe PHYs deferred; CPU RAM 64 → 4 KiB; ROM → firmware size | decision |
+| pre-existing test failure found | `tests/test_rtl_a5.py::TestEngine2::test_errors` expects opcode 10 to be illegal; it is TOPKD since commit `035f7e9`. It fails on `81041dc` too; not changed here. | HDL-SIM |
+
 ## Done and tested in this phase
 | Item | Result | Label |
 |---|---|---|
@@ -84,7 +95,8 @@ All of it is listed in `RTL_IMPLEMENTATION_PLAN.md` §2.
 
 **10. What will the first real chip cost?**
 * Test chip: about **€62,000–73,000** of fabrication for a 10 mm² IHP 130 nm MPW (PUB), plus packaging (quote)
-  and about $5k–25k of boards and lab equipment (estimate).
+  and about $5k–25k of boards and lab equipment (estimate). The memory-area study shows that the reduced VZP-1 may
+  need ~10.7–11 mm² (about +€5k–8k at the same price), unless place and route reaches ~70 % utilisation.
 * FPGA prototype before that: $249–14,995 for the board (PUB).
 * Product-class 28 nm samples: about €0.25M–0.6M of MPW fabrication for an assumed 20–40 mm² die, plus IP and EDA
   licences (quote only).
