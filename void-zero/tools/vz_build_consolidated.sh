@@ -12,7 +12,7 @@ build() {   # out title files...
     : > "$md"
     for f in "$@"; do
         printf '\n\n<div style="page-break-before: always"></div>\n\n<!-- source: %s -->\n\n' "$f" >> "$md"
-        sed 's/<!-- SELFDRAFT_[A-Z]* -->//' "$f" >> "$md"
+        sed -e 's/<!-- SELFDRAFT_[A-Z]* -->//' -e 's#](diagrams/#](hardware/void_zero_processor/diagrams/#g' "$f" >> "$md"
     done
     pandoc "$md" -o "$W/$(basename "$out" .pdf).html" -c "$CSS" --embed-resources --standalone --toc --toc-depth=1 \
         --metadata title="$title" --metadata pagetitle="$title"
@@ -20,6 +20,12 @@ build() {   # out title files...
     echo "built $out"
 }
 build docs/VOID_ZERO_REPORT.pdf "VOID ZERO - Consolidated Report (status and results)" \
+    hardware/void_zero_processor/PROCESSOR_FINAL_REPORT.md hardware/void_zero_processor/00_AUDIT_AND_GAPS.md hardware/void_zero_processor/DRAWINGS.md \
+    hardware/void_zero_processor/PROCESSOR_MASTER_ARCHITECTURE.md hardware/void_zero_processor/COMPONENT_REUSE_TABLE.md hardware/void_zero_processor/PHYSICAL_PACKAGE_DESIGN.md \
+    hardware/void_zero_processor/MOTHERBOARD_ARCHITECTURE.md hardware/void_zero_processor/CPU_ARCHITECTURE.md hardware/void_zero_processor/AI_PROCESSING_ENGINE.md \
+    hardware/void_zero_processor/MEMORY_AND_INTERCONNECT.md hardware/void_zero_processor/POWER_AND_THERMAL_DESIGN.md hardware/void_zero_processor/RTL_IMPLEMENTATION_PLAN.md \
+    hardware/void_zero_processor/FABRICATION_TECHNOLOGY_COMPARISON.md hardware/void_zero_processor/BILL_OF_MATERIALS.md hardware/void_zero_processor/COST_ESTIMATION.md \
+    hardware/void_zero_processor/DEVELOPMENT_ROADMAP.md hardware/void_zero_processor/HARDWARE_VERIFICATION_PLAN.md \
     docs/VOID_ZERO_EXECUTIVE_SUMMARY.md docs/VOID_ZERO_FINAL_TEST_REPORT.md docs/VOID_ZERO_MASTER_ARCHITECTURE.md \
     docs/VOID_ZERO_FINAL_COMPLETION_AUDIT.md docs/VOID_ZERO_MODEL_IMPORT_MANAGER.md docs/VOID_ZERO_MODEL_COMPATIBILITY.md \
     docs/VOID_ZERO_RUNTIME_ORCHESTRATOR.md docs/VOID_ZERO_LOCAL_INFRASTRUCTURE.md docs/VOID_ZERO_PROJECT_INTELLIGENCE.md \

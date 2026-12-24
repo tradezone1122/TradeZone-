@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="520" viewBox="0 0 1100 520">
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+<rect x="0" y="0" width="1100" height="520" fill="#ffffff"/>
+<text x="550.0" y="28" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#111">From logical VOID units to physical hardware (hierarchy; counts are design targets, not built)</text>
+<rect x="40" y="120" width="190" height="150" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="135.0" y="185.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Logical worker</text>
+<text x="135.0" y="201.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">software task on an engine</text>
+<text x="135.0" y="215.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">(1600, 10k, 100k+ = logical)</text>
+<line x1="230" y1="195" x2="250" y2="195" stroke="#333333" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="250" y="120" width="190" height="150" rx="6" fill="#fde2c8" stroke="#333" stroke-width="1.5"/>
+<text x="345.0" y="185.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Engine (physical)</text>
+<text x="345.0" y="201.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">engine2: QMV + VPU + DMA</text>
+<text x="345.0" y="215.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">VZP-1 test chip: 3</text>
+<line x1="440" y1="195" x2="460" y2="195" stroke="#333333" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="460" y="120" width="190" height="150" rx="6" fill="#e2f0d9" stroke="#333" stroke-width="1.5"/>
+<text x="555.0" y="185.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Cluster</text>
+<text x="555.0" y="201.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">4 engines + L2 + router</text>
+<text x="555.0" y="215.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">VZP-2: 2 clusters = 8 engines</text>
+<line x1="650" y1="195" x2="670" y2="195" stroke="#333333" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="670" y="120" width="190" height="150" rx="6" fill="#dbe9f6" stroke="#333" stroke-width="1.5"/>
+<text x="765.0" y="185.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Die / chiplet</text>
+<text x="765.0" y="201.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">8-16 engines on one die</text>
+<text x="765.0" y="215.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">memory-bandwidth bound</text>
+<line x1="860" y1="195" x2="880" y2="195" stroke="#333333" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="880" y="120" width="190" height="150" rx="6" fill="#efe3f6" stroke="#333" stroke-width="1.5"/>
+<text x="975.0" y="185.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Package / board</text>
+<text x="975.0" y="201.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">chiplets or several modules</text>
+<text x="975.0" y="215.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">over PCIe / mesh bridge</text>
+<text x="550" y="330" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#111">Logical units are time-multiplexed onto engines (docs/VOID_MASSIVE_PARALLEL_ARCHITECTURE.md:</text>
+<text x="550" y="350" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#111">hierarchical topology chosen, efficiency 0.50 at 1600 units in ARCH-SIM). The number of PHYSICAL</text>
+<text x="550" y="370" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#111">engines is limited by memory bandwidth: one engine consumes 42.9 weight bytes per cycle (HDL-SIM),</text>
+<text x="550" y="390" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#111">so a 136 GB/s LPDDR5X-8533 x128 interface feeds about 6 engines at 500 MHz or 3 at 1 GHz (arithmetic).</text>
+</svg>

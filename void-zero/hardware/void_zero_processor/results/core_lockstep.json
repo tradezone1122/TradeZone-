@@ -1,0 +1,15 @@
+{
+ "compiled_c": {
+  "instructions": 18618,
+  "cycles": 124473,
+  "result_matches_python": true
+ },
+ "random_lockstep": {
+  "programs": 12,
+  "records": 9398,
+  "traps": 498,
+  "interrupts": 149,
+  "cycles": 70259
+ },
+ "label": "HDL-SIM (Verilator) vs Python ISS, lock step per retired instruction / trap; not hardware"
+}

@@ -1,0 +1,12 @@
+SYNTH-EST: Yosys 0.33 + ABC mapped to SkyWater sky130_fd_sc_hd (tt_025C_1v80 liberty, from OpenROAD-flow-scripts, Apache-2.0).
+Cell area only: no placement, no wires, no utilisation factor, no timing sign-off, memories as flip-flops. Script: tools/synth_sky130.sh
+
+block                  area_um2    cells  flipflops
+rv32_core          84508.550400     9279       1499
+sysctl              5676.694400      509        125
+irq_ctrl            1137.340800       94         27
+axil_m              3042.918400      178         83
+mesh_host_axil    382649.491200    28217      10540
+mesh_router_vc    121008.556800    11326       2672
+
+mesh_router_vc = router (1,1) of a 3x3 mesh (X=3 Y=3); mesh_host_axil with X=2 Y=2, TXD=16, RXD=64 (queues as flip-flops).

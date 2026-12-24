@@ -1,0 +1,47 @@
+{
+ "job": {
+  "bit_exact_vs_single_engine": true,
+  "soc_cycles": 371972,
+  "job_cycles": 307015,
+  "cluster_cycles": 307211,
+  "flits_received": 199,
+  "done_interrupts": 4,
+  "cpu_traps": 4,
+  "max_outstanding": 64
+ },
+ "thermal_throttle": {
+  "throttle_from_cycle": 3000,
+  "warn_c": 85,
+  "temp_c": 90,
+  "bit_exact": true,
+  "job_cycles": 324065,
+  "cluster_cycles": 81158,
+  "interrupts": 5,
+  "slowdown_vs_cool": 1.056
+ },
+ "thermal_trip": {
+  "sensor_crosses_105c_at": 20000,
+  "trip_pin_cycle": 20002,
+  "job_finished": false,
+  "cluster_clock_stopped": true
+ },
+ "ecc_single_bit": {
+  "repaired_by_scrubber": 1,
+  "corrected_read_interrupts": 0,
+  "value_intact": true,
+  "job_bit_exact": true
+ },
+ "ecc_double_bit": {
+  "uncorrectable_interrupts": 1,
+  "load_access_faults": 1,
+  "firmware_continued": true,
+  "job_bit_exact": true
+ },
+ "bad_image": {
+  "refused": true,
+  "code": "0xbad00002",
+  "cluster_started": false
+ },
+ "label": "HDL-SIM (Verilator): hardware/void_zero_processor/rtl/vz_soc_top.sv = vz_rv32_core + existing rtl/vz_mesh_host_axil.sv + rtl/vz_multi_engine2.sv (2 x 2, 3 engines); firmware by clang rv32i; cycles only, no frequency, not hardware",
+ "firmware_code_bytes": 6692
+}

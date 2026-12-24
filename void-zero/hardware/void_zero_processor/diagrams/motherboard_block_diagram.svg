@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="800" viewBox="0 0 1180 800">
+<defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker></defs>
+<rect x="0" y="0" width="1180" height="800" fill="#ffffff"/>
+<text x="590.0" y="28" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#111">VOID ZERO motherboard — block diagram (proposal, mini-ITX-class 170 x 170 mm)</text>
+<rect x="40" y="50" width="1100" height="700" rx="14" fill="#f3f8f2" stroke="#2f5d2f" stroke-width="1.5"/>
+<text x="70" y="74" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" text-anchor="start" fill="#2f5d2f">PCB 170 x 170 mm (mini-ITX), 10-12 layers (estimate)</text>
+<rect x="420" y="200" width="300" height="300" rx="8" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<rect x="445" y="225" width="250" height="250" rx="6" fill="#fde2c8" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="570.0" y="333.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">VZP-2 module</text>
+<text x="570.0" y="349.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">in LGA compression socket</text>
+<text x="570.0" y="363.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">die + LPDDR5X under IHS</text>
+<text x="570.0" y="377.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">52.5 x 52.5 mm</text>
+<text x="570" y="520" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">socket + retention frame + cooler mount (4 screws)</text>
+<rect x="120" y="200" width="220" height="300" rx="6" fill="#f6f1d1" stroke="#333333" stroke-width="1.5"/>
+<text x="230.0" y="326.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">VRM</text>
+<text x="230.0" y="342.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">multi-phase buck: VCORE</text>
+<text x="230.0" y="356.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">single-phase: VDDQ, VDDIO,</text>
+<text x="230.0" y="370.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">PHY analog; controlled by VID</text>
+<text x="230.0" y="384.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">(VR controller + power stages)</text>
+<line x1="340" y1="350" x2="420" y2="350" stroke="#333333" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="120" y="560" width="220" height="120" rx="6" fill="#f6f1d1" stroke="#333333" stroke-width="1.5"/>
+<text x="230.0" y="603.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Board power controller</text>
+<text x="230.0" y="619.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">sequencing, therm_trip -&gt;</text>
+<text x="230.0" y="633.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">power off, fan PWM, sensors</text>
+<text x="230.0" y="647.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">(small MCU)</text>
+<line x1="230" y1="560" x2="230" y2="500" stroke="#333333" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="120" y="90" width="220" height="80" rx="6" fill="#eeeeee" stroke="#333333" stroke-width="1.5"/>
+<text x="230.0" y="120.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Power input</text>
+<text x="230.0" y="136.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">ATX 24-pin + EPS 8-pin</text>
+<text x="230.0" y="150.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">or 19 V DC barrel</text>
+<line x1="230" y1="170" x2="230" y2="200" stroke="#333333" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="800" y="90" width="300" height="90" rx="6" fill="#efe3f6" stroke="#333333" stroke-width="1.5"/>
+<text x="950.0" y="132.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">M.2 #1 (PCIe Gen4 x4)</text>
+<text x="950.0" y="148.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">NVMe SSD, model weights</text>
+<rect x="800" y="195" width="300" height="90" rx="6" fill="#efe3f6" stroke="#333333" stroke-width="1.5"/>
+<text x="950.0" y="237.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">M.2 #2 (PCIe Gen4 x4)</text>
+<text x="950.0" y="253.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">NVMe SSD, projects / data</text>
+<rect x="800" y="300" width="300" height="90" rx="6" fill="#efe3f6" stroke="#333333" stroke-width="1.5"/>
+<text x="950.0" y="342.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">PCIe x8 slot / connector</text>
+<text x="950.0" y="358.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">host PC link or 2nd VZP board</text>
+<rect x="800" y="405" width="300" height="90" rx="6" fill="#efe3f6" stroke="#333333" stroke-width="1.5"/>
+<text x="950.0" y="447.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Ethernet 2.5 GbE PHY</text>
+<text x="950.0" y="463.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">local network (LAN only)</text>
+<rect x="800" y="510" width="300" height="80" rx="6" fill="#efe3f6" stroke="#333333" stroke-width="1.5"/>
+<text x="950.0" y="547.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">USB-C debug</text>
+<text x="950.0" y="563.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">UART + JTAG bridge</text>
+<rect x="800" y="605" width="300" height="80" rx="6" fill="#f6f1d1" stroke="#333333" stroke-width="1.5"/>
+<text x="950.0" y="635.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">QSPI boot flash + clocks</text>
+<text x="950.0" y="651.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">64 MiB NOR, 100 MHz PCIe ref clk,</text>
+<text x="950.0" y="665.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">25 MHz crystal</text>
+<line x1="720" y1="300" x2="800" y2="135" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="720" y1="300" x2="800" y2="240" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="720" y1="350" x2="800" y2="345" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="720" y1="350" x2="800" y2="450" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="720" y1="350" x2="800" y2="550" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="720" y1="350" x2="800" y2="645" stroke="#333333" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="420" y="560" width="300" height="120" rx="6" fill="#eeeeee" stroke="#333333" stroke-width="1.5"/>
+<text x="570.0" y="610.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" text-anchor="middle" fill="#111">Cooler</text>
+<text x="570.0" y="626.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">tower or 92 mm fan heatsink</text>
+<text x="570.0" y="640.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#111">on the module IHS; board fan header</text>
+<text x="570" y="720" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#111">Inside the module: die, LPDDR5X, decoupling. On the motherboard: power, storage, I/O, boot flash.</text>
+</svg>
