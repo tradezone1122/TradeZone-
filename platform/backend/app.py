@@ -14,7 +14,7 @@ from urllib.parse import quote
 from starlette.staticfiles import StaticFiles
 
 from . import settings, store, sandbox, skills, memory, agents
-from . import auth
+from . import auth, providers
 from .router import Router, RouteError
 from .orch_api import ROUTES as ORCH_ROUTES
 from .multi_agent_api import ROUTES as MULTI_AGENT_ROUTES
@@ -327,6 +327,111 @@ async def auth_me(request: Request):
     return JSONResponse({"enabled": on, "user": user, "has_users": auth.has_users() if on else None})
 
 
+# ── model providers (connect any OpenAI-compatible API from the UI) ─────────────
+
+def _prov_guard(request: Request):
+    bad = coder_api.guard(request, S, need_enabled=False)
+    if bad:
+        return bad
+    if auth.enabled(S.cfg):
+        u = current_user(request)
+        if not u or u.get("role") != "admin":
+            return err("only an admin can manage model providers", 403)
+    return None
+
+
+def _config_providers() -> list[dict]:
+    return [{"name": u["name"], "label": u["name"], "base_url": u.get("base_url", ""), "models": u.get("models") or [],
+             "enabled": True, "has_key": bool(u.get("api_key") or u.get("api_key_env")), "source": "config"}
+            for u in S.cfg.get("upstreams", [])]
+
+
+def _reload_router() -> None:
+    S.router = Router(S.cfg)
+
+
+async def prov_list(request: Request):
+    bad = _prov_guard(request)
+    if bad:
+        return bad
+    return JSONResponse({"presets": providers.PRESETS, "config": _config_providers(),
+                         "providers": [providers.public(d) for d in providers.list_all()],
+                         "default_model": S.cfg.get("default_model")})
+
+
+async def _body(request: Request) -> dict:
+    try:
+        b = await request.json()
+    except ValueError:
+        raise providers.ProviderError("invalid JSON body")
+    if not isinstance(b, dict):
+        raise providers.ProviderError("JSON object expected")
+    return b
+
+
+async def prov_add(request: Request):
+    bad = _prov_guard(request)
+    if bad:
+        return bad
+    try:
+        item = providers.add(await _body(request), {u["name"] for u in S.cfg.get("upstreams", [])})
+    except providers.ProviderError as e:
+        return err(str(e))
+    _reload_router()
+    return JSONResponse({"provider": providers.public(item)}, status_code=201)
+
+
+async def prov_update(request: Request):
+    bad = _prov_guard(request)
+    if bad:
+        return bad
+    try:
+        item = providers.update(request.path_params["name"], await _body(request))
+    except providers.ProviderError as e:
+        return err(str(e))
+    except KeyError:
+        return err("provider not found", 404)
+    _reload_router()
+    return JSONResponse({"provider": providers.public(item)})
+
+
+async def prov_delete(request: Request):
+    bad = _prov_guard(request)
+    if bad:
+        return bad
+    if not providers.remove(request.path_params["name"]):
+        return err("provider not found", 404)
+    _reload_router()
+    return JSONResponse({"ok": True})
+
+
+async def prov_test(request: Request):
+    """Check a stored provider ({"name"}) or unsaved settings ({"base_url","api_key"}) by listing its models."""
+    bad = _prov_guard(request)
+    if bad:
+        return bad
+    try:
+        b = await _body(request)
+        if b.get("name") and not b.get("base_url"):
+            d = providers.get(str(b["name"]))
+            if not d:
+                return err("provider not found", 404)
+            up = {"base_url": d["base_url"], "api_key": d.get("api_key", "")}
+        else:
+            up = {"base_url": providers._clean_url(b.get("base_url")), "api_key": providers._clean_key(b.get("api_key"))}
+            if not up["api_key"] and b.get("name"):       # editing: reuse the stored key
+                d = providers.get(str(b["name"]))
+                up["api_key"] = (d or {}).get("api_key", "")
+    except providers.ProviderError as e:
+        return err(str(e))
+    import asyncio
+    try:
+        models = await asyncio.to_thread(Router({}, with_ui_providers=False).probe, up)
+    except RouteError as e:
+        return JSONResponse({"ok": False, "error": str(e)})
+    return JSONResponse({"ok": True, "models": models[:500], "count": len(models)})
+
+
 async def favicon(request: Request):
     return FileResponse(settings.ROOT / "frontend" / "favicon.svg", media_type="image/svg+xml")
 
@@ -335,6 +440,10 @@ def build() -> Starlette:
         Route("/", index), Route("/app", app_page), Route("/favicon.ico", favicon),
         Route("/login", login_page), Route("/api/auth/login", auth_login, methods=["POST"]),
         Route("/api/auth/logout", auth_logout, methods=["POST"]), Route("/api/auth/me", auth_me), Route("/health", health),
+        Route("/api/providers", prov_list), Route("/api/providers", prov_add, methods=["POST"]),
+        Route("/api/providers/test", prov_test, methods=["POST"]),
+        Route("/api/providers/{name}", prov_update, methods=["PATCH"]),
+        Route("/api/providers/{name}", prov_delete, methods=["DELETE"]),
         Route("/v1/models", models), Route("/v1/chat/completions", chat, methods=["POST"]),
         Route("/api/upload", upload, methods=["POST"]), Route("/api/rag/search", rag_search),
         Route("/api/skills", skills_list), Route("/api/tools/run", tool_run, methods=["POST"]),

@@ -417,6 +417,36 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
   .bubble{max-width:90%}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ───────── model providers ───────── */
+.dlg.wide{width:min(560px,calc(100vw - 32px))}
+.dlg-sub{color:var(--t2);font-size:13.5px;margin:-8px 0 16px;line-height:1.7}
+.prov-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--s1);margin-bottom:8px}
+.prov-row .sp{flex:1;min-width:0}
+.prov-row b{display:block;font-weight:600;font-size:14.5px}
+.prov-row small{display:block;color:var(--t3);font-size:12.5px;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prov-row .tag{font-size:11.5px;color:var(--t3);border:1px solid var(--line2);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.prov-row .tag.ok{color:var(--ok);border-color:rgba(52,211,153,.3)}
+.prov-row .tag.off{color:var(--t3)}
+.ibtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--t2);flex-shrink:0}
+.ibtn:hover{background:var(--s2);color:var(--t1)}.ibtn svg{width:17px;height:17px}
+.ibtn.danger:hover{color:var(--danger)}
+.prov-empty{padding:18px;text-align:center;color:var(--t3);border:1px dashed var(--line2);border-radius:16px;margin-bottom:8px;font-size:14px}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.preset{padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--s1);text-align:start;transition:border-color .12s,background .12s}
+.preset:hover{border-color:var(--line2)}
+.preset.on{border-color:var(--acc);background:var(--acc-soft)}
+.preset b{display:block;font-size:14px;font-weight:600}
+.preset small{display:block;color:var(--t3);font-size:12px;margin-top:2px}
+.fld small.hint{display:block;color:var(--t3);font-size:12px;margin-top:6px;line-height:1.6}
+.key-wrap{position:relative}.fld .key-wrap input{padding-left:46px}
+.key-wrap .ibtn{position:absolute;left:6px;top:50%;translate:0 -50%}
+.prov-res{border-radius:14px;padding:10px 14px;font-size:13.5px;line-height:1.7;margin-bottom:6px}
+.prov-res.ok{background:rgba(52,211,153,.1);color:var(--ok)}
+.prov-res.bad{background:rgba(255,107,107,.1);color:var(--danger)}
+.prov-res .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.prov-res .mchips button{font-size:12px;font-family:var(--mono);padding:3px 9px;border-radius:8px;background:var(--s2);color:var(--t1);direction:ltr}
+.prov-res .mchips button.on{background:var(--acc);color:#fff}
 </style>
 
 </head>
@@ -432,6 +462,7 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
       <button class="dr-item" id="drNew2"><span data-i="chatPlus"></span>محادثة جديدة</button>
       <button class="dr-item" id="drCreate"><span data-i="userPlus"></span>إنشاء وكيل</button>
       <button class="dr-item" id="drKb"><span data-i="book"></span>قاعدة المعرفة</button>
+      <button class="dr-item" id="drModels"><span data-i="server"></span>النماذج والـ API</button>
       <a class="dr-item link" href="/panel" target="_blank" rel="noopener"><span data-i="chart"></span>لوحة التحكم</a>
       <button class="dr-item" id="drSettings"><span data-i="gear"></span>الإعدادات</button>
       <button class="dr-sec" id="secAgents" aria-expanded="true"><span>الوكلاء</span><span data-i="chev"></span></button>
@@ -500,7 +531,7 @@ button.think{cursor:pointer}button.think:hover{color:var(--t2)}
 <script>
 "use strict";
 /* ───────── icons ───────── */
-const P={
+const P={eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
   chatPlus:'<path d="M12 21a9 9 0 1 0-8.1-5.1L3 21l5.1-.9A9 9 0 0 0 12 21Z"/><path d="M12 8.5v7M8.5 12h7"/>',
   userPlus:'<circle cx="10" cy="8" r="4"/><path d="M3 20c.8-3.5 3.6-5.5 7-5.5 1.4 0 2.6.3 3.7.9M18 14v6M15 17h6"/>',
@@ -619,7 +650,7 @@ async function loadModels(){
     const all=Array.isArray(d.data)?d.data:[];
     MODELS=all.filter(m=>m&&m.id&&!m.error&&!/\(unreachable\)$/.test(m.id));
     const bad=all.filter(m=>m&&m.error);
-    modelsErr=MODELS.length?'':(bad.length?`تعذّر الوصول لمزوّد النماذج (${upName(bad[0].id)}): ${bad[0].error}`:'لا توجد نماذج مضبوطة في config/platform.json');
+    modelsErr=MODELS.length?'':(bad.length?`تعذّر الوصول لمزوّد النماذج (${upName(bad[0].id)}): ${bad[0].error}`:'مفيش نماذج متربطة لسه. اربط نموذج من «النماذج والـ API» في القائمة');
   }catch(e){MODELS=[];modelsErr='الخادم غير متاح: '+e.message}
   modelsLoaded=true;
   if(S.model&&!curModel())S.model='';
@@ -1057,6 +1088,98 @@ function speak(m){
   });
 }
 
+/* ───────── model providers (connect any API) ───────── */
+async function papi(path,{method='GET',json}={}){
+  const h={'X-Unified-Agent':'1'};if(json!==undefined)h['Content-Type']='application/json';
+  const r=await fetch('/api/providers'+path,{method,headers:h,body:json!==undefined?JSON.stringify(json):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((d.error&&d.error.message)||r.statusText||('HTTP '+r.status));
+  return d;
+}
+function providersDialog(){
+  openLayer(L=>{
+    const d=el('div','dlg wide');d.setAttribute('role','dialog');d.setAttribute('aria-label','النماذج والـ API');
+    const body=el('div');d.append(el('h2',null,'النماذج والـ API'));
+    const sub=el('p','dlg-sub','اربط أي نموذج ذكاء اصطناعي بمفتاح الـ API بتاعه. أي مزوّد متوافق مع OpenAI بيشتغل، والمفتاح بيتحفظ على السيرفر بس ومبيرجعش للمتصفح.');d.append(sub,body);
+    let data=null;
+    const reload=async()=>{body.textContent='';body.append(el('div','prov-empty','جاري التحميل…'));
+      try{data=await papi('');list()}catch(e){body.textContent='';body.append(el('div','prov-res bad',e.message))}};
+    const list=()=>{
+      body.textContent='';
+      const all=[...data.config,...data.providers];
+      if(!all.length)body.append(el('div','prov-empty','مفيش أي نموذج متربط لسه. اضغط «إضافة مزوّد» وابدأ.'));
+      all.forEach(pv=>{
+        const r=el('div','prov-row');const t=el('div','sp');const nm=el('b',null,pv.label||pv.name);nm.dir='auto';
+        const u=el('small',null,pv.name+' · '+(pv.base_url||''));t.append(nm,u);r.append(t);
+        if(pv.source==='config'){r.append(el('span','tag','من ملف الإعدادات'))}
+        else{
+          r.append(el('span','tag '+(pv.enabled?(pv.has_key||!needsKey(pv)?'ok':''):'off'),!pv.enabled?'متوقف':pv.has_key?'المفتاح \u2066'+pv.key_hint+'\u2069':'بدون مفتاح'));
+          const tg=el('button','ibtn');tg.innerHTML=ic(pv.enabled?'check':'x');tg.title=pv.enabled?'إيقاف':'تشغيل';tg.setAttribute('aria-label',tg.title);
+          tg.onclick=async()=>{try{await papi('/'+encodeURIComponent(pv.name),{method:'PATCH',json:{enabled:!pv.enabled}});await reload();loadModels()}catch(e){toast(e.message)}};
+          const ed=el('button','ibtn');ed.innerHTML=ic('edit');ed.title='تعديل';ed.setAttribute('aria-label','تعديل');ed.onclick=()=>form(pv);
+          const del=el('button','ibtn danger');del.innerHTML=ic('trash');del.title='حذف';del.setAttribute('aria-label','حذف');
+          del.onclick=async()=>{if(del.dataset.sure!=='1'){del.dataset.sure='1';del.title='اضغط تاني للتأكيد';toast('اضغط الحذف تاني للتأكيد');setTimeout(()=>{del.dataset.sure=''},3000);return}
+            try{await papi('/'+encodeURIComponent(pv.name),{method:'DELETE'});toast('اتحذف '+(pv.label||pv.name));await reload();loadModels()}catch(e){toast(e.message)}};
+          r.append(tg,ed,del);
+        }
+        body.append(r);
+      });
+      const acts=el('div','dlg-acts');const close=el('button','btn','إغلاق'),add=el('button','btn primary','إضافة مزوّد');
+      close.onclick=closeLayer;add.onclick=()=>form(null);acts.append(close,add);body.append(acts);
+    };
+    const needsKey=pv=>{const pr=data.presets.find(x=>x.id===pv.preset);return pr?pr.needs_key:false};
+    const form=(edit)=>{
+      body.textContent='';sub.hidden=true;
+      let preset=edit?(data.presets.find(x=>x.id===edit.preset)||data.presets.at(-1)):null,picked=new Set(edit?edit.models:[]);
+      const fld=(label,node,hint)=>{const f=el('label','fld');f.append(el('span',null,label),node);if(hint)f.append(el('small','hint',hint));return f};
+      const grid=el('div','presets');
+      const name=Object.assign(el('input'),{maxLength:32,placeholder:'openai',dir:'ltr',autocomplete:'off',spellcheck:false});
+      const label=Object.assign(el('input'),{maxLength:60,placeholder:'مثال: OpenAI',dir:'auto'});
+      const url=Object.assign(el('input'),{placeholder:'https://api.example.com/v1',dir:'ltr',spellcheck:false});
+      const key=Object.assign(el('input'),{type:'password',placeholder:edit&&edit.has_key?'سيبه فاضي عشان تفضل على المفتاح الحالي (\u2066'+edit.key_hint+'\u2069)':'sk-...',dir:'ltr',autocomplete:'off',spellcheck:false});
+      const kw=el('div','key-wrap');const eye=el('button','ibtn');eye.type='button';eye.innerHTML=ic('eye');eye.setAttribute('aria-label','إظهار المفتاح');eye.onclick=()=>{key.type=key.type==='password'?'text':'password'};kw.append(key,eye);
+      const models=Object.assign(el('input'),{placeholder:'اختياري: gpt-5, gpt-5-mini',dir:'ltr',spellcheck:false});
+      const res=el('div');
+      if(edit){name.value=edit.name;name.disabled=true;label.value=edit.label;url.value=edit.base_url;models.value=edit.models.join(', ')}
+      const pick=pr=>{preset=pr;grid.querySelectorAll('.preset').forEach(b=>b.classList.toggle('on',b.dataset.id===pr.id));
+        if(!edit){if(pr.id!=='custom'){url.value=pr.base_url;if(!name.dataset.touched)name.value=pr.id;if(!label.dataset.touched)label.value=pr.label.replace(/ \(.*\)$/,'')}else{if(!name.dataset.touched)name.value='';url.value=''}}
+        key.placeholder=pr.needs_key?(edit&&edit.has_key?key.placeholder:'الصق مفتاح الـ API هنا'):'مش محتاج مفتاح غالبًا (اختياري)'};
+      name.oninput=()=>{name.dataset.touched='1';name.value=name.value.toLowerCase().replace(/[^a-z0-9_-]/g,'')};label.oninput=()=>{label.dataset.touched='1'};
+      if(!edit){data.presets.forEach(pr=>{const b=el('button','preset');b.type='button';b.dataset.id=pr.id;b.append(el('b',null,pr.label),el('small',null,pr.hint));b.onclick=()=>pick(pr);grid.append(b)});
+        body.append(el('div','ext-sec','اختار المزوّد'),grid)}
+      body.append(fld('رابط الـ API (Base URL)',url,'الجزء اللي قبل \u2066/chat/completions\u2069'),fld('مفتاح الـ API',kw),
+        fld('الاسم المختصر',name,'بيظهر قبل اسم النموذج، مثال: \u2066openai/gpt-5\u2069'),fld('الاسم الظاهر',label),
+        fld('النماذج',models,'لو سبتها فاضية هنجيب كل النماذج من المزوّد تلقائيًا. أو اضغط «اختبار» واختار منها.'),res);
+      const syncModels=()=>{models.value=[...picked].join(', ')};
+      models.oninput=()=>{picked=new Set(models.value.split(',').map(x=>x.trim()).filter(Boolean))};
+      const test=async()=>{res.textContent='';const box=el('div','prov-res','جاري الاختبار…');res.append(box);
+        try{const r=await papi('/test',{method:'POST',json:{base_url:url.value,api_key:key.value,name:edit?edit.name:undefined}});
+          if(!r.ok){box.className='prov-res bad';box.textContent='فشل الاتصال: '+r.error;return false}
+          box.className='prov-res ok';box.textContent='الاتصال شغال ✓ لقينا '+r.count+' نموذج. اختار اللي عايزه (أو سيبهم كلهم):';
+          const ch=el('div','mchips');r.models.slice(0,60).forEach(m=>{const b=el('button',picked.has(m)?'on':'',m);b.type='button';b.onclick=()=>{picked.has(m)?picked.delete(m):picked.add(m);b.classList.toggle('on');syncModels()};ch.append(b)});box.append(ch);return true}
+        catch(e){box.className='prov-res bad';box.textContent=e.message;return false}};
+      const acts=el('div','dlg-acts');const back=el('button','btn','رجوع'),tb=el('button','btn','اختبار الاتصال'),ok=el('button','btn primary',edit?'حفظ':'ربط');acts.append(back,tb,ok);body.append(acts);
+      back.onclick=()=>{sub.hidden=false;list()};tb.onclick=test;
+      ok.onclick=async()=>{
+        if(!edit&&!preset){toast('اختار المزوّد الأول');return}
+        if(!url.value.trim()){url.focus();url.style.borderColor='var(--danger)';return}
+        if(!name.value.trim()){name.focus();name.style.borderColor='var(--danger)';return}
+        ok.disabled=true;
+        try{const json={label:label.value,base_url:url.value,models:models.value};
+          if(key.value)json.api_key=key.value;
+          if(edit)await papi('/'+encodeURIComponent(edit.name),{method:'PATCH',json});
+          else await papi('',{method:'POST',json:{...json,name:name.value,preset:preset.id}});
+          toast(edit?'اتحفظ':'اتربط '+(label.value||name.value)+' ✓');sub.hidden=false;await reload();loadModels();
+        }catch(e){res.textContent='';res.append(el('div','prov-res bad',e.message))}
+        ok.disabled=false;
+      };
+      if(!edit)pick(data.presets[0]);
+      setTimeout(()=>(edit?url:grid.querySelector('.preset')).focus(),30);
+    };
+    reload();L.append(d);return d;
+  });
+}
+
 /* ───────── layers (popover, sheets, dialogs) ───────── */
 const layers=$('#layers');let layerClose=null;
 function openLayer(build,{dim=true}={}){
@@ -1088,6 +1211,7 @@ function modelPop(){
       list.append(optNode('افتراضي','النموذج الافتراضي من إعدادات الخادم',!S.model,()=>{S.model='';syncEffort();save();renderTop();closeLayer()}));
       MODELS.forEach(m=>list.append(optNode(shortName(m.id),'المزوّد: '+(upName(m.id)||'—')+(m.owned_by?' · '+m.owned_by:''),S.model===m.id,()=>{S.model=m.id;syncEffort();save();renderTop();closeLayer()})));
       p.append(list);
+      {const add=el('button','menu-it');add.innerHTML=ic('plus');add.append(el('span',null,'ربط نموذج جديد بالـ API'));add.onclick=()=>{closeLayer();providersDialog()};p.append(el('div','sep'),add)}
       if(modelsErr){const n=el('div','opt-desc',modelsErr);n.style.cssText='padding:8px 14px;color:#ffd08a';n.dir='auto';p.append(n)}
       const efforts=effortsOf(curModel());
       p.append(el('div','sep'));
@@ -1208,6 +1332,7 @@ $('#drNew').onclick=newChat;$('#drNew2').onclick=newChat;$('#newBtn').onclick=ne
 $('#drCreate').onclick=()=>{closeDrawerMobile();agentDialog()};
 $('#drKb').onclick=()=>{closeDrawerMobile();$('#fKb').click()};
 $('#drSettings').onclick=()=>{closeDrawerMobile();settingsDialog()};
+$('#drModels').onclick=()=>{closeDrawerMobile();providersDialog()};
 $('#avatar').onclick=()=>{closeDrawerMobile();settingsDialog()};
 $('#secAgents').onclick=()=>{S.agentsOpen=!S.agentsOpen;save();renderDrawer()};
 $('#q').oninput=renderDrawer;
