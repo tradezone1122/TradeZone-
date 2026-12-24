@@ -111,3 +111,20 @@ def run(exe, rom_hex, mem, dump_a, dump_n, extra=(), timeout=1800):
             os.remove(f)
     os.rmdir(tmp)
     return r
+
+
+def compile_fpga_tb(out, mem_hex):
+    """FPGA prototype top (fpga/vzp1_fpga_top.sv + fpga/vzp1_fpga_sram.sv instead of the macro models)"""
+    fp = os.path.join(ROOT, "hardware", "void_zero_processor", "fpga")
+    srcs = vzp1_srcs.srcs(sim=False) + [os.path.join(HW, "vzp1_link_fpga.sv")] + \
+        [os.path.join(fp, f) for f in ("vzp1_fpga_sram.sv", "vzp1_fpga_top.sv", "tb_vzp1_fpga.sv")]
+    subprocess.run(["verilator", "--binary", "--timing", "-j", "4", "-O2", "-Wno-fatal", "-Wno-lint", "-Wno-style",
+                    "-Wno-TIMESCALEMOD", "-I" + os.path.join(ROOT, "rtl"), "--top-module", "tb_vzp1_fpga",
+                    f'-GMEM_HEX="{mem_hex}"', "-Mdir", os.path.join(out, "fobj"), "-o", "sim"] + srcs,
+                   check=True, capture_output=True, text=True)
+    return os.path.join(out, "fobj", "sim")
+
+
+def write_hex(path, mem):
+    with open(path, "w") as f:
+        f.write("".join(f"{int(w):08x}\n" for w in mem))

@@ -190,6 +190,31 @@ class TestVzp1Soc(unittest.TestCase):
                                            ecc_corrected=r["status"][6], ecc_uncorrectable=r["status"][7],
                                            codeword_bit=ham_pos(0))
 
+    def test_fpga_prototype_top(self):
+        """the FPGA prototype top (fpga/vzp1_fpga_top.sv: chip core + link endpoint + inferred companion RAM, FPGA SRAM
+        stand-ins) runs the same job from its initialised RAM: LED 'done, code 0', no link error, results bit-exact.
+        Simulation of the FPGA build, not an FPGA run."""
+        fm = S.fpga_image(self.app, self.prog, self.mem[:112], 0, 16, 80, self.extb)
+        mh = os.path.join(self.tmp, "fpga_mem.hex")
+        S.write_hex(mh, fm)
+        exe = S.compile_fpga_tb(self.tmp, mh)
+        a = S.RES_OFF // 4
+        n = (S.EXT_OFF + len(self.extb)) // 4 - a
+        dh = os.path.join(self.tmp, "fdump.hex")
+        import subprocess
+        p = subprocess.run([exe, f"+ROM={self.rom_hex}", f"+DUMP={dh}", f"+DUMPA={a}", f"+DUMPN={n}"],
+                           capture_output=True, text=True, timeout=1800)
+        ln = next(x for x in p.stdout.splitlines() if x.startswith("FPGAEND"))
+        led = int(ln.split("led=")[1].split()[0], 16)
+        self.assertEqual(led, 0x03, ln)
+        self.assertIn("link_err=0", ln)
+        d = np.array([int(x, 16) for x in open(dh).read().split()], np.uint32)
+        e = (S.EXT_OFF + self.ro) // 4 - a
+        self.assertTrue(np.array_equal(d[:80], self.ref[16:96]))
+        self.assertTrue(np.array_equal(d[e:e + self.M], self.dmaw))
+        REC["fpga_prototype_top_sim"] = dict(label="HDL-SIM of the FPGA build (not an FPGA run)", line=ln,
+                                             bit_exact=True)
+
     def test_ham_pos(self):
         self.assertEqual([ham_pos(k) for k in range(5)], [3, 5, 6, 7, 9])
 

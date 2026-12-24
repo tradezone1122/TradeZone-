@@ -386,7 +386,9 @@ class TestEngine2(unittest.TestCase):
         base = np.zeros(N, np.uint32)
         base[10:14] = f32w([1, 2, 3, 4])
         cases = []
-        cases.append(("illegal op 10", [(10 << 120), A.h2_ins("END")], {}, (9, 0, 0)))
+        # op 10 became TOPKD in 035f7e9 (this case was stale since then: TOPKD with descriptor 0 halts with 10);
+        # 11 is the first op number that is still illegal
+        cases.append(("illegal op 11", [(11 << 120), A.h2_ins("END")], {}, (9, 0, 0)))
         cases.append(("illegal op 255", [(255 << 120)], {}, (9, 0, 0)))
         m = base.copy()
         m[100:108] = [0, 300, 10, 10, 500, 0, 0, 0]                    # VPUD ADD len 300 > DMAX? (elementwise: no)

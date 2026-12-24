@@ -45,6 +45,11 @@
   "err": 9,
   "model_err": 9
  },
+ "fpga_prototype_top_sim": {
+  "bit_exact": true,
+  "label": "HDL-SIM of the FPGA build (not an FPGA run)",
+  "line": "FPGAEND led=03 link_err=0 cyc=67084"
+ },
  "jtag_debug_mbist_reset": {
   "boots": [
    [

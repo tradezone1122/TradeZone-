@@ -8,7 +8,7 @@
    "one_outstanding_lower_bound_lat100": 14848
   },
   "engine2_errors": {
-   "illegal op 10": {
+   "illegal op 11": {
     "err": 9,
     "qmv_err": 0,
     "dma_err": 0,
