@@ -1,0 +1,67 @@
+{
+ "tiny_validation": {
+  "engine_correctness": {
+   "positions": 117,
+   "top1": 1.0,
+   "cos_mean": 1.0000000076416211,
+   "cos_min": 0.9999998807907104,
+   "rel_l2_max": 2.62534314288132e-07
+  },
+  "quality_vs_fp32": {
+   "positions": 117,
+   "top1": 1.0,
+   "cos_mean": 1.0000000076416211,
+   "cos_min": 0.9999998807907104,
+   "rel_l2_max": 2.62534314288132e-07
+  },
+  "quantisation_loss_in_pytorch": {
+   "positions": 117,
+   "top1": 1.0,
+   "cos_mean": 1.000000013754918,
+   "cos_min": 0.9999998807907104,
+   "rel_l2_max": 0.0
+  },
+  "passed": true,
+  "gates": {
+   "engine_correctness": {
+    "top1": 1.0,
+    "rel_l2_max": 0.0001
+   },
+   "quality_vs_fp32": {
+    "top1": 1.0
+   }
+  }
+ },
+ "tiny_recovery": {
+  "resumed_from": 10,
+  "identical": true
+ },
+ "resources": {
+  "cpus": 4,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "simd": [
+   "avx2",
+   "avx512_bf16",
+   "avx512bw",
+   "avx512f",
+   "f16c",
+   "fma"
+  ],
+  "ram_total": 16868503552,
+  "ram_available": 15813283840,
+  "cgroup_limit": null,
+  "ram_budget": 15813283840,
+  "store": "/tmp/vzorch_80vno0lq/home",
+  "disk_free": 1977860096,
+  "disk_total": 270553174016,
+  "storage": {
+   "block": "vdh",
+   "rotational": true
+  },
+  "accelerators": "none used (CPU path; no GPU / FPGA / cloud dependency)"
+ },
+ "mutation": {
+  "altered_weights": "FAILED (validation)",
+  "tampered_bytes": "FAILED (checksum)"
+ }
+}
