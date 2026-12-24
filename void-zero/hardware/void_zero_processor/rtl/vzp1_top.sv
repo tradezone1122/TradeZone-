@@ -28,7 +28,8 @@ module vzp1_top #(
     // engine (rtl/vz_engine2.sv), VZP-1 configuration
     parameter int L = 2, parameter int AW = 8, parameter int DMAX = 16, parameter int IAW = 6,
     parameter int QACT_AW = 5, parameter int QLANES = 2, parameter int QBANK_AW = 6,
-    parameter int QMEM = 1, parameter int IMEM = 1, parameter int XU = 0
+    parameter int QMEM = 1, parameter int IMEM = 1, parameter int XU = 0,
+    parameter int QDIVW = 4          // QMV divider multicycle: 5-cycle path mx -> inv / sxv (physical/vzp1.sdc)
 ) (
     input  logic        clk,
     input  logic        por_n,
@@ -288,7 +289,7 @@ module vzp1_top #(
         .m_rvalid(rvalid), .m_rready(rready));
     logic [15:0] tst_eng; logic tf_eng;
     vz_engine2_axi #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QWDW(256), .DDW(32),
-        .QLANES(QLANES), .QBANK_AW(QBANK_AW), .QMEM(QMEM), .IMEM(IMEM), .XU(XU)) u_eng(
+        .QLANES(QLANES), .QBANK_AW(QBANK_AW), .QMEM(QMEM), .QDIVW(QDIVW), .IMEM(IMEM), .XU(XU)) u_eng(
         .aclk(clk), .aresetn(eng_rst_n),
         .s_awaddr(awaddr), .s_awvalid(awvalid), .s_awready(awready), .s_wdata(wdata), .s_wstrb(wstrb),
         .s_wvalid(wvalid), .s_wready(wready), .s_bresp(bresp), .s_bvalid(bvalid), .s_bready(bready),

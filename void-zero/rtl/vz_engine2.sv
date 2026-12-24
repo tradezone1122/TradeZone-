@@ -45,6 +45,7 @@ module vz_engine2 #(
     parameter int QLANES  = 16,      // QMV lanes (rtl/vz_qmv_unit.sv LANES)
     parameter int QBANK_AW = 12,     // QMV weight-bank words per lane 2**QBANK_AW (rtl/vz_qmv_unit.sv BANK_AW)
     parameter int QMEM    = 0,       // QMV tile memories: 0 flip-flops, 1 SRAM macros, 2 hybrid (rtl/vz_tile.sv MEM)
+    parameter int QDIVW   = 0,       // QMV quantiser divider wait cycles (rtl/vz_qmv_unit.sv DIVW; 0 = original timing)
     parameter int XU      = 1,       // 1: ATT / ATTD attention, ROUTE / COMB MoE and TOPKD units present (unchanged).
                                      // 0 (VZP-1): the four units are not built; ops 2 3 4 6 10 halt with error 9
                                      // (illegal instruction in this build). VPU, VPUD, NORM, QMVD, DMAD are unchanged
@@ -222,7 +223,7 @@ module vz_engine2 #(
     logic [3:0]  q_e;
     logic [31:0] q_wa, q_wd, q_ra, q_tc;
     vz_qmv_unit #(.ACT_AW(QACT_AW), .MW(QMW), .WDW(QWDW), .OUTS(QOUTS), .MXF(QMX), .LANES(QLANES), .BANK_AW(QBANK_AW),
-                  .MEM(QMEM)) qmv(.clk(clk), .rst_n(rst_n), .start(q_start), .desc(32'(f_a)), .busy(q_busy), .done(q_done), .err(q_e),
+                  .MEM(QMEM), .DIVW(QDIVW)) qmv(.clk(clk), .rst_n(rst_n), .start(q_start), .desc(32'(f_a)), .busy(q_busy), .done(q_done), .err(q_e),
         .mem_we(q_we), .mem_wa(q_wa), .mem_wd(q_wd), .mem_ra(q_ra), .mem_rd(v_rd), .m_araddr(w_araddr), .m_arlen(w_arlen),
         .m_arsize(w_arsize), .m_arburst(w_arburst), .m_arvalid(w_arvalid), .m_arready(w_arready), .m_rdata(w_rdata),
         .m_rresp(w_rresp), .m_rlast(w_rlast), .m_rvalid(w_rvalid), .m_rready(w_rready), .n_beats(qmv_beats),

@@ -33,7 +33,7 @@ module vz_engine2_axi #(
     parameter int L = 16, parameter int AW = 18, parameter int DMAX = 2048, parameter int IAW = 9,
     parameter int QACT_AW = 5, parameter int QMW = 1, parameter int QWDW = 256, parameter int QOUTS = 4, parameter int QMX = 0,
     parameter int VFP = 0, parameter int DDW = 32, parameter int MFS = 0,
-    parameter int QLANES = 16, parameter int QBANK_AW = 12, parameter int QMEM = 0, parameter int IMEM = 0,
+    parameter int QLANES = 16, parameter int QBANK_AW = 12, parameter int QMEM = 0, parameter int QDIVW = 0, parameter int IMEM = 0,
     parameter int XU = 1                                                                            // VZP-1 (rtl/vz_engine2.sv)
 ) (
     input  logic            aclk,
@@ -109,7 +109,7 @@ module vz_engine2_axi #(
     logic [31:0]  n_exec, cycles, vpu_cycles, qmv_cycles, dma_cycles, att_cycles, qmv_beats, qmv_maxo;
     logic [31:0]  w_araddr, d_araddr, d_awaddr;
     vz_engine2 #(.L(L), .AW(AW), .DMAX(DMAX), .IAW(IAW), .QACT_AW(QACT_AW), .QMW(QMW), .QWDW(QWDW), .QOUTS(QOUTS),
-                 .VFP(VFP), .DDW(DDW), .MFS(MFS), .QMX(QMX), .QLANES(QLANES), .QBANK_AW(QBANK_AW), .QMEM(QMEM),
+                 .VFP(VFP), .DDW(DDW), .MFS(MFS), .QMX(QMX), .QLANES(QLANES), .QBANK_AW(QBANK_AW), .QMEM(QMEM), .QDIVW(QDIVW),
                  .IMEM(IMEM), .XU(XU)) eng (
         .clk(aclk), .rst_n(aresetn), .imem_we(imem_we), .imem_addr(imem_addr), .imem_data(imem_data), .h_we(h_we),
         .h_wa(h_wa), .h_wd(h_wd), .h_ra(h_ra), .h_rd(h_rd), .h_w2(1'b0), .h_wd2(32'd0), .h_rd2(),

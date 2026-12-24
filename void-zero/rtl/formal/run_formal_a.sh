@@ -22,6 +22,9 @@ for cfg in "4 1 256" "8 8 512" "4 8 512" "2 1 256"; do
     sed "s/OUTSV/$1/; s/MWV/$2/; s/WDWV/$3/" fv_qmv.ys > fv_qmv_tmp.ys
     run "qmv_unit_outs$1_mw$2_w$3" fv_qmv_tmp.ys
 done
+# VZP-1: the divider multicycle option (vz_qmv_unit DIVW = 4, vzp1_top QDIVW)
+sed "s/OUTSV/4/; s/MWV/1/; s/-set WDW WDWV vz_qmv_unit/-set WDW 256 -set DIVW 4 vz_qmv_unit/" fv_qmv.ys > fv_qmv_tmp.ys
+run "qmv_unit_outs4_mw1_w256_divw4" fv_qmv_tmp.ys
 rm -f fv_qmv_tmp.ys
 # A7: MXFP4 lane, compositional over the 64 element positions (one proof per position; all must be PROVEN)
 mxl() {

@@ -10,8 +10,8 @@
  "e2e_cp10_lp13.7": {
   "bit_exact": true,
   "boot_rom_bytes": 860,
-  "chip_cycles": 80386,
-  "engine_cycles": 8830,
+  "chip_cycles": 80397,
+  "engine_cycles": 8850,
   "engine_status": 2,
   "firmware_bytes": 1384,
   "fpga_link_requests": 718,
@@ -33,7 +33,7 @@
   "bit_exact": true,
   "boot_rom_bytes": 860,
   "chip_cycles": 64066,
-  "engine_cycles": 4525,
+  "engine_cycles": 4533,
   "engine_status": 2,
   "firmware_bytes": 1384,
   "fpga_link_requests": 718,
@@ -109,7 +109,7 @@
    ],
    [
     0,
-    210936
+    210973
    ]
   ]
  }

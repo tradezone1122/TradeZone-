@@ -37,8 +37,12 @@
 
 ## Shell & Command Reliability
 1. **[2026-12-24] Disk is a fixed allowance; sim dirs in /tmp fill it**
-   Do instead: `df -h /tmp`; remove stale `/tmp/eng2v_* /tmp/multiv_* /tmp/mee2e_*` build dirs (no results) before long runs.
+   Do instead: `df -h /tmp`; remove stale `/tmp/eng2v_* /tmp/multiv_* /tmp/mee2e_*` build dirs (no results) before long runs - NEVER while a pytest run is alive (`pgrep -f pytest`); it uses those dirs and the run breaks.
 2. **[2026-12-24] `git archive HEAD:void-zero` from a subdir gives an empty zip**
    Do instead: from the repo root run `git archive --format=zip -o <out> HEAD void-zero`, then check the file count with `unzip -l`.
 3. **[2026-12-24] Yosys `-q` hides syntax errors; it rejects `function automatic ... return`**
-   Do instead: rerun without `-q` on failure; index vectors directly (`v[32*k +: 32]`).
+   Do instead: rerun without `-q` on failure; index vectors directly (`v[32*k +: 32]`); no packed 2-D `logic [N-1:0][31:0]` (0.33 parse error).
+4. **[2026-12-24] Scripts that `cd` lose relative input paths (whole-chip synth failed after 25 min)**
+   Do instead: `realpath` every path argument first; checkpoint long Yosys runs (`write_rtlil`) before mapping.
+5. **[2026-12-24] Verilator 5.020 quirks**
+   Do instead: `$timeformat(-9,0,"",0)` for ns; no `$fopen` in a ternary; async resets need a real edge at #1; use `--x-initial unique` + `+verilator+rand+reset+2` to catch init reliance.

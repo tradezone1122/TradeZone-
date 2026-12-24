@@ -35,7 +35,12 @@ module vz_qmv_unit #(
     parameter int MW      = 1,
     parameter int WDW     = 256,
     parameter int MXF     = 0,        // 1: MXFP4 (flags bit 1) supported
-    parameter int MEM     = 0         // tile memory implementation (rtl/vz_tile.sv MEM): 0 flip-flops (default), 1 SRAM
+    parameter int MEM     = 0,        // tile memory implementation (rtl/vz_tile.sv MEM): 0 flip-flops (default), 1 SRAM
+    // DIVW (VZP-1 timing): 0 = s = mx / 127 and inv = 1 / s are taken in the cycle after the group is read (two chained
+    // combinational fp32 dividers in one clock, the original behaviour). DIVW > 0: the unit waits DIVW cycles in
+    // state S_DIV with mx unchanged and loads sxv / inv at the end, so STA may treat mx -> sxv / inv as a
+    // (DIVW + 1)-cycle path (hardware/void_zero_processor/physical/vzp1.sdc). Results identical; +DIVW cycles per group.
+    parameter int DIVW    = 0
                                       // macros, 2 hybrid; MEM != 0 needs MW = 1 and WDW = 256
 ) (
     input  logic          clk,
@@ -80,7 +85,8 @@ module vz_qmv_unit #(
     localparam int EPB = WDW / 32;                // meta entries per beat
     localparam logic [3:0] S_I = 4'd0, S_DESC = 4'd1, S_CHK = 4'd2, S_IDX = 4'd3, S_IDX2 = 4'd4, S_ARD = 4'd5,
                            S_AQ = 4'd6, S_AW = 4'd7, S_WC = 4'd8, S_WM = 4'd9, S_QMV = 4'd10, S_QWT = 4'd11,
-                           S_RES = 4'd12, S_DONE = 4'd13;
+                           S_RES = 4'd12, S_DONE = 4'd13, S_DIV = 4'd14;
+    logic [7:0] dc;                  // S_DIV wait counter (DIVW > 0)
     assign m_arsize = 3'(BS); assign m_arburst = 2'd1;
 
     logic [3:0]  st;
@@ -238,11 +244,22 @@ module vz_qmv_unit #(
                     end
                     if (ak < 7'd64) ak <= ak + 7'd1;
                     else if (!av) begin
-                        // s = mx / 127 ; inv = 1 / s   (s = 1 when mx = 0)
+                        if (DIVW == 0) begin
+                            // s = mx / 127 ; inv = 1 / s   (s = 1 when mx = 0)
+                            sxv <= (mx[30:0] != 0) ? c_sx : 32'h0;
+                            inv <= c_inv;
+                            ak <= '0; isum <= '0; st <= S_AQ;
+                        end else begin
+                            dc <= 8'(DIVW - 1); st <= S_DIV;
+                        end
+                    end
+                end
+                S_DIV: begin                 // DIVW > 0 only: mx is stable here, the dividers settle
+                    if (dc == 8'd0) begin
                         sxv <= (mx[30:0] != 0) ? c_sx : 32'h0;
                         inv <= c_inv;
                         ak <= '0; isum <= '0; st <= S_AQ;
-                    end
+                    end else dc <= dc - 8'd1;
                 end
                 S_AQ: begin                  // one element per cycle: q = lrintf(x * inv)
                     QB[ak[5:0]] <= c_qv[7:0];
@@ -441,7 +458,7 @@ module vz_qmv_unit #(
         if (st == S_IDX || st == S_IDX2) assert (P[7][BS-1:0] == '0 && P[8][BS-1:0] == '0);
         if ((st == S_WC || st == S_WM) && tot != 0) assert (ar_addr[BS-1:0] == '0);
         if (st == S_WC || st == S_WM || st == S_QMV || st == S_QWT || st == S_RES || st == S_ARD || st == S_AQ ||
-            st == S_AW || st == S_IDX || st == S_IDX2) begin
+            st == S_AW || st == S_IDX || st == S_IDX2 || st == S_DIV) begin
             assert (P[10] != 0 && P[10][LB-1:0] == '0 && M != 0 && nb != 0 && r0 + nb <= M && r0 < M);
             assert (r0 + nb >= r0);                                      // no wrap
             assert (r0[LB-1:0] == '0 && (nb == P[10] || r0 + nb == M));
@@ -452,7 +469,10 @@ module vz_qmv_unit #(
         if (st == S_RES && rv) assert (ri_res_q < nb);
         if (st == S_RES) assert (ri_res <= nb);
         if (f_rerr && (st == S_WC || st == S_WM)) assert (err == 4'd3);
-        if (f_rerr) assert (st != S_ARD && st != S_AQ && st != S_AW && st != S_IDX && st != S_IDX2 && st != S_CHK && st != S_DESC);
+        if (f_rerr) assert (st != S_ARD && st != S_AQ && st != S_AW && st != S_IDX && st != S_IDX2 && st != S_CHK && st != S_DESC &&
+                            st != S_DIV);
+        if (DIVW == 0) assert (st != S_DIV);                             // DIVW (VZP-1): the wait state only when enabled
+        if (st == S_DIV) assert (32'(dc) < 32'(DIVW) && !av && ak == 7'd64);
         // MXFP4 (flags bit 1) reaches the tile only in an MXF build: a default build rejects it at S_CHK (error 1)
         if (MXF == 0 && st != S_I && st != S_DESC && st != S_CHK && st != S_DONE) assert (!P[9][1]);
         if (t_cv) assert (MXF != 0 || !P[9][1]);
