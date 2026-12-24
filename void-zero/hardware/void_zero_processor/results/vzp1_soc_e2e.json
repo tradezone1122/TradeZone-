@@ -1,0 +1,111 @@
+{
+ "boot_error_magic": {
+  "cycles": 19753,
+  "end_code": "0xb0000001"
+ },
+ "boot_error_sum": {
+  "cycles": 45102,
+  "end_code": "0xb0000003"
+ },
+ "e2e_cp10_lp13.7": {
+  "bit_exact": true,
+  "boot_rom_bytes": 860,
+  "chip_cycles": 80386,
+  "engine_cycles": 8830,
+  "engine_status": 2,
+  "firmware_bytes": 1384,
+  "fpga_link_requests": 718,
+  "link_requests_cpu_side": 714,
+  "qmv_beats": 72
+ },
+ "e2e_cp10_lp37": {
+  "bit_exact": true,
+  "boot_rom_bytes": 860,
+  "chip_cycles": 133749,
+  "engine_cycles": 21786,
+  "engine_status": 2,
+  "firmware_bytes": 1384,
+  "fpga_link_requests": 718,
+  "link_requests_cpu_side": 714,
+  "qmv_beats": 72
+ },
+ "e2e_cp10_lp4": {
+  "bit_exact": true,
+  "boot_rom_bytes": 860,
+  "chip_cycles": 64066,
+  "engine_cycles": 4525,
+  "engine_status": 2,
+  "firmware_bytes": 1384,
+  "fpga_link_requests": 718,
+  "link_requests_cpu_side": 714,
+  "qmv_beats": 72
+ },
+ "engine_error_interrupt": {
+  "end_code": "0xa0000009",
+  "err": 9,
+  "model_err": 9
+ },
+ "jtag_debug_mbist_reset": {
+  "boots": [
+   [
+    1,
+    114
+   ],
+   [
+    4,
+    108174
+   ]
+  ],
+  "jtag": [
+   "ok debug ID = 565a4447",
+   "ok status halted / cause por = 00000101",
+   "ok link ID over the system bus = 565a4c4b",
+   "ok RAM write / read = c0de1234",
+   "ok DBG_SCRATCH (UART divider for the ROM) = 00000006",
+   "ok IDCODE = 15a01001",
+   "system reset requested cyc=108380"
+  ],
+  "mbist_status": "0x32"
+ },
+ "mbist_faults_and_ecc": {
+  "codeword_bit": 3,
+  "ecc_corrected": 1,
+  "ecc_uncorrectable": 0,
+  "fail_addr": 40,
+  "mbist_status": "0x280036"
+ },
+ "software_reset": {
+  "boots": [
+   [
+    1,
+    22
+   ],
+   [
+    8,
+    80455
+   ]
+  ]
+ },
+ "watchdog_reset": {
+  "boots": [
+   [
+    1,
+    22
+   ],
+   [
+    2,
+    130500
+   ]
+  ],
+  "ends": [
+   [
+    0,
+    80493
+   ],
+   [
+    0,
+    210936
+   ]
+  ]
+ }
+}
