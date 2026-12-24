@@ -1,0 +1,42 @@
+{
+ "label": "tests/test_hw_vzp1_jtag.py",
+ "runs": {
+  "tck33_clk33": {
+   "label": "HDL-SIM (Verilator)",
+   "tck_ns": 33.0,
+   "clk_ns": 33.0,
+   "seed": 3,
+   "done": [
+    "DONE errors=0"
+   ],
+   "fails": []
+  },
+  "tck10_clk37": {
+   "label": "HDL-SIM (Verilator)",
+   "tck_ns": 10.0,
+   "clk_ns": 37.0,
+   "seed": 2,
+   "done": [
+    "DONE errors=0"
+   ],
+   "fails": []
+  },
+  "formal_tap": {
+   "label": "FORMAL (yosys-smtbmc, z3)",
+   "out": [
+    "BMC depth 12: PASS",
+    "k-induction depth 12: PASS -> TAP properties PROVEN"
+   ]
+  },
+  "tck100_clk10": {
+   "label": "HDL-SIM (Verilator)",
+   "tck_ns": 100.0,
+   "clk_ns": 10.0,
+   "seed": 1,
+   "done": [
+    "DONE errors=0"
+   ],
+   "fails": []
+  }
+ }
+}
