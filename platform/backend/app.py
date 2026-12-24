@@ -243,7 +243,7 @@ async def art_view(request: Request):
     return HTMLResponse(page)
 
 async def health(request: Request):
-    return JSONResponse({"status": "ok", "rag_chunks": S.rag.count() if S.rag else None, "upstreams": list(S.router.ups),
+    return JSONResponse({"status": "ok", "app": "kain-ai", "rag_chunks": S.rag.count() if S.rag else None, "upstreams": list(S.router.ups),
                          "tools_enabled": S.cfg.get("tools_enabled", False)})
 
 async def index(request: Request):
