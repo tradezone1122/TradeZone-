@@ -1,12 +1,12 @@
 {
  "label": "CPU (this container, 4 vCPU)",
  "repo": "void-zero",
- "files": 1788,
- "parsed": 463,
- "symbols": 2459,
- "file_edges": 568,
- "calls": 28304,
- "full_index_s": 1.445,
- "reindex_no_change_s": 0.206,
- "db_bytes": 4034560
+ "files": 1801,
+ "parsed": 472,
+ "symbols": 2614,
+ "file_edges": 586,
+ "calls": 30200,
+ "full_index_s": 2.002,
+ "reindex_no_change_s": 0.211,
+ "db_bytes": 4263936
 }
