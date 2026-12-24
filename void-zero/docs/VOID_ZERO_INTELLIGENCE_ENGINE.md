@@ -14,3 +14,9 @@ schedules (checked by recall / bytes / bit-identity), or is gated by a quality t
 
 Hardware mapping (planned): predictor / analyzer = small SRAM table + top-k unit (existing `vz_moe` parallel top-k);
 scheduler = DMA descriptor queue with two priorities on `vz_dma_mo`; memory intelligence = host firmware first.
+
+## Integration with the platform runtime (2026-12-24)
+None of units A–F runs inside the orchestrated runtime; they remain Kimi-path / offline units with the statuses
+above. Model-side decisions that the platform does make: compatibility state, weight-type adaptation (f32 → Q8 →
+Q4 → stream) from the budget, numerical gate before READY, recovery policy. The separate *project* intelligence
+(code analysis, tasks) is documented in `VOID_ZERO_PROJECT_INTELLIGENCE.md`.

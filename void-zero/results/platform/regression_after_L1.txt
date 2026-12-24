@@ -1,0 +1,19 @@
+# affected-suite regression after the L1 loader fix (HEAD 0ccf0ff + working tree), Thu Dec 24 15:15:59 UTC 2026
+test_vz rc=0 40 passed in 6.39s
+test_external rc=0 11 passed in 8.33s
+test_resume rc=0 3 passed in 0.10s
+test_loader_errors rc=0 3 passed in 4.68s
+test_void_model rc=0 5 passed in 127.75s (0:02:07)
+test_void_moe rc=0 6 passed in 14.08s
+test_void_stream rc=0 9 passed in 64.87s (0:01:04)
+test_void_kv rc=0 5 passed in 18.10s
+test_void_prefetch rc=0 5 passed in 52.34s
+test_multitoken rc=0 2 passed in 0.11s
+test_mxfp4 rc=0 7 passed, 1 warning in 0.33s
+test_ndp rc=0 6 passed in 48.57s
+test_quant_awq rc=0 5 passed in 0.15s
+test_e2e_stack rc=0 3 passed in 270.77s (0:04:30)
+test_parallel rc=0 9 passed in 38.06s
+test_ops2 rc=0 17 passed in 0.15s
+test_kimi_ops rc=0 7 passed in 0.12s
+ALLDONE

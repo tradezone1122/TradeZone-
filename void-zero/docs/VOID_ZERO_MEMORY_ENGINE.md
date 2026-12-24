@@ -70,3 +70,17 @@ the way to a larger gain. Not yet wired into `tools/vz_kimi_real.py`: it needs a
 
 SSD sequential / random-4 MiB bandwidth at QD 1–32; bytes per token (ARCH 30–84 GB); RAM split (resident dense /
 expert cache / KV); hit rates; expert wait; end-to-end decode time. Not available in this container.
+
+## Integration with the platform runtime (2026-12-24)
+What the general runtime (orchestrator → `vz_llm`) actually uses:
+
+| function | in the platform runtime? |
+|---|---|
+| residency choice RAM vs STREAM per model | YES: `plan_load` from kernel numbers, engine `set_mem_limit` (CPU MEASURED: RAM / STREAM tokens identical) |
+| asynchronous layer streaming (ring + I/O threads) | YES: engine STREAM mode |
+| admission / refusal with a reason | YES: orchestrator + engine limit |
+| loader I/O errors surfaced (no silent wrong weights) | YES: L1 fix, `tests/test_loader_errors.py` |
+| expert cache, predictive loading, prefetch scheduler, adaptive eviction | NO: still Kimi-path or simulator-only units (statuses above unchanged); not reported as integrated |
+
+No optimisation was switched on here without a measured gain. Disabled or not adopted: predictive expert loading
+(wastes ≈ 190 MB / layer / token) and the LRU expert cache (0 % hits).
