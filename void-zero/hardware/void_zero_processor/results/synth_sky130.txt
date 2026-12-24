@@ -8,5 +8,8 @@ irq_ctrl            1137.340800       94         27
 axil_m              3042.918400      178         83
 mesh_host_axil    382649.491200    28217      10540
 mesh_router_vc    121008.556800    11326       2672
+qmv_unit_l2       7735340.054367   836292     189409
+vpu_simd_l2        665194.223999    83351      10494
 
 mesh_router_vc = router (1,1) of a 3x3 mesh (X=3 Y=3); mesh_host_axil with X=2 Y=2, TXD=16, RXD=64 (queues as flip-flops).
+qmv_unit_l2 = vz_qmv_unit LANES 2 BANK_AW 8; vpu_simd_l2 = vz_vpu_simd L 2 AW 8 DMAX 16 (same parameters as rtl/synth_a.sh); their buffers are flip-flops here (SRAM macros in silicon).

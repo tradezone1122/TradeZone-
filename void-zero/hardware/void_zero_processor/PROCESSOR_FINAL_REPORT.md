@@ -12,7 +12,7 @@ hardware.
 | thermal | throttling at 90 °C: still bit-exact, ×1.056 cycles; trip 2 cycles after 105 °C, cluster stopped | HDL-SIM |
 | ECC | 1-bit flip repaired by the scrubber, job bit-exact; 2-bit flip → load access fault caught by firmware, never written back | HDL-SIM |
 | boot | corrupted image refused (checksum), cluster never started | HDL-SIM |
-| sizes in sky130 cells | control CPU 84,509 µm²; system controller 5,677; IRQ 1,137; AXI master 3,043; existing bridge 382,649; existing router 121,009 | SYNTH-EST |
+| sizes in sky130 cells | control CPU 84,509 µm²; system controller 5,677; IRQ 1,137; AXI master 3,043; existing bridge 382,649; existing router 121,009; existing QMV unit (small test size, buffers as flip-flops) 7,735,340; VPU 665,194 | SYNTH-EST |
 | package, board, fabrication, cost, roadmap, verification plan | 13 documents + audit + reuse table; 5 editable SVG drawings | PROPOSAL / PUB |
 
 ## Answers to the 11 questions (directive §14)

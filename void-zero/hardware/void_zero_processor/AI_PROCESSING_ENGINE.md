@@ -22,11 +22,12 @@ the token.
 
 ## 2. Area of the existing units (SYNTH-EST, sky130 cells, small test size)
 `tools/synth_sky130.sh` (Yosys + ABC on `sky130_fd_sc_hd` typical corner), small parameters as in `rtl/synth_a.sh`.
-Buffers are flip-flops at this size, so these numbers overstate logic and are not an engine at product size:
+Buffers are flip-flops at this size, so these numbers overstate logic and are not an engine at product size. Consequence for the test chip: a 10 mm² MPW fits the control CPU + one engine only after its buffers are mapped to SRAM macros and reduced in size:
 
 | Unit (parameters) | sky130 cell area | Status |
 |---|---|---|
-| `vz_qmv_unit` (LANES 2, BANK_AW 8) | running at the time of this commit | `results/synth_sky130.txt` will carry it |
+| `vz_qmv_unit` (LANES 2, BANK_AW 8) | 7,735,340 µm² (7.74 mm²), 836,292 cells, **189,409 flip-flops** | done (≈ 31 min); the flip-flops are the tile banks / buffers, which become SRAM macros in silicon, so logic-only area is much smaller (not separated yet) |
+| `vz_vpu_simd` (L 2, AW 8, DMAX 16) | 665,194 µm² (0.67 mm²), 83,351 cells, 10,494 flip-flops | done |
 | `vz_mesh_router_vc` (router of a 3×3 mesh) | 121,009 µm², 11,326 cells, 2,672 flip-flops | done |
 | `vz_mesh_host_axil` (X 2, Y 2) | 382,649 µm² (queues as flip-flops) | done |
 
