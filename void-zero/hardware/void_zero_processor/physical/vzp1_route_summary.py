@@ -56,6 +56,33 @@ def timing(path):
             'hold_violating_endpoints': g('hold_violating_endpoints')}
 
 
+def drc(path, step=400.0):
+    """TritonRoute DRC report (detailed_route -output_drc): counts by type, by layer, by 400 um region."""
+    if not os.path.exists(path):
+        return None
+    by_t, by_l, by_r = collections.Counter(), collections.Counter(), collections.Counter()
+    n, cur = 0, None
+    for line in open(path, errors='replace'):
+        m = re.match(r'\s*violation type:\s*(.+)', line)
+        if m:
+            cur = m.group(1).strip(); continue
+        m = re.search(r'bbox = \( ([\d.-]+), ([\d.-]+) \) - \( ([\d.-]+), ([\d.-]+) \) on Layer (\S+)', line)
+        if m and cur:
+            n += 1; by_t[cur] += 1; by_l[m.group(5)] += 1
+            by_r['%d,%d' % (int(float(m.group(1)) // step), int(float(m.group(2)) // step))] += 1
+    return {'violations': n, 'by_type': dict(by_t.most_common()), 'by_layer': dict(by_l.most_common()),
+            'region_step_um': step, 'by_region_xy': dict(sorted(by_r.items()))}
+
+
+def drt_iters(log):
+    """violations reported after each TritonRoute iteration"""
+    out = []
+    for i, line in enumerate(log):
+        m = re.search(r'Number of violations = (\d+)', line)
+        if m: out.append(int(m.group(1)))
+    return out
+
+
 def main():
     d, logf = sys.argv[1], sys.argv[2]
     log = open(logf, errors='replace').read().splitlines()
@@ -74,8 +101,10 @@ def main():
         if t: r['timing_' + st] = t
     unrouted = sum(1 for l in log if 'GRT-0026' in l)
     r['grt_missing_route_warnings'] = unrouted
-    drc = [l for l in log if l.startswith('DRC violations')]
-    if drc: r['drc'] = drc[-1]
+    dl = [l for l in log if l.startswith('DRC violations')]
+    if dl: r['drc'] = dl[-1]
+    r['drt_violations_per_iteration'] = drt_iters(log)
+    r['drt_report'] = drc(os.path.join(d, 'drt.drc.rpt'))
     r['power_grid'] = [l for l in log if 'PSM-0040' in l or 'not connected' in l.lower()][:6]
     s = json.dumps(r, indent=1)
     if len(sys.argv) > 3:

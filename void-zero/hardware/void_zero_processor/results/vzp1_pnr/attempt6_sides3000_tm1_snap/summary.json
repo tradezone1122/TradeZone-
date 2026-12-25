@@ -1,0 +1,116 @@
+{
+ "run": "a6_sides3000_tm1_snap",
+ "config": {
+  "snap": "1",
+  "fp": "sides",
+  "core": "3000",
+  "die": "3035.0",
+  "maxl": "TopMetal1",
+  "dens": "0.6",
+  "ch": "120.0",
+  "halo": "10.0",
+  "stage": "route",
+  "from": ""
+ },
+ "design_area_um2": 5362412,
+ "utilisation_pct": 60,
+ "grt_layers": {
+  "Metal1": {
+   "resource": 0,
+   "demand": 0,
+   "usage_pct": 0.0,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal2": {
+   "resource": 2349035,
+   "demand": 939593,
+   "usage_pct": 40.0,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal3": {
+   "resource": 2747398,
+   "demand": 933372,
+   "usage_pct": 33.97,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal4": {
+   "resource": 2351486,
+   "demand": 213924,
+   "usage_pct": 9.1,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal5": {
+   "resource": 2033764,
+   "demand": 223073,
+   "usage_pct": 10.97,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "TopMetal1": {
+   "resource": 136069,
+   "demand": 947,
+   "usage_pct": 0.7,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Total": {
+   "resource": 9617752,
+   "demand": 2310909,
+   "usage_pct": 24.03,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  }
+ },
+ "grt_regions": {
+  "overflow_gcells": 0,
+  "overflow_total": 0,
+  "overflow_h": 0,
+  "overflow_v": 0,
+  "region_step_um": 400.0,
+  "overflow_by_region_xy": {}
+ },
+ "timing_place": {
+  "tns_ns": -261.63,
+  "wns_ns": -5.07,
+  "worst_setup_ns": -5.07,
+  "worst_hold_ns": -0.48,
+  "setup_violating_endpoints": 62.0,
+  "hold_violating_endpoints": 534.0
+ },
+ "timing_cts": {
+  "tns_ns": -116.8,
+  "wns_ns": -2.14,
+  "worst_setup_ns": -2.14,
+  "worst_hold_ns": 0.05,
+  "setup_violating_endpoints": 62.0,
+  "hold_violating_endpoints": 0.0
+ },
+ "timing_grt": {
+  "tns_ns": -242.42,
+  "wns_ns": -3.7,
+  "worst_setup_ns": -3.7,
+  "worst_hold_ns": 0.05,
+  "setup_violating_endpoints": 96.0,
+  "hold_violating_endpoints": 0.0
+ },
+ "grt_missing_route_warnings": 0,
+ "drt_violations_per_iteration": [
+  359188
+ ],
+ "drt_report": null,
+ "power_grid": [
+  "[INFO PSM-0040] All PDN stripes on net VDD are connected.",
+  "[INFO PSM-0040] All PDN stripes on net VSS are connected."
+ ]
+}

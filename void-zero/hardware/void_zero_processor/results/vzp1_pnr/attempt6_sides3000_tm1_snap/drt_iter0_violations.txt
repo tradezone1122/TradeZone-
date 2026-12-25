@@ -1,0 +1,10 @@
+[INFO DRT-0199]   Number of violations = 359188.
+Viol/Layer      Metal1   Via1 Metal2   Via2 Metal3   Via3 Metal4   Via4 Metal5 To..l1
+Cut Spacing          0    110      0     11      0      2      0      0      0      0
+Metal Spacing     2610      0  66052      0   1975      0    368      0    230      0
+NS Metal             0      0      6      0      0      0      0      0      0      0
+Off Grid             0      0     20      0      0      0      0      0      0      0
+Recheck             52      0  34931      0  23081      0   3068      0   2635      1
+Short                0     55 193386    541  26261    110   1339      3   2341      0
+[INFO DRT-0267] cpu time = 10:48:28, elapsed time = 02:44:01, memory = 12637.68 (MB), peak = 12637.48 (MB)
+Total wire length = 15529810 um.
