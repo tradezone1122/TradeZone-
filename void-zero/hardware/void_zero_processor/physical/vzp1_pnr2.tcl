@@ -22,6 +22,7 @@
 #   SNAP     1: snap rotated macros so a Metal2 track runs through their pin column (default 0)
 #   STAGE    pa (floorplan + macro pin-access check) | fp (floorplan + power grid only) | place | screen (placement, then a 15-iteration global route without CTS: congestion screening only) |
 #            cts | grt | route
+#   VIA_IN_PIN 1: allow via-in-pin on Metal2-Metal3 in detailed routing; DRT_ITERS (default 30)
 #   FROM     optional checkpoint to resume from: place | cts | grt
 set here $::env(PHYS); set plat $::env(PLAT); set out $::env(OUT); set stage $::env(STAGE)
 proc envd {n d} { expr {[info exists ::env($n)] ? $::env($n) : $d} }
@@ -259,7 +260,12 @@ write_db $out/grt.odb
 }
 if {$stage == "grt"} { exit }
 retype_empty_pg
-detailed_route -output_drc $out/drt.drc.rpt -verbose 1 -droute_end_iter 30 -bottom_routing_layer Metal2 -top_routing_layer $maxl
+# VIA_IN_PIN=1: allow a Via2 straight on a Metal2 pin so a wire can leave a rotated macro's pin column on Metal3
+# (horizontal, away from the edge) instead of stepping along the column on Metal2 (attempt 6: Metal2 shorts)
+set drt_extra {}
+if {[envd DRC_STEP 0] > 0} { lappend drt_extra -drc_report_iter_step [envd DRC_STEP 0] }
+if {[envd VIA_IN_PIN 0]} { lappend drt_extra {*}{-via_in_pin_bottom_layer Metal2 -via_in_pin_top_layer Metal3} }
+detailed_route -output_drc $out/drt.drc.rpt -verbose 1 -droute_end_iter [envd DRT_ITERS 30] -bottom_routing_layer Metal2 -top_routing_layer $maxl {*}$drt_extra
 write_db $out/route.odb
 write_def $out/route.def
 set nv 0; catch { set nv [exec grep -c "violation type" $out/drt.drc.rpt] }

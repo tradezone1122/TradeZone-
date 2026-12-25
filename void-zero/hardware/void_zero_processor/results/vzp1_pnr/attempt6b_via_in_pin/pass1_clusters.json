@@ -1,0 +1,782 @@
+{
+ "report": "/tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/p2/a6b/drt.drc.rpt-1.rpt",
+ "violations": 215400,
+ "near_macros": 17974,
+ "away_from_macros": 197426,
+ "by_type": {
+  "Short": 160422,
+  "Metal Spacing": 54899,
+  "Recheck": 50,
+  "Cut Spacing": 15,
+  "Cut Short": 13,
+  "Off Grid": 1
+ },
+ "by_layer": {
+  "Metal2": 197311,
+  "Metal3": 14042,
+  "Metal5": 2110,
+  "Metal4": 1865,
+  "Metal1": 44,
+  "Via2": 14,
+  "Via1": 13,
+  "Via3": 1
+ },
+ "by_type_layer": {
+  "Short/Metal2": 143483,
+  "Metal Spacing/Metal2": 53786,
+  "Short/Metal3": 13453,
+  "Short/Metal5": 1937,
+  "Short/Metal4": 1549,
+  "Metal Spacing/Metal3": 580,
+  "Metal Spacing/Metal4": 316,
+  "Metal Spacing/Metal5": 173,
+  "Metal Spacing/Metal1": 44,
+  "Recheck/Metal2": 41,
+  "Cut Spacing/Via1": 13,
+  "Cut Short/Via2": 12,
+  "Recheck/Metal3": 9,
+  "Cut Spacing/Via2": 2,
+  "Cut Short/Via3": 1
+ },
+ "clusters_top": [
+  {
+   "count": 214454,
+   "bbox_um": [
+    22.1,
+    34.0,
+    2916.0,
+    3011.2
+   ],
+   "types": {
+    "Short": 159737,
+    "Metal Spacing": 54642,
+    "Recheck": 46,
+    "Cut Spacing": 15,
+    "Cut Short": 13,
+    "Off Grid": 1
+   },
+   "layers": {
+    "Metal2": 196375,
+    "Metal3": 14033,
+    "Metal5": 2109,
+    "Metal4": 1865,
+    "Metal1": 44,
+    "Via2": 14
+   }
+  },
+  {
+   "count": 588,
+   "bbox_um": [
+    374.9,
+    46.4,
+    443.0,
+    496.0
+   ],
+   "types": {
+    "Short": 444,
+    "Metal Spacing": 144
+   },
+   "layers": {
+    "Metal2": 586,
+    "Metal3": 2
+   }
+  },
+  {
+   "count": 231,
+   "bbox_um": [
+    2781.1,
+    1580.9,
+    2912.2,
+    1754.9
+   ],
+   "types": {
+    "Short": 158,
+    "Metal Spacing": 69,
+    "Recheck": 4
+   },
+   "layers": {
+    "Metal2": 225,
+    "Metal3": 6
+   }
+  },
+  {
+   "count": 66,
+   "bbox_um": [
+    1029.1,
+    67.0,
+    1042.6,
+    193.8
+   ],
+   "types": {
+    "Short": 45,
+    "Metal Spacing": 21
+   },
+   "layers": {
+    "Metal2": 65,
+    "Metal3": 1
+   }
+  },
+  {
+   "count": 17,
+   "bbox_um": [
+    1107.8,
+    50.6,
+    1236.9,
+    75.6
+   ],
+   "types": {
+    "Short": 9,
+    "Metal Spacing": 8
+   },
+   "layers": {
+    "Metal2": 17
+   }
+  },
+  {
+   "count": 12,
+   "bbox_um": [
+    592.4,
+    47.7,
+    595.7,
+    50.8
+   ],
+   "types": {
+    "Short": 9,
+    "Metal Spacing": 3
+   },
+   "layers": {
+    "Metal2": 12
+   }
+  },
+  {
+   "count": 9,
+   "bbox_um": [
+    20.2,
+    1369.2,
+    21.1,
+    1453.6
+   ],
+   "types": {
+    "Short": 5,
+    "Metal Spacing": 4
+   },
+   "layers": {
+    "Metal2": 9
+   }
+  },
+  {
+   "count": 6,
+   "bbox_um": [
+    656.6,
+    49.6,
+    659.0,
+    51.8
+   ],
+   "types": {
+    "Short": 4,
+    "Metal Spacing": 2
+   },
+   "layers": {
+    "Metal2": 6
+   }
+  },
+  {
+   "count": 5,
+   "bbox_um": [
+    3012.0,
+    171.9,
+    3015.4,
+    209.2
+   ],
+   "types": {
+    "Short": 4,
+    "Metal Spacing": 1
+   },
+   "layers": {
+    "Metal2": 5
+   }
+  },
+  {
+   "count": 5,
+   "bbox_um": [
+    2682.7,
+    2357.0,
+    2683.2,
+    2357.1
+   ],
+   "types": {
+    "Metal Spacing": 3,
+    "Short": 2
+   },
+   "layers": {
+    "Metal2": 5
+   }
+  },
+  {
+   "count": 2,
+   "bbox_um": [
+    2771.5,
+    2021.9,
+    2786.4,
+    2092.4
+   ],
+   "types": {
+    "Short": 2
+   },
+   "layers": {
+    "Metal2": 1,
+    "Metal5": 1
+   }
+  },
+  {
+   "count": 1,
+   "bbox_um": [
+    1438.6,
+    47.7,
+    1438.6,
+    47.7
+   ],
+   "types": {
+    "Metal Spacing": 1
+   },
+   "layers": {
+    "Metal2": 1
+   }
+  }
+ ],
+ "n_clusters": 16,
+ "per_macro": [
+  {
+   "macro": "u_eng.eng.qmv.tile.g_cw_sram.lb[0].u_codes.bk[0].col[3].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2509.8,
+    872.0,
+    2574.2,
+    1656.5
+   ],
+   "violations_within_30um": 2639,
+   "inside_outline": 43,
+   "types": {
+    "Short": 2075,
+    "Metal Spacing": 564
+   },
+   "layers": {
+    "Metal2": 2176,
+    "Metal3": 199,
+    "Metal4": 195,
+    "Metal5": 69
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_wm.bk[0].col[0].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2325.5,
+    872.0,
+    2389.9,
+    1656.5
+   ],
+   "violations_within_30um": 2383,
+   "inside_outline": 446,
+   "types": {
+    "Short": 1809,
+    "Metal Spacing": 563,
+    "Recheck": 11
+   },
+   "layers": {
+    "Metal2": 1604,
+    "Metal5": 499,
+    "Metal4": 148,
+    "Metal3": 131,
+    "Metal1": 1
+   },
+   "pins_named": {
+    "inst:u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_wm.bk\\[0\\].col\\[0\\].m64.u": 7
+   }
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_cw_sram.lb[0].u_codes.bk[0].col[1].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2509.8,
+    47.5,
+    2574.2,
+    832.0
+   ],
+   "violations_within_30um": 1901,
+   "inside_outline": 10,
+   "types": {
+    "Short": 1460,
+    "Metal Spacing": 441
+   },
+   "layers": {
+    "Metal2": 1678,
+    "Metal3": 116,
+    "Metal4": 86,
+    "Metal5": 21
+   },
+   "pins_named": {
+    "inst:u_eng.eng.qmv.tile.g_cw_sram.lb\\[0\\].u_codes.bk\\[0\\].col\\[1\\].m64.u": 1
+   }
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.genblk6.g_epi.g_am_sram.u_am.bk[0].col[0].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    862.6,
+    872.0,
+    927.0,
+    1656.5
+   ],
+   "violations_within_30um": 1595,
+   "inside_outline": 513,
+   "types": {
+    "Short": 1273,
+    "Metal Spacing": 322
+   },
+   "layers": {
+    "Metal2": 951,
+    "Metal5": 545,
+    "Metal3": 62,
+    "Metal4": 37
+   },
+   "pins_named": {
+    "inst:u_eng.eng.qmv.tile.genblk6.g_epi.g_am_sram.u_am.bk\\[0\\].col\\[0\\].m64.u": 2
+   }
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_cw_sram.lb[1].u_codes.bk[0].col[3].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2325.5,
+    47.5,
+    2389.9,
+    832.0
+   ],
+   "violations_within_30um": 1148,
+   "inside_outline": 68,
+   "types": {
+    "Short": 849,
+    "Metal Spacing": 298,
+    "Cut Spacing": 1
+   },
+   "layers": {
+    "Metal2": 1032,
+    "Metal5": 76,
+    "Metal3": 27,
+    "Metal4": 12,
+    "Via1": 1
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_act_sram.u_act.bk[0].col[5].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2694.6,
+    872.0,
+    2759.0,
+    1656.5
+   ],
+   "violations_within_30um": 1124,
+   "inside_outline": 1,
+   "types": {
+    "Short": 784,
+    "Metal Spacing": 340
+   },
+   "layers": {
+    "Metal2": 1041,
+    "Metal3": 54,
+    "Metal4": 27,
+    "Metal5": 1,
+    "Metal1": 1
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_cw_sram.lb[0].u_codes.bk[0].col[0].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    678.3,
+    47.5,
+    742.7,
+    832.0
+   ],
+   "violations_within_30um": 1028,
+   "inside_outline": 24,
+   "types": {
+    "Short": 796,
+    "Metal Spacing": 231,
+    "Cut Spacing": 1
+   },
+   "layers": {
+    "Metal2": 926,
+    "Metal3": 50,
+    "Metal5": 30,
+    "Metal4": 21,
+    "Via1": 1
+   },
+   "pins_named": {
+    "inst:u_eng.eng.qmv.tile.g_cw_sram.lb\\[0\\].u_codes.bk\\[0\\].col\\[0\\].m64.u": 2
+   }
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_cw_sram.lb[1].u_codes.bk[0].col[0].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    678.3,
+    1696.5,
+    742.7,
+    2481.0
+   ],
+   "violations_within_30um": 936,
+   "inside_outline": 42,
+   "types": {
+    "Short": 714,
+    "Metal Spacing": 221,
+    "Recheck": 1
+   },
+   "layers": {
+    "Metal2": 866,
+    "Metal5": 43,
+    "Metal3": 27
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_act_sram.u_act.bk[0].col[4].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    494.0,
+    872.0,
+    558.4,
+    1656.5
+   ],
+   "violations_within_30um": 865,
+   "inside_outline": 37,
+   "types": {
+    "Short": 631,
+    "Metal Spacing": 234
+   },
+   "layers": {
+    "Metal2": 797,
+    "Metal5": 41,
+    "Metal3": 24,
+    "Metal4": 3
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_cw_sram.lb[0].u_codes.bk[0].col[2].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    678.3,
+    872.0,
+    742.7,
+    1656.5
+   ],
+   "violations_within_30um": 835,
+   "inside_outline": 156,
+   "types": {
+    "Short": 654,
+    "Metal Spacing": 181
+   },
+   "layers": {
+    "Metal2": 626,
+    "Metal5": 165,
+    "Metal3": 27,
+    "Metal4": 17
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_act_sram.u_act.bk[0].col[3].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2694.6,
+    47.5,
+    2759.0,
+    832.0
+   ],
+   "violations_within_30um": 762,
+   "inside_outline": 2,
+   "types": {
+    "Short": 512,
+    "Metal Spacing": 250
+   },
+   "layers": {
+    "Metal2": 709,
+    "Metal3": 37,
+    "Metal4": 12,
+    "Metal5": 4
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_cw_sram.lb[1].u_codes.bk[0].col[2].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    862.6,
+    47.5,
+    927.0,
+    832.0
+   ],
+   "violations_within_30um": 753,
+   "inside_outline": 158,
+   "types": {
+    "Short": 590,
+    "Metal Spacing": 163
+   },
+   "layers": {
+    "Metal2": 511,
+    "Metal5": 169,
+    "Metal3": 51,
+    "Metal4": 22
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_cw_sram.lb[1].u_codes.bk[0].col[1].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2509.8,
+    1696.5,
+    2574.2,
+    2481.0
+   ],
+   "violations_within_30um": 691,
+   "inside_outline": 14,
+   "types": {
+    "Short": 536,
+    "Metal Spacing": 155
+   },
+   "layers": {
+    "Metal2": 626,
+    "Metal3": 46,
+    "Metal5": 17,
+    "Metal4": 2
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_act_sram.u_act.bk[0].col[6].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    494.0,
+    1696.5,
+    558.4,
+    2481.0
+   ],
+   "violations_within_30um": 517,
+   "inside_outline": 20,
+   "types": {
+    "Short": 388,
+    "Metal Spacing": 129
+   },
+   "layers": {
+    "Metal2": 484,
+    "Metal5": 22,
+    "Metal3": 10,
+    "Metal4": 1
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_res.bk[0].col[0].m256.u",
+   "orient": "R270",
+   "bbox_um": [
+    2878.9,
+    47.5,
+    2997.7,
+    832.0
+   ],
+   "violations_within_30um": 283,
+   "inside_outline": 0,
+   "types": {
+    "Short": 189,
+    "Metal Spacing": 94
+   },
+   "layers": {
+    "Metal2": 275,
+    "Metal3": 7,
+    "Metal4": 1
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_ram.u_mem.bk[0].col[0].m1024.u",
+   "orient": "R90",
+   "bbox_um": [
+    37.6,
+    47.5,
+    374.1,
+    832.0
+   ],
+   "violations_within_30um": 255,
+   "inside_outline": 0,
+   "types": {
+    "Short": 184,
+    "Metal Spacing": 71
+   },
+   "layers": {
+    "Metal2": 254,
+    "Metal3": 1
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_act_sram.u_act.bk[0].col[7].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2694.6,
+    1696.5,
+    2759.0,
+    2481.0
+   ],
+   "violations_within_30um": 76,
+   "inside_outline": 1,
+   "types": {
+    "Short": 55,
+    "Metal Spacing": 21
+   },
+   "layers": {
+    "Metal2": 69,
+    "Metal4": 5,
+    "Metal5": 2
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.g_imem_sram.u_imem.bk[0].col[1].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2933.2,
+    872.0,
+    2997.6,
+    1656.5
+   ],
+   "violations_within_30um": 53,
+   "inside_outline": 0,
+   "types": {
+    "Short": 37,
+    "Metal Spacing": 16
+   },
+   "layers": {
+    "Metal2": 53
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_act_sram.u_act.bk[0].col[2].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    494.0,
+    47.5,
+    558.4,
+    832.0
+   ],
+   "violations_within_30um": 52,
+   "inside_outline": 0,
+   "types": {
+    "Short": 38,
+    "Metal Spacing": 14
+   },
+   "layers": {
+    "Metal2": 50,
+    "Metal3": 2
+   },
+   "pins_named": {
+    "inst:u_eng.eng.qmv.tile.g_act_sram.u_act.bk\\[0\\].col\\[2\\].m64.u": 1
+   }
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_act_sram.u_act.bk[0].col[0].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    37.5,
+    1696.5,
+    101.9,
+    2481.0
+   ],
+   "violations_within_30um": 50,
+   "inside_outline": 0,
+   "types": {
+    "Short": 37,
+    "Metal Spacing": 13
+   },
+   "layers": {
+    "Metal2": 50
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.g_imem_sram.u_imem.bk[0].col[0].m64.u",
+   "orient": "R90",
+   "bbox_um": [
+    37.5,
+    872.0,
+    101.9,
+    1656.5
+   ],
+   "violations_within_30um": 27,
+   "inside_outline": 1,
+   "types": {
+    "Short": 17,
+    "Metal Spacing": 10
+   },
+   "layers": {
+    "Metal2": 26,
+    "Metal5": 1
+   },
+   "pins_named": {}
+  },
+  {
+   "macro": "u_eng.eng.qmv.tile.g_act_sram.u_act.bk[0].col[1].m64.u",
+   "orient": "R270",
+   "bbox_um": [
+    2933.2,
+    1696.5,
+    2997.6,
+    2481.0
+   ],
+   "violations_within_30um": 1,
+   "inside_outline": 0,
+   "types": {
+    "Metal Spacing": 1
+   },
+   "layers": {
+    "Metal2": 1
+   },
+   "pins_named": {}
+  }
+ ],
+ "source_patterns_top": {
+  "net:_#_": 182856,
+  "net:net#": 181987,
+  "net:u_eng.eng.vpu.bank\\[#\\].m\\[#\\]\\[#\\]": 8880,
+  "net:VSS": 4532,
+  "net:clknet_leaf_#_clk": 3482,
+  "net:VDD": 3411,
+  "net:u_eng.eng.vpu.R\\[#\\]\\[#\\]": 2076,
+  "net:u_eng.eng.qmv.XB\\[#\\]\\[#\\]": 1431,
+  "net:clknet_#_#__leaf_clk": 1406,
+  "net:u_eng.eng.qmv.tile.lanes\\[#\\].u_lane.part\\[#\\]\\[#\\]": 1366,
+  "net:u_eng.eng.vpu.BUF\\[#\\]\\[#\\]": 1020,
+  "net:u_eng.eng.qmv.t_wd\\[#\\]": 895,
+  "net:u_cpu.x\\[#\\]\\[#\\]": 692,
+  "net:u_eng.eng.qmv.tile.g_cw_sram.lb\\[#\\].u_codes.dout\\[#\\]": 690,
+  "net:clknet_#_#_#_clk": 661,
+  "net:u_eng.eng.DP\\[#\\]\\[#\\]": 630,
+  "net:u_eng.eng.qmv.m_rdata\\[#\\]": 550,
+  "net:u_eng.eng.qmv.tile.g_act_sram.u_act.dout\\[#\\]": 462,
+  "net:u_eng.eng.qmv.QB\\[#\\]\\[#\\]": 448,
+  "net:u_eng.eng.qmv.P\\[#\\]\\[#\\]": 434,
+  "net:u_eng.d_base\\[#\\]": 385,
+  "net:u_eng.eng.vpu.bd#\\[#\\]\\[#\\]": 376,
+  "net:u_eng.eng.qmv.tile.genblk#.g_epi.g_wm_sram.u_wm.dout\\[#\\]": 335,
+  "net:u_eng.mem_addr\\[#\\]": 224,
+  "net:u_eng.eng.qmv.tile.genblk#.g_epi.obuf\\[#\\].u_epi.wmeta\\[#\\]": 183
+ }
+}
