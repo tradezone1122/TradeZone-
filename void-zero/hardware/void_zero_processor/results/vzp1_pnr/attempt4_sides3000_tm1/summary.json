@@ -1,0 +1,102 @@
+{
+ "run": "a4_sides3000_tm1",
+ "config": {
+  "fp": "sides",
+  "core": "3000",
+  "die": "3035.0",
+  "maxl": "TopMetal1",
+  "dens": "0.6",
+  "ch": "120.0",
+  "halo": "10.0",
+  "stage": "route",
+  "from": "cts"
+ },
+ "design_area_um2": 5360232,
+ "utilisation_pct": 60,
+ "grt_layers": {
+  "Metal1": {
+   "resource": 0,
+   "demand": 0,
+   "usage_pct": 0.0,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal2": {
+   "resource": 2349284,
+   "demand": 939738,
+   "usage_pct": 40.0,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal3": {
+   "resource": 2752642,
+   "demand": 931117,
+   "usage_pct": 33.83,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal4": {
+   "resource": 2351642,
+   "demand": 211962,
+   "usage_pct": 9.01,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal5": {
+   "resource": 2033764,
+   "demand": 228179,
+   "usage_pct": 11.22,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "TopMetal1": {
+   "resource": 135946,
+   "demand": 1435,
+   "usage_pct": 1.06,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Total": {
+   "resource": 9623278,
+   "demand": 2312431,
+   "usage_pct": 24.03,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  }
+ },
+ "grt_regions": {
+  "overflow_gcells": 1,
+  "overflow_total": 1,
+  "overflow_h": 1,
+  "overflow_v": 0,
+  "region_step_um": 400.0,
+  "overflow_by_region_xy": {
+   "5,2": 1
+  }
+ },
+ "timing_cts": {
+  "tns_ns": -122.09,
+  "wns_ns": -2.22,
+  "worst_setup_ns": -2.22,
+  "worst_hold_ns": 0.05,
+  "setup_violating_endpoints": 62.0,
+  "hold_violating_endpoints": 0.0
+ },
+ "timing_grt": {
+  "tns_ns": -289.41,
+  "wns_ns": -3.92,
+  "worst_setup_ns": -3.92,
+  "worst_hold_ns": 0.05,
+  "setup_violating_endpoints": 125.0,
+  "hold_violating_endpoints": 0.0
+ },
+ "grt_missing_route_warnings": 0,
+ "power_grid": []
+}

@@ -1,0 +1,108 @@
+{
+ "run": "s4_ring2800_tm1",
+ "config": {
+  "fp": "ring",
+  "core": "2800",
+  "die": "2835.0",
+  "maxl": "TopMetal1",
+  "dens": "0.65",
+  "ch": "120.0",
+  "halo": "10.0",
+  "stage": "screen",
+  "from": ""
+ },
+ "design_area_um2": 5185008,
+ "utilisation_pct": 66,
+ "grt_layers": {
+  "Metal1": {
+   "resource": 0,
+   "demand": 0,
+   "usage_pct": 0.0,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal2": {
+   "resource": 1996817,
+   "demand": 885356,
+   "usage_pct": 44.34,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal3": {
+   "resource": 2330715,
+   "demand": 1068894,
+   "usage_pct": 45.86,
+   "max_h": 1,
+   "max_v": 0,
+   "overflow": 2
+  },
+  "Metal4": {
+   "resource": 2003854,
+   "demand": 278193,
+   "usage_pct": 13.88,
+   "max_h": 0,
+   "max_v": 1,
+   "overflow": 13
+  },
+  "Metal5": {
+   "resource": 1712340,
+   "demand": 260716,
+   "usage_pct": 15.23,
+   "max_h": 1,
+   "max_v": 0,
+   "overflow": 6
+  },
+  "TopMetal1": {
+   "resource": 124592,
+   "demand": 15076,
+   "usage_pct": 12.1,
+   "max_h": 0,
+   "max_v": 1,
+   "overflow": 2
+  },
+  "Total": {
+   "resource": 8168318,
+   "demand": 2508235,
+   "usage_pct": 30.71,
+   "max_h": 2,
+   "max_v": 2,
+   "overflow": 23
+  }
+ },
+ "grt_regions": {
+  "overflow_gcells": 23,
+  "overflow_total": 23,
+  "overflow_h": 8,
+  "overflow_v": 15,
+  "region_step_um": 400.0,
+  "overflow_by_region_xy": {
+   "1,1": 11,
+   "2,1": 9,
+   "3,6": 2,
+   "5,1": 1
+  }
+ },
+ "timing_place": {
+  "tns_ns": -205.94,
+  "wns_ns": -3.97,
+  "worst_setup_ns": -3.97,
+  "worst_hold_ns": -0.51,
+  "setup_violating_endpoints": 62.0,
+  "hold_violating_endpoints": 470.0
+ },
+ "timing_screen": {
+  "tns_ns": -542.14,
+  "wns_ns": -7.66,
+  "worst_setup_ns": -7.66,
+  "worst_hold_ns": -0.5,
+  "setup_violating_endpoints": 128.0,
+  "hold_violating_endpoints": 1081.0
+ },
+ "grt_missing_route_warnings": 0,
+ "power_grid": [
+  "[INFO PSM-0040] All PDN stripes on net VDD are connected.",
+  "[INFO PSM-0040] All PDN stripes on net VSS are connected."
+ ]
+}

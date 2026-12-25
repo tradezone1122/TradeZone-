@@ -10,6 +10,11 @@
 #   FP       rows   : runs 1-3 rows (R0, CH channel below each row), for reference
 #            sides  : macros in lanes along the left and right core edges
 #            ring   : lanes along all four edges
+#            (sides / ring rotate the side macros by 90 degrees: TritonRoute then finds the Metal2 pins off the routing
+#            grid, DRT-0418, attempt 4; kept for the record)
+#            edgecols: macros NOT rotated (R0, pins on the bottom edge as in the IHP macro), stacked in one column at
+#            the left and one at the right core edge, a CH-high channel under each macro; the channels open
+#            horizontally toward the core logic, so the pin wires leave on Metal3 / Metal5 without crossing a macro
 #   MAXL     top signal routing layer: Metal5 (ORFS IHP default) or TopMetal1
 #   DENS     global placement target density (default 0.60)
 #   CH       channel between macro lanes / in front of the pin edge, um (default 120)
@@ -95,6 +100,23 @@ proc place_macros {} {
     foreach inst [$blk getInsts] { if {[[$inst getMaster] isBlock]} { lappend macros $inst } }
     set macros [lsort -command {apply {{a b} {expr {[[$b getMaster] getHeight] - [[$a getMaster] getHeight]}}}} $macros]
     set lo [expr $m + 30.0]; set hi [expr $m + $core - 30.0]
+    if {$fp == "edgecols"} {
+        set col(L) {}; set col(R) {}; set i 0
+        foreach inst $macros { lappend col([expr {$i % 2 ? "R" : "L"}]) $inst; incr i }
+        foreach s {L R} {
+            set y [expr $m + 20.0]
+            foreach inst $col($s) {
+                set w [expr double([[$inst getMaster] getWidth]) / $dbu]; set h [expr double([[$inst getMaster] getHeight]) / $dbu]
+                set y [expr $y + $ch]
+                set x [expr {$s == "L" ? $m + 20.0 : $m + $core - 20.0 - $w}]
+                $inst setOrient R0; $inst setLocation [expr round($x * $dbu)] [expr round($y * $dbu)]; $inst setPlacementStatus FIRM
+                puts "macro [$inst getName] column $s R0 at ([format %.1f $x], [format %.1f $y]) pins face [pin_face $inst]"
+                set y [expr $y + $h]
+            }
+            if {$y > $m + $core - 20.0} { error "edgecols: column $s needs [expr $y - $m] um > core $core um (lower CH)" }
+        }
+        return
+    }
     if {$fp == "rows"} {
         set gap 60.0; set x0 [expr $m + 30.0]; set y [expr $m + $ch]; set x $x0; set rowh 0; set k 0
         foreach inst $macros {
@@ -198,10 +220,28 @@ if {$stage == "cts"} { exit }
 if {$from != "grt"} {
 grt 0
 estimate_parasitics -global_routing
+rpt grt_pre_repair
+# timing / hold repair on global-route parasitics, with incremental re-route of the changed nets (as the ORFS flow)
+global_route -start_incremental
+repair_design
+repair_timing -setup -setup_margin 0.0
+repair_timing -hold -hold_margin 0.05
+detailed_placement
+global_route -end_incremental -allow_congestion -congestion_report_file $out/congestion_post_repair.rpt
+check_placement
+estimate_parasitics -global_routing
 rpt grt
 write_db $out/grt.odb
 }
 if {$stage == "grt"} { exit }
+# nets typed POWER / GROUND that are not special and have no terminals (yosys left an empty net "zero_"):
+# TritonRoute refuses them (DRT-0305); they carry nothing, so they are re-typed SIGNAL (nothing is removed)
+foreach n [[ord::get_db_block] getNets] {
+    set t [$n getSigType]
+    if {($t == "GROUND" || $t == "POWER") && ![$n isSpecial] && [llength [$n getITerms]] == 0 && [llength [$n getBTerms]] == 0} {
+        puts "re-typing empty net [$n getName] ($t) as SIGNAL"; $n setSigType SIGNAL
+    }
+}
 detailed_route -output_drc $out/drt.drc.rpt -verbose 1 -droute_end_iter 30 -bottom_routing_layer Metal2 -top_routing_layer $maxl
 write_db $out/route.odb
 write_def $out/route.def

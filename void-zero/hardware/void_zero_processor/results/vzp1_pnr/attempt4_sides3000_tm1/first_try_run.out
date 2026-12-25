@@ -1,0 +1,268 @@
+OpenROAD 2.0-12381-g01bba3695 
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+[INFO ORD-0030] Using 4 thread(s).
+VZP1PNR2 fp=sides core=3000 die=3035.0 maxl=TopMetal1 dens=0.6 ch=120.0 halo=10.0 stage=route from=place
+[INFO ODB-0222] Reading LEF file: /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/sg13g2_tech.lef
+[INFO ODB-0223]     Created 19 technology layers
+[INFO ODB-0224]     Created 70 technology vias
+[INFO ODB-0226] Finished LEF file:  /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/sg13g2_tech.lef
+[INFO ODB-0222] Reading LEF file: /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/sg13g2_stdcell.lef
+[INFO ODB-0225]     Created 84 library cells
+[INFO ODB-0226] Finished LEF file:  /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/sg13g2_stdcell.lef
+[INFO ODB-0222] Reading LEF file: /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/RM_IHPSG13_1P_1024x64_c2_bm_bist.lef
+[INFO ODB-0225]     Created 1 library cells
+[INFO ODB-0226] Finished LEF file:  /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/RM_IHPSG13_1P_1024x64_c2_bm_bist.lef
+[INFO ODB-0222] Reading LEF file: /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/RM_IHPSG13_1P_256x64_c2_bm_bist.lef
+[INFO ODB-0225]     Created 1 library cells
+[INFO ODB-0226] Finished LEF file:  /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/RM_IHPSG13_1P_256x64_c2_bm_bist.lef
+[INFO ODB-0222] Reading LEF file: /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/RM_IHPSG13_1P_64x64_c2_bm_bist.lef
+[INFO ODB-0225]     Created 1 library cells
+[INFO ODB-0226] Finished LEF file:  /tmp/claude-0/-home-user-TradeZone-/5a9e718d-4665-59b2-b722-4ccd6ec375f0/scratchpad/vzp1/plat/RM_IHPSG13_1P_64x64_c2_bm_bist.lef
+[INFO CTS-0050] Root buffer is sg13g2_buf_8.
+[INFO CTS-0051] Sink buffer is sg13g2_buf_8.
+[INFO CTS-0052] The following clock buffers will be used for CTS:
+                    sg13g2_buf_4
+                    sg13g2_buf_8
+[INFO CTS-0049] Characterization buffer is sg13g2_buf_8.
+[INFO CTS-0007] Net "clk" found for clock "clk".
+[INFO CTS-0010]  Clock net "clk" has 21424 sinks.
+[INFO CTS-0007] Net "lk_clk" found for clock "lk_clk".
+[INFO CTS-0010]  Clock net "lk_clk" has 199 sinks.
+[INFO CTS-0007] Net "tck" found for clock "tck".
+[INFO CTS-0010]  Clock net "tck" has 112 sinks.
+[WARNING CTS-0041] Net "_001684_" has 1 sinks. Skipping...
+[WARNING CTS-0041] Net "_001683_" has 1 sinks. Skipping...
+[INFO CTS-0008] TritonCTS found 3 clock nets.
+[INFO CTS-0097] Characterization used 2 buffer(s) types.
+[INFO CTS-0200] 0 placement blockages have been identified.
+[INFO CTS-0201] 22 placed hard macros will be treated like blockages.
+[INFO CTS-0027] Generating H-Tree topology for net clk.
+[INFO CTS-0028]  Total number of sinks: 21424.
+[INFO CTS-0090]  Sinks will be clustered based on buffer max cap.
+[INFO CTS-0030]  Number of static layers: 0.
+[INFO CTS-0020]  Wire segment unit: 18900  dbu (18 um).
+[INFO CTS-0206] Best clustering solution was found from clustering size of 10 and clustering diameter of 50.
+[INFO CTS-0019]  Total number of sinks after clustering: 2096.
+[INFO CTS-0024]  Normalized sink region: [(2.16338, 7.07484), (155.199, 158.669)].
+[INFO CTS-0025]     Width:  153.0361.
+[INFO CTS-0026]     Height: 151.5938.
+ Level 1
+    Direction: Horizontal
+    Sinks per sub-region: 1048
+    Sub-region size: 76.5180 X 151.5938
+[INFO CTS-0034]     Segment length (rounded): 38.
+ Level 2
+    Direction: Vertical
+    Sinks per sub-region: 524
+    Sub-region size: 76.5180 X 75.7969
+[INFO CTS-0034]     Segment length (rounded): 38.
+ Level 3
+    Direction: Horizontal
+    Sinks per sub-region: 262
+    Sub-region size: 38.2590 X 75.7969
+[INFO CTS-0034]     Segment length (rounded): 20.
+ Level 4
+    Direction: Vertical
+    Sinks per sub-region: 131
+    Sub-region size: 38.2590 X 37.8985
+[INFO CTS-0034]     Segment length (rounded): 18.
+ Level 5
+    Direction: Horizontal
+    Sinks per sub-region: 66
+    Sub-region size: 19.1295 X 37.8985
+[INFO CTS-0034]     Segment length (rounded): 10.
+ Level 6
+    Direction: Vertical
+    Sinks per sub-region: 33
+    Sub-region size: 19.1295 X 18.9492
+[INFO CTS-0034]     Segment length (rounded): 10.
+ Level 7
+    Direction: Horizontal
+    Sinks per sub-region: 17
+    Sub-region size: 9.5648 X 18.9492
+[INFO CTS-0034]     Segment length (rounded): 4.
+ Level 8
+    Direction: Vertical
+    Sinks per sub-region: 9
+    Sub-region size: 9.5648 X 9.4746
+[INFO CTS-0034]     Segment length (rounded): 4.
+[INFO CTS-0032]  Stop criterion found. Max number of sinks is 15.
+[INFO CTS-0035]  Number of sinks covered: 2096.
+[INFO CTS-0200] 0 placement blockages have been identified.
+[INFO CTS-0201] 22 placed hard macros will be treated like blockages.
+[INFO CTS-0027] Generating H-Tree topology for net lk_clk.
+[INFO CTS-0028]  Total number of sinks: 199.
+[INFO CTS-0090]  Sinks will be clustered based on buffer max cap.
+[INFO CTS-0030]  Number of static layers: 0.
+[INFO CTS-0020]  Wire segment unit: 18900  dbu (18 um).
+[INFO CTS-0023]  Original sink region: [(580320, 1438500), (846240, 1672860)].
+[INFO CTS-0024]  Normalized sink region: [(30.7048, 76.1111), (44.7746, 88.5111)].
+[INFO CTS-0025]     Width:  14.0698.
+[INFO CTS-0026]     Height: 12.4000.
+ Level 1
+    Direction: Horizontal
+    Sinks per sub-region: 100
+    Sub-region size: 7.0349 X 12.4000
+[INFO CTS-0034]     Segment length (rounded): 4.
+ Level 2
+    Direction: Vertical
+    Sinks per sub-region: 50
+    Sub-region size: 7.0349 X 6.2000
+[INFO CTS-0034]     Segment length (rounded): 4.
+ Level 3
+    Direction: Horizontal
+    Sinks per sub-region: 25
+    Sub-region size: 3.5175 X 6.2000
+[INFO CTS-0034]     Segment length (rounded): 2.
+ Level 4
+    Direction: Vertical
+    Sinks per sub-region: 13
+    Sub-region size: 3.5175 X 3.1000
+[INFO CTS-0034]     Segment length (rounded): 1.
+[INFO CTS-0032]  Stop criterion found. Max number of sinks is 15.
+[INFO CTS-0035]  Number of sinks covered: 199.
+[INFO CTS-0200] 0 placement blockages have been identified.
+[INFO CTS-0201] 22 placed hard macros will be treated like blockages.
+[INFO CTS-0027] Generating H-Tree topology for net tck.
+[INFO CTS-0028]  Total number of sinks: 112.
+[INFO CTS-0090]  Sinks will be clustered based on buffer max cap.
+[INFO CTS-0030]  Number of static layers: 0.
+[INFO CTS-0020]  Wire segment unit: 18900  dbu (18 um).
+[INFO CTS-0023]  Original sink region: [(178547, 1430940), (465120, 1544340)].
+[INFO CTS-0024]  Normalized sink region: [(9.44693, 75.7111), (24.6095, 81.7111)].
+[INFO CTS-0025]     Width:  15.1626.
+[INFO CTS-0026]     Height: 6.0000.
+ Level 1
+    Direction: Horizontal
+    Sinks per sub-region: 56
+    Sub-region size: 7.5813 X 6.0000
+[INFO CTS-0034]     Segment length (rounded): 4.
+ Level 2
+    Direction: Vertical
+    Sinks per sub-region: 28
+    Sub-region size: 7.5813 X 3.0000
+[INFO CTS-0034]     Segment length (rounded): 1.
+ Level 3
+    Direction: Horizontal
+    Sinks per sub-region: 14
+    Sub-region size: 3.7906 X 3.0000
+[INFO CTS-0034]     Segment length (rounded): 2.
+[INFO CTS-0032]  Stop criterion found. Max number of sinks is 15.
+[INFO CTS-0035]  Number of sinks covered: 112.
+[INFO CTS-0018]     Created 2447 clock buffers.
+[INFO CTS-0012]     Minimum number of buffers in the clock path: 8.
+[INFO CTS-0013]     Maximum number of buffers in the clock path: 8.
+[INFO CTS-0015]     Created 2447 clock nets.
+[INFO CTS-0016]     Fanout distribution for the current clock = 2:4, 3:9, 4:40, 5:47, 6:67, 7:94, 8:107, 9:279, 10:585, 11:699, 12:363, 13:49, 14:5, 15:3, 16:1..
+[INFO CTS-0017]     Max level of the clock tree: 8.
+[INFO CTS-0018]     Created 17 clock buffers.
+[INFO CTS-0012]     Minimum number of buffers in the clock path: 2.
+[INFO CTS-0013]     Maximum number of buffers in the clock path: 2.
+[INFO CTS-0015]     Created 17 clock nets.
+[INFO CTS-0016]     Fanout distribution for the current clock = 6:1, 8:1, 9:1, 10:2, 11:1, 12:4, 13:1, 14:1, 16:1, 18:3..
+[INFO CTS-0017]     Max level of the clock tree: 4.
+[INFO CTS-0018]     Created 9 clock buffers.
+[INFO CTS-0012]     Minimum number of buffers in the clock path: 2.
+[INFO CTS-0013]     Maximum number of buffers in the clock path: 2.
+[INFO CTS-0015]     Created 9 clock nets.
+[INFO CTS-0016]     Fanout distribution for the current clock = 10:2, 12:1, 13:1, 14:1, 16:1, 18:1, 19:1..
+[INFO CTS-0017]     Max level of the clock tree: 3.
+[INFO CTS-0098] Clock net "clk"
+[INFO CTS-0099]  Sinks 21424
+[INFO CTS-0100]  Leaf buffers 2096
+[INFO CTS-0101]  Average sink wire length 4061.83 um
+[INFO CTS-0102]  Path depth 8 - 8
+[INFO CTS-0098] Clock net "lk_clk"
+[INFO CTS-0099]  Sinks 199
+[INFO CTS-0100]  Leaf buffers 0
+[INFO CTS-0101]  Average sink wire length 887.90 um
+[INFO CTS-0102]  Path depth 2 - 2
+[INFO CTS-0098] Clock net "tck"
+[INFO CTS-0099]  Sinks 112
+[INFO CTS-0100]  Leaf buffers 0
+[INFO CTS-0101]  Average sink wire length 497.52 um
+[INFO CTS-0102]  Path depth 2 - 2
+[INFO RSZ-0094] Found 62 endpoints with setup violations.
+[INFO RSZ-0040] Inserted 167 buffers.
+[INFO RSZ-0041] Resized 298 instances.
+[INFO RSZ-0043] Swapped pins on 113 instances.
+[WARNING RSZ-0062] Unable to repair all setup violations.
+[INFO RSZ-0046] Found 780 endpoints with hold violations.
+[INFO RSZ-0032] Inserted 733 hold buffers.
+Placement Analysis
+---------------------------------
+total displacement      83664.2 u
+average displacement        0.3 u
+max displacement           98.9 u
+original HPWL        13482326.0 u
+legalized HPWL       13552458.3 u
+delta HPWL                    1 %
+
+== cts: tns -122.09 wns -2.22 worst slack -2.22 worst slack 0.05 setup_violating_endpoints 62 hold_violating_endpoints 0 
+Design area 5273366 u^2 59% utilization.
+[INFO GRT-0020] Min routing layer: Metal2
+[INFO GRT-0021] Max routing layer: TopMetal1
+[INFO GRT-0022] Global adjustment: 0%
+[INFO GRT-0023] Grid origin: (0, 0)
+[INFO GRT-0043] No OR_DEFAULT vias defined.
+[INFO GRT-0088] Layer Metal1  Track-Pitch = 0.4200  line-2-Via Pitch: 0.3650
+[INFO GRT-0088] Layer Metal2  Track-Pitch = 0.4800  line-2-Via Pitch: 0.4150
+[INFO GRT-0088] Layer Metal3  Track-Pitch = 0.4200  line-2-Via Pitch: 0.4150
+[INFO GRT-0088] Layer Metal4  Track-Pitch = 0.4800  line-2-Via Pitch: 0.4150
+[INFO GRT-0088] Layer Metal5  Track-Pitch = 0.4200  line-2-Via Pitch: 0.6200
+[INFO GRT-0088] Layer TopMetal1 Track-Pitch = 3.2800  line-2-Via Pitch: 3.2100
+[INFO GRT-0019] Found 2478 clock nets.
+[INFO GRT-0001] Minimum degree: 2
+[INFO GRT-0002] Maximum degree: 20
+[INFO GRT-0003] Macros: 22
+[INFO GRT-0004] Blockages: 67392
+
+[INFO GRT-0053] Routing resources analysis:
+          Routing      Original      Derated      Resource
+Layer     Direction    Resources     Resources    Reduction (%)
+---------------------------------------------------------------
+Metal1     Horizontal          0             0          0.00%
+Metal2     Vertical      3012022       2349284          22.00%
+Metal3     Horizontal    3475706       2752642          20.80%
+Metal4     Vertical      3012022       2351642          21.92%
+Metal5     Horizontal    2321306       2033764          12.39%
+TopMetal1    Vertical       232323        135946          41.48%
+---------------------------------------------------------------
+
+[INFO GRT-0101] Running extra iterations to remove overflow.
+[INFO GRT-0197] Via related to pin nodes: 1546648
+[INFO GRT-0198] Via related Steiner nodes: 32871
+[INFO GRT-0199] Via filling finished.
+[INFO GRT-0111] Final number of vias: 1963333
+[INFO GRT-0112] Final usage 3D: 8202430
+
+[INFO GRT-0096] Final congestion report:
+Layer         Resource        Demand        Usage (%)    Max H / Max V / Total Overflow
+---------------------------------------------------------------------------------------
+Metal1               0             0            0.00%             0 /  0 /  0
+Metal2         2349284        939738           40.00%             0 /  0 /  0
+Metal3         2752642        931117           33.83%             0 /  0 /  0
+Metal4         2351642        211962            9.01%             0 /  0 /  0
+Metal5         2033764        228179           11.22%             0 /  0 /  0
+TopMetal1         135946          1435            1.06%             0 /  0 /  0
+---------------------------------------------------------------------------------------
+Total          9623278       2312431           24.03%             0 /  0 /  0
+
+[INFO GRT-0018] Total wirelength: 19174484 um
+[INFO GRT-0014] Routed nets: 267297
+== grt: tns -374.57 wns -5.15 worst slack -5.15 worst slack -0.31 setup_violating_endpoints 128 hold_violating_endpoints 203 
+Design area 5273366 u^2 59% utilization.
+[INFO DRT-0149] Reading tech and libs.
+[WARNING DRT-0145] New SPACINGTABLE PARALLELRUNLENGTH overrides old SPACING rule.
+
+Units:                1000
+Number of layers:     15
+Number of macros:     87
+Number of vias:       70
+Number of viarulegen: 6
+
+[INFO DRT-0150] Reading design.
+[ERROR DRT-0305] Net zero_ of signal type GROUND is not routable by TritonRoute. Move to special nets.
+Error: vzp1_pnr2.tcl, 205 DRT-0305
+EXIT 1

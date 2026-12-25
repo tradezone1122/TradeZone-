@@ -351,7 +351,115 @@
      "[INFO PSM-0040] All PDN stripes on net VDD are connected.",
      "[INFO PSM-0040] All PDN stripes on net VSS are connected."
     ]
+   },
+   "screen_ring2800_tm1": {
+    "config": {
+     "fp": "ring",
+     "core": "2800",
+     "die": "2835.0",
+     "maxl": "TopMetal1",
+     "dens": "0.65",
+     "ch": "120.0",
+     "halo": "10.0",
+     "stage": "screen",
+     "from": ""
+    },
+    "design_area_um2": 5185008,
+    "utilisation_pct": 66,
+    "grt_layers_overflow": {
+     "Metal1": 0,
+     "Metal2": 0,
+     "Metal3": 2,
+     "Metal4": 13,
+     "Metal5": 6,
+     "TopMetal1": 2,
+     "Total": 23
+    },
+    "grt_layers_usage_pct": {
+     "Metal1": 0.0,
+     "Metal2": 44.34,
+     "Metal3": 45.86,
+     "Metal4": 13.88,
+     "Metal5": 15.23,
+     "TopMetal1": 12.1,
+     "Total": 30.71
+    },
+    "overflow_gcells": 23,
+    "overflow_by_region_400um": {
+     "1,1": 11,
+     "2,1": 9,
+     "3,6": 2,
+     "5,1": 1
+    },
+    "timing_place": {
+     "tns_ns": -205.94,
+     "wns_ns": -3.97,
+     "worst_setup_ns": -3.97,
+     "worst_hold_ns": -0.51,
+     "setup_violating_endpoints": 62.0,
+     "hold_violating_endpoints": 470.0
+    },
+    "timing_after_screen_grt_no_cts": {
+     "tns_ns": -542.14,
+     "wns_ns": -7.66,
+     "worst_setup_ns": -7.66,
+     "worst_hold_ns": -0.5,
+     "setup_violating_endpoints": 128.0,
+     "hold_violating_endpoints": 1081.0
+    }
    }
   }
+ },
+ "phase2_attempt4_sides3000_tm1": {
+  "floorplan": "sides: 11 macros per side edge, rotated R90 (left) / R270 (right) so the pin edge faces the core; core 3000 um, Metal2-TopMetal1",
+  "place": {
+   "wns_ns": -4.61,
+   "tns_ns": -232.19,
+   "setup_viol": 62,
+   "worst_hold_ns": -0.5,
+   "hold_viol": 527,
+   "design_area_um2": 5198644,
+   "util_pct": 58
+  },
+  "cts": {
+   "wns_ns": -2.22,
+   "tns_ns": -122.09,
+   "setup_viol": 62,
+   "worst_hold_ns": 0.05,
+   "hold_viol": 0
+  },
+  "grt_pre_repair": {
+   "overflow_total": 0,
+   "wns_ns": -5.15,
+   "tns_ns": -374.57,
+   "setup_viol": 128,
+   "worst_hold_ns": -0.31,
+   "hold_viol": 203
+  },
+  "grt_after_incremental_repair": {
+   "overflow_total": 0,
+   "usage_pct": {
+    "Metal2": 40.0,
+    "Metal3": 33.83,
+    "Metal4": 9.01,
+    "Metal5": 11.22,
+    "TopMetal1": 1.06
+   },
+   "wns_ns": -3.92,
+   "tns_ns": -289.41,
+   "setup_viol": 125,
+   "worst_hold_ns": 0.05,
+   "hold_viol": 0,
+   "hold_buffers": 532,
+   "design_area_um2": 5273366,
+   "util_pct": 59,
+   "worst_path": "logic-dominated (>150 cells) into the 256x64 result SRAM u_res inputs, clk 30 ns"
+  },
+  "detailed_route": {
+   "result": "STOPPED in iteration 0 at 50 % (1 h 05 min), 156,075 violations so far",
+   "cause": "DRT-0418 \"has no pins on routing grid\" on the rotated macros (1000+ warnings, message limit): a 90-degree rotation puts the Metal2 pins on a vertical edge, against the Metal2 (vertical) access direction; global routing does not model pin access, so its 0 overflow did not predict this",
+   "decision": "rotated macro orientations are not used further; next floorplan keeps the macros in R0 (edgecols)"
+  },
+  "first_try": "DRT-0305 on empty net zero_ typed GROUND (fixed: re-typed SIGNAL)"
  }
 }
