@@ -30,7 +30,7 @@ Evidence labels: HDL-SIM, FORMAL, SYNTH-EST (Yosys + IHP libs), P&R-EST (OpenROA
 |---|---|---|---|
 | 2.1 | Synthesis with the IHP standard cells and SRAM macros | DONE | `tools/synth_vzp1.sh`, `VZP1_AREA_AND_TIMING_REPORT.md` (SYNTH-EST) |
 | 2.2 | Floorplan, macro placement, power grid, placement | DONE | `physical/vzp1_pnr.tcl` (P&R-EST) |
-| 2.3 | Clock tree, global routing, detailed routing | PARTIAL | CTS done (1,144 hold buffers). Global routing overflows on the 2.8 mm core: 109,285 after the second floorplan. Detailed routing not started. |
+| 2.3 | Clock tree, global routing, detailed routing | PARTIAL | CTS done (1,144 hold buffers). Global routing overflows in 3 runs: 2.8 mm 153,965 / 109,285, 3.4 mm 57,108, the rest only inside the macro block. Detailed routing not started. Next: periphery macro floorplan. |
 | 2.4 | STA, typical corner | PARTIAL | after CTS: WNS −2.13 ns at 30 ns. Not sign-off: no SPEF from a routed and extracted design. |
 | 2.4a | Die area vs the 10–11 mm² target | OPEN | a routable core needs about 40–50 % utilisation, so about 14–16 mm² (ARCH) unless the logic shrinks (area and timing report, section 6) |
 | 2.5 | STA, slow corner (1.08 V, 125 °C) | PARTIAL | the slow library exists for the standard cells. The SRAM macro slow libraries are not in the downloaded set. |

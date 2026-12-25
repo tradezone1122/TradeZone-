@@ -1,0 +1,25 @@
+macro u_ram.u_mem.bk\[0\].col\[0\].m1024.u at (47.5, 167.5) 784.5 x 336.5
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_res.bk\[0\].col\[0\].m256.u at (891.98, 167.5) 784.5 x 118.8
+macro u_eng.eng.g_imem_sram.u_imem.bk\[0\].col\[0\].m64.u at (1736.46, 167.5) 784.5 x 64.4
+macro u_eng.eng.g_imem_sram.u_imem.bk\[0\].col\[1\].m64.u at (47.5, 653.96) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[0\].m64.u at (891.98, 653.96) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[1\].m64.u at (1736.46, 653.96) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[2\].m64.u at (47.5, 868.32) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[3\].m64.u at (891.98, 868.32) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[4\].m64.u at (1736.46, 868.32) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[5\].m64.u at (47.5, 1082.68) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[6\].m64.u at (891.98, 1082.68) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[7\].m64.u at (1736.46, 1082.68) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[0\].m64.u at (47.5, 1297.04) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[1\].m64.u at (891.98, 1297.04) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[2\].m64.u at (1736.46, 1297.04) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[3\].m64.u at (47.5, 1511.3999999999999) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[0\].m64.u at (891.98, 1511.3999999999999) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[1\].m64.u at (1736.46, 1511.3999999999999) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[2\].m64.u at (47.5, 1725.7599999999998) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[3\].m64.u at (891.98, 1725.7599999999998) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_am_sram.u_am.bk\[0\].col\[0\].m64.u at (1736.46, 1725.7599999999998) 784.5 x 64.4
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_wm.bk\[0\].col\[0\].m64.u at (47.5, 1940.1199999999997) 784.5 x 64.4
+== place: tns -264.43 wns -5.09 
+== cts: tns -196.56 wns -2.39 
+== grt: tns -992.55 wns -10.95 

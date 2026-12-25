@@ -34,7 +34,7 @@ The status legend is the one the directive asks for. Each word means the evidenc
 | Interrupts, sysctl, UART, timer, watchdog, reset cause | `rtl/vzp1_periph.sv`, `vz_irq_ctrl`, `vz_sysctl` | SIMULATED (timer compare IRQ and UART RX not tested) + SYNTHESIZED |
 | Chip top | `rtl/vzp1_top.sv` | SIMULATED E2E (9 tests) + SYNTHESIZED + PLACED + CTS |
 | FPGA prototype top | `fpga/vzp1_fpga_top.sv` | SIMULATED; not FPGA TESTED |
-| Physical design | `tools/synth_vzp1.sh`, `physical/vzp1_pnr.tcl`, `vzp1_sta.tcl`, `vzp1.sdc` | SYNTHESIZED; placement + CTS + global routing run on a 2.8 mm core: **not routable** (overflow 109,285 after the second floorplan); detailed routing not started |
+| Physical design | `tools/synth_vzp1.sh`, `physical/vzp1_pnr.tcl`, `vzp1_sta.tcl`, `vzp1.sdc` | SYNTHESIZED; placement + CTS + global routing run on a 2.8 mm core: **not routable** in 3 runs (2.8 mm: 153,965 then 109,285; 3.4 mm: 57,108, only inside the macro block); detailed routing not started; next: periphery macro floorplan |
 
 ## Headline numbers (labelled)
 
@@ -44,7 +44,7 @@ The status legend is the one the directive asks for. Each word means the evidenc
 | Standard-cell area | 3.19 mm² (229,634 cells, 21,691 flip-flops) | SYNTH-EST |
 | SRAM macro area | 1.37 mm² (22 macros) | SYNTH-EST (LEF) |
 | Placed design | 5.25 mm², 69 % of a 2.8 × 2.8 mm core; **global routing overflows** | P&R-EST |
-| Die with the planned pad ring | ≈ 10.2 mm² for the 2.8 mm core, which does not route. A routable core (40–50 % utilisation) gives ≈ 14–16 mm² unless the logic shrinks. | ARCH (ring not built) |
+| Die with the planned pad ring | ≈ 10.2 mm² for the 2.8 mm core, which does not route. If a lower utilisation is needed (40–50 %), the die is ≈ 14–16 mm² unless the logic shrinks; not known until a periphery floorplan routes. | ARCH (ring not built) |
 | Core clock, typical | WNS −2.13 ns at 30 ns after CTS, so about 32–33 ns (≈30 MHz) per this STA, before routing | P&R-EST (no SPEF) |
 | Core clock, slow (standard cells only) | WNS −20.65 ns at 30 ns, so about 51 ns | P&R-EST |
 | Power, vectorless, typical | 71 mW (SRAM macros not counted) | P&R-EST |
@@ -59,7 +59,8 @@ The status legend is the one the directive asks for. Each word means the evidenc
 - **PLACED AND ROUTED.**
   - Global routing overflows on the 2.8 mm core: 153,965 with the first floorplan, 109,285 with the second.
   - Detailed routing was therefore not started.
-  - A 3.4 mm core run was started to test routability (`results/vzp1_pnr/summary.json`).
+  - A 3.4 mm core run still overflows (57,108), but only inside the macro block. The macro arrangement is the
+    blocker; the next floorplan places the macros on the periphery (`results/vzp1_pnr/summary.json`).
   - Sign-off DRC / LVS tools (KLayout + IHP decks) are not installed.
 - **FPGA TESTED.** No FPGA board. A purchase needs the owner's approval.
 - **PHYSICALLY FABRICATED.** Not requested. It needs the owner's approval and an IHP shuttle slot.

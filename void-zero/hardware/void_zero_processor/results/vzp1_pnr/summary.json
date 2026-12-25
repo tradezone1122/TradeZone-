@@ -115,5 +115,31 @@
    }
   },
   "verdict": "not routable at a 2.8 mm core: 69 % utilisation with signal routing on Metal2-Metal5 only"
+ },
+ "attempt3_core3400": {
+  "floorplan": "die 3400 um (core 3365 um, 11.3 mm2, ~47 % utilisation), macros in rows of 3 with 150 um channels as attempt 2",
+  "place": {
+   "wns_ns": -5.09,
+   "tns_ns": -264.43
+  },
+  "cts_flow": {
+   "wns_ns": -2.39,
+   "tns_ns": -196.56
+  },
+  "grt": {
+   "runtime_min": 125,
+   "overflow_gcells": 15888,
+   "overflow_total": 57108,
+   "overflow_h": 9841,
+   "overflow_v": 47267,
+   "nets_without_route": 3,
+   "where": "only inside the macro block (x < 2800 um, y 400-2000 um); the rest of the core has no overflow",
+   "sta_after_grt_typ": {
+    "wns_ns": -10.95,
+    "tns_ns": -992.55
+   }
+  },
+  "diagnosis": "the 7 macro rows span the core width with 60 um gaps between macros, so vertical wires can only cross the macro block (which blocks the lower metals) through those gaps and the margins; vertical overflow dominates",
+  "verdict": "still not routable; utilisation alone does not fix it - the macro arrangement must change (macros on the core periphery with the pin edge facing the core, or wide vertical channels)"
  }
 }

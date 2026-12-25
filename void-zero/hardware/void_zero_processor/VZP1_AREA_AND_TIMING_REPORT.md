@@ -135,23 +135,34 @@ FastRoute ran with `-allow_congestion`, signal layers Metal2–Metal5 (ORFS IHP 
 |---|---|---|---|---|
 | 1 (columns, 40 µm) | 61 min | 29,260 | 153,965 (53,107 / 100,858) | all in the macro area, y < 2000 µm |
 | 2 (rows, 150 µm channels) | 88 min | 18,721 | 109,285 (19,585 / 89,700) | spread over the whole cell area, y 400–2400 µm |
+| 3 (same rows, **3.4 mm die**, about 47 % utilisation) | 125 min | 15,888 | 57,108 (9,841 / 47,267) | **only inside the macro block** (x < 2800, y 400–2000 µm); the rest of the core is clean |
 
-**Verdict.** **The 2.8 mm core is not routable.**
+**Verdict.** **Not routable in any of the three runs.** Detailed routing (TritonRoute) was therefore **not
+started**, and **there is no DRC count**, because there is no routed layout.
 
-- At 69 % utilisation with four signal layers, the demand for vertical tracks is far above the supply.
-- Detailed routing (TritonRoute) was **not started**: it cannot converge with this overflow.
-- **There is no DRC count**, because there is no routed layout.
+**Diagnosis from run 3.** The lower utilisation removed the overflow everywhere except the macro block.
 
-**Third run.** A 3.4 mm core (about 47 % utilisation) was started to test routability. Its result is reported only if
-it finishes in this session; see `results/vzp1_pnr/summary.json`.
+- The 7 macro rows span the core width with only 60 µm gaps between the macros.
+- The macros block the lower metals.
+- So vertical wires can cross the block only through those gaps and the margins, and vertical overflow dominates.
+
+**Next floorplan (not run).**
+
+- Put the macros on the core periphery (left / right edges, rotated so that the pin edge faces the core), or
+  leave wide vertical channels (≥ 200 µm) through the block.
+- Then repeat the run: about 3 h here, on the 2.8 mm die first.
+
+After routing (run 3, typ), the STA with global-route parasitics gives WNS −10.95 ns. That route is still congested.
 
 ## 6. Exact blockers to sign-off
 
 0. **Routability / area.**
-   - The placed design does not route in a 2.8 mm core (section 5).
-   - At the 40–50 % utilisation that IHP designs with Metal2–Metal5 routing usually need, the core grows to about
-     3.3–3.6 mm. With the pad ring that is a die of about 3.7–4.0 mm, **≈14–16 mm² (ARCH estimate)**, above the
-     10–11 mm² target.
+   - The placed design does not route in a 2.8 mm core or a 3.4 mm core with the current macro rows (section 5).
+   - The 3.4 mm run shows that the macro arrangement is the main blocker. A periphery macro floorplan is the next
+     step.
+   - If the periphery floorplan still needs a lower utilisation, the core grows to about 3.3–3.6 mm (40–50 %
+     utilisation). With the pad ring that is a die of about 3.7–4.0 mm, **≈14–16 mm² (ARCH estimate)**, above the
+     10–11 mm² target. Whether the 2.8 mm core routes with a better floorplan is **not known yet**.
    - To stay on target, the logic must shrink. The candidates:
      - the VPU banks: 2 × 128 × 32 flip-flops, kept for same-cycle read + write;
      - the simulation-only ports and their logic;
