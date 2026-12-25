@@ -1,0 +1,103 @@
+{
+ "run": "s2_sides3000_tm1",
+ "config": {
+  "fp": "sides",
+  "core": "3000",
+  "die": "3035.0",
+  "maxl": "TopMetal1",
+  "dens": "0.6",
+  "ch": "120.0",
+  "halo": "10.0",
+  "stage": "screen",
+  "from": ""
+ },
+ "design_area_um2": 5198644,
+ "utilisation_pct": 58,
+ "grt_layers": {
+  "Metal1": {
+   "resource": 0,
+   "demand": 0,
+   "usage_pct": 0.0,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal2": {
+   "resource": 2349284,
+   "demand": 925185,
+   "usage_pct": 39.38,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal3": {
+   "resource": 2752642,
+   "demand": 916203,
+   "usage_pct": 33.28,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal4": {
+   "resource": 2351642,
+   "demand": 208400,
+   "usage_pct": 8.86,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Metal5": {
+   "resource": 2033764,
+   "demand": 222897,
+   "usage_pct": 10.96,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "TopMetal1": {
+   "resource": 135946,
+   "demand": 945,
+   "usage_pct": 0.7,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  },
+  "Total": {
+   "resource": 9623278,
+   "demand": 2273630,
+   "usage_pct": 23.63,
+   "max_h": 0,
+   "max_v": 0,
+   "overflow": 0
+  }
+ },
+ "grt_regions": {
+  "overflow_gcells": 0,
+  "overflow_total": 0,
+  "overflow_h": 0,
+  "overflow_v": 0,
+  "region_step_um": 400.0,
+  "overflow_by_region_xy": {}
+ },
+ "timing_place": {
+  "tns_ns": -232.19,
+  "wns_ns": -4.61,
+  "worst_setup_ns": -4.61,
+  "worst_hold_ns": -0.5,
+  "setup_violating_endpoints": 62.0,
+  "hold_violating_endpoints": 527.0
+ },
+ "timing_screen": {
+  "tns_ns": -512.44,
+  "wns_ns": -7.53,
+  "worst_setup_ns": -7.53,
+  "worst_hold_ns": -0.49,
+  "setup_violating_endpoints": 127.0,
+  "hold_violating_endpoints": 1146.0
+ },
+ "grt_missing_route_warnings": 0,
+ "power_grid": [
+  "[INFO PSM-0040] All PDN stripes on net VDD are connected.",
+  "[INFO PSM-0040] All PDN stripes on net VSS are connected."
+ ]
+}
