@@ -407,6 +407,77 @@
      "setup_violating_endpoints": 128.0,
      "hold_violating_endpoints": 1081.0
     }
+   },
+   "screen_edgecols3000_m5": {
+    "config": {
+     "fp": "edgecols",
+     "core": "3000",
+     "die": "3035.0",
+     "maxl": "Metal5",
+     "dens": "0.6",
+     "ch": "120.0",
+     "halo": "10.0",
+     "stage": "screen",
+     "from": ""
+    },
+    "design_area_um2": 5143370,
+    "utilisation_pct": 57,
+    "grt_layers_overflow": {
+     "Metal1": 50,
+     "Metal2": 4803,
+     "Metal3": 280,
+     "Metal4": 5230,
+     "Metal5": 450,
+     "Total": 10813
+    },
+    "grt_layers_usage_pct": {
+     "Metal1": 0.0,
+     "Metal2": 36.72,
+     "Metal3": 44.4,
+     "Metal4": 10.98,
+     "Metal5": 14.62,
+     "Total": 26.79
+    },
+    "overflow_gcells": 7294,
+    "overflow_by_region_400um": {
+     "0,1": 39,
+     "0,2": 582,
+     "0,3": 2672,
+     "0,4": 161,
+     "1,1": 5,
+     "1,2": 316,
+     "1,3": 2786,
+     "1,4": 204,
+     "2,2": 7,
+     "2,3": 323,
+     "2,4": 11,
+     "5,2": 476,
+     "5,3": 420,
+     "5,4": 4,
+     "6,1": 6,
+     "6,2": 1242,
+     "6,3": 650,
+     "7,2": 648,
+     "7,3": 261
+    },
+    "timing": {
+     "timing_place": {
+      "tns_ns": -331.54,
+      "wns_ns": -6.45,
+      "worst_setup_ns": -6.45,
+      "worst_hold_ns": -0.51,
+      "setup_violating_endpoints": 76.0,
+      "hold_violating_endpoints": 682.0
+     },
+     "timing_screen": {
+      "tns_ns": -1125.78,
+      "wns_ns": -17.7,
+      "worst_setup_ns": -17.7,
+      "worst_hold_ns": -0.5,
+      "setup_violating_endpoints": 132.0,
+      "hold_violating_endpoints": 742.0
+     }
+    }
    }
   }
  },
@@ -461,5 +532,84 @@
    "decision": "rotated macro orientations are not used further; next floorplan keeps the macros in R0 (edgecols)"
   },
   "first_try": "DRT-0305 on empty net zero_ typed GROUND (fixed: re-typed SIGNAL)"
+ },
+ "phase2_attempt5_edgecols3000_tm1": {
+  "config": {
+   "fp": "edgecols",
+   "core": "3000",
+   "die": "3035.0",
+   "maxl": "TopMetal1",
+   "dens": "0.6",
+   "ch": "120.0",
+   "halo": "10.0",
+   "stage": "route",
+   "from": ""
+  },
+  "design_area_um2": 5224992,
+  "utilisation_pct": 58,
+  "grt_layers_overflow": {
+   "Metal1": 148,
+   "Metal2": 513,
+   "Metal3": 913,
+   "Metal4": 10091,
+   "Metal5": 1050,
+   "TopMetal1": 691,
+   "Total": 13406
+  },
+  "grt_layers_usage_pct": {
+   "Metal1": 0.0,
+   "Metal2": 38.45,
+   "Metal3": 46.96,
+   "Metal4": 11.19,
+   "Metal5": 16.66,
+   "TopMetal1": 20.33,
+   "Total": 29.47
+  },
+  "overflow_gcells": 4753,
+  "overflow_by_region_400um": {
+   "0,2": 63,
+   "0,3": 4051,
+   "0,4": 304,
+   "1,1": 3,
+   "1,2": 242,
+   "1,3": 4080,
+   "1,4": 189,
+   "2,3": 731,
+   "2,4": 2,
+   "5,1": 4,
+   "5,2": 985,
+   "5,3": 231,
+   "6,1": 18,
+   "6,2": 1236,
+   "6,3": 424,
+   "7,2": 631,
+   "7,3": 212
+  },
+  "timing": {
+   "timing_place": {
+    "tns_ns": -289.17,
+    "wns_ns": -5.4,
+    "worst_setup_ns": -5.4,
+    "worst_hold_ns": -0.51,
+    "setup_violating_endpoints": 69.0,
+    "hold_violating_endpoints": 681.0
+   },
+   "timing_cts": {
+    "tns_ns": -153.52,
+    "wns_ns": -2.5,
+    "worst_setup_ns": -2.5,
+    "worst_hold_ns": 0.05,
+    "setup_violating_endpoints": 83.0,
+    "hold_violating_endpoints": 0.0
+   }
+  },
+  "note": "edgecols, macros R0 (unrotated) stacked at left/right edges; global route after CTS: overflow 13,406 (Metal4 10,091), concentrated in the middle of both macro columns (y 800-2000 um): cells placed in the channels between stacked macros have no vertical path past the macros (Metal1-Metal4 blocked). Stopped by the operator after global routing; detailed routing not attempted."
+ },
+ "phase2_pin_access_check": {
+  "what": "sides floorplan, floorplan only, TritonRoute pin_access; count of DRT-0418 (term has no pins on routing grid)",
+  "snap0": "1001 warnings (message limit reached)",
+  "snap1": "0 warnings",
+  "snap": "rotated macros shifted in x so that a Metal2 track (pitch 0.48 um) runs through the pin column",
+  "files": "pincheck_sides_snap/"
  }
 }

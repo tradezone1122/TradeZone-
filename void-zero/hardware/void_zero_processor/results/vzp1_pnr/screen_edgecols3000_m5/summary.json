@@ -1,0 +1,115 @@
+{
+ "run": "s5_edgecols3000_m5",
+ "config": {
+  "fp": "edgecols",
+  "core": "3000",
+  "die": "3035.0",
+  "maxl": "Metal5",
+  "dens": "0.6",
+  "ch": "120.0",
+  "halo": "10.0",
+  "stage": "screen",
+  "from": ""
+ },
+ "design_area_um2": 5143370,
+ "utilisation_pct": 57,
+ "grt_layers": {
+  "Metal1": {
+   "resource": 0,
+   "demand": 50,
+   "usage_pct": 0.0,
+   "max_h": 2,
+   "max_v": 0,
+   "overflow": 50
+  },
+  "Metal2": {
+   "resource": 2339450,
+   "demand": 858931,
+   "usage_pct": 36.72,
+   "max_h": 1,
+   "max_v": 3,
+   "overflow": 4803
+  },
+  "Metal3": {
+   "resource": 2742455,
+   "demand": 1217588,
+   "usage_pct": 44.4,
+   "max_h": 3,
+   "max_v": 1,
+   "overflow": 280
+  },
+  "Metal4": {
+   "resource": 2353246,
+   "demand": 258321,
+   "usage_pct": 10.98,
+   "max_h": 1,
+   "max_v": 4,
+   "overflow": 5230
+  },
+  "Metal5": {
+   "resource": 2822733,
+   "demand": 412801,
+   "usage_pct": 14.62,
+   "max_h": 5,
+   "max_v": 1,
+   "overflow": 450
+  },
+  "Total": {
+   "resource": 10257884,
+   "demand": 2747691,
+   "usage_pct": 26.79,
+   "max_h": 12,
+   "max_v": 9,
+   "overflow": 10813
+  }
+ },
+ "grt_regions": {
+  "overflow_gcells": 7294,
+  "overflow_total": 10813,
+  "overflow_h": 772,
+  "overflow_v": 10041,
+  "region_step_um": 400.0,
+  "overflow_by_region_xy": {
+   "0,1": 39,
+   "0,2": 582,
+   "0,3": 2672,
+   "0,4": 161,
+   "1,1": 5,
+   "1,2": 316,
+   "1,3": 2786,
+   "1,4": 204,
+   "2,2": 7,
+   "2,3": 323,
+   "2,4": 11,
+   "5,2": 476,
+   "5,3": 420,
+   "5,4": 4,
+   "6,1": 6,
+   "6,2": 1242,
+   "6,3": 650,
+   "7,2": 648,
+   "7,3": 261
+  }
+ },
+ "timing_place": {
+  "tns_ns": -331.54,
+  "wns_ns": -6.45,
+  "worst_setup_ns": -6.45,
+  "worst_hold_ns": -0.51,
+  "setup_violating_endpoints": 76.0,
+  "hold_violating_endpoints": 682.0
+ },
+ "timing_screen": {
+  "tns_ns": -1125.78,
+  "wns_ns": -17.7,
+  "worst_setup_ns": -17.7,
+  "worst_hold_ns": -0.5,
+  "setup_violating_endpoints": 132.0,
+  "hold_violating_endpoints": 742.0
+ },
+ "grt_missing_route_warnings": 0,
+ "power_grid": [
+  "[INFO PSM-0040] All PDN stripes on net VDD are connected.",
+  "[INFO PSM-0040] All PDN stripes on net VSS are connected."
+ ]
+}

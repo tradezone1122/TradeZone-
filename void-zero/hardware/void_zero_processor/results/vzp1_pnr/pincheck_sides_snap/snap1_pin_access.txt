@@ -1,0 +1,24 @@
+count DRT-0418: 0
+VZP1PNR2 snap=1 fp=sides core=3000 die=3035.0 maxl=TopMetal1 dens=0.6 ch=120.0 halo=10.0 stage=pa from=
+macro u_ram.u_mem.bk\[0\].col\[0\].m1024.u side L orient R90 at (37.6, 47.5) pins face R
+macro u_eng.eng.g_imem_sram.u_imem.bk\[0\].col\[0\].m64.u side L orient R90 at (37.5, 872.0) pins face R
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[0\].m64.u side L orient R90 at (37.5, 1696.5) pins face R
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[2\].m64.u side L orient R90 at (494.0, 47.5) pins face R
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[4\].m64.u side L orient R90 at (494.0, 872.0) pins face R
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[6\].m64.u side L orient R90 at (494.0, 1696.5) pins face R
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[0\].m64.u side L orient R90 at (678.3, 47.5) pins face R
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[2\].m64.u side L orient R90 at (678.3, 872.0) pins face R
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[0\].m64.u side L orient R90 at (678.3, 1696.5) pins face R
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[2\].m64.u side L orient R90 at (862.6, 47.5) pins face R
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_am_sram.u_am.bk\[0\].col\[0\].m64.u side L orient R90 at (862.6, 872.0) pins face R
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_res.bk\[0\].col\[0\].m256.u side R orient R270 at (2878.9, 47.5) pins face L
+macro u_eng.eng.g_imem_sram.u_imem.bk\[0\].col\[1\].m64.u side R orient R270 at (2933.2, 872.0) pins face L
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[1\].m64.u side R orient R270 at (2933.2, 1696.5) pins face L
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[3\].m64.u side R orient R270 at (2694.6, 47.5) pins face L
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[5\].m64.u side R orient R270 at (2694.6, 872.0) pins face L
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[7\].m64.u side R orient R270 at (2694.6, 1696.5) pins face L
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[1\].m64.u side R orient R270 at (2509.8, 47.5) pins face L
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[3\].m64.u side R orient R270 at (2509.8, 872.0) pins face L
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[1\].m64.u side R orient R270 at (2509.8, 1696.5) pins face L
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[3\].m64.u side R orient R270 at (2325.5, 47.5) pins face L
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_wm.bk\[0\].col\[0\].m64.u side R orient R270 at (2325.5, 872.0) pins face L

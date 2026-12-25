@@ -1,0 +1,50 @@
+VZP1PNR2 fp=edgecols core=3000 die=3035.0 maxl=Metal5 dens=0.6 ch=120.0 halo=10.0 stage=screen from=
+macro u_ram.u_mem.bk\[0\].col\[0\].m1024.u column L R0 at (37.5, 157.5) pins face B
+macro u_eng.eng.g_imem_sram.u_imem.bk\[0\].col\[0\].m64.u column L R0 at (37.5, 614.0) pins face B
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[0\].m64.u column L R0 at (37.5, 798.3) pins face B
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[2\].m64.u column L R0 at (37.5, 982.7) pins face B
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[4\].m64.u column L R0 at (37.5, 1167.0) pins face B
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[6\].m64.u column L R0 at (37.5, 1351.4) pins face B
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[0\].m64.u column L R0 at (37.5, 1535.8) pins face B
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[2\].m64.u column L R0 at (37.5, 1720.1) pins face B
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[0\].m64.u column L R0 at (37.5, 1904.5) pins face B
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[2\].m64.u column L R0 at (37.5, 2088.8) pins face B
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_am_sram.u_am.bk\[0\].col\[0\].m64.u column L R0 at (37.5, 2273.2) pins face B
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_res.bk\[0\].col\[0\].m256.u column R R0 at (2213.0, 157.5) pins face B
+macro u_eng.eng.g_imem_sram.u_imem.bk\[0\].col\[1\].m64.u column R R0 at (2213.0, 396.3) pins face B
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[1\].m64.u column R R0 at (2213.0, 580.6) pins face B
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[3\].m64.u column R R0 at (2213.0, 765.0) pins face B
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[5\].m64.u column R R0 at (2213.0, 949.4) pins face B
+macro u_eng.eng.qmv.tile.g_act_sram.u_act.bk\[0\].col\[7\].m64.u column R R0 at (2213.0, 1133.7) pins face B
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[1\].m64.u column R R0 at (2213.0, 1318.1) pins face B
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[0\].u_codes.bk\[0\].col\[3\].m64.u column R R0 at (2213.0, 1502.4) pins face B
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[1\].m64.u column R R0 at (2213.0, 1686.8) pins face B
+macro u_eng.eng.qmv.tile.g_cw_sram.lb\[1\].u_codes.bk\[0\].col\[3\].m64.u column R R0 at (2213.0, 1871.2) pins face B
+macro u_eng.eng.qmv.tile.genblk6.g_epi.g_wm_sram.u_wm.bk\[0\].col\[0\].m64.u column R R0 at (2213.0, 2055.5) pins face B
+[INFO PSM-0040] All PDN stripes on net VDD are connected.
+[INFO PSM-0040] All PDN stripes on net VSS are connected.
+Design area 5143370 u^2 57% utilization.
+Design area 5143370 u^2 57% utilization.
+[INFO GRT-0053] Routing resources analysis:
+          Routing      Original      Derated      Resource
+Layer     Direction    Resources     Resources    Reduction (%)
+---------------------------------------------------------------
+Metal1     Horizontal          0             0          0.00%
+Metal2     Vertical      3012022       2339450          22.33%
+Metal3     Horizontal    3475706       2742455          21.10%
+Metal4     Vertical      3012022       2353246          21.87%
+Metal5     Horizontal    3475706       2822733          18.79%
+---------------------------------------------------------------
+
+[INFO GRT-0096] Final congestion report:
+Layer         Resource        Demand        Usage (%)    Max H / Max V / Total Overflow
+---------------------------------------------------------------------------------------
+Metal1               0            50            0.00%             2 /  0 / 50
+Metal2         2339450        858931           36.72%             1 /  3 / 4803
+Metal3         2742455       1217588           44.40%             3 /  1 / 280
+Metal4         2353246        258321           10.98%             1 /  4 / 5230
+Metal5         2822733        412801           14.62%             5 /  1 / 450
+---------------------------------------------------------------------------------------
+Total         10257884       2747691           26.79%            12 /  9 / 10813
+
+[INFO GRT-0018] Total wirelength: 22083270 um

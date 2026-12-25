@@ -19,17 +19,28 @@
 #   DENS     global placement target density (default 0.60)
 #   CH       channel between macro lanes / in front of the pin edge, um (default 120)
 #   HALO     placement halo around every macro, um (default 10)
-#   STAGE    fp (floorplan + power grid only) | place | screen (placement, then a 15-iteration global route without CTS: congestion screening only) |
+#   SNAP     1: snap rotated macros so a Metal2 track runs through their pin column (default 0)
+#   STAGE    pa (floorplan + macro pin-access check) | fp (floorplan + power grid only) | place | screen (placement, then a 15-iteration global route without CTS: congestion screening only) |
 #            cts | grt | route
 #   FROM     optional checkpoint to resume from: place | cts | grt
 set here $::env(PHYS); set plat $::env(PLAT); set out $::env(OUT); set stage $::env(STAGE)
 proc envd {n d} { expr {[info exists ::env($n)] ? $::env($n) : $d} }
 set core [envd CORE_UM 3000]; set fp [envd FP sides]; set maxl [envd MAXL Metal5]
-set dens [envd DENS 0.60]; set ch [envd CH 120.0]; set halo [envd HALO 10.0]; set from [envd FROM ""]
+set snap [envd SNAP 0]; set dens [envd DENS 0.60]; set ch [envd CH 120.0]; set halo [envd HALO 10.0]; set from [envd FROM ""]
 set m 17.5; set die [expr $core + 2 * $m]
 set ::env(MIN_ROUTING_LAYER) Metal2; set ::env(MAX_ROUTING_LAYER) $maxl
-puts "VZP1PNR2 fp=$fp core=$core die=$die maxl=$maxl dens=$dens ch=$ch halo=$halo stage=$stage from=$from"
+puts "VZP1PNR2 snap=$snap fp=$fp core=$core die=$die maxl=$maxl dens=$dens ch=$ch halo=$halo stage=$stage from=$from"
 
+# nets typed POWER / GROUND that are not special and have no terminals (yosys left an empty net "zero_"):
+# TritonRoute refuses them (DRT-0305); they carry nothing, so they are re-typed SIGNAL (nothing is removed)
+proc retype_empty_pg {} {
+    foreach n [[ord::get_db_block] getNets] {
+        set t [$n getSigType]
+        if {($t == "GROUND" || $t == "POWER") && ![$n isSpecial] && [llength [$n getITerms]] == 0 && [llength [$n getBTerms]] == 0} {
+            puts "re-typing empty net [$n getName] ($t) as SIGNAL"; $n setSigType SIGNAL
+        }
+    }
+}
 proc rpt {name} { if {[catch {rpt_ $name} e]} { puts "report $name failed: $e" } }
 proc rpt_ {name} {
     global out
@@ -87,6 +98,13 @@ proc place_side {s insts lo hi} {
             T { set x $pos; set y [expr $m + $core - 20.0 - $depth - $thk] }
         }
         $inst setLocation [expr round($x * $dbu)] [expr round($y * $dbu)]
+        # SNAP=1: a 90-degree rotation puts every signal pin in one column along the edge; shift the macro in x so a
+        # Metal2 track (pitch 0.48 um, offset 0) runs through the pin centres (attempt 4 without it: DRT-0418)
+        if {$::snap && ($s == "L" || $s == "R")} {
+            set pb [[$inst findITerm {A_DIN[0]}] getBBox]; set cx [expr ([$pb xMin] + [$pb xMax]) / 2]
+            set tp [expr round(0.48 * $dbu)]; set dx [expr round(double($cx) / $tp) * $tp - $cx]
+            $inst setLocation [expr round($x * $dbu) + $dx] [expr round($y * $dbu)]; set x [expr $x + double($dx) / $dbu]
+        }
         $inst setPlacementStatus FIRM
         puts "macro [$inst getName] side $s orient $o at ([format %.1f $x], [format %.1f $y]) pins face [pin_face $inst]"
         set pos [expr $pos + $len + $g]; if {$thk > $lanew} { set lanew $thk }
@@ -183,6 +201,12 @@ add_pdn_connect -grid {mac_h} -layers {TopMetal1 TopMetal2}
 pdngen
 foreach n {VDD VSS} { if {[catch {check_power_grid -net $n -error_file $out/pg_$n.rpt} e]} { puts "check_power_grid $n: $e" } else { puts "check_power_grid $n: done" } }
 if {$stage == "fp"} { exit }
+if {$stage == "pa"} {
+    # macro pin access only (std cells not placed yet): count terms TritonRoute cannot reach on grid
+    retype_empty_pg
+    if {[catch {pin_access -bottom_routing_layer Metal2 -top_routing_layer $maxl -verbose 1} e]} { puts "pin_access: $e" }
+    exit
+}
 set_dont_use {sg13g2_lgcp_1 sg13g2_sighold sg13g2_slgcp_1 sg13g2_dfrbp_2}
 global_placement -density $dens -timing_driven -routability_driven
 estimate_parasitics -placement
@@ -234,14 +258,7 @@ rpt grt
 write_db $out/grt.odb
 }
 if {$stage == "grt"} { exit }
-# nets typed POWER / GROUND that are not special and have no terminals (yosys left an empty net "zero_"):
-# TritonRoute refuses them (DRT-0305); they carry nothing, so they are re-typed SIGNAL (nothing is removed)
-foreach n [[ord::get_db_block] getNets] {
-    set t [$n getSigType]
-    if {($t == "GROUND" || $t == "POWER") && ![$n isSpecial] && [llength [$n getITerms]] == 0 && [llength [$n getBTerms]] == 0} {
-        puts "re-typing empty net [$n getName] ($t) as SIGNAL"; $n setSigType SIGNAL
-    }
-}
+retype_empty_pg
 detailed_route -output_drc $out/drt.drc.rpt -verbose 1 -droute_end_iter 30 -bottom_routing_layer Metal2 -top_routing_layer $maxl
 write_db $out/route.odb
 write_def $out/route.def
