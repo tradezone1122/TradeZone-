@@ -1,0 +1,52 @@
+
+42. Printing statistics.
+
+=== vzp1_top ===
+
+   Number of wires:             231620
+   Number of wire bits:         231620
+   Number of public wires:       23857
+   Number of public wire bits:   23857
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:             229634
+     RM_IHPSG13_1P_1024x64_c2_bm_bist      1
+     RM_IHPSG13_1P_256x64_c2_bm_bist      1
+     RM_IHPSG13_1P_64x64_c2_bm_bist     20
+     sg13g2_a21o_1                3694
+     sg13g2_a21oi_1              18925
+     sg13g2_a221oi_1              1030
+     sg13g2_a22oi_1              12997
+     sg13g2_and2_1                4975
+     sg13g2_and3_1                1009
+     sg13g2_and4_1                1629
+     sg13g2_buf_1                    1
+     sg13g2_dfrbpq_1             21691
+     sg13g2_inv_1                 5950
+     sg13g2_mux2_1                7008
+     sg13g2_mux4_1                3120
+     sg13g2_nand2_1              29170
+     sg13g2_nand2b_1              7397
+     sg13g2_nand3_1               5598
+     sg13g2_nand3b_1               291
+     sg13g2_nand4_1               3012
+     sg13g2_nor2_1               17556
+     sg13g2_nor2b_1               6444
+     sg13g2_nor3_1                2971
+     sg13g2_nor4_1                1508
+     sg13g2_o21ai_1              24890
+     sg13g2_or2_1                 2528
+     sg13g2_or3_1                 1298
+     sg13g2_or4_1                  196
+     sg13g2_tiehi                16093
+     sg13g2_tielo                   86
+     sg13g2_xnor2_1              18606
+     sg13g2_xor2_1                9939
+
+   Area for cell type \RM_IHPSG13_1P_256x64_c2_bm_bist is unknown!
+   Area for cell type \RM_IHPSG13_1P_64x64_c2_bm_bist is unknown!
+   Area for cell type \RM_IHPSG13_1P_1024x64_c2_bm_bist is unknown!
+
+   Chip area for module '\vzp1_top': 3192339.238197
+

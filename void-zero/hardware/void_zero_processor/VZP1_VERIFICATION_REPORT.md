@@ -41,7 +41,7 @@ The firmware (1384 bytes, running from the 4 KiB ECC RAM) then:
 
 | Test | Result |
 |---|---|
-| Clock ratios core/link 10/13.7, 10/37, 10/4 ns | Engine memory (80 words) and DMA-written words (32) **bit-exact** vs model. Engine err 0. 5 instructions. 1 interrupt. 0 link errors. UART pin output == debug console. Chip cycles 80,386 / 133,749 / 64,066. Engine cycles 8,830 / 21,786 / 4,525. QMV beats 72. |
+| Clock ratios core/link 10/13.7, 10/37, 10/4 ns | Engine memory (80 words) and DMA-written words (32) **bit-exact** vs model. Engine err 0. 5 instructions. 1 interrupt. 0 link errors. UART pin output == debug console. Chip cycles 80,397 / 133,749 / 64,066. Engine cycles 8,850 / 21,786 / 4,533 (with the QMV divider multicycle QDIVW = 4; before it: 80,386 / 133,749 / 64,066 and 8,830 / 21,786 / 4,525). QMV beats 72. |
 | Engine error interrupt | ATT (unit not built) → err 9 (model 9), error interrupt, end code `0xA0000009` |
 | Boot ROM errors | Bad magic → `0xB0000001`; bad checksum → `0xB0000003` |
 | Watchdog | Firmware stops kicking → reset, cause 2, reboot, job bit-exact again |
@@ -58,6 +58,7 @@ performance claims.
 | Block | Property | Result |
 |---|---|---|
 | Engine sequencer (4 build options) | Existing `ifdef FORMAL` properties of `rtl/vz_engine2.sv` | PROVEN (induction, 20) |
+| QMV unit (`rtl/formal/fv_qmv.ys`, OUTS 4 MW 1 WDW 256) | Existing control / AXI / memory-port properties, plus new S_DIV invariants; DIVW = 0 (original) and DIVW = 4 (VZP-1) | PROVEN (both; `run_formal_a.sh` entry `qmv_unit_outs4_mw1_w256_divw4`) |
 | `vzp1_async_fifo` | No loss / duplication, order, full / empty, `wfree` | PROVEN (k-ind 12), BMC 14 |
 | `vzp1_jtag` TAP | 5 × TMS=1 → TLR, TLR → IDCODE, capture-IR, update-IR, request ↔ run | PROVEN (k-ind 12), BMC 12 |
 | `vz_sram_1p` (earlier phase) | Macro wrapper equivalence | `results/formal_sram_1p.txt` |
@@ -68,6 +69,7 @@ performance claims.
 | Suite | Result |
 |---|---|
 | `test_rtl_a5`, `test_rtl_qmv_mx`, `test_rtl_qmv_bf16`, `test_rtl_dma_w`, `test_rtl_mbist`, `test_rtl`, `test_hw_qmv_sram` (21 min) | 35 passed, 1 failed, 3 errors |
+| After the QMV divider multicycle change (`vz_qmv_unit` DIVW, default 0): `test_rtl_a5` (5.5 min), `test_hw_vzp1_soc` + `test_hw_vzp1_engine` (74 s) | 9 passed; 16 passed |
 
 - **Failure.** `TestEngine2::test_errors` case "illegal op 10" had been stale since commit `035f7e9`, which made op 10
   TOPKD. The case now uses op 11, the first op that is still illegal. Same assertion, same expected error 9.

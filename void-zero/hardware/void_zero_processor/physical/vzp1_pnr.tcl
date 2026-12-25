@@ -13,7 +13,7 @@ proc rpt_ {name} {
     report_checks -path_delay max -group_count 5 -format full_clock_expanded > $out/$name.max.rpt
     report_checks -path_delay min -group_count 3 > $out/$name.min.rpt
     report_power > $out/$name.power.rpt
-    puts "== $name: [exec cat $out/$name.tns.rpt | tr \"\n\" \" \"]"
+    set f [open $out/$name.tns.rpt]; puts "== $name: [string map {"\n" " "} [read $f]]"; close $f
     report_design_area
 }
 set from [expr {[info exists ::env(FROM)] ? $::env(FROM) : ""}]
@@ -36,23 +36,26 @@ set m 17.5
 initialize_floorplan -die_area "0 0 $die $die" -core_area "$m $m [expr $die - $m] [expr $die - $m]" -site CoreSite
 source $plat/make_tracks.tcl
 place_pins -hor_layers Metal3 -ver_layers Metal2 -corner_avoidance 20 -min_distance 2
-# macros: deterministic placement in columns from the lower-left core corner, largest first; 40 um channels
-# (the 22 VZP-1 macros: 20 x 64x64, 1 x 256x64, 1 x 1024x64). cut_rows removes the rows under them.
+# macros: deterministic placement in rows of up to 3, largest first. Every IHP RM macro has all its signal pins on the
+# bottom edge (Metal2), so each row gets a channel of MACRO_CH um (default 150) below it for the cells and wires that
+# connect to those pins. (First layout: 3 columns with 40 um gaps -> 153,965 global-routing overflow, all in the macro
+# area: results/vzp1_pnr/summary.json.) cut_rows removes the rows under the macros.
 set blk [ord::get_db_block]
 set dbu [[ord::get_db_tech] getDbUnitsPerMicron]
+set ch [expr {[info exists ::env(MACRO_CH)] ? $::env(MACRO_CH) : 150.0}]
 set macros {}
 foreach inst [$blk getInsts] { if {[[$inst getMaster] isBlock]} { lappend macros $inst } }
 set macros [lsort -command {apply {{a b} {expr {[[$b getMaster] getHeight] - [[$a getMaster] getHeight]}}}} $macros]
-set ch 40.0; set x0 [expr $m + 30.0]; set y0 [expr $m + 30.0]; set ytop [expr $die * 0.36]
-set x $x0; set y $y0; set colw 0
+set gap 60.0; set x0 [expr $m + 30.0]; set y [expr $m + $ch]
+set x $x0; set rowh 0; set k 0
 foreach inst $macros {
     set w [expr double([[$inst getMaster] getWidth]) / $dbu]; set h [expr double([[$inst getMaster] getHeight]) / $dbu]
-    if {$y + $h > $ytop && $y > $y0} { set x [expr $x + $colw + $ch]; set y $y0; set colw 0 }
+    if {$k == 3 || $x + $w > $die - $m - 30.0} { set y [expr $y + $rowh + $ch]; set x $x0; set rowh 0; set k 0 }
     $inst setLocation [expr round($x * $dbu)] [expr round($y * $dbu)]
     $inst setOrient R0
     $inst setPlacementStatus FIRM
     puts "macro [$inst getName] at ($x, $y) [format %.1f $w] x [format %.1f $h]"
-    set y [expr $y + $h + $ch]; if {$w > $colw} { set colw $w }
+    set x [expr $x + $w + $gap]; if {$h > $rowh} { set rowh $h }; incr k
 }
 source $plat/tapcell.tcl
 source $plat/global_connect.tcl
@@ -76,7 +79,7 @@ clock_tree_synthesis -root_buf sg13g2_buf_8 -buf_list {sg13g2_buf_4 sg13g2_buf_8
 set_propagated_clock [all_clocks]
 estimate_parasitics -placement
 repair_timing -setup -setup_margin 0.0
-repair_timing -hold -hold_margin 0.1
+repair_timing -hold -hold_margin 0.05
 detailed_placement
 check_placement
 rpt cts

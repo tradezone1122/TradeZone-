@@ -1,0 +1,119 @@
+{
+ "label": "SYNTH-EST / P&R-EST (OpenROAD, placement parasitics, no SPEF, no IO ring); not sign-off",
+ "synth": {
+  "cells": 229634,
+  "std_cell_area_um2": 3192339,
+  "dff": 21691,
+  "tiehi": 16093,
+  "macros": {
+   "RM_IHPSG13_1P_1024x64": 1,
+   "RM_IHPSG13_1P_256x64": 1,
+   "RM_IHPSG13_1P_64x64": 20
+  },
+  "macro_area_um2": 1367619
+ },
+ "floorplan": {
+  "die_um": [
+   2800,
+   2800
+  ],
+  "core_um2": 7645225,
+  "design_area_after_cts_um2": 5214350,
+  "util": 0.68,
+  "pad_ring": "not built"
+ },
+ "sdc": {
+  "clk_ns": 30,
+  "lk_clk_ns": 20,
+  "tck_ns": 100,
+  "qmv_div_multicycle": 5
+ },
+ "sta_after_cts": {
+  "typ": {
+   "wns_ns": -2.9,
+   "tns_ns": -162.74,
+   "worst_hold_ns": 0.01
+  },
+  "slow_stdcell_typ_macros": {
+   "wns_ns": -21.84,
+   "tns_ns": -13054.25,
+   "worst_hold_ns": 0.16
+  },
+  "note": "attempt 1 (3 macro columns, 40 um gaps): files in attempt1_cols40/"
+ },
+ "sta_placed_20ns_before_divw": {
+  "wns_ns": -91.79,
+  "tns_ns": -7651.58,
+  "worst": "u_eng.eng.qmv.inv (fp32 dividers)"
+ },
+ "power_vectorless_mW": {
+  "typ": 69.0,
+  "slow": 54.8,
+  "macros": "0 (no power tables in macro libs)"
+ },
+ "cts": {
+  "hold_buffers": 1070
+ },
+ "grt_attempt1_columns_40um": {
+  "floorplan": "22 macros in 3 columns, 40 um gaps, lower 36 % of the core",
+  "runtime_min": 61,
+  "overflow_gcells": 29260,
+  "overflow_total": 153965,
+  "overflow_h": 53107,
+  "overflow_v": 100858,
+  "where": "all in y < 2000 um (macro area and just above); none in the upper core",
+  "cause": "every RM macro has its 344 signal pins on the bottom edge (Metal2); stacked macros with 40 um gaps leave no room to escape",
+  "sta_after_grt_typ": {
+   "wns_ns": -6.39,
+   "tns_ns": -431.12,
+   "note": "global-route parasitics on a congested route; 196 nets without a route"
+  },
+  "verdict": "not routable as placed; detailed routing not started"
+ },
+ "attempt2_rows150": {
+  "floorplan": "macros in rows of 3, R0, 150 um channel below each row (pins on the macro bottom edge)",
+  "place": {
+   "wns_ns": -4.6,
+   "tns_ns": -233.1
+  },
+  "cts_flow": {
+   "wns_ns": -1.64,
+   "tns_ns": -140.97,
+   "hold_buffers": 1144
+  },
+  "sta_after_cts": {
+   "typ": {
+    "wns_ns": -2.13,
+    "tns_ns": -161.09,
+    "worst_hold_ns": 0.01,
+    "worst": "qmv isum -1.29, epilogue t_r -1.10, result SRAM inputs"
+   },
+   "slow_stdcell_typ_macros": {
+    "wns_ns": -20.65,
+    "tns_ns": -14703.15,
+    "worst_hold_ns": 0.16
+   }
+  },
+  "design_area_um2": 5252574,
+  "util": 0.69,
+  "power_vectorless_mW": {
+   "typ": 70.8,
+   "slow": 56.2
+  },
+  "grt": {
+   "runtime_min": 88,
+   "overflow_gcells": 18721,
+   "overflow_total": 109285,
+   "overflow_h": 19585,
+   "overflow_v": 89700,
+   "where": "spread over the whole cell area y 400-2400 um, vertical dominant",
+   "nets_without_route": 17,
+   "sta_after_grt_typ": {
+    "wns_ns": -14.73,
+    "tns_ns": -4794.25,
+    "note": "global-route parasitics on a congested route (detours)"
+   }
+  },
+  "verdict": "not routable at a 2.8 mm core: 69 % utilisation with signal routing on Metal2-Metal5 only"
+ }
+}

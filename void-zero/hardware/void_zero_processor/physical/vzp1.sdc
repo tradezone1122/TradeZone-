@@ -6,7 +6,10 @@ create_clock -name clk    -period 30.0  [get_ports clk]
 create_clock -name lk_clk -period 20.0  [get_ports lk_clk]
 create_clock -name tck    -period 100.0 [get_ports tck]
 set_clock_groups -asynchronous -group {clk} -group {lk_clk} -group {tck}
-set_clock_uncertainty 0.5 [all_clocks]
+# uncertainty: 0.5 ns setup; 0.1 ns hold (a 0.5 ns hold uncertainty made CTS insert 24,198 hold buffers on 22,238
+# endpoints in the first 30 ns run)
+set_clock_uncertainty -setup 0.5 [all_clocks]
+set_clock_uncertainty -hold 0.1 [all_clocks]
 # link pins are registered on lk_clk (VZP1_LINK_PROTOCOL.md); board / pad budget: 30 % of the period each way
 set_input_delay  6.0 -clock lk_clk [get_ports {lk_tx_rdy lk_rx_d* lk_rx_v}]
 set_output_delay 6.0 -clock lk_clk [get_ports {lk_rst_o lk_tx_d* lk_tx_v lk_rx_rdy}]
