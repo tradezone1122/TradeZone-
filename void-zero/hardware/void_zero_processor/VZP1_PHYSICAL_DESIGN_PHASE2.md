@@ -245,6 +245,62 @@ Verification, bounded to at most about 4.5 h:
 The full convergence run (more than 10 h) starts only if that single pass falls substantially. Otherwise the next
 lever is a larger core (3.2-3.4 mm), which lowers utilisation; that is also not a rule change.
 
+## 6b. Attempt 7: padding + global-router reservation (bounded validation run, owner-approved)
+
+Configuration: attempt 6 (sides, 3.0 mm core, TopMetal1, SNAP=1, density 0.60), plus:
+
+- cell padding of 1 site on each side, in global and detailed placement;
+- `set_global_routing_layer_adjustment` 0.50 on Metal2 and 0.30 on Metal3, re-applied after `fastroute.tcl`.
+
+Same netlist, all 22 SRAM macros and all units; no design rule changed. Results are in
+`results/vzp1_pnr/attempt7_pad_reserve/`. All values are P&R-EST, measured by OpenROAD on this run.
+
+| Item | Attempt 6 | Attempt 7 |
+|---|---:|---:|
+| Utilisation, std cells / core outside macros | 0.50-0.52 | 0.502 |
+| Effective utilisation with padding (gate 0.75) | - | 0.627 (passed) |
+| Design area | 5,276,636 um2, 60 % | 5,272,712 um2, 59 % |
+| WNS / TNS after placement | -5.07 / -261.63 ns | -5.60 / -279.64 ns |
+| WNS / TNS after CTS | -2.14 / -116.8 ns | -5.09 / -342.26 ns (93 setup endpoints, hold 0) |
+| Global routing overflow | 0 | **281,934** |
+| Overflow by layer | 0 | Metal1 28,057 (resource 0), Metal2 55,912, Metal3 79,240, Metal4 72,779, Metal5 43,211, TopMetal1 2,735 |
+| Routing demand | 2.34 M (with the 50/30 reserve, GRT-only check) | 4.52 M |
+| Global-route wirelength | 19.46 M um | 37.78 M um |
+| Missing routes to pins (GRT-0026) | 0 | more than 1,000 |
+| WNS / TNS on global-route parasitics, before repair | -4.35 ns | -21.14 / -2,329.63 ns (642 setup, 418 hold endpoints) |
+| Detailed routing | 359,188 (iteration 0) | **not run** |
+
+Global routing needed FastRoute's "hard benchmark" extra run; that took about 2.5 h. The run was stopped after
+global routing, at about 4.5 h, before the repair re-route. The project directive runs detailed routing only once
+global routing is feasible, and with 282k overflow and unrouted pins one detailed-routing pass could not be compared
+meaningfully with the baseline. Nothing was deleted. The placement can be regenerated from the scripts (about 1.3 h).
+
+**Where the overflow is.** Congested gcells by 500 um square:
+
+- 37,791 congested gcells in total;
+- almost all in y 0-1500 um, at x 500-1500 and x 2000-3000;
+- that is the two lower rows of macro lanes and the narrow (about 120 um) channels between and beside them;
+- the upper half of the die is almost clean.
+
+**Interpretation.**
+
+- The reservation alone does not cause the overflow. On the attempt 6 placement, the same 50/30 reservation gave 0
+  overflow (section 6, `results/vzp1_pnr/grt_reserve_check/`).
+- Padding does. Padding inflates the cell clusters that serve the SRAMs. These clusters sit in the lower macro bands,
+  so their cells spread into the narrow channels between macro lanes. There, the vertical capacity is already limited
+  by the macros, and with Metal2 at 50 % it is not enough.
+
+Conclusion: the combination makes routability worse. The padding part is rejected for this floorplan.
+
+**Next options (for owner review; none started):**
+
+1. Reservation only (no padding), on the attempt 6 placement, then exactly one detailed-routing pass. Cost: about
+   0.5 h of global routing and repair plus about 2.7 h for the pass. The global route is already measured feasible
+   (0 overflow).
+2. Placement blockages in the narrow channels between the macro lanes (`create_blockage` / partial blockage), so that
+   no standard cells sit where there is no vertical routing. Floorplan only; no function is removed.
+3. A larger core (3.2-3.4 mm) to lower the local cell density near the macro bands.
+
 ## 7. DRC / LVS
 
 Not run. There is no routed design without violations to check: detailed routing has not converged.

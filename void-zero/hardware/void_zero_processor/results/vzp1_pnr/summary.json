@@ -611,5 +611,148 @@
   "snap1": "0 warnings",
   "snap": "rotated macros shifted in x so that a Metal2 track (pitch 0.48 um) runs through the pin column",
   "files": "pincheck_sides_snap/"
+ },
+ "phase2_attempt7_pad_reserve": {
+  "run": "a7_pad_reserve",
+  "config": {
+   "snap": "1",
+   "fp": "sides",
+   "core": "3000",
+   "die": "3035.0",
+   "maxl": "TopMetal1",
+   "dens": "0.6",
+   "ch": "120.0",
+   "halo": "10.0",
+   "stage": "route",
+   "from": ""
+  },
+  "design_area_um2": 5272712,
+  "utilisation_pct": 59,
+  "grt_layers": {
+   "Metal1": {
+    "resource": 0,
+    "demand": 28057,
+    "usage_pct": 0.0,
+    "max_h": 42,
+    "max_v": 3,
+    "overflow": 28057
+   },
+   "Metal2": {
+    "resource": 1175808,
+    "demand": 872922,
+    "usage_pct": 74.24,
+    "max_h": 5,
+    "max_v": 53,
+    "overflow": 55912
+   },
+   "Metal3": {
+    "resource": 1962835,
+    "demand": 1401882,
+    "usage_pct": 71.42,
+    "max_h": 78,
+    "max_v": 3,
+    "overflow": 79240
+   },
+   "Metal4": {
+    "resource": 2351486,
+    "demand": 1309371,
+    "usage_pct": 55.68,
+    "max_h": 5,
+    "max_v": 42,
+    "overflow": 72779
+   },
+   "Metal5": {
+    "resource": 2033764,
+    "demand": 870342,
+    "usage_pct": 42.79,
+    "max_h": 24,
+    "max_v": 4,
+    "overflow": 43211
+   },
+   "TopMetal1": {
+    "resource": 136069,
+    "demand": 37449,
+    "usage_pct": 27.52,
+    "max_h": 1,
+    "max_v": 3,
+    "overflow": 2735
+   },
+   "Total": {
+    "resource": 7659962,
+    "demand": 4520023,
+    "usage_pct": 59.01,
+    "max_h": 155,
+    "max_v": 108,
+    "overflow": 281934
+   }
+  },
+  "grt_regions": {
+   "overflow_gcells": 37791,
+   "overflow_total": 281934,
+   "overflow_h": 149864,
+   "overflow_v": 132070,
+   "region_step_um": 400.0,
+   "overflow_by_region_xy": {
+    "0,4": 740,
+    "1,1": 3643,
+    "1,2": 5506,
+    "1,3": 666,
+    "1,4": 382,
+    "2,1": 39190,
+    "2,2": 60465,
+    "2,3": 31073,
+    "2,4": 923,
+    "2,5": 5,
+    "3,1": 15498,
+    "3,2": 32013,
+    "3,3": 6381,
+    "3,4": 131,
+    "3,5": 100,
+    "4,1": 6,
+    "4,2": 511,
+    "5,1": 8938,
+    "5,2": 13787,
+    "5,3": 1080,
+    "6,0": 2047,
+    "6,1": 19794,
+    "6,2": 25416,
+    "6,3": 11285,
+    "6,4": 2,
+    "6,5": 5,
+    "7,0": 1608,
+    "7,3": 739
+   }
+  },
+  "timing_place": {
+   "tns_ns": -279.64,
+   "wns_ns": -5.6,
+   "worst_setup_ns": -5.6,
+   "worst_hold_ns": -0.5,
+   "setup_violating_endpoints": 62.0,
+   "hold_violating_endpoints": 523.0
+  },
+  "timing_cts": {
+   "tns_ns": -342.26,
+   "wns_ns": -5.09,
+   "worst_setup_ns": -5.09,
+   "worst_hold_ns": 0.05,
+   "setup_violating_endpoints": 93.0,
+   "hold_violating_endpoints": 0.0
+  },
+  "grt_missing_route_warnings": 1001,
+  "drt_violations_per_iteration": [],
+  "drt_report": null,
+  "power_grid": [
+   "[INFO PSM-0040] All PDN stripes on net VDD are connected.",
+   "[INFO PSM-0040] All PDN stripes on net VSS are connected."
+  ],
+  "status": "stopped after global routing: overflow 281934, detailed routing not run (GRT infeasible)",
+  "label": "P&R-EST"
+ },
+ "phase2_attempt6b_pass1": {
+  "label": "P&R-EST",
+  "drt_iter0": 359188,
+  "drt_pass1": 215400,
+  "stopped": "after pass 1 for root-cause analysis"
  }
 }
