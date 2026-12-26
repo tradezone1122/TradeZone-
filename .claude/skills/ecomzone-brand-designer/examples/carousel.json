@@ -1,0 +1,7 @@
+{"name": "carousel-states", "format": "carousel", "slides": [
+  {"scene": "states", "headline": "أنهي ولاية لشركتك؟", "highlight": "Wyoming ولا New Mexico؟", "sub": "قارن قبل ما تختار.", "points": [["num", "رسوم التأسيس"], ["clk", "الرسوم السنوية"], ["user", "تناسب مين؟"]]},
+  {"headline": "الفرق في الرسوم", "highlight": "Wyoming و New Mexico", "sub": "رسوم حكومية فقط، من غير أي خدمات.", "columns": ["Wyoming", "New Mexico"], "rows": [{"label": "رسوم التأسيس", "values": ["$100", "$50"]}, {"label": "الرسوم السنوية", "values": ["من $60", "مفيش"]}]},
+  {"headline": "اختار New Mexico", "highlight": "لو بتبدأ بميزانية بسيطة", "arch": "NM", "items": ["رسوم تأسيس أقل", "من غير تقرير سنوي", "مناسبة لأول مشروع"]},
+  {"headline": "اختار Wyoming", "highlight": "لو عايز ولاية معروفة", "arch": "WY", "items": ["أول ولاية عملت الـ LLC", "من غير ضريبة دخل للولاية", "رسوم سنوية من $60"]},
+  {"scene": "chat", "headline": "لسه محتار؟", "highlight": "ابعت كلمة LLC في رسالة", "sub": "قولنا على مشروعك ونرشّح لك الأنسب.", "points": [["user", "بلدك"], ["cart", "نوع النشاط"], ["wal", "ميزانيتك"]]}
+]}

@@ -1,0 +1,151 @@
+# Designer-Grade Poster Skill
+
+**English** · [中文](README.zh.md)
+
+**[Try it online →](https://www.summagraph.com/poster)**
+
+![30 English poster designs rendered with GPT-Image, arranged in three rows](examples/poster-grid-en.jpg)
+
+- **Choose from 74 carefully tuned styles**, including 30 general styles and 44 holiday styles.
+- **Get recommendations tailored to your theme.** Ask for 3–4 options, pick a favorite from the gallery or let the agent choose.
+- **Use your preferred image model.** The skill works across GPT-Image, MiniMax H3 Image and the Seedream family for consistently high-quality posters.
+- **Bring your own assets.** Combine product photos, portraits or scenes with your original logo and a scannable QR code.
+- **Match the look of a reference image.** Upload an image to guide the colors, textures and overall style of your poster.
+- **Keep everything you need for revisions.** The agent saves the poster, original brief and image prompt so you can edit the copy, try another style or compare versions.
+
+<a id="general-styles"></a>
+
+## General poster styles (30)
+
+These examples come from several development rounds. Some briefs specified composition or typography, and some posters went through revisions. Use the [30 information-only Chinese briefs](tests/briefs_zh.json) to test automatic style selection or specify the corresponding style ID to test each style individually.
+
+Try bold type and action photography for a race, soft daylight and open space for a tea launch, or a miniature clay scene for a family workshop. The palette and layout adapt to the subject, amount of text and format.
+
+|  |  |  |  |  |
+|:-:|:-:|:-:|:-:|:-:|
+| <img src="examples/en/kinetic-action-type.jpg" width="160" alt="kinetic-action-type" /> | <img src="examples/en/inflatable-transparent-pop.jpg" width="160" alt="inflatable-transparent-pop" /> | <img src="examples/en/watercolor-field-notes.jpg" width="160" alt="watercolor-field-notes" /> | <img src="examples/en/japanese-ma-minimal.jpg" width="160" alt="japanese-ma-minimal" /> | <img src="examples/en/luxury-editorial.jpg" width="160" alt="luxury-editorial" /> |
+| `kinetic-action-type` | `inflatable-transparent-pop` | `watercolor-field-notes` | `japanese-ma-minimal` | `luxury-editorial` |
+| <img src="examples/en/glassmorphism-ui.jpg" width="160" alt="glassmorphism-ui" /> | <img src="examples/en/retro-futurism.jpg" width="160" alt="retro-futurism" /> | <img src="examples/en/risograph-zine.jpg" width="160" alt="risograph-zine" /> | <img src="examples/en/graphic-brutalism.jpg" width="160" alt="graphic-brutalism" /> | <img src="examples/en/torn-horizon-travel.jpg" width="160" alt="torn-horizon-travel" /> |
+| `glassmorphism-ui` | `retro-futurism` | `risograph-zine` | `graphic-brutalism` | `torn-horizon-travel` |
+| <img src="examples/en/masked-letter-window.jpg" width="160" alt="masked-letter-window" /> | <img src="examples/en/envelope-card-suite.jpg" width="160" alt="envelope-card-suite" /> | <img src="examples/en/cutout-layer-reveal.jpg" width="160" alt="cutout-layer-reveal" /> | <img src="examples/en/botanical-stamp-pun.jpg" width="160" alt="botanical-stamp-pun" /> | <img src="examples/en/object-map-route.jpg" width="160" alt="object-map-route" /> |
+| `masked-letter-window` | `envelope-card-suite` | `cutout-layer-reveal` | `botanical-stamp-pun` | `object-map-route` |
+| <img src="examples/en/liquid-mineral-tech.jpg" width="160" alt="liquid-mineral-tech" /> | <img src="examples/en/surreal-macro-scale.jpg" width="160" alt="surreal-macro-scale" /> | <img src="examples/en/cinematic-contrast.jpg" width="160" alt="cinematic-contrast" /> | <img src="examples/en/gouache-storybook.jpg" width="160" alt="gouache-storybook" /> | <img src="examples/en/tactile-clay-diorama.jpg" width="160" alt="tactile-clay-diorama" /> |
+| `liquid-mineral-tech` | `surreal-macro-scale` | `cinematic-contrast` | `gouache-storybook` | `tactile-clay-diorama` |
+| <img src="examples/en/narrative-scroll-paint.jpg" width="160" alt="narrative-scroll-paint" /> | <img src="examples/en/ink-wash-editorial.jpg" width="160" alt="ink-wash-editorial" /> | <img src="examples/en/magazine-type-layer.jpg" width="160" alt="magazine-type-layer" /> | <img src="examples/en/quiet-window-luxury.jpg" width="160" alt="quiet-window-luxury" /> | <img src="examples/en/editorial-hero-photo.jpg" width="160" alt="editorial-hero-photo" /> |
+| `narrative-scroll-paint` | `ink-wash-editorial` | `magazine-type-layer` | `quiet-window-luxury` | `editorial-hero-photo` |
+| <img src="examples/en/retro-kraft-collage.jpg" width="160" alt="retro-kraft-collage" /> | <img src="examples/en/pop-burst-commercial.jpg" width="160" alt="pop-burst-commercial" /> | <img src="examples/en/screenprint-silhouette.jpg" width="160" alt="screenprint-silhouette" /> | <img src="examples/en/doodle-sticker-board.jpg" width="160" alt="doodle-sticker-board" /> | <img src="examples/en/dark-brush-impact.jpg" width="160" alt="dark-brush-impact" /> |
+| `retro-kraft-collage` | `pop-burst-commercial` | `screenprint-silhouette` | `doodle-sticker-board` | `dark-brush-impact` |
+
+**GPT-Image** generated the posters above. See the [Chinese posters](README.zh.md#general-styles) to compare typography and layout in the same styles, or [compare results across image models](https://howardz27.github.io/poster-generator-skill/en.html).
+
+## Holiday poster styles (44)
+
+|  |  |
+|:--:|:--:|
+| <a href="examples/festivals/christmas-en.jpg"><img src="examples/festivals/christmas-en.jpg" width="400" alt="10 Christmas poster styles" /></a><br />**Christmas** (10) | <a href="examples/festivals/new-year-en.jpg"><img src="examples/festivals/new-year-en.jpg" width="400" alt="10 New Year poster styles" /></a><br />**New Year** (10) |
+| <a href="examples/festivals/spring-festival-en.jpg"><img src="examples/festivals/spring-festival-en.jpg" width="400" alt="14 Spring Festival poster styles" /></a><br />**Spring Festival** (14) | <a href="examples/festivals/valentine-en.jpg"><img src="examples/festivals/valentine-en.jpg" width="400" alt="10 Valentine’s Day poster styles" /></a><br />**Valentine’s Day** (10) |
+
+### Automatic year and zodiac selection
+
+If you leave out the year, the skill uses your local date to determine the upcoming year and Lunar New Year animal. The poster prints a year only if you supply it in the copy or ask to display it. Event dates, weekdays and times come from your brief.
+
+An earlier version generated these four examples. The briefs specified neither the year nor the animal, so the skill selected **2027, the Year of the Goat**.
+
+![Four English Year of the Goat posters rendered with GPT-Image in paper cutting, lantern craft, painted clay and gold foil](examples/festivals/spring-zodiac-en.jpg)
+
+[Paper cutting](examples/festivals/zodiac/en/cny-zodiac-cutpaper.jpg) · [Lantern craft](examples/festivals/zodiac/en/cny-zodiac-lantern.jpg) · [Painted clay](examples/festivals/zodiac/en/cny-zodiac-clay.jpg) · [Gold foil](examples/festivals/zodiac/en/cny-zodiac-foil.jpg) · [Compare Chinese posters](examples/festivals/spring-zodiac.jpg)
+
+## Photos, logos and QR codes
+
+Attach your files and describe what to keep and where to place it. For example, “Use this photo of the coffee tin for a launch poster. Put the tasting reservation QR code in the bottom right.”
+
+| Brief and input assets | English · GPT-Image | Chinese · H3 Image |
+|---|:-:|:-:|
+| **Coffee launch · Product photo and QR code**<br /><br /><img src="examples/ref-cases/assets/coffee_tin.jpg" width="110" alt="Product photo" /> <img src="examples/ref-cases/assets/qr-summagraph.png" width="110" alt="summagraph.com QR code" /> | <img src="examples/ref-cases/case1-product-qr-en.jpg" width="200" alt="Product + QR EN" /> | <img src="examples/ref-cases/case1-product-qr-zh.jpg" width="200" alt="Product + QR ZH" /> |
+| **Design exhibition · Logo and QR code**<br /><br /><img src="examples/ref-cases/assets/logo_atelier_dark.png" width="140" alt="Brand logo" /><br /><img src="examples/ref-cases/assets/qr-summagraph.png" width="110" alt="summagraph.com QR code" /> | <img src="examples/ref-cases/case2-logo-qr-pure-en.jpg" width="200" alt="Logo + QR EN" /> | <img src="examples/ref-cases/case2-logo-qr-pure-zh.jpg" width="200" alt="Logo + QR ZH" /> |
+| **Architecture talk · Portrait and logo**<br /><br /><img src="examples/ref-cases/assets/speaker_portrait.jpg" width="110" alt="Speaker portrait" /><br /><img src="examples/ref-cases/assets/logo_atelier_dark.png" width="140" alt="Brand logo" /> | <img src="examples/ref-cases/case3-portrait-logo-en.jpg" width="200" alt="Portrait + Logo EN" /> | <img src="examples/ref-cases/case3-portrait-logo-zh.jpg" width="200" alt="Portrait + Logo ZH" /> |
+
+Before publishing, check the likeness, product labels and printed text. Scan the QR code on the final export to verify its destination.
+
+## Installation and usage
+
+Use an agent that can load skills and view images, and connect an image generator. You can also save the prompt and render the poster in another tool.
+
+### Option 1: One-Command Install (Recommended)
+
+Works across **Antigravity**, **Claude Code**, **Codex**, **Cursor**, **OpenCode**, and other Agent Skills-compatible clients:
+
+```bash
+npx skills add howardz27/poster-generator-skill
+```
+
+### Option 2: Manual `git clone` by Agent
+
+| Agent | Global Install Path | Project-Scoped Path |
+|---|---|---|
+| **Antigravity** | `~/.gemini/config/skills/poster-generator` (or `~/.agents/skills/poster-generator`) | `.agents/skills/poster-generator` |
+| **Claude Code** | `~/.claude/skills/poster-generator` | `.claude/skills/poster-generator` |
+| **Codex** | `~/.agents/skills/poster-generator` | `.agents/skills/poster-generator` |
+| **Pi / Others** | `~/.agents/skills/poster-generator` (or pass `--skill <path>`) | `.agents/skills/poster-generator` |
+
+<details>
+<summary>Show manual clone commands</summary>
+
+**Antigravity** (built-in image generation works out of the box):
+```bash
+git clone https://github.com/howardz27/poster-generator-skill.git \
+  ~/.gemini/config/skills/poster-generator
+```
+
+**Claude Code** (requires an image-generation skill/MCP tool; restart after install):
+```bash
+git clone https://github.com/howardz27/poster-generator-skill.git \
+  ~/.claude/skills/poster-generator
+```
+
+**Codex / Universal `.agents` directory**:
+```bash
+git clone https://github.com/howardz27/poster-generator-skill.git \
+  ~/.agents/skills/poster-generator
+```
+
+</details>
+
+<details>
+<summary>More examples and optional settings</summary>
+
+```text
+Make a poster for “Design Systems Summit 2026” with the event details “June 26–28, 2026 · San Francisco”.
+```
+
+| Option | Behavior |
+|---|---|
+| `--style` | Choose a general or holiday style ID. |
+| `--festival` | Select `christmas`, `new-year`, `spring-festival` or `valentine`. |
+| `--aspect` | Defaults to `3:4`. Also accepts `9:16`, `2:3`, `4:5`, `1:1` and `16:9`. The tool may use its closest available size. |
+| `--lang` | Defaults to the language of your brief. Use `en`, `zh` or another target language. |
+| `--backend` | Name an image tool or model available to your agent. The sample models are optional. |
+| `--ref` | Supply image paths or attach the files directly. |
+
+</details>
+
+<details>
+<summary>Requirements for reference photos, logos and QR codes</summary>
+
+Product, portrait, scene, brand logo and layout references require an image tool that accepts images. For scannable QR codes (and reference layout analysis), use Python 3.8+ and Pillow. Optional `opencv-python` enables automatic QR decoding.
+
+```bash
+python3 -m pip install "Pillow>=9.1"
+```
+
+</details>
+
+## Architecture & Workflow
+
+![Poster Generator Skill Architecture & Workflow](examples/architecture-en.png)
+
+## More from SummaGraph
+
+[Online poster generator](https://www.summagraph.com/poster) · [Editable infographic studio](https://www.summagraph.com/editable-ai-infographic-generator) · [Infographic tool comparison](https://www.summagraph.com/best-ai-infographic-generators) · [Agent skills and API](https://www.summagraph.com/agents)
+
+[Give feedback or suggest a style](https://github.com/howardz27/poster-generator-skill/issues) · [MIT license](LICENSE)

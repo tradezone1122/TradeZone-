@@ -1,0 +1,3 @@
+{"name": "reel-stripe", "format": "reel", "slides": [
+  {"scene": "checkout", "headline": "عايز Stripe؟", "highlight": "وإنت برّه أمريكا", "sub": "ابدأ بشركة LLC باسمك.", "points": [["doc", "شركة LLC"], ["num", "رقم EIN"], ["card", "طلب Stripe"]]}
+]}
