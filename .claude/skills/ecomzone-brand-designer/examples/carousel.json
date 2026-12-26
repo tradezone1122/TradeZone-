@@ -1,0 +1,7 @@
+{"name": "carousel-states", "format": "carousel", "slides": [
+  {"layout": "hook", "theme": "dark", "headline": "Wyoming\nولا New Mexico؟", "highlight": "أنهي ولاية لشركتك؟", "art": "states"},
+  {"layout": "compare", "theme": "light", "headline": "الفرق في رسوم الولاية", "sub": "رسوم حكومية فقط، من غير أي خدمات.", "columns": ["Wyoming", "New Mexico"], "rows": [{"label": "رسوم التأسيس", "values": ["$100", "$50"]}, {"label": "الرسوم السنوية", "values": ["من $60", "مفيش"]}]},
+  {"layout": "list", "theme": "light", "headline": "اختار New Mexico", "highlight": "لو بتبدأ بميزانية بسيطة", "items": ["رسوم تأسيس أقل", "من غير تقرير سنوي للولاية", "مناسبة لأول مشروع"]},
+  {"layout": "list", "theme": "light", "headline": "اختار Wyoming", "highlight": "لو عايز ولاية معروفة للـ LLC", "items": ["أول ولاية عملت نظام الـ LLC", "من غير ضريبة دخل على مستوى الولاية", "رسوم سنوية تبدأ من $60"]},
+  {"layout": "cta", "theme": "dark", "headline": "لسه محتار؟", "highlight": "ابعت كلمة LLC في رسالة", "art": "chat"}
+]}
