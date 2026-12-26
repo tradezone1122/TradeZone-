@@ -206,6 +206,29 @@ Two flow settings let Metal2 overload:
 
 No manufacturing rule is involved, and none is changed.
 
+**Check for a systematic fault** (requested by an independent review before any long run):
+
+| Check | Result | Conclusion |
+|---|---|---|
+| Pin-access stage | 119 unique instances, "Complete pin access", no unreachable-pin errors, DRT-0418 = 0 | pin access succeeds |
+| Track vs. site grid | Metal2 tracks pitch 0.48, offset 0; CoreSite 0.48 x 3.78 | tracks are aligned with cell sites |
+| PDN on Metal2 | none: the std-cell rails are Metal1 follow-pins; the stripes are on TopMetal1/2 | no Metal2 power straps to short against |
+| Who shorts with whom | 143,483 Metal2 shorts over 65,279 distinct net pairs, at most 53 per pair; only 422 pairs have 10 or more; 2.4 % involve VDD/VSS | spread across the design, not one repeated pattern |
+| Position | 77 % of shorts start at x = 0.38 mod 0.48, which is a 0.20 um wire centred on a Metal2 track | on-track wires of two nets crossing: router congestion, not off-grid geometry |
+
+Conclusion: Metal2 congestion in the dense standard-cell rows. Iteration-0 shorts in TritonRoute are wires the router has
+not yet separated.
+
+**Revised plan** after the review. Most of the expected gain comes from padding; the reservation is the secondary change.
+
+1. Padding of 1 site in both global and detailed placement, at the same 0.60 density target, plus the 50/30 reservation.
+2. Check effective and local utilisation and legalisation after placement, before CTS. Stop if effective utilisation
+   exceeds about 0.75 or legalisation fails.
+3. Detailed routing: one iteration only. Compare with the 359,188 of attempts 6/6b at iteration 0.
+4. Go on to a full run only if the count is at least 30 % lower.
+5. Disk: about 1.1 GB free. Space has to be made before the run; the owner decides which intermediate databases may be
+   compressed or removed.
+
 **4. Smallest targeted correction (plan).** Floorplan, macro orientation, all units and all SRAM stay unchanged.
 
 | # | Change | Kind | Measured so far |
