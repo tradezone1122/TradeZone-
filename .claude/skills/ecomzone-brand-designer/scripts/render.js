@@ -47,9 +47,9 @@ function slide(s, i, n) {
 *{box-sizing:border-box;margin:0;padding:0}body{width:${W}px;height:${H}px;background:${t.bg};color:${t.fg};font-family:Plex;font-weight:500;position:relative;overflow:hidden}
 .scene{position:absolute;left:0;top:${dy}px;width:1080px;height:1440px}
 .scene.fade{-webkit-mask-image:linear-gradient(transparent,#000 12%)}
-.head{position:absolute;top:${dy + 86}px;right:80px;left:80px;display:flex;flex-direction:column;align-items:flex-start}
+.head{position:absolute;top:${dy + 90}px;right:80px;left:80px;display:flex;flex-direction:column;align-items:flex-start}
 h1{font-size:92px;font-weight:700;line-height:1.24;text-wrap:balance}
-.hl{background:${t.fg};color:${t.bg};font-weight:700;font-size:58px;line-height:1.35;padding:4px 28px 13px;border-radius:12px;margin-top:24px}
+.hl{background:${t.fg};color:${t.bg};font-weight:700;font-size:58px;line-height:1.35;padding:4px 28px 13px;border-radius:12px;margin-top:21px}
 .sub{font-size:38px;line-height:1.4;margin-top:12px;text-wrap:balance}
 .badge{position:absolute;left:80px;top:${dy + 90}px;background:${t.fg};color:${t.bg};font-weight:700;font-size:50px;padding:8px 26px 14px;border-radius:12px}
 .points{position:absolute;left:80px;right:80px;top:${dy + 1104}px;display:grid;grid-template-columns:repeat(${(s.points || []).length || 1},1fr)}.points div{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:37px;font-weight:700;line-height:1.3;white-space:nowrap}.points div+div{border-right:3px solid ${t.fg}}
