@@ -179,6 +179,13 @@ set dbu [[ord::get_db_tech] getDbUnitsPerMicron]
 place_pins -hor_layers Metal3 -ver_layers Metal2 -corner_avoidance 20 -min_distance 2
 place_macros
 set_global_routing_layer_adjustment Metal2-$maxl 0.05
+# ADJ2 / ADJ3: extra global-router reservation on Metal2 / Metal3 (router guidance only; no design rule changes).
+# Re-applied after every source of fastroute.tcl, which resets all layers to 0.05.
+proc apply_adj {} {
+    if {[info exists ::env(ADJ2)]} { set_global_routing_layer_adjustment Metal2 $::env(ADJ2); puts "GRT adjustment Metal2 $::env(ADJ2)" }
+    if {[info exists ::env(ADJ3)]} { set_global_routing_layer_adjustment Metal3 $::env(ADJ3); puts "GRT adjustment Metal3 $::env(ADJ3)" }
+}
+apply_adj
 set_routing_layers -signal Metal2-$maxl
 cut_rows -halo_width_x $halo -halo_width_y $halo
 # power: the standard-cell grid of the IHP platform, plus the macro power pins and a macro grid
@@ -209,6 +216,9 @@ if {$stage == "pa"} {
     exit
 }
 set_dont_use {sg13g2_lgcp_1 sg13g2_sighold sg13g2_slgcp_1 sg13g2_dfrbp_2}
+# PAD: cell padding in sites on each side of every standard cell, used by global and detailed placement
+set pad [envd PAD 0]
+if {$pad > 0} { set_placement_padding -global -left $pad -right $pad; puts "placement padding $pad site(s) each side" }
 global_placement -density $dens -timing_driven -routability_driven
 estimate_parasitics -placement
 repair_design
@@ -216,12 +226,24 @@ repair_tie_fanout -separation 5 sg13g2_tielo/L_LO
 repair_tie_fanout -separation 5 sg13g2_tiehi/L_HI
 detailed_placement
 check_placement -verbose
-write_db $out/place.odb
+# effective utilisation with padding (cell area incl. padding / core area outside macros and halos)
+set site_w [[[lindex [[ord::get_db_block] getRows] 0] getSite] getWidth]
+set ca 0.0; set capad 0.0; set ma 0.0
+foreach i [[ord::get_db_block] getInsts] { set m [$i getMaster]
+  if {[$m isBlock]} { set ma [expr $ma + double([$m getWidth])*[$m getHeight]]; continue }
+  if {[$m isFiller]} continue
+  set ca [expr $ca + double([$m getWidth])*[$m getHeight]]; set capad [expr $capad + double([$m getWidth] + 2*$pad*$site_w)*[$m getHeight]] }
+set d2 [expr double($dbu)*$dbu]; set coreA [expr double($core)*$core*$d2]
+set eff [expr $capad/($coreA - $ma)]
+puts [format "UTIL cells %.0f um2, with padding %.0f um2, macros %.0f um2, core %.0f um2: util %.3f, effective util %.3f" [expr $ca/$d2] [expr $capad/$d2] [expr $ma/$d2] [expr $coreA/$d2] [expr $ca/($coreA-$ma)] $eff]
+if {$eff > [envd UTIL_GATE 1.0]} { puts "UTIL_GATE: effective utilisation $eff exceeds [envd UTIL_GATE 1.0]; stopping before CTS"; write_db $out/place.odb; exit }
+if {[envd CKPT 1]} { write_db $out/place.odb }
 rpt place
 }
 proc grt {iters} {
     global plat out
     source $plat/fastroute.tcl
+    apply_adj
     if {$iters > 0} {
         global_route -congestion_report_file $out/congestion.rpt -allow_congestion -verbose -congestion_iterations $iters
     } else {
@@ -239,7 +261,7 @@ repair_timing -hold -hold_margin 0.05
 detailed_placement
 check_placement
 rpt cts
-write_db $out/cts.odb
+if {[envd CKPT 1]} { write_db $out/cts.odb }
 }
 if {$stage == "cts"} { exit }
 if {$from != "grt"} {
@@ -267,7 +289,7 @@ if {[envd DRC_STEP 0] > 0} { lappend drt_extra -drc_report_iter_step [envd DRC_S
 if {[envd VIA_IN_PIN 0]} { lappend drt_extra {*}{-via_in_pin_bottom_layer Metal2 -via_in_pin_top_layer Metal3} }
 detailed_route -output_drc $out/drt.drc.rpt -verbose 1 -droute_end_iter [envd DRT_ITERS 30] -bottom_routing_layer Metal2 -top_routing_layer $maxl {*}$drt_extra
 write_db $out/route.odb
-write_def $out/route.def
+if {[envd DEF 1]} { write_def $out/route.def }
 set nv 0; catch { set nv [exec grep -c "violation type" $out/drt.drc.rpt] }
 puts "DRC violations (TritonRoute): $nv"
 estimate_parasitics -global_routing
